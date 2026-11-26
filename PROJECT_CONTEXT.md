@@ -165,8 +165,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   não obteve resposta da página da UFRGS na 1ª leitura (rever em alguns dias); NÃO TESTADO logado no app nem no Android (precisa APK).
 - **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); PENDENTE leva 2 e 3 (listas a criar a partir do Forms), um dia de intervalo, conferindo Spam/Postmaster.
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
-  (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) criar conta no Android Developer Console
-  (limitada grátis ou completa US$ 25) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
+  (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) conta completa no Android Developer Console
+  (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
   em `android/app/src/main/assets/` e pede novo APK; (3) Play Console (US$ 25, 12 testadores por 14 dias). Marca do Google não
   verificável enquanto o login passar por `*.supabase.co` (domínio próprio na Supabase é pago).
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
