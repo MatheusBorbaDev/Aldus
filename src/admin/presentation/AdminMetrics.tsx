@@ -61,7 +61,7 @@ export function AdminMetrics({data,kind}:{data:Metrics;kind:string}) {
    <Label>Operações de sincronização aceitas: {numberLabel(data.syncOperations)}</Label>
    <Muted>Autenticação, falhas de sincronização e processamento: telemetria agregada indisponível. Recibos de sucesso não medem falhas.</Muted>
    <Muted>Drive, transferência de arquivos e publicações: monitoramento indisponível. Exige sondas operacionais autorizadas.</Muted>
-   <Muted>Credenciais administrativas do Supabase e da Vercel não são usadas pelo navegador.</Muted>
+   <Muted>Credenciais administrativas do Supabase e da Cloudflare não são usadas pelo navegador.</Muted>
   </Card>:null}
  </>;
 }

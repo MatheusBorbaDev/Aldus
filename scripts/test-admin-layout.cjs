@@ -7,7 +7,7 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
  '@/src/presentation/contexts/AppThemeContext':{useAppTheme:()=>({resolvedTheme:'light',palette:{text:'#111',secondaryText:'#555',surface:'#fff',surfaceSecondary:'#eee',border:'#ccc',accent:'#934'}})},
  '@/src/domain/entities/libraryId':{newLibraryId:()=> 'synthetic-request'},
  './useAdminAccess':{useAdminAccess:()=>({session,refresh,loading:false})},
- '../data/AdminRepository':{AdminError:class extends Error{},adminRepository:{read:async()=>({rows:[]})}},
+ '../data/AdminRepository':{AdminError:class extends Error{},adminRepository:{read:async()=>({rows:[]}),accounts:async()=>{throw Error('controlled')}}},
  './AdminMfa':{AdminMfa:()=>null},'./AdminWebStyles':{AdminWebStyles:()=>null},'./AdminMetrics':{AdminMetrics:()=>null},
 });
 (async()=>{let view;const text=()=>view.root.findAllByType('Text').map(n=>n.children.filter(v=>typeof v==='string').join('')).join('\n');

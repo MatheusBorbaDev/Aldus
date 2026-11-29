@@ -129,6 +129,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Flashcards, Estudo, Batalha | `app/(tabs)/study.tsx`, `src/presentation/screens/FlashcardStudyScreen.tsx` | `dom/study/*`, `comp/flashcards/*`, `data/local/Flashcard*`, `data/remote/FlashcardBattleRepository.ts`, `app/battle.tsx`, `app/decks`, `app/study`, lembrete `src/presentation/services/reviewReminder.ts` | flashcards, flashcard-*; skill study-flashcards |
 | Leituras de vestibular (25/11) | tela `app/vestibular.tsx` (entrada em `app/(tabs)/study.tsx`, aba Estudo visível para todos); obra aberta no lugar: `comp/study/VestibularBookPanel.tsx` (primeiro a mesma obra já na Biblioteca da conta, depois domínio público via Gutendex + fontes da conta com "Baixar e adicionar", por fim a ficha do catálogo) | `dom/study/vestibularReadings.ts`, `data/study/{VestibularReadingsService,vestibularDependencies}.ts`, Admin `src/admin/presentation/AdminVestibular.tsx` (seção "Leituras de vestibular", só OWNER), `supabase/migrations/20261125120000_vestibular_readings.sql` (listas, sugestões, RPCs do Admin), `20261125120100_vestibular_watch.sql` (robô pg_net/pg_cron); APLICADAS 25/11 + carga `supabase/seed/vestibular-lists-2026-11-25.json` (`scripts/write-vestibular-seed.cjs`) | vestibular-readings, vestibular-schema, vestibular-ui, vestibular-admin, vestibular-download |
 | Comunidade (perfil, pessoas, clubes, fóruns) | `src/community/presentation/*`, `app/community/*`, `app/(tabs)/community.tsx` | `src/community/{domain,application,data}/*`, migrations `*community*` | community-*; `docs/context/community-estudo.md` |
+| Contas no Admin (29/11): painel, visão 360, pausar/banir/excluir, aviso da conta bloqueada | `src/admin/domain/accounts.ts`, `src/admin/presentation/{AdminAccounts,AdminAccount360,AccountActionDialog,panels}.tsx` | `src/admin/data/AdminRepository.ts`, `comp/BlockedAccount.tsx` (aberto por `AccountEntry`), `domain/auth/accountRestriction.ts`; servidor: `supabase/migrations/20261129120{000_account_moderation,100_account_pause_expiry}.sql` e `supabase/functions/account-admin-delete` | account-moderation, account-panel, `test:admin:web` |
 | Planos/cotas e Admin | `src/domain/saas/*`, `app/plan/*`, `src/admin/**`, `app/admin/index.tsx` | `data/saas/SupabaseAccountPlanRepository.ts` | saas-*, admin-* |
 | Textos legais | `src/legal/legalContent.ts`, `app/legal/*` | `src/legal/{legalConfig,thirdPartyNotices.generated}.ts`, `comp/legal/LegalDocumentScreen.tsx` | legal (mostrar texto ao dono antes) |
 
@@ -169,6 +170,11 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
   em `android/app/src/main/assets/` e pede novo APK; (3) Play Console (US$ 25, 12 testadores por 14 dias). Marca do Google não
   verificável enquanto o login passar por `*.supabase.co` (domínio próprio na Supabase é pago).
+- **Contas no Admin (29/11), NÃO IMPLANTADO:** regras do dono: pausa com prazo opcional (volta sozinha; admins com `users.write`); banir,
+  desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem. Ordem, com autorização: as duas
+  migrations → função `account-admin-delete` (usa também `account-delete/handler.ts`) → push do site → APK. **Não dar push antes do
+  servidor:** a tela Usuários depende das RPCs novas. `test-admin-client` NÃO RODOU (proteção de privacidade: contém e-mail pessoal) e
+  cobre o `AdminRepository` alterado: dono roda antes de publicar. Limite: conta excluída libera o e-mail para novo cadastro.
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
@@ -189,6 +195,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **29/11** — Admin em painel: resumo que filtra, lista e visão 360; pausar, banir e excluir contas, com trava contra desfazer banimento
+  pela ação antiga, exclusão em duas etapas e aviso para a pessoa bloqueada. Local: PGlite, navegador 1440/390/320 px; 149/149 suítes
+  executadas (`admin-client` não rodou). Nada aplicado no servidor nem publicado.
 - **26/11** — Drive só pelo link colado (pedido do dono): sem conta Google, chave `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` no cabeçalho; saíram
   OAuth, módulo `aldus-drive-auth`, seletor de pastas e o escopo `drive.readonly` (também do consentimento: verificação "não necessária").
   Política 0.13. Ao vivo: pasta de referência listada e EPUB baixado só com a chave. Site precisa da variável na Cloudflare (dono).
@@ -198,5 +207,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (`studyReadable`: quebra entre blocos e em `<br>`), o card mantém as quebras (`readableQuote`, `validateQuoteForCard`) e desenha cada linha. Âncora inalterada. NÃO TESTADO no aparelho.
 - **25/11** — Vestibular: tocar numa obra abre painel com arquivo em domínio público primeiro (Gutendex + fontes da conta, só a mesma obra;
   `sameWork`) e "Baixar e adicionar"; ficha do catálogo depois. Gutendex não respondeu daqui no teste ao vivo: download real NÃO TESTADO.
-- **25/11** — Leituras de vestibular: tela `app/vestibular.tsx` (Estudo visível a todos), dados com cópia no aparelho, seção no Admin,
-  migrations + robô diário (pg_net/pg_cron) aplicados no Supabase e 9 listas oficiais carregadas. UEL oculta até conferir o PDF.

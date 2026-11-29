@@ -2,6 +2,7 @@ import { supabase } from '@/src/data/remote/supabase';
 import { libraryAccountScope } from '@/src/data/library/LibraryAccountScope';
 import { throwIfAborted,withAbort } from '@/src/core/utils/cancellation';
 import { AdminChangeResult,AdminCommand,AdminFilters,AdminResults,isAdminMetrics,isAdminVestibularData,parseAdminSession } from '../domain/contracts';
+import { ACCOUNT_FAILURES,AccountActionResult,AccountFailure,AccountFilters,AccountOverview,AccountsPanel,isAccountOverview,isAccountsPanel } from '../domain/accounts';
 
 export class AdminError extends Error {
  constructor(readonly code:'denied'|'unavailable'|'invalid',message:string){super(message);}
@@ -10,19 +11,21 @@ export class AdminError extends Error {
  * Identity/JWT frozen per request; every RPC independently checks current server grants. */
 export class AdminRepository {
  async appNotice(signal:AbortSignal):Promise<string>{const value=await this.rpc('aldus_app_notice',{},signal);return typeof value==='string'?value:'';}
- private async rpc(name:string,args:object,signal:AbortSignal):Promise<unknown>{
+ private rpc(name:string,args:object,signal:AbortSignal):Promise<unknown>{return this.post(`/rest/v1/rpc/${name}`,args,signal,30000);}
+ /** `accept`: respostas de recusa com corpo conhecido (função do servidor); as demais viram erro genérico. */
+ private async post(path:string,args:object,signal:AbortSignal,limit:number,accept:readonly number[]=[]):Promise<unknown>{
   const run=libraryAccountScope.capture();throwIfAborted(signal);
   if(!supabase||!run.userId)throw new AdminError('unavailable','Administração indisponível.');
   const controller=new AbortController(),abort=()=>controller.abort();signal.addEventListener('abort',abort,{once:true});
-  const timeout=setTimeout(abort,30000);
+  const timeout=setTimeout(abort,limit);
   try{
    const {data,error}=await withAbort(supabase.auth.getSession(),controller.signal);run.check();
    if(error||data.session?.user.id!==run.userId)throw new AdminError('denied','Acesso administrativo negado.');
-   const response=await withAbort(fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${name}`,{
+   const response=await withAbort(fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}${path}`,{
     method:'POST',headers:{apikey:process.env.EXPO_PUBLIC_SUPABASE_KEY!,Authorization:`Bearer ${data.session.access_token}`,'Content-Type':'application/json'},
     body:JSON.stringify(args),signal:controller.signal,
    }),controller.signal);run.check();
-   if(!response.ok)throw new AdminError(response.status===401||response.status===403?'denied':'unavailable',response.status===401||response.status===403?'Acesso administrativo negado.':'Contrato administrativo indisponível no servidor.');
+   if(!response.ok&&!accept.includes(response.status))throw new AdminError(response.status===401||response.status===403?'denied':'unavailable',response.status===401||response.status===403?'Acesso administrativo negado.':'Contrato administrativo indisponível no servidor.');
    const result:unknown=await withAbort(response.json(),controller.signal);run.check();return result;
   }catch(error){throwIfAborted(signal);run.check();if(error instanceof AdminError)throw error;throw new AdminError('unavailable','Não foi possível consultar a administração.');}
   finally{clearTimeout(timeout);signal.removeEventListener('abort',abort);}
@@ -39,6 +42,33 @@ export class AdminRepository {
  async vestibularChange(action:'publish'|'remove'|'suggestion_done'|'alert_seen',vestibular:string|null,year:number|null,payload:object,reason:string,signal:AbortSignal):Promise<void>{
   const result=await this.rpc('vestibular_admin_change',{p_action:action,p_vestibular:vestibular,p_year:year,p_payload:payload,p_reason:reason},signal) as {ok?:boolean}|null;
   if(!result?.ok)throw new AdminError('invalid','O servidor não confirmou a alteração.');
+ }
+ /** Painel de contas: o mesmo filtro vale para o resumo e para a lista. */
+ async accounts(filters:AccountFilters,signal:AbortSignal):Promise<AccountsPanel>{
+  const result=await this.rpc('aldus_accounts_read',{p_filters:filters},signal) as {version?:number;data?:unknown}|null;
+  if(result?.version!==1||!isAccountsPanel(result.data))throw new AdminError('invalid','Dados das contas incompletos. Atualize para consultar de novo.');
+  return result.data;
+ }
+ async accountOverview(id:string,signal:AbortSignal):Promise<AccountOverview>{
+  const result=await this.rpc('aldus_account_overview',{p_target:id},signal) as {version?:number;data?:unknown}|null;
+  if(result?.version!==1||!isAccountOverview(result.data)||result.data.id!==id)throw new AdminError('invalid','Conta não encontrada.');
+  return result.data;
+ }
+ async moderate(requestId:string,action:'pause'|'ban'|'reactivate'|'unban',target:string,revision:number,until:string|null,message:string,reason:string,confirmation:string,signal:AbortSignal):Promise<AccountActionResult>{
+  return this.accountResult(await this.rpc('aldus_account_moderate',{p_request_id:requestId,p_action:action,p_target:target,p_expected_revision:revision,p_until:until,p_message:message,p_reason:reason,p_confirmation:confirmation},signal));
+ }
+ /** Exclusão definitiva pela função do servidor. Só `deleted:true` confirma; qualquer outra resposta não é sucesso. */
+ async deleteAccount(requestId:string,target:string,revision:number,reason:string,confirmation:string,signal:AbortSignal):Promise<AccountActionResult>{
+  const result=await this.post('/functions/v1/account-admin-delete',{requestId,target,revision,reason,confirmation},signal,120000,[403,409,503]) as {deleted?:boolean;error?:string}|null;
+  if(result?.deleted===true)return {ok:true};
+  if(result?.error==='unavailable')throw new AdminError('unavailable','A exclusão está indisponível no servidor.');
+  return this.accountResult({ok:false,code:result?.error});
+ }
+ private accountResult(value:unknown):AccountActionResult{
+  const result=value as {ok?:boolean;code?:string}|null;
+  if(result?.ok===true)return {ok:true};
+  if(result?.ok===false&&ACCOUNT_FAILURES.includes(result.code as AccountFailure))return {ok:false,code:result.code as AccountFailure};
+  throw new AdminError('invalid','Resposta de alteração inválida.');
  }
  async change(requestId:string,target:string,revision:number,command:AdminCommand,reason:string,confirmation:string,signal:AbortSignal):Promise<AdminChangeResult>{
   const result=await this.rpc('aldus_admin_change',{p_request_id:requestId,p_action:command.action,p_target:target,p_expected_revision:revision,p_payload:command.payload,p_reason:reason,p_confirmation:confirmation},signal) as AdminChangeResult;
