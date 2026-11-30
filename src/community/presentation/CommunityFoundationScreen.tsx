@@ -5,6 +5,6 @@ import { Action, Card, CommunityPage, Copy } from "./components";
 export function CommunityFoundationScreen() {
   return <CommunityPage title="Comunidade"><Card title="Página não encontrada">
     <Copy secondary>Este espaço não está disponível.</Copy>
-    <Action label="Voltar à comunidade" onPress={() => router.replace("/community" as Href)} />
+    <Action label="Abrir a Comunidade" variant="primary" onPress={() => router.replace("/community" as Href)} />
   </Card></CommunityPage>;
 }

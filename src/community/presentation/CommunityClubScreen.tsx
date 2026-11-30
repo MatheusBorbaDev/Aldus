@@ -1,28 +1,35 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { Share, Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
-import { CLUB_DRM_NOTICE, commentsByMilestone, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
-import { SocialError } from "../domain/social";
-import { useCommunity, useCommunityFocus } from "./CommunityProvider";
-import { Action, Card, CommunityGate, CommunityPage, Copy } from "./components";
-import { ContentReport, Field } from "./ContentReport";
+import { copyInvite, shareInvite } from "../adapters/invite";
+import { CLUB_DRM_NOTICE, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
+import { milestoneChange, milestoneName, postDate, readableMilestones } from "../domain/reading";
+import { COMMUNITY_MODERATION_ENABLED } from "../domain/serverFeatures";
+import { HeroAction } from "./CommunityClubsScreen";
+import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
+import { Action, Card, Choice, CommunityGate, CommunityPage, Copy, Dialog, Field, Notice, styles, Tabs } from "./components";
+import { ConfirmDialog, ReportDialog, SafetyMenu, socialMessage } from "./SafetyMenu";
 
-const message = (error: unknown) => error instanceof SocialError ? error.message : "Não foi possível concluir. Tente de novo.";
+type Area = "talk" | "members" | "about";
+const AREAS: Array<{ id: Area; label: string }> = [{ id: "talk", label: "Conversa" }, { id: "members", label: "Membros" }, { id: "about", label: "Sobre" }];
 
 /**
- * Um clube (Etapa 3). Cada membro marca até onde leu; os comentários só aparecem até esse marco e só se comenta um marco já
- * alcançado. O dono vê o código do convite, gera outro, remove membros e comentários e pode excluir o clube.
+ * Um clube (redesign de 30/11/2026): o livro e o trecho atual no topo; depois Conversa, Membros e Sobre. A conversa começa no trecho
+ * atual, e o servidor só envia o que vem até ele. A lista de membros não mostra até onde cada um leu.
  */
 export function CommunityClubScreen() {
   useCommunityFocus();
   const { id: raw } = useLocalSearchParams<{ id: string }>();
   const clubId = typeof raw === "string" ? raw : "";
-  const { social } = useCommunity(), { palette } = useAppTheme();
+  const { social, view } = useCommunity(), { palette } = useAppTheme();
+  const myId = view?.state.profile?.userId ?? null;
   const [state, setState] = useState<{ gateway: CommunityClubsGateway; clubId: string; detail: ClubDetail; comments: ClubComment[] } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState(""), [draftMilestone, setDraftMilestone] = useState(0);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
+  const [area, setArea] = useState<Area>("talk"), [closed, setClosed] = useState<Record<number, boolean>>({});
+  const [dialog, setDialog] = useState<"milestone" | "comment" | "invite" | "leave" | "delete" | "report" | { remove: string; username: string } | null>(null);
+  // O rascunho fica na página: fechar a janela ou falhar o envio não apaga o que foi escrito.
+  const [draft, setDraft] = useState({ text: "", milestone: 0 });
   const run = useRef(0);
 
   const load = useCallback(async () => {
@@ -31,84 +38,143 @@ export function CommunityClubScreen() {
     if (!social) return;
     try {
       const [detail, comments] = await Promise.all([social.clubDetail(clubId), social.listClubComments(clubId)]);
-      if (run.current === current) { setState({ gateway: social, clubId, detail, comments }); setDraftMilestone(value => value >= 1 && value <= detail.me.reachedMilestone ? value : detail.me.reachedMilestone); }
-    } catch (error) { if (run.current === current) setFailure(message(error)); }
+      if (run.current === current) setState({ gateway: social, clubId, detail, comments });
+    } catch (error) { if (run.current === current) setFailure(socialMessage(error)); }
   }, [social, clubId]);
-  useEffect(() => { setNotice(null); setConfirm(null); void load(); }, [load]);
+  useEffect(() => { setNotice(null); setDialog(null); setArea("talk"); setClosed({}); setDraft({ text: "", milestone: 0 }); }, [social, clubId]);
+  useCommunityLoad(load);
 
-  const act = async (work: (gateway: CommunityClubsGateway) => Promise<string | void>, reload = true) => {
-    if (!social || busy) return false;
-    setBusy(true); setNotice(null);
-    try { const done = await work(social); if (reload) await load(); if (done) setNotice(done); return true; }
-    catch (error) { setNotice(message(error)); return false; }
-    finally { setBusy(false); }
-  };
   const current = state?.gateway === social && state.clubId === clubId ? state : null;
   const detail = current?.detail, reached = detail?.me.reachedMilestone ?? 0, owner = detail?.me.role === "owner";
+  const milestones = detail?.club.milestones ?? [], here = `/community/club/${clubId}`;
+  const close = () => setDialog(null);
+  const done = (message: string) => { setNotice(message); void load(); };
+  const invite = detail ? `Entre no clube "${detail.club.name}" no Aldus com o código ${detail.club.inviteCode}. ${CLUB_DRM_NOTICE}` : "";
+  const sendInvite = async (work: (text: string) => Promise<boolean | void>, message: string | null) => {
+    try { const result = await work(invite); setNotice(result === false ? null : message); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "Não foi possível concluir. Tente de novo."); }
+  };
 
-  return <CommunityPage title={detail?.club.name ?? "Clube"}><CommunityGate>
-    {notice ? <Text accessibilityRole="alert" style={{ color: palette.text }}>{notice}</Text> : null}
-    {failure ? <Card title="Clube indisponível"><Text accessibilityRole="alert" style={{ color: palette.text }}>{failure}</Text><Action label="Tentar novamente" disabled={busy} onPress={() => void load()} /></Card>
-      : !detail ? <Copy secondary>Consultando…</Copy> : <>
-        <Card title={detail.club.bookTitle}>
-          {detail.club.description ? <Copy>{detail.club.description}</Copy> : null}
-          <Copy secondary>{CLUB_DRM_NOTICE}</Copy>
-        </Card>
-        <Card title="Até onde você leu">
-          <Copy secondary>Os membros do clube veem o marco que você marcar. Comentários de marcos à frente ficam escondidos até você chegar lá.</Copy>
-          {detail.club.milestones.map((label, index) => <Action key={label + index} disabled={busy}
-            label={`${reached === index + 1 ? "Você está aqui: " : reached > index ? "Lido: " : ""}${label}`}
-            onPress={() => void act(async gateway => { await gateway.setClubMilestone(clubId, index + 1); return `Marco atualizado: ${label}.`; })} />)}
-          {reached > 0 ? <Action label="Ainda não comecei" disabled={busy} onPress={() => void act(async gateway => { await gateway.setClubMilestone(clubId, 0); })} /> : null}
-        </Card>
-        <Card title="Comentários">
-          {reached === 0 ? <Copy secondary>Marque um marco para ler e escrever comentários até ele.</Copy> : <>
-            {commentsByMilestone(current!.comments, detail.club.milestones).map(group => <Card key={group.milestone} title={group.label}>
-              {group.comments.map(comment => <Card key={comment.id}>
-                <Copy secondary>{publicLabel(comment.author)}</Copy>
-                <Copy>{comment.body}</Copy>
-                {comment.mine || owner ? <Action label="Remover comentário" disabled={busy} onPress={() => void act(async gateway => { await gateway.removeClubComment(comment.id); return "Comentário removido."; })} /> : null}
-                {!comment.mine ? <ContentReport label="comentário" busy={busy} onSend={(reason, text) => act(async gateway => { await gateway.reportContent("club_comment", comment.id, reason, text); return "Denúncia enviada."; }, false)} /> : null}
-              </Card>)}
+  return <CommunityPage title="Clube" footer={detail && area === "talk" && reached > 0
+    ? <Action label={draft.text.trim() ? "Continuar comentário" : "Comentar"} icon="chatbubble-outline" variant="primary" onPress={() => { setDraft(value => ({ ...value, milestone: value.milestone >= 1 && value.milestone <= reached ? value.milestone : reached })); setDialog("comment"); }} /> : undefined}>
+    <CommunityGate>
+      {!detail ? failure ? <Card title="Clube indisponível"><Notice text={failure} /><Action label="Tentar novamente" onPress={() => void load()} /></Card> : <Copy secondary>Consultando…</Copy> : <>
+        <View style={styles.hero}>
+          <Text style={styles.heroText}>{detail.club.name}</Text>
+          <Text accessibilityRole="header" style={styles.heroTitle}>{detail.club.bookTitle}</Text>
+          <Text style={styles.heroStrong}>{reached ? `Você está em: ${milestoneName(milestones, reached, reached)}` : "Você ainda não começou"}</Text>
+          <HeroAction label="Mudar meu trecho" onPress={() => setDialog("milestone")} />
+        </View>
+        <Tabs label="Partes do clube" value={area} items={AREAS} onChange={id => setArea(id)} />
+        <Notice text={notice} />
+        {failure ? <><Notice text={failure} /><Action label="Tentar novamente" onPress={() => void load()} /></> : null}
+
+        {area === "talk" ? <>
+          {reached === 0 ? <Copy>Quando você terminar o primeiro trecho, toque em Mudar meu trecho. A conversa dele aparece aqui.</Copy> : null}
+          {readableMilestones(reached).map(milestone => <Conversation key={milestone} title={milestones[milestone - 1]} open={!(closed[milestone] ?? milestone !== reached)}
+            onToggle={() => setClosed(value => ({ ...value, [milestone]: !(value[milestone] ?? milestone !== reached) }))}>
+            {current!.comments.filter(comment => comment.milestone === milestone).map(comment => <Card key={comment.id}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}><Copy>{publicLabel(comment.author)}</Copy><Copy secondary>{postDate(comment.createdAt)}</Copy></View>
+                <SafetyMenu author={comment.author} mine={comment.mine} from={here} onDone={done} block={() => social!.block(comment.author.userId)}
+                  content={{ name: "comentário", article: "o", report: (reason, details) => social!.reportContent("club_comment", comment.id, reason, details),
+                    ...(comment.mine || owner ? { remove: { text: "O comentário deixa de aparecer para todo o clube. Não dá para desfazer.", run: async () => { await social!.removeClubComment(comment.id); done("Comentário removido."); } } } : {}) }} />
+              </View>
+              <Copy>{comment.body}</Copy>
             </Card>)}
-            {!current!.comments.length ? <Copy secondary>Ninguém comentou até o seu marco ainda.</Copy> : null}
-            <Copy>Comentar sobre</Copy>
-            {detail.club.milestones.slice(0, reached).map((label, index) => <Action key={`m${index}`} disabled={busy}
-              label={`${draftMilestone === index + 1 ? "Selecionado: " : ""}comentar sobre ${label}`} onPress={() => setDraftMilestone(index + 1)} />)}
-            <Field label="Seu comentário" value={draft} onChange={setDraft} busy={busy} multiline maxLength={2000} />
-            <Action label="Publicar comentário" disabled={busy || !draft.trim() || draftMilestone < 1} onPress={() => void act(async gateway => {
-              await gateway.addClubComment(clubId, draftMilestone, draft); setDraft(""); return "Comentário publicado para o clube.";
-            })} />
-          </>}
-        </Card>
-        <Card title="Membros">
-          {detail.members.map(member => <Card key={member.userId}>
-            <Copy>{publicLabel(member)}{member.role === "owner" ? " · criou o clube" : ""}</Copy>
-            <Copy secondary>{member.reachedMilestone ? `Leu até: ${detail.club.milestones[member.reachedMilestone - 1]}` : "Ainda não marcou"}</Copy>
-            {owner && member.role !== "owner" ? (confirm === `member:${member.userId}`
-              ? <><Action label={`Confirmar: remover @${member.username}`} disabled={busy} onPress={() => void act(async gateway => { await gateway.removeClubMember(clubId, member.userId); setConfirm(null); return "Membro removido."; })} />
-                <Action label="Manter" disabled={busy} onPress={() => setConfirm(null)} /></>
-              : <Action label={`Remover @${member.username} do clube`} disabled={busy} onPress={() => setConfirm(`member:${member.userId}`)} />) : null}
-          </Card>)}
-        </Card>
-        {owner ? <Card title="Convite">
-          <Copy>Código: {detail.club.inviteCode}</Copy>
-          <Copy secondary>Envie o código a quem você quer convidar. Quem tiver o código pode entrar; gere outro para que o antigo pare de valer.</Copy>
-          <Action label="Compartilhar código" disabled={busy} onPress={() => void Share.share({ message: `Entre no clube "${detail.club.name}" no Aldus com o código ${detail.club.inviteCode}. ${CLUB_DRM_NOTICE}` }).catch(() => undefined)} />
-          <Action label="Gerar novo código" disabled={busy} onPress={() => void act(async gateway => { await gateway.regenerateInvite(clubId); return "Novo código gerado. O anterior não vale mais."; })} />
-        </Card> : null}
-        <Card>
-          {owner ? (confirm === "delete"
-            ? <><Copy secondary>Excluir apaga o clube, os comentários e a participação de todos. Não dá para desfazer.</Copy>
-              <Action label="Confirmar: excluir o clube" disabled={busy} onPress={() => void act(async gateway => { await gateway.deleteClub(clubId); router.replace("/community/clubs" as Href); }, false)} />
-              <Action label="Manter o clube" disabled={busy} onPress={() => setConfirm(null)} /></>
-            : <Action label="Excluir o clube" disabled={busy} onPress={() => setConfirm("delete")} />)
-          : (confirm === "leave"
-            ? <><Action label="Confirmar: sair do clube" disabled={busy} onPress={() => void act(async gateway => { await gateway.leaveClub(clubId); router.replace("/community/clubs" as Href); }, false)} />
-              <Action label="Ficar no clube" disabled={busy} onPress={() => setConfirm(null)} /></>
-            : <Action label="Sair do clube" disabled={busy} onPress={() => setConfirm("leave")} />)}
-        </Card>
+            {!current!.comments.some(comment => comment.milestone === milestone) ? <Copy secondary>Ninguém comentou este trecho ainda.</Copy> : null}
+          </Conversation>)}
+          {reached > 0 && reached < milestones.length ? <Copy secondary>As conversas dos próximos trechos aparecem quando você chegar neles.</Copy> : null}
+        </> : null}
+
+        {area === "members" ? detail.members.map(member => <Card key={member.userId}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}><Copy>{publicLabel(member)}</Copy>{member.role === "owner" ? <Copy secondary>Criou o clube</Copy> : null}</View>
+            {member.userId === myId ? null : <SafetyMenu author={member} mine={false} from={here} onDone={done} block={() => social!.block(member.userId)}
+              reportPerson={(reason, details) => social!.report(member.userId, reason, details)}
+              extra={owner && member.role !== "owner" ? [{ key: "kick", label: `Remover @${member.username} do clube`, icon: "person-remove-outline", onPress: () => setDialog({ remove: member.userId, username: member.username }) }] : []} />}
+          </View>
+        </Card>) : null}
+
+        {area === "about" ? <>
+          {detail.club.description ? <Card title="Como combinamos a leitura"><Copy>{detail.club.description}</Copy></Card> : null}
+          <Card title="Como funciona">
+            <Copy>Cada conversa aparece só para quem chegou ao trecho dela. Ninguém vê até onde você leu nesta versão; versões antigas do app ainda mostram.</Copy>
+            <Copy secondary>{CLUB_DRM_NOTICE}</Copy>
+          </Card>
+          {owner ? <Card title="Convite">
+            <Text selectable accessibilityLabel={`Código do convite: ${detail.club.inviteCode?.split("").join(" ")}`} style={[styles.rowTitle, { letterSpacing: 2, color: palette.text }]}>{detail.club.inviteCode}</Text>
+            <Copy secondary>Quem tiver o código pode entrar.</Copy>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <Action label="Copiar convite" icon="copy-outline" variant="primary" onPress={() => void sendInvite(copyInvite, "Convite copiado.")} />
+              <Action label="Compartilhar convite" icon="share-social-outline" onPress={() => void sendInvite(shareInvite, null)} />
+              <Action label="Gerar outro código" variant="ghost" onPress={() => setDialog("invite")} />
+            </View>
+          </Card> : null}
+          {COMMUNITY_MODERATION_ENABLED && !owner ? <Action label="Denunciar este clube" icon="flag-outline" onPress={() => setDialog("report")} /> : null}
+          <Action label={owner ? "Excluir o clube" : "Sair do clube"} icon={owner ? "trash-outline" : "exit-outline"} onPress={() => setDialog(owner ? "delete" : "leave")} />
+        </> : null}
+
+        {dialog === "milestone" ? <MilestoneDialog milestones={milestones} reached={reached} onClose={close} onSave={async next => {
+          await social!.setClubMilestone(clubId, next); setClosed({}); close(); done(next ? `Seu trecho agora é: ${milestones[next - 1]}.` : "Você voltou ao começo.");
+        }} /> : null}
+        {dialog === "comment" ? <CommentDialog milestones={milestones} reached={reached} draft={draft} onDraft={setDraft} onClose={close} onSend={async () => {
+          const sent = draft.milestone; await social!.addClubComment(clubId, sent, draft.text); setDraft({ text: "", milestone: 0 }); setClosed(value => ({ ...value, [sent]: false })); close(); done("Comentário publicado para o clube.");
+        }} /> : null}
+        {dialog === "invite" ? <ConfirmDialog title="Gerar outro código?" text="O código atual deixa de valer, e quem ainda não entrou vai precisar do novo. Os membros continuam no clube." confirm="Gerar outro código" onClose={close}
+          onConfirm={async () => { await social!.regenerateInvite(clubId); done("Novo código gerado. O anterior não vale mais."); }} /> : null}
+        {dialog === "leave" ? <ConfirmDialog title="Sair do clube?" text="Seu trecho marcado é apagado. Seus comentários continuam no clube. Para voltar, você vai precisar de um convite." confirm="Sair do clube" danger onClose={close}
+          onConfirm={async () => { await social!.leaveClub(clubId); router.dismissTo("/community" as Href); }} /> : null}
+        {dialog === "delete" ? <ConfirmDialog title="Excluir o clube?" text="O clube, os comentários e a participação de todos são apagados. Não dá para desfazer." confirm="Excluir o clube" danger onClose={close}
+          onConfirm={async () => { await social!.deleteClub(clubId); router.dismissTo("/community" as Href); }} /> : null}
+        {dialog === "report" ? <ReportDialog subject="este clube" onClose={close} onSend={async (reason, details) => { await social!.reportContent("club", clubId, reason, details); done("Denúncia enviada."); }} /> : null}
+        {dialog && typeof dialog === "object" ? <ConfirmDialog title={`Remover @${dialog.username} do clube?`} text="A pessoa perde o acesso ao clube. Os comentários dela continuam. Ela pode entrar de novo se ainda tiver o código; para evitar isso, gere outro em Sobre."
+          confirm="Remover do clube" danger onClose={close} onConfirm={async () => { await social!.removeClubMember(clubId, dialog.remove); done("Membro removido."); }} /> : null}
       </>}
-    <Action label="Voltar aos clubes" onPress={() => router.replace("/community/clubs" as Href)} />
-  </CommunityGate></CommunityPage>;
+    </CommunityGate>
+  </CommunityPage>;
+}
+
+function Conversation({ title, open, onToggle, children }: PropsWithChildren<{ title: string; open: boolean; onToggle(): void }>) {
+  const { palette } = useAppTheme();
+  return <View style={{ gap: 10 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Conversa: ${title}`} aria-expanded={open} accessibilityState={{ expanded: open }} onPress={onToggle} android_ripple={{ color: palette.border }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderBottomWidth: 1, borderBottomColor: palette.border }}>
+      <Text style={[styles.rowTitle, { color: palette.text, flex: 1 }]}>{title}</Text><Text aria-hidden style={{ color: palette.secondaryText, fontSize: 18 }}>{open ? "−" : "+"}</Text>
+    </Pressable>
+    {open ? children : null}
+  </View>;
+}
+
+/** Escolher o trecho e, só depois de ver a consequência, confirmar. */
+function MilestoneDialog({ milestones, reached, onSave, onClose }: { milestones: string[]; reached: number; onSave(next: number): Promise<void>; onClose(): void }) {
+  const [next, setNext] = useState(reached), [revealed, setRevealed] = useState(false), [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const change = milestoneChange(reached, next);
+  const save = async () => {
+    setBusy(true); setError(null);
+    try { await onSave(next); } catch (failure) { setError(socialMessage(failure)); setBusy(false); }
+  };
+  return confirming && change ? <Dialog title={`Mudar para: ${milestoneName(milestones, next, reached, revealed)}?`} busy={busy} error={error} onClose={onClose}
+    actions={<><Action label="Confirmar mudança" variant="primary" disabled={busy} onPress={() => void save()} /><Action label="Escolher outro" disabled={busy} onPress={() => setConfirming(false)} /></>}>
+    <Copy>{change}</Copy>
+  </Dialog> : <Dialog title="Até onde você leu?" onClose={onClose} actions={<Action label="Continuar" variant="primary" disabled={!change} onPress={() => setConfirming(true)} />}>
+    <Choice label="Ainda não comecei" selected={next === 0} onPress={() => setNext(0)} />
+    {milestones.map((_, index) => <Choice key={index} label={milestoneName(milestones, index + 1, reached, revealed)} detail={index + 1 === reached ? "Você está aqui" : undefined} selected={next === index + 1} onPress={() => setNext(index + 1)} />)}
+    {reached < milestones.length && !revealed ? <><Copy secondary>Os nomes dos próximos trechos estão ocultos porque podem conter spoilers.</Copy><Action label="Mostrar os nomes" variant="ghost" onPress={() => setRevealed(true)} /></> : null}
+  </Dialog>;
+}
+
+function CommentDialog({ milestones, reached, draft, onDraft, onSend, onClose }: { milestones: string[]; reached: number; draft: { text: string; milestone: number }; onDraft(value: { text: string; milestone: number }): void; onSend(): Promise<void>; onClose(): void }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    setBusy(true); setError(null);
+    try { await onSend(); } catch (failure) { setError(socialMessage(failure)); setBusy(false); }
+  };
+  return <Dialog title="Comentar" busy={busy} error={error} onClose={onClose} actions={<Action label={busy ? "Publicando…" : "Publicar comentário"} variant="primary" disabled={busy || !draft.text.trim()} onPress={() => void send()} />}>
+    <Field label="Seu comentário" value={draft.text} onChange={text => onDraft({ ...draft, text })} busy={busy} multiline maxLength={2000} />
+    <Copy>Sobre qual trecho?</Copy>
+    {readableMilestones(reached).map(milestone => <Choice key={milestone} label={milestones[milestone - 1]} selected={draft.milestone === milestone} disabled={busy} onPress={() => onDraft({ ...draft, milestone })} />)}
+    <Copy secondary>Só quem já chegou a esse trecho vai ver. Não conte o que vem depois dele.</Copy>
+  </Dialog>;
 }

@@ -7,7 +7,8 @@ import { rows, SocialError, type ReportReason } from "./social";
  */
 export const CLUB_DRM_NOTICE = "Cada pessoa lê a própria cópia do livro. O Aldus não envia nem empresta o arquivo, e livros com DRM de loja podem não abrir no app.";
 export type ClubRole = "owner" | "member";
-export type ContentKind = "club_comment" | "thread" | "post";
+/** "club" só com a migração nova aplicada (`serverFeatures.ts`). */
+export type ContentKind = "club_comment" | "thread" | "post" | "club";
 export interface PublicName { userId: string; username: string; displayName: string | null }
 export interface ClubSummary { id: string; name: string; bookTitle: string; role: ClubRole; reachedMilestone: number; milestoneCount: number }
 export interface ClubMember extends PublicName { role: ClubRole; reachedMilestone: number }

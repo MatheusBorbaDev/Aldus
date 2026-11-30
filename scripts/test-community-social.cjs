@@ -101,15 +101,7 @@ const remoteRow = (extra = {}) => ({ user_id: A, username: 'alice', display_name
   let net = fake();
   const profile = { ...local, privacy: 'PRIVATE' };
   let context = { loading: false, error: null, refresh: async () => {}, service: {}, social: net.gateway, view: { state: { ...emptyState(A), profile } } };
-  const load = require('./community-test-loader.cjs')({
-    react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-    'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Image: 'Image', TextInput: 'TextInput', ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: x => x } },
-    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 28, bottom: 24 }) },
-    '@expo/vector-icons': { Ionicons: 'Ionicons' },
-    'expo-router': { router: { push: p => navigations.push(p), replace: p => navigations.push(p), back: () => navigations.push('back'), canGoBack: () => true }, useLocalSearchParams: () => params },
-    '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) },
-    './CommunityProvider': { useCommunity: () => context, useCommunityFocus: () => {} },
-  });
+  const load = require('./community-test-loader.cjs')(require('./community-ui-mocks.cjs')(React, { navigations, params: () => params, palette, context: () => context }));
   let renderer;
   const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   const render = async Component => { if (renderer) await act(async () => renderer.unmount()); await act(async () => { renderer = create(React.createElement(Component)); }); await flush(); return renderer.root; };
@@ -158,15 +150,16 @@ const remoteRow = (extra = {}) => ({ user_id: A, username: 'alice', display_name
   net.state.readers.bob = { ...net.state.readers.bob, relation: 'following', followsMe: true };
   net.state.profiles[B] = social.parsePublishedProfile(remoteRow({ user_id: B, username: 'bob', display_name: 'Bob', bio: 'Bio do Bob', privacy: 'FOLLOWERS' }));
   await render(Reader); assert.match(text(), /Bio do Bob/); assert.match(text(), /Segue você/); assert.match(text(), /Meta: 12 livros em 2026/); assert.ok(button('Deixar de seguir'));
-  await press('Bloquear @bob'); assert.equal(net.state.log.filter(l => l[0] === 'block').length, 0); await press('Confirmar: bloquear @bob');
+  const menu = async item => { await press('Opções de @bob'); await press(item); };
+  await menu('Bloquear @bob'); assert.equal(net.state.log.filter(l => l[0] === 'block').length, 0); assert.match(text(), /A pessoa não é avisada/); await press('Bloquear @bob');
   assert.deepEqual(net.state.log.at(-1), ['block', B]); assert.equal(navigations.at(-1), '/community/people');
-  await render(Reader); await press('Denunciar @bob'); await press('Assédio ou ofensa');
+  await render(Reader); await menu('Denunciar @bob'); assert.equal(button('Enviar denúncia').props.disabled, true, 'nenhum motivo vem marcado'); await press('Assédio ou ofensa');
   const details = renderer.root.findAllByType('TextInput').find(n => n.props.accessibilityLabel === 'Detalhes da denúncia (opcional)');
   await act(async () => details.props.onChangeText('mensagens ofensivas')); await press('Enviar denúncia');
   assert.deepEqual(net.state.log.at(-1), ['report', B, 'harassment', 'mensagens ofensivas']); assert.match(text(), /Denúncia enviada/);
   params = { username: 'ninguem' }; await render(Reader); assert.match(text(), /Leitor não encontrado/); assert.equal(button('Seguir'), undefined);
   net.state.readers.alice = { userId: A, username: 'alice', displayName: 'Alice', avatar: null, privacy: 'PUBLIC', relation: 'self', followsMe: false };
-  params = { username: 'alice' }; await render(Reader); assert.match(text(), /Este é o seu perfil/); assert.equal(button('Bloquear @alice'), undefined);
+  params = { username: 'alice' }; await render(Reader); assert.match(text(), /Este é o seu perfil/); assert.equal(button('Opções de @alice'), undefined);
   for (const b of renderer.root.findAllByType('Pressable')) assert.ok(b.props.accessibilityLabel, 'todo botão tem rótulo');
   await act(async () => renderer.unmount());
   console.log('PASS community social app: contrato validado, só perfil literário publicado e por ato explícito, gateway com sessão da conta e erros mapeados, Pessoas/Leitor (publicar, pedidos, busca, retirar, bloquear, denunciar), servidor indisponível e troca de conta. Sem rede.');

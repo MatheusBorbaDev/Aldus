@@ -137,7 +137,6 @@ function AppShell() {
                 <Stack.Screen name="account/delete" />
                 <Stack.Screen name="plan/index" />
                 <Stack.Screen name="plan/compare" />
-                <Stack.Screen name="community" />
                 <Stack.Screen name="admin/index" />
               </Stack.Protected>
             </Stack>}

@@ -1,25 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
-import { Text, TextInput, View } from "react-native";
-import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { View } from "react-native";
 import type { Privacy } from "../domain/models";
 import {
-  type BlockedReader, type CommunitySocialGateway, type FollowEntry, type PublishedProfile, type ReaderCard, SocialError,
+  type BlockedReader, type CommunitySocialGateway, type FollowEntry, type PublishedProfile, type ReaderCard,
   normalizeUsernameQuery, publicationOutdated,
 } from "../domain/social";
-import { useCommunity, useCommunityFocus } from "./CommunityProvider";
-import { Action, Card, CommunityGate, CommunityPage, Copy } from "./components";
+import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
+import { Action, Card, CommunityGate, CommunityPage, Copy, Field, Notice } from "./components";
+import { socialMessage as message } from "./SafetyMenu";
 
 const privacyNames: Record<Privacy, string> = { PUBLIC: "Público", FOLLOWERS: "Seguidores", PRIVATE: "Privado" };
 export const PUBLISH_DISCLOSURE = "Ao publicar, outros leitores passam a ver: nome de exibição, @usuário, avatar, bio, favoritos e meta anual. Sua biblioteca, progresso, tempo de leitura, grifos e notas não são enviados.";
 interface Network { publication: PublishedProfile | null; requests: FollowEntry[]; followers: FollowEntry[]; following: FollowEntry[]; sent: FollowEntry[]; blocked: BlockedReader[] }
-const message = (error: unknown) => error instanceof SocialError ? error.message : "Não foi possível concluir. Tente de novo.";
 const readerHref = (username: string) => `/community/reader/${username}` as Href;
 
 /** Pessoas (Etapa 2): publicar o perfil, encontrar leitores, pedidos, quem segue e bloqueados. Nada aqui é inventado: listas vazias são vazias. */
 export function CommunityPeopleScreen() {
   useCommunityFocus();
-  const { view, social } = useCommunity(), { palette } = useAppTheme();
+  const { view, social } = useCommunity();
   const profile = view?.state.profile ?? null;
   const [network, setNetwork] = useState<{ social: CommunitySocialGateway; value: Network } | null>(null);
   const [failure, setFailure] = useState<{ social: CommunitySocialGateway | null; text: string } | null>(null);
@@ -39,7 +38,8 @@ export function CommunityPeopleScreen() {
       if (run.current === current) setNetwork({ social, value: { publication, requests, followers, following, sent, blocked } });
     } catch (error) { if (run.current === current) setFailure({ social, text: message(error) }); }
   }, [social]);
-  useEffect(() => { setResults(null); setNotice(null); setConfirmLeave(false); void load(); }, [load]);
+  useEffect(() => { setResults(null); setNotice(null); setConfirmLeave(false); }, [social]);
+  useCommunityLoad(load);
 
   const act = async (work: (gateway: CommunitySocialGateway) => Promise<string | void>) => {
     if (!social || busy) return;
@@ -67,11 +67,34 @@ export function CommunityPeopleScreen() {
     </View>
   );
 
-  return <CommunityPage title="Pessoas"><CommunityGate>{profile && <>
+  return <CommunityPage title="Comunidade" section="people"><CommunityGate>{profile && <>
     <Copy secondary>Leitores que você escolhe acompanhar. Sem contagem de seguidores, ranking ou comparação.</Copy>
-    {notice ? <Text accessibilityRole="alert" style={{ color: palette.text }}>{notice}</Text> : null}
+    <Notice text={notice} />
+    {data ? <>
+      {data.requests.length ? <Card title="Pedidos para seguir você">
+        {data.requests.map(entry => row(entry, null, [
+          [`Aceitar @${entry.username}`, () => void act(async gateway => { await gateway.respondFollow(entry.userId, true); })],
+          [`Recusar @${entry.username}`, () => void act(async gateway => { await gateway.respondFollow(entry.userId, false); })]]))}
+      </Card> : null}
+      <Card title="Encontrar leitores">
+        <Copy secondary>Busque pelo @usuário ou pelo começo do nome. Quem você segue vê o seu @usuário.</Copy>
+        <Field label="Buscar leitor por @usuário ou nome" value={query} onChange={setQuery} busy={busy} maxLength={41} plain onSubmit={() => void search()} />
+        <Action label="Buscar" icon="search" disabled={busy || normalizeUsernameQuery(query).length < 2} onPress={() => void search()} />
+        {results?.map(card => row(card, card.privacy === "FOLLOWERS" ? "Perfil para seguidores" : null, [[`Ver perfil de @${card.username}`, () => router.push(readerHref(card.username))]]))}
+      </Card>
+      <Card title="Você segue">
+        {data.following.length || data.sent.length ? <>
+          {data.following.map(entry => row(entry, null, [[`Ver perfil de @${entry.username}`, () => router.push(readerHref(entry.username))]]))}
+          {data.sent.map(entry => row(entry, "Pedido enviado, aguardando resposta", [[`Cancelar pedido a @${entry.username}`, () => void act(async gateway => { await gateway.unfollow(entry.userId); })]]))}
+        </> : <Copy secondary>Você ainda não segue ninguém.</Copy>}
+      </Card>
+      <Card title="Seguem você">
+        {data.followers.length ? data.followers.map(entry => row(entry, null, [[`Remover @${entry.username} dos seguidores`, () => void act(async gateway => { await gateway.removeFollower(entry.userId); })]]))
+          : <Copy secondary>{data.publication ? "Ninguém segue você ainda." : "Publique o perfil para que outros leitores possam seguir você."}</Copy>}
+      </Card>
+    </> : null}
     <Card title="Seu perfil na rede">
-      {error ? <><Text accessibilityRole="alert" style={{ color: palette.text }}>{error}</Text><Action label="Tentar novamente" disabled={busy} onPress={() => void load()} /></>
+      {error ? <><Notice text={error} /><Action label="Tentar novamente" disabled={busy} onPress={() => void load()} /></>
         : !data ? <Copy secondary>Consultando a rede…</Copy>
         : data.publication ? <>
           <Copy>{`Publicado como ${privacyNames[data.publication.privacy]}.`}</Copy>
@@ -93,32 +116,9 @@ export function CommunityPeopleScreen() {
         </>}
     </Card>
     {data ? <>
-      <Card title="Encontrar leitores">
-        <Copy secondary>Busque pelo @usuário ou pelo começo do nome. Quem você segue vê o seu @usuário.</Copy>
-        <TextInput accessibilityLabel="Buscar leitor por @usuário ou nome" value={query} onChangeText={setQuery} editable={!busy} maxLength={41} autoCapitalize="none" autoCorrect={false}
-          onSubmitEditing={() => void search()} style={{ color: palette.text, backgroundColor: palette.input, borderColor: palette.border, borderWidth: 1, borderRadius: 6, padding: 12, minHeight: 48 }} />
-        <Action label="Buscar" disabled={busy || normalizeUsernameQuery(query).length < 2} onPress={() => void search()} />
-        {results?.map(card => row(card, card.privacy === "FOLLOWERS" ? "Perfil para seguidores" : null, [[`Ver perfil de @${card.username}`, () => router.push(readerHref(card.username))]]))}
-      </Card>
-      {data.requests.length ? <Card title="Pedidos para seguir você">
-        {data.requests.map(entry => row(entry, null, [
-          [`Aceitar @${entry.username}`, () => void act(async gateway => { await gateway.respondFollow(entry.userId, true); })],
-          [`Recusar @${entry.username}`, () => void act(async gateway => { await gateway.respondFollow(entry.userId, false); })]]))}
-      </Card> : null}
-      <Card title="Você segue">
-        {data.following.length || data.sent.length ? <>
-          {data.following.map(entry => row(entry, null, [[`Ver perfil de @${entry.username}`, () => router.push(readerHref(entry.username))]]))}
-          {data.sent.map(entry => row(entry, "Pedido enviado, aguardando resposta", [[`Cancelar pedido a @${entry.username}`, () => void act(async gateway => { await gateway.unfollow(entry.userId); })]]))}
-        </> : <Copy secondary>Você ainda não segue ninguém.</Copy>}
-      </Card>
-      <Card title="Seguem você">
-        {data.followers.length ? data.followers.map(entry => row(entry, null, [[`Remover @${entry.username} dos seguidores`, () => void act(async gateway => { await gateway.removeFollower(entry.userId); })]]))
-          : <Copy secondary>{data.publication ? "Ninguém segue você ainda." : "Publique o perfil para que outros leitores possam seguir você."}</Copy>}
-      </Card>
       {data.blocked.length ? <Card title="Bloqueados">
         {data.blocked.map(entry => row({ username: entry.username, displayName: null }, null, [[`Desbloquear @${entry.username}`, () => void act(async gateway => { await gateway.unblock(entry.userId); })]]))}
       </Card> : null}
     </> : null}
-    <Action label="Voltar à comunidade" onPress={() => router.replace("/community" as Href)} />
   </>}</CommunityGate></CommunityPage>;
 }

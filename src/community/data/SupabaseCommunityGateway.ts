@@ -9,6 +9,8 @@ import {
   normalizeInviteCode, parseClubComment, parseClubDetail, parseClubSummary, parseThreadDetail, parseThreadSummary,
 } from "../domain/clubs";
 
+import { COMMUNITY_MODERATION_ENABLED } from "../domain/serverFeatures";
+
 type RemoteError = { code?: string | null; message?: string | null } | null;
 type RemoteResult = { data: unknown; error: RemoteError };
 /** Só o que este gateway usa do cliente Supabase; facilita o teste sem rede. */
@@ -179,7 +181,7 @@ export class SupabaseCommunityGateway implements CommunitySocialGateway, Communi
   async removePost(postId: string): Promise<void> { await this.rpc("community_remove_post", { p_post: this.id(postId) }); }
   async reportContent(kind: ContentKind, id: string, reason: ReportReason, details: string): Promise<void> {
     const text = details.trim();
-    if (!["club_comment", "thread", "post"].includes(kind) || !reportReasons.includes(reason) || text.length > 1000) throw new SocialError("report");
+    if (!["club_comment", "thread", "post", ...(COMMUNITY_MODERATION_ENABLED ? ["club"] : [])].includes(kind) || !reportReasons.includes(reason) || text.length > 1000) throw new SocialError("report");
     await this.rpc("community_report_content", { p_kind: kind, p_id: this.id(id), p_reason: reason, p_details: text });
   }
 }

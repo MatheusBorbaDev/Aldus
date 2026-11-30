@@ -1,24 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
-import { Text } from "react-native";
-import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
-import { CLUB_DRM_NOTICE, normalizeInviteCode, parseMilestoneLines, type ClubSummary, type CommunityClubsGateway } from "../domain/clubs";
-import { SocialError } from "../domain/social";
-import { useCommunity, useCommunityFocus } from "./CommunityProvider";
-import { Action, Card, CommunityGate, CommunityPage, Copy } from "./components";
-import { Field } from "./ContentReport";
+import { Pressable, Text, View } from "react-native";
+import { DesktopGrid } from "@/src/presentation/components/desktop/DesktopColumns";
+import { CLUB_DRM_NOTICE, normalizeInviteCode, type ClubSummary, type CommunityClubsGateway } from "../domain/clubs";
+import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
+import { Action, CommunityGate, CommunityPage, Copy, Dialog, Field, Notice, Row, styles } from "./components";
+import { socialMessage } from "./SafetyMenu";
 
-const message = (error: unknown) => error instanceof SocialError ? error.message : "Não foi possível concluir. Tente de novo.";
 const clubHref = (id: string) => `/community/club/${id}` as Href;
+const STEPS = ["Entre num clube com um convite ou crie o seu.", "Marque até onde você leu, no seu ritmo.", "Converse sobre cada trecho, sem spoilers do que vem depois."];
 
-/** Clubes de leitura por convite (Etapa 3): os clubes da conta, criar um clube e entrar com um código. Sem contagem de membros. */
+/** Página inicial da Comunidade (30/11/2026): os clubes da conta ou, no primeiro uso, como funciona e por onde começar. */
 export function CommunityClubsScreen() {
   useCommunityFocus();
-  const { social } = useCommunity(), { palette } = useAppTheme();
+  const { social } = useCommunity();
   const [clubs, setClubs] = useState<{ gateway: CommunityClubsGateway; list: ClubSummary[] } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const [code, setCode] = useState(""), [creating, setCreating] = useState(false);
-  const [name, setName] = useState(""), [bookTitle, setBookTitle] = useState(""), [description, setDescription] = useState(""), [milestones, setMilestones] = useState("");
+  const [failure, setFailure] = useState<string | null>(null), [joining, setJoining] = useState(false);
   const run = useRef(0);
 
   const load = useCallback(async () => {
@@ -26,52 +23,55 @@ export function CommunityClubsScreen() {
     setFailure(null);
     if (!social) return;
     try { const list = await social.listMyClubs(); if (run.current === current) setClubs({ gateway: social, list }); }
-    catch (error) { if (run.current === current) setFailure(message(error)); }
+    catch (error) { if (run.current === current) setFailure(socialMessage(error)); }
   }, [social]);
-  useEffect(() => { setNotice(null); void load(); }, [load]);
-
-  const act = async (work: (gateway: CommunityClubsGateway) => Promise<string | void>) => {
-    if (!social || busy) return;
-    setBusy(true); setNotice(null);
-    try { const done = await work(social); await load(); if (done) setNotice(done); }
-    catch (error) { setNotice(message(error)); }
-    finally { setBusy(false); }
-  };
+  useEffect(() => { setJoining(false); }, [social]);
+  useCommunityLoad(load);
   const list = clubs?.gateway === social ? clubs.list : null;
 
-  return <CommunityPage title="Clubes"><CommunityGate>
-    <Copy secondary>Leitura conjunta só com quem você convidar. Os comentários ficam presos aos marcos do livro: ninguém vê o que vem depois do ponto onde está.</Copy>
-    <Copy secondary>{CLUB_DRM_NOTICE}</Copy>
-    {notice ? <Text accessibilityRole="alert" style={{ color: palette.text }}>{notice}</Text> : null}
-    <Card title="Seus clubes">
-      {failure ? <><Text accessibilityRole="alert" style={{ color: palette.text }}>{failure}</Text><Action label="Tentar novamente" disabled={busy} onPress={() => void load()} /></>
-        : list === null ? <Copy secondary>Consultando…</Copy>
-        : list.length === 0 ? <Copy secondary>Você ainda não participa de nenhum clube.</Copy>
-        : list.map(club => <Action key={club.id} label={`${club.name} · ${club.bookTitle}${club.role === "owner" ? " · criado por você" : ""}`} onPress={() => router.push(clubHref(club.id))} />)}
-    </Card>
-    {list !== null ? <>
-      <Card title="Entrar com um código">
-        <Field label="Código do convite" value={code} onChange={setCode} busy={busy} maxLength={14} />
-        <Action label="Entrar no clube" disabled={busy || normalizeInviteCode(code).length !== 10} onPress={() => void act(async gateway => {
-          const id = await gateway.joinClub(code); setCode(""); router.push(clubHref(id));
-        })} />
-      </Card>
-      <Card title="Criar um clube">
-        {!creating ? <Action label="Criar um clube" disabled={busy} onPress={() => setCreating(true)} /> : <>
-          <Field label="Nome do clube" value={name} onChange={setName} busy={busy} maxLength={80} />
-          <Field label="Livro (só o título)" value={bookTitle} onChange={setBookTitle} busy={busy} maxLength={200} />
-          <Field label="Descrição (opcional)" value={description} onChange={setDescription} busy={busy} multiline maxLength={600} />
-          <Field label="Marcos de leitura, um por linha (de 2 a 12)" value={milestones} onChange={setMilestones} busy={busy} multiline maxLength={1600} />
-          <Copy secondary>Exemplo: "Capítulos 1 a 20" numa linha e "Capítulos 21 ao fim" na outra. O clube recebe um código para você enviar a quem quiser convidar.</Copy>
-          <Action label="Salvar clube" disabled={busy} onPress={() => void act(async gateway => {
-            const created = await gateway.createClub(name.trim(), description.trim(), bookTitle.trim(), parseMilestoneLines(milestones));
-            setCreating(false); setName(""); setBookTitle(""); setDescription(""); setMilestones("");
-            router.push(clubHref(created.clubId));
-          })} />
-          <Action label="Cancelar" disabled={busy} onPress={() => setCreating(false)} />
-        </>}
-      </Card>
-    </> : null}
-    <Action label="Voltar à comunidade" onPress={() => router.replace("/community" as Href)} />
+  return <CommunityPage title="Comunidade" section="clubs" wide><CommunityGate>
+    {failure ? <><Notice text={failure} /><Action label="Tentar novamente" onPress={() => void load()} /></>
+      : list === null ? <Copy secondary>Consultando seus clubes…</Copy>
+      : list.length === 0 ? <View style={styles.hero}>
+        <Text accessibilityRole="header" style={styles.heroTitle}>Leia junto, no seu ritmo</Text>
+        {STEPS.map((step, index) => <Text key={step} style={styles.heroText}><Text style={styles.heroStrong}>{index + 1}. </Text>{step}</Text>)}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
+          <HeroAction label="Tenho um convite" onPress={() => setJoining(true)} />
+          <HeroAction label="Criar um clube" onPress={() => router.push("/community/new-club" as Href)} />
+        </View>
+      </View>
+      : <>
+        <DesktopGrid>{list.map(club => <Row key={club.id} title={club.bookTitle} onPress={() => router.push(clubHref(club.id))}
+          detail={`${club.name} · ${club.reachedMilestone ? `você está no trecho ${club.reachedMilestone} de ${club.milestoneCount}` : "você ainda não começou"}`} />)}</DesktopGrid>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Action label="Tenho um convite" icon="ticket-outline" onPress={() => setJoining(true)} />
+          <Action label="Criar um clube" icon="add" onPress={() => router.push("/community/new-club" as Href)} />
+        </View>
+      </>}
+    {list !== null ? <Copy secondary>{`Os clubes são só para quem recebe o convite. ${CLUB_DRM_NOTICE}`}</Copy> : null}
+    {joining && social ? <JoinDialog gateway={social} onClose={() => setJoining(false)} onJoined={id => { setJoining(false); router.push(clubHref(id)); }} /> : null}
   </CommunityGate></CommunityPage>;
+}
+
+/** Botão creme sobre o azul-noite. */
+export function HeroAction({ label, onPress, disabled = false }: { label: string; onPress(): void; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} android_ripple={{ color: "#CFC7BA" }}
+    style={[styles.heroAction, { opacity: disabled ? .6 : 1 }]}><Text style={styles.heroActionText}>{label}</Text></Pressable>;
+}
+
+function JoinDialog({ gateway, onClose, onJoined }: { gateway: CommunityClubsGateway; onClose(): void; onJoined(id: string): void }) {
+  const [code, setCode] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const ready = normalizeInviteCode(code).length === 10 && !busy;
+  const join = async () => {
+    if (!ready) return;
+    setBusy(true); setError(null);
+    try { const id = await gateway.joinClub(code); if (live.current) onJoined(id); }
+    catch (failure) { if (live.current) { setError(socialMessage(failure)); setBusy(false); } }
+  };
+  return <Dialog title="Entrar com um convite" busy={busy} error={error} onClose={onClose} actions={<Action label="Entrar no clube" variant="primary" disabled={!ready} onPress={() => void join()} />}>
+    <Field label="Código do convite" value={code} onChange={setCode} busy={busy} maxLength={14} onSubmit={() => void join()} />
+    <Copy secondary>O código tem 10 letras e números. Ao entrar, os membros veem o seu @usuário e o que você comentar.</Copy>
+  </Dialog>;
 }

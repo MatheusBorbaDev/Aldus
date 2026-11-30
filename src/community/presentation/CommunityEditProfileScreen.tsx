@@ -5,12 +5,12 @@ import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { privacyOptions, validateProfile } from "../domain/profile";
 import type { LiteraryProfile, Privacy } from "../domain/models";
 import { useCommunity, useCommunityFocus } from "./CommunityProvider";
-import { Action, Card, CommunityGate, CommunityPage, Copy } from "./components";
+import { Action, Card, Choice, CommunityGate, CommunityPage, Copy } from "./components";
 
 const privacyLabels: Record<Privacy, string> = { PUBLIC: "Público", FOLLOWERS: "Seguidores", PRIVATE: "Privado" };
 export function CommunityEditProfileScreen() {
   useCommunityFocus(); const { view } = useCommunity();
-  return <CommunityPage title="Editar perfil"><CommunityGate>{view?.state.profile && <ProfileForm initial={view.state.profile} revision={view.state.revision} />}</CommunityGate></CommunityPage>;
+  return <CommunityPage title="Editar perfil" parent="/community/profile"><CommunityGate>{view?.state.profile && <ProfileForm initial={view.state.profile} revision={view.state.revision} />}</CommunityGate></CommunityPage>;
 }
 function ProfileForm({ initial, revision }: { initial: LiteraryProfile; revision: number }) {
   const { service, refresh } = useCommunity(), { palette } = useAppTheme();
@@ -46,10 +46,10 @@ function ProfileForm({ initial, revision }: { initial: LiteraryProfile; revision
     <Card title="Meta anual">{field("Livros na meta (vazio para remover)", target, setTarget, false, 5, true)}{field("Ano da meta", year, setYear, false, 4, true)}</Card>
     {(["privacy", "activityPrivacy"] as const).map(key => <Card key={key} title={key === "privacy" ? "Privacidade do perfil" : "Privacidade de novas atividades"}>
       <Copy secondary>{key === "privacy" ? "Vale para o perfil que você publicar em Pessoas: Público aparece para todos, Seguidores só para quem você aceitar, e Privado não pode ser publicado. Salvar aqui não publica nada." : "Atividades não são publicadas nesta etapa. Atividades anteriores mantêm sua própria privacidade."}</Copy>
-      {privacyOptions.map(value => <Action key={value} label={`${draft[key] === value ? "Selecionado: " : ""}${privacyLabels[value]}`} disabled={busy} onPress={() => setDraft({ ...draft, [key]: value })} />)}
+      {privacyOptions.map(value => <Choice key={value} label={`${key === "privacy" ? "Perfil" : "Novas atividades"}: ${privacyLabels[value]}`} selected={draft[key] === value} disabled={busy} onPress={() => setDraft({ ...draft, [key]: value })} />)}
     </Card>)}
     {error && <Text accessibilityRole="alert" style={{ color: palette.text }}>{error}</Text>}
-    <Action label={busy ? "Salvando…" : "Salvar perfil"} disabled={busy} onPress={() => void save()} />
-    <Action label="Cancelar" disabled={busy} onPress={() => router.back()} />
+    <Action label={busy ? "Salvando…" : "Salvar perfil"} variant="primary" disabled={busy} onPress={() => void save()} />
+    <Action label="Cancelar" variant="ghost" disabled={busy} onPress={() => router.back()} />
   </>;
 }

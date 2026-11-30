@@ -42,6 +42,10 @@ export function CommunityProvider({ children }: PropsWithChildren) {
 export function useCommunity() {
   const value = useContext(Context); if (!value) throw Error("CommunityProvider ausente."); return value;
 }
+/** Carrega ao abrir e de novo ao voltar para a página: ela continua montada por baixo das outras. */
+export function useCommunityLoad(load: () => Promise<void>) {
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+}
 export function useCommunityFocus() {
   const { refresh } = useCommunity();
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
