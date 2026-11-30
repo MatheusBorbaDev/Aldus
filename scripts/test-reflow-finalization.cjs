@@ -37,13 +37,18 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
  const tricky={a:'x'.repeat(16383)+'😀\ud800\udc00\ud800\n\\"<',b:[undefined,null,1,NaN,true],skip:undefined};
  assert.equal(await serializer(tricky),JSON.stringify(tricky));
  const big={...document,chapters:[{id:'big',title:'Large',blocks:Array.from({length:20000},(_,i)=>({type:'paragraph',text:'Readable prose 😀 & < >. '.repeat(16),pageNumber:i+1}))}]};
- let beats=0;const timer=setInterval(()=>beats++,1),started=performance.now(),before=process.memoryUsage();
- assert.equal(await quality.isValidatedReflowDocumentAsync(big),true);const validationMs=performance.now()-started;const serialStart=performance.now();const serialized=await serializer(big);const serializationMs=performance.now()-serialStart;clearInterval(timer);
- assert.deepEqual(JSON.parse(serialized),big);assert.ok(beats>2,'Large validation/serialization must let host input execute');
+ // 30/11/2026: a fast machine (GitHub) finished a whole step inside the first slice, before the timer could cancel. A clock that moves
+ // a fixed amount per reading always leaves several slices, whatever the speed. The app's slice length and the host timers stay real.
+ const realNow=performance.now,now=()=>realNow.call(performance);let clock=0,step=1;performance.now=()=>clock+=step; // Validation reads it ~1,900 times; serialization ~240,000.
+ try{
+ let beats=0;const timer=setInterval(()=>beats++,1),started=now(),before=process.memoryUsage();
+ assert.equal(await quality.isValidatedReflowDocumentAsync(big),true);const validationMs=now()-started,validationBeats=beats;step=0.01;const serialStart=now();const serialized=await serializer(big);const serializationMs=now()-serialStart;clearInterval(timer);
+ assert.deepEqual(JSON.parse(serialized),big);assert.ok(validationBeats>2&&beats-validationBeats>2,'Large validation/serialization must let host input execute');
  const controller=new AbortController(),work=serializer(big,controller.signal);setTimeout(()=>controller.abort(),0);await assert.rejects(work,{name:'AbortError'});
- const canceled=new AbortController();const validation=quality.isValidatedReflowDocumentAsync(big,canceled.signal);setTimeout(()=>canceled.abort(),0);await assert.rejects(validation,{name:'AbortError'});
+ step=1;const canceled=new AbortController();const validation=quality.isValidatedReflowDocumentAsync(big,canceled.signal);setTimeout(()=>canceled.abort(),0);await assert.rejects(validation,{name:'AbortError'});
  assert.deepEqual(await builder.toStoredReflowChaptersAsync('owned',document),builder.toStoredReflowChapters('owned',document));
  console.log(JSON.stringify({jsonBytes:Buffer.byteLength(serialized),validationMs:Math.round(validationMs),serializationMs:Math.round(serializationMs),hostTurns:beats,heapBefore:before.heapUsed,heapAfter:process.memoryUsage().heapUsed}));
+ }finally{performance.now=realNow}
  if(process.argv.includes('--pdfs')){
    const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
    for(const file of ['assets/Livros/memórias postumas.pdf']){

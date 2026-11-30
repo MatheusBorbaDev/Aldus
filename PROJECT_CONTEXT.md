@@ -223,9 +223,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **30/11** — Sincronização: cinco falhas reproduzidas e corrigidas (posição voltava sozinha; edições e versões se perdiam), escolha de posição e
-  estado no leitor, escolhas legíveis na Conta. Dois aparelhos simulados em migrations reais (Postgres local), 360 passos aleatórios; desfazer
-  cada correção faz o teste falhar. Diário pronto e desligado (migração não aplicada). Conta, Supabase e celular reais NÃO TESTADOS.
+- **30/11** — Sincronização: cinco falhas corrigidas, escolha de posição e estado no leitor; dois aparelhos simulados (Postgres local). Diário desligado (migração não aplicada); conta, Supabase e celular reais NÃO TESTADOS. CI FALHOU em `90aa6eb`
+  (run 46440062214, 154/155): `reflow-finalization` supunha trabalho maior que uma fatia de 48 ms; agora usa relógio simulado (app sem mudança).
 - **30/11** — CI verde de novo (run 46428639702, `183afe5`), após falhas no typecheck desde 23/11 segundo o relato recebido: dois `style` de
   `DesktopSidebar.tsx` usavam `hovered`, tipo que só existe com os arquivos gerados pelo Expo. Agora usam `isHovered`, sem mudar o visual.
   Clone limpo: typecheck, deno check, 152/152, export, web-build, diff e audit (sem falha crítica; 6 moderadas e 3 altas).
