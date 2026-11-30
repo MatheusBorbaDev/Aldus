@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View, type PressableStateCallbackType } from "react-native";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControls";
 import { numberLabel } from "@/src/presentation/i18n/ptBR";
@@ -104,7 +104,7 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
               {...({ "aria-current": focused ? "page" : undefined } as object)}
               accessibilityLabel={options.title ?? route.name}
               onPress={() => open(route)}
-              style={({ hovered }: { hovered?: boolean }) => [styles.item, focused ? { backgroundColor: palette.accentSoft } : hovered ? { backgroundColor: palette.surfaceSecondary } : null]}
+              style={state => [styles.item, focused ? { backgroundColor: palette.accentSoft } : isHovered(state) ? { backgroundColor: palette.surfaceSecondary } : null]}
             >
               {options.tabBarIcon?.({ focused, color, size: 20 })}
               <Text style={[typography.label, { color: focused ? palette.text : palette.secondaryText, fontWeight: focused ? "700" : "600" }]}>{options.title ?? route.name}</Text>
@@ -115,6 +115,11 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
       <SidebarSyncStatus />
     </View>
   );
+}
+
+/** `hovered` só existe na Web; os tipos do Expo que o declaram são gerados em cada PC e não existem no CI. */
+function isHovered(state: PressableStateCallbackType): boolean {
+  return (state as PressableStateCallbackType & { hovered?: boolean }).hovered === true;
 }
 
 function SidebarSyncStatus() {
@@ -133,7 +138,7 @@ function SidebarSyncStatus() {
       accessibilityLabel={`${label}. Abrir sincronização na Conta`}
       accessibilityHint={PERIODIC_SYNC_HINT}
       onPress={() => router.push("/settings")}
-      style={({ hovered }: { hovered?: boolean }) => [styles.sync, { borderTopColor: palette.border }, hovered ? { backgroundColor: palette.surfaceSecondary } : null]}
+      style={state => [styles.sync, { borderTopColor: palette.border }, isHovered(state) ? { backgroundColor: palette.surfaceSecondary } : null]}
     >
       <Ionicons name={icon} size={18} color={palette.secondaryText} />
       <Text numberOfLines={2} style={[typography.caption, styles.syncText, { color: palette.secondaryText }]}>{label}</Text>
