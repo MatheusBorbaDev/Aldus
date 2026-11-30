@@ -50,7 +50,8 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
-  fora do ledger); `username-login` publicada com Upstash. Acesso só pelo painel no Chrome, com autorização.
+  fora do ledger); `username-login` publicada com Upstash. Em 30/11, pelo conector Supabase: `20261129120000/120100` (no ledger com o nome do arquivo e a versão
+  do dia da aplicação; não usar `db push`) e a função `account-admin-delete` (`verify_jwt=true`). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
 
 ## 4. Arquitetura e invariantes
 
@@ -170,11 +171,12 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
   em `android/app/src/main/assets/` e pede novo APK; (3) Play Console (US$ 25, 12 testadores por 14 dias). Marca do Google não
   verificável enquanto o login passar por `*.supabase.co` (domínio próprio na Supabase é pago).
-- **Contas no Admin (29/11), NÃO IMPLANTADO:** regras do dono: pausa com prazo opcional (volta sozinha; admins com `users.write`); banir,
-  desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem. Ordem, com autorização: as duas
-  migrations → função `account-admin-delete` (usa também `account-delete/handler.ts`) → push do site → APK. **Não dar push antes do
-  servidor:** a tela Usuários depende das RPCs novas. `test-admin-client` NÃO RODOU (proteção de privacidade: contém e-mail pessoal) e
-  cobre o `AdminRepository` alterado: dono roda antes de publicar. Limite: conta excluída libera o e-mail para novo cadastro.
+- **Contas no Admin (29/11), SERVIDOR IMPLANTADO em 30/11; site e APK NÃO:** regras do dono: pausa com prazo opcional (volta sozinha; admins
+  com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem. Falta, com
+  autorização: push do site → APK. `test-admin-client` NÃO RODOU (a proteção de privacidade recusou comandos que o citavam; supõe-se que
+  tenha e-mail pessoal, arquivo não aberto) e cobre o `AdminRepository` alterado: dono roda antes do push. NÃO TESTADO: sessão real com
+  código de segurança, ações e exclusão reais, e o token real na função (`verify_jwt`; se recusar, nada é excluído). Limite: conta excluída
+  libera o e-mail para novo cadastro. Termos: a seção "Encerramento" não cobre pausa, banimento e exclusão pela equipe (texto ao dono antes).
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
@@ -195,6 +197,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Contas no Admin: servidor aplicado (autorizado). 13 funções e os 3 arquivos da função idênticos ao repositório; RLS e
+  permissões conferidas; sem login tudo nega (RPCs 42501, função 401); 12 contas inalteradas, 0 restrições; só o vínculo de
+  `aldus_admin_members` impediria exclusão (contas já protegidas). Site e APK não publicados; nenhuma ação real exercitada.
 - **29/11** — Admin em painel: resumo que filtra, lista e visão 360; pausar, banir e excluir contas, com trava contra desfazer banimento
   pela ação antiga, exclusão em duas etapas e aviso para a pessoa bloqueada. Local: PGlite, navegador 1440/390/320 px; 149/149 suítes
   executadas (`admin-client` não rodou). Nada aplicado no servidor nem publicado.
@@ -205,5 +210,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   no Google Postmaster Tools; 1ª leva de 10 inscritos enviada pela Brevo. Placeholder do nome trocado para `contact.NOME` (Brevo em pt-BR).
 - **25/11** — Card de trecho: versos e parágrafos saíam colados ("apagariaMas"). O leitor manda junto da âncora uma cópia legível
   (`studyReadable`: quebra entre blocos e em `<br>`), o card mantém as quebras (`readableQuote`, `validateQuoteForCard`) e desenha cada linha. Âncora inalterada. NÃO TESTADO no aparelho.
-- **25/11** — Vestibular: tocar numa obra abre painel com arquivo em domínio público primeiro (Gutendex + fontes da conta, só a mesma obra;
-  `sameWork`) e "Baixar e adicionar"; ficha do catálogo depois. Gutendex não respondeu daqui no teste ao vivo: download real NÃO TESTADO.
