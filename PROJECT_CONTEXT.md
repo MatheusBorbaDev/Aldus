@@ -239,7 +239,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **30/11** — Comunidade refeita: abas, primeiro uso, criação em três etapas, trecho com confirmação, spoilers ocultos e menu de segurança em
   tudo. Servidor e fila do Admin prontos e desligados (migration NÃO APLICADA), testados em Postgres local; os testes acusaram uma regra frouxa
-  na migration, corrigida. 28/28 proteções desfeitas acusadas. Contas reais, Supabase e celular NÃO TESTADOS.
+  na migration, corrigida. 28/28 proteções acusadas; rotas reais 16/16 (conta e servidor fictícios). Contas reais, Supabase e celular NÃO TESTADOS. CI verde (run 46499147494, 159/159) e site em `3b35f38`.
 - **30/11** — Exportar grifos e notas em Markdown, CSV do Readwise e texto, de um livro ou de todos; no Android, salvar pela tela do sistema.
   Nada inventado, cortado ou tirado do livro. Downloads e cópia reais no Chromium; Markdown 72/72 num interpretador independente; 19/19
   proteções desfeitas acusadas. Colunas do Readwise INFERIDAS; celular e serviços NÃO TESTADOS. CI verde e site em `8d3ab69` (run 46471540651, 158/158).
