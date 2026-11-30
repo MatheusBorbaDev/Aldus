@@ -37,6 +37,39 @@ const header = key => all.find(h => h.key === key)?.value;
 assert.equal(header('X-Content-Type-Options'), 'nosniff');
 assert.equal(header('Referrer-Policy'), 'strict-origin-when-cross-origin');
 assert.equal(header('X-Frame-Options'), 'DENY');
+// 180 dias, só este endereço: sem subdomínios e sem a lista dos navegadores (preload), que demora meses para desfazer.
+assert.equal(header('Strict-Transport-Security'), 'max-age=15552000');
+// CSP (30/11/2026): nenhum script de fora ou escrito na página, só os do app e os de hash conhecido; calculada do export a cada build.
+{
+  const { contentSecurityPolicy, inlineScripts, readerScripts, sha256 } = require('./content-security-policy.cjs');
+  const landing = '<script>landing()</script><script type="application/ld+json">{"a":1}</script><script src="/app.js" defer></script>';
+  const policy = contentSecurityPolicy([landing]), rule = name => policy.split('; ').find(part => part.startsWith(name + ' '))?.slice(name.length + 1);
+  assert.deepEqual(inlineScripts(landing), ['landing()'], 'data and files are not inline scripts');
+  const scripts = rule('script-src').split(' ');
+  assert.deepEqual(scripts.filter(value => !value.startsWith("'sha256-")), ["'self'", "'unsafe-eval'"], 'no other site, no unsafe-inline, no blob: or data: scripts');
+  assert.ok(scripts.includes(sha256('landing()'))); assert.equal(sha256('a\r\nb'), sha256('a\nb'), 'the browser reads line breaks as LF');
+  assert.deepEqual(['object-src', 'frame-ancestors', 'base-uri', 'form-action', 'default-src', 'frame-src'].map(rule), ["'none'", "'none'", "'self'", "'self'", "'self'", "'self'"]);
+  assert.ok(!/cloudflareinsights|http:(?!s)|(?:^|[ ;])\*(?:[ ;]|$)/.test(policy), 'no statistics script, no plain http, no bare wildcard');
+  // O script do leitor, com qualquer livro e ajuste, é um dos liberados (a política vale também dentro do iframe do livro).
+  const reader = readerScripts(); assert.equal(reader.length, 4); for (const script of reader) assert.ok(scripts.includes(sha256(script)));
+  const load = require('./community-test-loader.cjs')({ '@/src/utils/epubOpenMetrics': { epubDiagnosticConsole: { log() {} } } });
+  const { createEpubReaderDocument } = load('src/presentation/components/EpubReaderDocument.ts');
+  const book = createEpubReaderDocument([{ id: 'x', bookId: 'x', title: 'Título "com" <aspas>', html: '<p>Olá</p><script>roubar()</script>', orderIndex: 0, characterCount: 3 }], { fontSize: 19, fontFamily: 'System', marginSize: 33, textColor: '#222222', backgroundColor: '#fafafa', desktopInput: true, initialRestorePending: true });
+  const inBook = inlineScripts(book); assert.equal(inBook.length, 1, 'a script written in the book is removed'); assert.ok(scripts.includes(sha256(inBook[0])));
+  const { cloudflareFiles } = require('./write-cloudflare-assets.cjs');
+  const files = cloudflareFiles({ vercelConfig: vercel, segments: ['library'], policy });
+  assert.match(files.headers, /^\/\*\n(?: {2}.+\n)* {2}Content-Security-Policy: default-src 'self'; /); assert.equal(files.headers.split('Content-Security-Policy').length, 2);
+  assert.throws(() => cloudflareFiles({ vercelConfig: vercel, segments: ['library'], policy: 'x'.repeat(2000) }), /longo demais/, 'Cloudflare would silently drop the line');
+}
+// Foto de perfil: só as do Google; outro endereço entregaria o IP de quem abre o perfil.
+{
+  const { trustedAvatar } = require('./community-test-loader.cjs')({})('src/domain/auth/avatar.ts');
+  for (const good of ['https://lh3.googleusercontent.com/a/AbC-1=s96-c', 'https://lh6.googleusercontent.com/x/y']) assert.equal(trustedAvatar(good), good);
+  for (const bad of [null, undefined, 7, '', 'https://exemplo.invalid/foto.png', 'http://lh3.googleusercontent.com/a', 'https://lh3.googleusercontent.com.exemplo.invalid/a', 'https://exemplo.invalid/https://lh3.googleusercontent.com/a',
+    'https://lh3.googleusercontent.com@exemplo.invalid/a', 'https://lh3.googleusercontent.com:8443/a', 'https://lh3.googleusercontent.com\\@exemplo.invalid/a', 'https://lh3.googleusercontent.com/', 'https://lh9.googleusercontent.com/a', 'https://sites.googleusercontent.com/a',
+    'javascript:alert(1)', 'data:image/png;base64,AA', ' https://lh3.googleusercontent.com/a', 'https://lh3.googleusercontent.com/a b', 'https://lh3.googleusercontent.com/' + 'a'.repeat(2048)]) assert.equal(trustedAvatar(bad), null, String(bad).slice(0, 70));
+  for (const file of ['src/community/presentation/components.tsx', 'app/account/index.tsx']) { const source = fs.readFileSync(file, 'utf8'); assert.match(source, /trustedAvatar\(profile\??\.avatar/, file); assert.doesNotMatch(source, /uri: profile\??\.avatar/, file); }
+}
 for (const feature of ['camera=()', 'microphone=()', 'geolocation=()', 'payment=()']) assert.ok(header('Permissions-Policy').includes(feature), feature);
 
 // Repositório: nenhum arquivo de ambiente ou chave privada versionado; só a chave de ensaio documentada.

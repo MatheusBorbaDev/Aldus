@@ -48,3 +48,15 @@ Registre URL HTTPS real, ID/ambiente, fonte/dirty, checks executados e limites n
 Sem publicação realizada, entregue caminhos locais e diga que não houve deploy. Nunca invente
 URL, status READY, login autenticado ou aprovação de CI. Um workflow versionado não prova
 execução remota; consulte a execução correspondente quando isso fizer parte do pedido.
+
+## CSP e cabeçalhos (30/11/2026)
+
+- `scripts/content-security-policy.cjs` calcula a CSP a cada export. O iframe do livro herda a política da página: o script do leitor é liberado
+  por hash, e todas as variações dele entram na lista. **Nada da pessoa, do livro ou dos ajustes pode entrar no script do documento** (use
+  mensagens); senão o build falha. Uma variação fixa nova precisa entrar em `readerScripts()`.
+- Não libere `unsafe-inline` em scripts nem scripts de outros sites. O de estatísticas que a Cloudflare pode acrescentar fica bloqueado: o texto
+  público diz que não há coleta de estatísticas de uso. `unsafe-eval` existe só por causa dos códigos fixos do app (PDF e card).
+- Imagens e conexões aceitam qualquer `https:`, por causa das capas e das bibliotecas cadastradas pela pessoa.
+- HSTS de 180 dias, sem subdomínios nem preload. Enquanto valer num navegador, o site precisa continuar em HTTPS.
+- Mudou o leitor da Web, um worker, um quadro ou um serviço externo? Rode `npm run export:web && npm run test:csp:web` e, depois de publicar,
+  `node scripts/test-csp-web.cjs --live https://aldusreader.com.br cmivracxuihtmsbmtuec` (conta fictícia; nada vai ao servidor).

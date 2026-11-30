@@ -46,6 +46,10 @@ assert.throws(() => cloudflareFiles({ vercelConfig: config, segments: ['fonts'],
 if (process.argv.includes('--exported')) {
   for (const file of ['_headers', '_redirects', '.assetsignore']) assert.ok(fs.existsSync(`dist/${file}`), file);
   const metadata = JSON.parse(fs.readFileSync('dist/build-info.json', 'utf8'));
+  // A política publicada libera exatamente os scripts escritos no HTML deste export.
+  const { inlineScripts, policyForDist, sha256 } = require('./content-security-policy.cjs'), sent = fs.readFileSync('dist/_headers', 'utf8').match(/^ {2}Content-Security-Policy: (.+)$/m)?.[1];
+  assert.equal(sent, policyForDist('dist'), 'CSP do export'); assert.match(fs.readFileSync('dist/_headers', 'utf8'), /^ {2}Strict-Transport-Security: max-age=15552000$/m);
+  for (const page of ['index.html', 'app.html']) for (const script of inlineScripts(fs.readFileSync(`dist/${page}`, 'utf8'))) assert.ok(sent.includes(sha256(script)), page);
   assert.match(metadata.commit, /^[a-f0-9]{40}$/); assert.match(metadata.contentSha256, /^[a-f0-9]{64}$/);
   assert.ok(metadata.webFiles > 0); assert.doesNotMatch(JSON.stringify(metadata), /token|secret|apikey|supabase/i);
   assert.ok(fs.existsSync('dist/index.html'));

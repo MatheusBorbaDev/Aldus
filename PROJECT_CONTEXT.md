@@ -103,6 +103,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Duas páginas, folha centralizada e painéis laterais no PC | `EpubReaderDocument.ts` (`reader-spread`, `updateTypography`) | `src/presentation/layout/{formFactor,desktopSheet,desktopReaderFrame}.ts`; escolha "Páginas na tela" em `ReaderSettingsPanel.tsx` (`desktopPages` no `ReaderSettingsContext`); moldura de celular do leitor (fora do PC) em `app/_layout.tsx` (`usePhoneFrame`) | desktop-layout, `test:desktop:web` |
 | Ler em voz alta | `src/presentation/hooks/useReadAloud.ts` | `dom/reader/speechText.ts` | read-aloud |
 | Brilho e motion cues | `src/presentation/hooks/useNativeReaderBrightness.ts`, `comp/MotionCues{Control,Overlay}.tsx` | `src/presentation/stores/motionCuesStore.ts` | native-brightness, motion-cues |
+| **Proteções do site** (30/11): CSP e HSTS; fotos de perfil só do Google | `scripts/content-security-policy.cjs`, aplicada por `write-cloudflare-assets.cjs`; HSTS em `vercel.json`; `dom/auth/avatar.ts` | regras em `.agents/skills/aldus-web-delivery/SKILL.md` | platform-security, web-build, `test:csp:web` (`--live <site> <projeto>` confere o site no ar sem conta real) |
 | HTML do livro (segurança, imagens) | `dom/reader/sanitizeBookHtml.ts`, `comp/ChapterRenderer.tsx` | | book-html-security |
 
 ### Biblioteca, catálogo e importação
@@ -194,6 +195,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
   PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
   (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
+- **GitHub (30/11, autorizado pelo dono):** busca por segredos e bloqueio de envio ligados; um envio recusado por segredo nunca deve ser contornado.
 - **Repositório público:** tudo o que vai para o GitHub pode ser lido por qualquer pessoa (30/11). Sem dados pessoais nem detalhes de falhas abertas.
 - **Exportar grifos e notas (30/11, tarefa 5 de 8), gratuito; no site, APK NÃO:** sem migração, chave, serviço ou biblioteca nova; a
   Política não muda. FALTA (dono): roteiro no fim de `docs/context/reader.md` (NÃO TESTADO: celular, Notion, Obsidian e Readwise) e
@@ -241,6 +243,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Segurança do site (pedido do dono): CSP calculada a cada build (scripts só do app e por hash), HSTS de 180 dias e fotos de perfil só
+  do Google (o Android recebe num próximo APK); busca por segredos e bloqueio de envio ligados no GitHub. 9/9 testes de navegador e 15/15
+  proteções desfeitas acusadas. Login real, Drive real e outros navegadores NÃO TESTADOS.
 - **30/11** — Conversores do site corrigidos: a tslib da pdf-lib derrubava TXT, FB2, DOCX, MOBI/AZW3 e CBZ (EPUB, PDF e o pacote Android não).
   TXT e CBZ importados no app exportado; o CI agora recusa o padrão da falha. Detalhes no fim de `docs/context/importacao-ocr.md`.
 - **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
@@ -251,6 +256,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Comunidade refeita: abas, primeiro uso, criação em três etapas, trecho com confirmação, spoilers ocultos e menu de segurança em
   tudo. Servidor e fila do Admin prontos e desligados (migration NÃO APLICADA), testados em Postgres local; os testes acusaram uma regra frouxa
   na migration, corrigida. 28/28 proteções acusadas; rotas reais 16/16 (conta e servidor fictícios). Contas reais, Supabase e celular NÃO TESTADOS. CI verde (run 46499147494, 159/159) e site em `3b35f38`.
-- **30/11** — Exportar grifos e notas em Markdown, CSV do Readwise e texto, de um livro ou de todos; no Android, salvar pela tela do sistema.
-  Nada inventado, cortado ou tirado do livro. Downloads e cópia reais no Chromium; Markdown 72/72 num interpretador independente; 19/19
-  proteções desfeitas acusadas. Colunas do Readwise INFERIDAS; celular e serviços NÃO TESTADOS. CI verde e site em `8d3ab69` (run 46471540651, 158/158).

@@ -1,3 +1,4 @@
+import { trustedAvatar } from "@/src/domain/auth/avatar";
 import { appUi } from '@/src/theme/appUi';
 import type { PropsWithChildren, ReactNode } from "react";
 import { router, type Href } from "expo-router";
@@ -126,9 +127,9 @@ export function CommunityGate({ children }: PropsWithChildren) {
   return <>{loading && <Copy secondary>Atualizando sua jornada…</Copy>}{children}</>;
 }
 export function ProfileIdentity({ profile }: { profile: Pick<LiteraryProfile, "displayName" | "username" | "avatar"> }) {
-  const { palette } = useAppTheme();
+  const { palette } = useAppTheme(), avatar = trustedAvatar(profile.avatar);
   return <View style={styles.identity}>
-    {profile.avatar ? <Image source={{ uri: profile.avatar }} accessibilityLabel={`Avatar de ${profile.displayName}`} style={styles.avatar} /> :
+    {avatar ? <Image source={{ uri: avatar }} accessibilityLabel={`Avatar de ${profile.displayName}`} style={styles.avatar} /> :
       <View style={[styles.avatar, { backgroundColor: palette.surfaceSecondary }]}><Text style={{ color: palette.text, fontSize: 24 }}>{profile.displayName[0]?.toUpperCase()}</Text></View>}
     <View style={{ flex: 1, gap: 4 }}><Text style={[styles.name, { color: palette.text }]}>{profile.displayName}</Text><Copy secondary>@{profile.username}</Copy></View>
   </View>;

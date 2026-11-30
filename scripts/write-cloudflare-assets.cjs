@@ -1,5 +1,5 @@
 // Pós-export Web para a Cloudflare (Workers com arquivos estáticos; pedido do dono em 25/11/2026). Gera dentro de dist/:
-// - _headers: os mesmos cabeçalhos do vercel.json (fonte única, para as duas hospedagens não divergirem);
+// - _headers: os mesmos cabeçalhos do vercel.json, mais a Content-Security-Policy calculada do export (content-security-policy.cjs);
 // - _redirects: cada rota do app (pastas e arquivos de app/) é servida pelo app.html em /app com status 200, como a reescrita
 //   "/(.*)" → "/app" da Vercel. A landing continua em / (index.html pré-renderizado). Não há Worker: tudo é arquivo estático.
 // - .assetsignore: o vercel.json copiado para dist/ não sobe para a Cloudflare.
@@ -22,14 +22,16 @@ function appRouteSegments(appDir = path.join(root, 'app')) {
   return [...segments].sort();
 }
 
-function cloudflareFiles({ vercelConfig, segments, distEntries = [] }) {
+function cloudflareFiles({ vercelConfig, segments, distEntries = [], policy = null }) {
   const clash = segments.filter(segment => distEntries.includes(segment) || distEntries.includes(`${segment}.html`) && segment !== 'app');
   if (clash.length) throw Error(`Rota do app com o mesmo nome de um arquivo do export: ${clash.join(', ')}`);
   const headers = vercelConfig.headers.map(rule => {
     const source = rule.source === '/(.*)' ? '/*' : rule.source;
     if (/[()]/.test(source)) throw Error(`Padrão de cabeçalho sem tradução para _headers: ${rule.source}`);
-    return [source, ...rule.headers.map(h => `  ${h.key}: ${h.value}`)].join('\n');
+    return [source, ...rule.headers.map(h => `  ${h.key}: ${h.value}`), ...(source === '/*' && policy ? [`  Content-Security-Policy: ${policy}`] : [])].join('\n');
   }).join('\n\n') + '\n';
+  // A Cloudflare ignora linhas com mais de 2.000 caracteres: melhor falhar do que publicar sem a proteção.
+  if (headers.split('\n').some(line => line.length > 2000)) throw Error('Cabeçalho longo demais para o _headers da Cloudflare.');
   // Regras estáticas (/rota) antes das dinâmicas (/rota/*), como pede a documentação. Destino /app = app.html (URL limpa).
   const redirects = [
     '# Gerado por scripts/write-cloudflare-assets.cjs a partir de app/. Rotas do app usam o app.html; a landing fica em /.',
@@ -44,11 +46,11 @@ function write() {
   if (!fs.existsSync(path.join(dist, 'index.html')) || !fs.existsSync(path.join(dist, 'app.html'))) throw Error('Export Web ausente: rode o export antes.');
   const vercelConfig = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   const segments = appRouteSegments();
-  const files = cloudflareFiles({ vercelConfig, segments, distEntries: fs.readdirSync(dist) });
+  const files = cloudflareFiles({ vercelConfig, segments, distEntries: fs.readdirSync(dist), policy: require('./content-security-policy.cjs').policyForDist(dist) });
   fs.writeFileSync(path.join(dist, '_headers'), files.headers);
   fs.writeFileSync(path.join(dist, '_redirects'), files.redirects);
   fs.writeFileSync(path.join(dist, '.assetsignore'), files.assetsignore);
-  console.log(`PASS Cloudflare: _headers (${vercelConfig.headers.length} regras do vercel.json) e _redirects (${segments.length} rotas do app → /app).`);
+  console.log(`PASS Cloudflare: _headers (${vercelConfig.headers.length} regras do vercel.json e a CSP) e _redirects (${segments.length} rotas do app → /app).`);
 }
 
 module.exports = { appRouteSegments, cloudflareFiles };

@@ -41,6 +41,13 @@ async function makePdf({ pages = 24 } = {}) {
   return Buffer.from(await pdf.save());
 }
 
+/** Quadrinho com três páginas de cor lisa. */
+async function makeCbz() {
+  const JSZip = require('jszip'), { PNG } = require('pngjs'), zip = new JSZip();
+  for (let n = 1; n <= 3; n++) { const png = new PNG({ width: 60, height: 90 }); for (let i = 0; i < png.data.length; i += 4) png.data.set([60 * n, 90, 140, 255], i); zip.file(`pagina-${n}.png`, PNG.sync.write(png)); }
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+
 /** Páginas deitadas (apresentação). */
 async function makeWidePdf() {
   const { PDFDocument, StandardFonts } = require('pdf-lib'), pdf = await PDFDocument.create(), font = await pdf.embedFont(StandardFonts.TimesRoman);
@@ -59,26 +66,33 @@ async function cdp(url) {
   return { command, on: listener => listeners.push(listener), close: () => socket.close() };
 }
 
-/** Abre o app exportado em `dist`. `fn` recebe as ferramentas; tudo é fechado no fim, mesmo quando falha. */
-async function withReader({ dist = path.resolve('dist'), shots, width = 1440, height = 900 }, fn) {
-  const entry = fs.readdirSync(path.join(dist, '_expo/static/js/web')).find(name => name.startsWith('entry-'));
-  const project = fs.readFileSync(path.join(dist, '_expo/static/js/web', entry), 'utf8').match(/https:\/\/([a-z0-9-]+)\.supabase\.co/); assert.ok(project, 'exporte o site antes: npm run export:web');
+/**
+ * Abre o app exportado em `dist`, com os cabeçalhos de segurança que vão ao ar (`_headers`). `live` abre o site publicado em vez do
+ * export, com a mesma conta fictícia e sem falar com o servidor. `fn` recebe as ferramentas; tudo é fechado no fim, mesmo quando falha.
+ */
+async function withReader({ dist = path.resolve('dist'), shots, width = 1440, height = 900, live = null, project: liveProject = null }, fn) {
+  const published = live ? [] : fs.readFileSync(path.join(dist, '_headers'), 'utf8').split('\n\n')[0].split('\n').slice(1).map(line => line.trim().match(/^([^:]+): (.*)$/)).filter(Boolean);
+  const entry = live ? null : fs.readdirSync(path.join(dist, '_expo/static/js/web')).find(name => name.startsWith('entry-'));
+  const project = live ? [null, liveProject] : fs.readFileSync(path.join(dist, '_expo/static/js/web', entry), 'utf8').match(/https:\/\/([a-z0-9-]+)\.supabase\.co/); assert.ok(project, 'exporte o site antes: npm run export:web');
   fs.mkdirSync(shots, { recursive: true });
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.wasm': 'application/wasm' };
   const server = http.createServer((req, res) => {
     const where = new URL(req.url, 'http://fixture').pathname; let target = path.resolve(dist, '.' + decodeURIComponent(where));
-    if (!target.startsWith(dist + path.sep) || !fs.existsSync(target) || fs.statSync(target).isDirectory()) target = path.join(dist, 'app.html');
+    if (!target.startsWith(dist + path.sep) || !fs.existsSync(target) || fs.statSync(target).isDirectory()) target = path.join(dist, where === '/' ? 'index.html' : 'app.html');
+    for (const [, name, value] of published) res.setHeader(name, value);
     res.setHeader('Content-Type', types[path.extname(target)] ?? 'application/octet-stream'); fs.createReadStream(target).pipe(res);
   });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); const origin = `http://127.0.0.1:${server.address().port}`;
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); const origin = live ?? `http://127.0.0.1:${server.address().port}`;
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'aldus-reader-pc-'));
   const chrome = cp.spawn(require('./browser-path.cjs').browserPath(), ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-features=IsolateSandboxedIframes,IsolateOrigins,site-per-process', '--remote-debugging-port=0', `--window-size=${width},${height}`, `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
-  let client; const errors = [];
+  let client; const errors = [], blocked = [];
   try {
     let port; for (let i = 0; i < 100 && !port; i++) { const file = path.join(profile, 'DevToolsActivePort'); if (fs.existsSync(file)) port = fs.readFileSync(file, 'utf8').split('\n')[0]; else await wait(100); } assert.ok(port, 'Chrome');
     client = await cdp((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(tab => tab.type === 'page').webSocketDebuggerUrl);
+    // Bloqueios da CSP na página, nos workers e no iframe do livro.
+    client.on(message => { if (message.method === 'Audits.issueAdded' && message.params.issue.code === 'ContentSecurityPolicyIssue') { const d = message.params.issue.details.contentSecurityPolicyIssueDetails; blocked.push({ directive: d.violatedDirective, url: d.blockedURL ?? '', type: d.contentSecurityPolicyViolationType }); } });
     client.on(message => { if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description?.slice(0, 400) ?? message.params.exceptionDetails.text); });
-    await client.command('Page.enable'); await client.command('Runtime.enable');
+    await client.command('Page.enable'); await client.command('Runtime.enable'); await client.command('Audits.enable');
     await client.command('Page.addScriptToEvaluateOnNewDocument', { source: `if (window.top === window) {
       const uid = '${UID}', user = { id: uid, aud: 'authenticated', role: 'authenticated', email: 'leitora@example.invalid', email_confirmed_at: new Date().toISOString(), app_metadata: { provider: 'email' }, user_metadata: {}, created_at: new Date().toISOString(), factors: [] };
       const token = [btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' })), btoa(JSON.stringify({ sub: uid, exp: Math.floor(Date.now() / 1000) + 86400 })), 'fixture'].join('.');
@@ -109,7 +123,7 @@ async function withReader({ dist = path.resolve('dist'), shots, width = 1440, he
       return result.result.value;
     };
     const tools = {
-      client, evaluate, inBook, errors, wait, origin,
+      client, evaluate, inBook, errors, blocked, wait, origin,
       text: () => evaluate('document.body?.innerText ?? ""'),
       shot: async name => { fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from((await client.command('Page.captureScreenshot', { format: 'png' })).data, 'base64')); },
       size: async (w, h, mobile = false) => { await client.command('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile }); await wait(900); },
@@ -164,4 +178,4 @@ async function withReader({ dist = path.resolve('dist'), shots, width = 1440, he
   }
 }
 
-module.exports = { withReader, makeEpub, makePdf, makeWidePdf, paragraph, wait };
+module.exports = { withReader, makeCbz, makeEpub, makePdf, makeWidePdf, paragraph, wait };

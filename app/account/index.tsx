@@ -6,14 +6,16 @@ import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { router } from "expo-router";
 import { useState } from "react";
 import { AuthGuard } from "@/src/presentation/components/AuthGuard";
+import { trustedAvatar } from "@/src/domain/auth/avatar";
 
 export default function Account() {
   const { user, profile, signOut } = useAuth();
   const { palette } = useAppTheme();
   const [error, setError] = useState<string | null>(null);
+  const avatar = trustedAvatar(profile?.avatar_url);
   return <AuthGuard><AuthForm title="Conta" subtitle="Seu perfil no Aldus Reader">
     <View style={{ alignItems: "center", paddingVertical: 12, gap: 8 }}>
-      {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={{ width: 72, height: 72, borderRadius: 36 }} /> : <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: palette.surfaceSecondary, alignItems: "center", justifyContent: "center" }}><Ionicons name="person-outline" color={palette.accent} size={30} /></View>}
+      {avatar ? <Image source={{ uri: avatar }} style={{ width: 72, height: 72, borderRadius: 36 }} /> : <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: palette.surfaceSecondary, alignItems: "center", justifyContent: "center" }}><Ionicons name="person-outline" color={palette.accent} size={30} /></View>}
       <Text style={{ color: palette.text, fontSize: 19, fontWeight: "700" }}>{profile?.display_name || user?.email || "Leitor"}</Text>
       <Text style={{ color: palette.secondaryText }}>{profile?.username ? `@${profile.username}` : "Sem nome de usuário"}</Text>
       <Text style={{ color: palette.secondaryText }}>{user?.email}</Text>

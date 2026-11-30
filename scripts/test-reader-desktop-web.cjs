@@ -179,7 +179,7 @@ const WORD = (side, line = 1) => `(() => {
     assert.equal(await there('Atalhos do teclado'), false); assert.equal(await evaluate(`!!document.querySelector('[data-testid="reader-side-panel"]')`), false);
     await changed('the touch area turns the page', () => click('Próxima página'), 1); await shot('phone-390');
 
-    assert.deepEqual(t.errors, [], 'no page errors');
+    assert.deepEqual(t.errors, [], 'no page errors'); assert.deepEqual(t.blocked, [], 'the published Content-Security-Policy blocks nothing of the reader');
   });
   console.log('PASS reader on the PC (exported site, Chromium, real keyboard and mouse events): line of up to 35 em and full contrast at 1280/1440/1920; keys before and after clicking the book; Esc, hidden menus and visible focus; one page per wheel gesture; drag and double click select whole words and never turn; highlights by mouse and by keyboard only; search, help, letter shortcuts off; side panel with contents, highlights and bookmarks; dimming; scrolling; PDF Original whole, in pairs, landscape and zoomed; the phone keeps its touch areas. Fictitious account and books.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
