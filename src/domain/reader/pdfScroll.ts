@@ -17,13 +17,14 @@ export function isPdfFlow(value: unknown): value is PdfFlow {
 
 /**
  * Controlador em fonte JavaScript literal (o `toString()` do Hermes não é fonte): roda na WebView do Android e no site.
- * `createPdfScroller({ container, pdf, page, zoom, rotation, onPage, onTap, onError })` → `{ goTo, current, destroy }`.
+ * `createPdfScroller({ container, pdf, page, zoom, rotation, onPage, onTap, onLongPress, onError })` → `{ goTo, current, locate, destroy }`.
+ * `locate(x, y)` diz em que página e em que fração dela está um ponto do contêiner.
  */
 export const PDF_SCROLL_SOURCE = `
 function createPdfScroller(o) {
   var c = o.container, pdf = o.pdf, n = pdf.numPages, zoom = o.zoom || 1, rotation = o.rotation || 0, destroyed = false;
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5), slots = [], rendered = {}, tasks = {}, current = Math.max(1, Math.min(n, o.page || 1));
-  var suppressUntil = 0, settleTimer = 0, lastReport = '', observer = null, down = null;
+  var suppressUntil = 0, settleTimer = 0, lastReport = '', observer = null, down = null, pressTimer = 0;
   var list = document.createElement('div');
   list.setAttribute('data-pdf-scroll', 'list');
   list.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0;width:100%';
@@ -60,8 +61,25 @@ function createPdfScroller(o) {
     if (o.onPage) o.onPage(at.page, at.offset);
   }
   function onScroll() { if (Date.now() < suppressUntil) return; clearTimeout(settleTimer); settleTimer = setTimeout(report, 220); }
-  function onDown(e) { down = { x: e.clientX, y: e.clientY, top: c.scrollTop }; }
-  function onUp(e) { if (!down) return; var moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) + Math.abs(c.scrollTop - down.top); down = null; if (moved < 10 && o.onTap) o.onTap(); }
+  function onDown(e) {
+    down = { x: e.clientX, y: e.clientY, top: c.scrollTop }; clearTimeout(pressTimer);
+    if (!o.onLongPress || e.button > 0) return;
+    pressTimer = setTimeout(function () {
+      if (destroyed || !down || Math.abs(c.scrollTop - down.top) > 4) return;
+      var box = c.getBoundingClientRect(), x = down.x - box.left, y = down.y - box.top; down = null; o.onLongPress(x, y);
+    }, 500);
+  }
+  function onMove(e) { if (down && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) >= 10) clearTimeout(pressTimer); }
+  function onCancel() { clearTimeout(pressTimer); down = null; }
+  function locate(x, y) {
+    var box = c.getBoundingClientRect();
+    for (var i = 0; i < slots.length; i++) {
+      var r = slots[i].getBoundingClientRect(), fx = (x + box.left - r.left) / r.width, fy = (y + box.top - r.top) / r.height;
+      if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) return { page: i + 1, fx: fx, fy: fy };
+    }
+    return null;
+  }
+  function onUp(e) { clearTimeout(pressTimer); if (!down) return; var moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) + Math.abs(c.scrollTop - down.top); down = null; if (moved < 10 && o.onTap) o.onTap(); }
   function goTo(page) {
     page = Math.max(1, Math.min(n, Math.round(page))); var slot = slots[page - 1]; if (!slot) return;
     current = page; suppressUntil = Date.now() + 450; lastReport = page + ':0';
@@ -79,15 +97,16 @@ function createPdfScroller(o) {
       observer = new IntersectionObserver(function (entries) { entries.forEach(function (entry) { if (entry.isIntersecting) render(Number(entry.target.getAttribute('data-pdf-page'))); }); }, { root: c, rootMargin: '100% 0px' });
       slots.forEach(function (slot) { observer.observe(slot); });
     }
-    c.addEventListener('scroll', onScroll, { passive: true }); c.addEventListener('pointerdown', onDown); c.addEventListener('pointerup', onUp);
+    c.addEventListener('scroll', onScroll, { passive: true }); c.addEventListener('pointerdown', onDown); c.addEventListener('pointerup', onUp); c.addEventListener('pointermove', onMove); c.addEventListener('pointercancel', onCancel);
     goTo(current);
     return {
       goTo: goTo,
       current: function () { return current; },
+      locate: locate,
       destroy: function () {
-        destroyed = true; clearTimeout(settleTimer); if (observer) observer.disconnect();
+        destroyed = true; clearTimeout(settleTimer); clearTimeout(pressTimer); if (observer) observer.disconnect();
         for (var key in tasks) { try { tasks[key].cancel(); } catch (e) {} }
-        c.removeEventListener('scroll', onScroll); c.removeEventListener('pointerdown', onDown); c.removeEventListener('pointerup', onUp);
+        c.removeEventListener('scroll', onScroll); c.removeEventListener('pointerdown', onDown); c.removeEventListener('pointerup', onUp); c.removeEventListener('pointermove', onMove); c.removeEventListener('pointercancel', onCancel);
         if (list.parentNode) list.parentNode.removeChild(list); c.style.overflowY = ''; c.style.touchAction = '';
       }
     };

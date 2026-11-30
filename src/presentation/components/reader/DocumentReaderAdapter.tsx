@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { ReaderPalette } from "@/src/theme/tokens";
+import type { PdfWordFound, PdfWordRequest } from "@/src/domain/reader/pdfWord";
 import { EpubPageViewerProps, EpubNavigationRequest, EpubPageInfo, ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
 import { PdfPageMode } from "@/src/presentation/components/PdfPageViewerProps";
 import { PdfFitMode, PdfReadingMode } from "@/src/domain/types/pdfReader";
@@ -52,6 +53,9 @@ export interface DocumentReaderAdapterProps {
     spread?: boolean;
   };
   onPdfTotalPages: (count: number) => void;
+  /** PDF Original (30/11/2026): palavra sob o toque longo, para definir e traduzir. */
+  pdfWordRequest?: PdfWordRequest | null;
+  onPdfWord?: (id: number, found: PdfWordFound | null) => void;
   onEpubPageInfo: (info: EpubPageInfo) => void;
   onProgressChange: (progress: number) => void;
   onPreviousPage: () => void;
@@ -99,6 +103,8 @@ export function DocumentReaderAdapter({
   epubNavigationRequest,
   settings,
   onPdfTotalPages,
+  pdfWordRequest,
+  onPdfWord,
   onEpubPageInfo,
   onProgressChange,
   onPreviousPage,
@@ -182,6 +188,9 @@ export function DocumentReaderAdapter({
             flow={pdfFlow}
             onScrollPage={onPdfScrollPage}
             onTap={onToggleControls}
+            onLongPress={onLongPressText}
+            wordRequest={pdfWordRequest}
+            onWord={onPdfWord}
           />
         </View>
       ) : isEpub || (isPdf && pdfReadingMode === "reflow") ? (

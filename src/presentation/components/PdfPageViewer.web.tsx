@@ -4,20 +4,28 @@ import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "./pdfjsRuntime.web";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
+import { PDF_WORD_SOURCE, PdfWordFound } from "@/src/domain/reader/pdfWord";
 
-type Scroller = { goTo: (page: number) => void; current: () => number; destroy: () => void };
+type Scroller = { goTo: (page: number) => void; current: () => number; locate: (x: number, y: number) => { page: number; fx: number; fy: number } | null; destroy: () => void };
 let scrollerFactory: ((options: Record<string, unknown>) => Promise<Scroller>) | null = null;
 // Mesma fonte literal da WebView do Android; constante do próprio app.
 const loadScroller = () => scrollerFactory ??= new Function(`${PDF_SCROLL_SOURCE}; return createPdfScroller;`)() as (options: Record<string, unknown>) => Promise<Scroller>;
 
+interface PdfWordTools {
+  pdfWordAt: (page: unknown, rotation: number, fx: number, fy: number) => Promise<PdfWordFound>;
+  watchPdfPress: (target: HTMLElement, onPress: (x: number, y: number) => void) => () => void;
+}
+let loadedWordTools: PdfWordTools | null = null;
+const wordTools = () => loadedWordTools ??= new Function(`${PDF_WORD_SOURCE}; return { pdfWordAt: pdfWordAt, watchPdfPress: watchPdfPress };`)() as PdfWordTools;
+
 type PdfPage = Awaited<ReturnType<PDFDocumentProxy["getPage"]>>;
 
-export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap }: PdfPageViewerProps) {
+export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord }: PdfPageViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scroller = useRef<Scroller | null>(null);
-  const scrollCallbacks = useRef({ onScrollPage, onTap });
-  scrollCallbacks.current = { onScrollPage, onTap };
+  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord });
+  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord };
   const scrolling = flow === "scroll";
   const totalPagesCallback = useRef(onTotalPages);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
@@ -79,6 +87,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     void loadScroller()({ container, pdf: document, page: pageNumber, zoom, rotation,
       onPage: (page: number, offset: number) => scrollCallbacks.current.onScrollPage?.(page, offset),
       onTap: () => scrollCallbacks.current.onTap?.(),
+      onLongPress: (x: number, y: number) => scrollCallbacks.current.onLongPress?.(x, y),
       onError: () => { if (active) setFailed(true); } })
       .then(created => { if (!active) { created.destroy(); return; } scroller.current = created; setLoading(false); })
       .catch(() => { if (active) { setFailed(true); setLoading(false); } });
@@ -155,6 +164,34 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
       renderTask?.cancel();
     };
   }, [scrolling, document, pageNumber, pageMode, fitMode, zoom, rotation, viewport]);
+
+  // Virar páginas: toque longo nas faixas fora das zonas de toque (primeiras e últimas linhas).
+  useEffect(() => {
+    const stage = canvasRef.current?.parentElement;
+    if (scrolling || !stage) return;
+    return wordTools().watchPdfPress(stage, (x, y) => scrollCallbacks.current.onLongPress?.(x, y));
+  }, [scrolling]);
+
+  // Palavra no ponto pressionado: só lê o texto da página já aberta; não redesenha nem muda a posição.
+  useEffect(() => {
+    if (!wordRequest) return;
+    const { id, x, y } = wordRequest;
+    let active = true;
+    const answer = (found: PdfWordFound | null) => { if (active) scrollCallbacks.current.onWord?.(id, found); };
+    const canvas = canvasRef.current;
+    let spot: { page: number; fx: number; fy: number } | null = null;
+    if (scrolling) spot = scroller.current?.locate(x, y) ?? null;
+    else if (canvas?.parentElement) {
+      const box = canvas.parentElement.getBoundingClientRect(), page = canvas.getBoundingClientRect();
+      const fx = (x + box.left - page.left) / page.width, fy = (y + box.top - page.top) / page.height, double = pageMode === "double";
+      if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) spot = { page: double ? Math.ceil(pageNumber / 2) : pageNumber, fx: double ? (fx + (pageNumber % 2 === 0 ? 1 : 0)) / 2 : fx, fy };
+    }
+    if (!document) answer(null);
+    else if (!spot) answer({ word: null, context: "", empty: false });
+    else { const at = spot; document.getPage(at.page).then(page => wordTools().pdfWordAt(page, rotation, at.fx, at.fy)).then(answer, () => answer(null)); }
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cada pedido vale para a página e o enquadramento do momento do toque.
+  }, [wordRequest]);
 
   return (
     <View

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { HighlightColor } from "@/src/domain/repositories/HighlightRepository";
@@ -17,12 +17,16 @@ const ENDS: ReadonlyArray<{ title: string; minus: { op: ReaderStudyAdjust; label
  * linha e três ações (Nota, Card, Ajustar); o ajuste só aparece quando pedido, para o texto do livro continuar visível. Uma cor
  * grava o grifo na hora. Enquanto ele está aberto, os toques de virar página e mostrar controles ficam suspensos.
  */
-export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, onColor, onAdjust, onNote, onShare, onCancel }: {
+export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, markable = true, lookup, onColor, onAdjust, onNote, onShare, onCancel }: {
   quote: string | null;
   error: string | null;
   busy: boolean;
   palette: ReaderPalette;
   bottom: number;
+  /** PDF Original (30/11/2026): só a palavra, sem grifo, nota, card ou ajuste. */
+  markable?: boolean;
+  /** "Definir" e "Traduzir" do texto selecionado. */
+  lookup?: ReactNode;
   onColor: (color: HighlightColor) => void;
   onAdjust: (op: ReaderStudyAdjust) => void;
   onNote: () => void;
@@ -47,7 +51,7 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, o
     </Pressable>
   );
   return (
-    <View accessibilityLabel="Grifar trecho" style={[styles.sheet, { bottom, backgroundColor: palette.panel, borderColor: palette.separator }]}>
+    <View accessibilityLabel={markable ? "Grifar trecho" : "Palavra selecionada"} style={[styles.sheet, { bottom, backgroundColor: palette.panel, borderColor: palette.separator }]}>
       <View style={styles.head}>
         {quote ? <Text numberOfLines={1} style={[styles.quote, { color: palette.secondaryText }]}>“{quote}”</Text>
           : error ? <View style={styles.spacer} /> : <Text accessibilityLiveRegion="polite" style={[styles.message, { color: palette.secondaryText }]}>Selecionando…</Text>}
@@ -56,7 +60,7 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, o
         </Pressable>
       </View>
       {error ? <Text accessibilityRole="alert" style={[styles.message, { color: palette.text }]}>{error}</Text> : null}
-      {quote ? <>
+      {quote && markable ? <>
         <View style={styles.colors}>
           {colors.map(color => <Pressable key={color} accessibilityRole="button" accessibilityLabel={`Grifar em ${studyColorNames[color].toLowerCase()}`} disabled={busy}
             onPress={() => onColor(color)} android_ripple={{ color: palette.separator, borderless: true }} style={[styles.swatchTarget, { opacity: busy ? 0.5 : 1 }]}>
@@ -82,6 +86,7 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, o
           </View>
         </View> : null}
       </> : null}
+      {quote ? lookup : null}
     </View>
   );
 }

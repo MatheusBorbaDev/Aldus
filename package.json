@@ -37,6 +37,7 @@
     "test:reader:reflow-highlight:web": "node scripts/test-reader-reflow-highlight.cjs",
     "test:reader:reflow:web": "node scripts/run-reader-browser.cjs --reflow",
     "test:reader:study:web": "node scripts/run-reader-browser.cjs --study",
+    "test:reader:lookup:web": "node scripts/test-text-lookup-web.cjs",
     "test:reader:pdf:web": "node scripts/test-pdf-viewer-browser.cjs",
     "test:reader:markings:web": "node scripts/test-study-panel-web.cjs",
     "test:saas": "node scripts/test-saas-schema.cjs && node scripts/test-saas-client.cjs && node scripts/test-saas-compatibility.cjs && node scripts/test-saas-experience.cjs && node scripts/test-saas-ui.cjs",

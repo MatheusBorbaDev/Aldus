@@ -6,10 +6,11 @@ import * as FileSystem from "expo-file-system/legacy";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
+import { PDF_WORD_SOURCE } from "@/src/domain/reader/pdfWord";
 
-export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap }: PdfPageViewerProps) {
-  const scrollCallbacks = useRef({ onScrollPage, onTap });
-  scrollCallbacks.current = { onScrollPage, onTap };
+export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord }: PdfPageViewerProps) {
+  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord });
+  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord };
   const webView = useRef<WebView>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -90,6 +91,11 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     if (pdfBase64) webView.current?.injectJavaScript(`window.applyFlow && window.applyFlow(${JSON.stringify(flow)}); true;`);
   }, [flow, pdfBase64]);
 
+  // Palavra no ponto pressionado: só lê o texto da página já aberta.
+  useEffect(() => {
+    if (wordRequest) webView.current?.injectJavaScript(`window.findWord && window.findWord(${wordRequest.id}, ${wordRequest.x}, ${wordRequest.y}); true;`);
+  }, [wordRequest]);
+
   const source = useMemo(
     () => ({ html: getPdfViewerHtml(), baseUrl: READER_BASE_URL }),
     []
@@ -111,6 +117,10 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         pageNumber?: number;
         offset?: number;
         message?: string;
+        id?: number;
+        x?: number;
+        y?: number;
+        found?: { word?: unknown; context?: unknown; empty?: unknown } | null;
       };
 
       if (data.type === "totalPages" && typeof data.totalPages === "number") {
@@ -119,6 +129,15 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         scrollCallbacks.current.onScrollPage?.(data.pageNumber, typeof data.offset === "number" ? data.offset : 0);
       } else if (data.type === "tap") {
         scrollCallbacks.current.onTap?.();
+      } else if (data.type === "longPress" && typeof data.x === "number" && typeof data.y === "number") {
+        scrollCallbacks.current.onLongPress?.(data.x, data.y);
+      } else if (data.type === "word" && typeof data.id === "number") {
+        const found = data.found;
+        scrollCallbacks.current.onWord?.(data.id, found ? {
+          word: typeof found.word === "string" ? found.word : null,
+          context: typeof found.context === "string" ? found.context : "",
+          empty: found.empty === true,
+        } : null);
       } else if (data.type === "rendered") {
         setLoading(false);
       } else if (data.type === "error") {
@@ -301,6 +320,20 @@ function getPdfViewerHtml(): string {
     window.renderPage = renderPage;
 
 ${PDF_SCROLL_SOURCE}
+${PDF_WORD_SOURCE}
+    watchPdfPress(document.getElementById("container"), function (x, y) { if (!scroller) post({ type: "longPress", x: x, y: y }); });
+    window.findWord = function (id, x, y) {
+      function answer(found) { post({ type: "word", id: id, found: found }); }
+      if (!pdfDoc) { answer(null); return; }
+      var spot = null;
+      if (scroller) spot = scroller.locate(x, y);
+      else {
+        var r = document.getElementById("pdf-canvas").getBoundingClientRect(), fx = (x - r.left) / r.width, fy = (y - r.top) / r.height, isDouble = currentPageMode === "double";
+        if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) spot = { page: isDouble ? Math.ceil(currentPageNum / 2) : currentPageNum, fx: isDouble ? (fx + (currentPageNum % 2 === 0 ? 1 : 0)) / 2 : fx, fy: fy };
+      }
+      if (!spot) { answer({ word: null, context: "", empty: false }); return; }
+      pdfDoc.getPage(spot.page).then(function (page) { return pdfWordAt(page, currentRotation, spot.fx, spot.fy); }).then(answer, function () { answer(null); });
+    };
     function applyFlow(flow) {
       currentFlow = flow === "scroll" ? "scroll" : "paged";
       if (!pdfDoc) return;
@@ -315,6 +348,7 @@ ${PDF_SCROLL_SOURCE}
       createPdfScroller({ container: container, pdf: pdfDoc, page: currentPageNum, zoom: currentZoom, rotation: currentRotation,
         onPage: function (page, offset) { currentPageNum = page; post({ type: "scrollPage", pageNumber: page, offset: offset }); },
         onTap: function () { post({ type: "tap" }); },
+        onLongPress: function (x, y) { post({ type: "longPress", x: x, y: y }); },
         onError: function (message) { post({ type: "error", message: message }); }
       }).then(function (created) { scrollerBuilding = false; if (currentFlow !== "scroll") { created.destroy(); return; } scroller = created; post({ type: "rendered", pageNumber: currentPageNum }); })
         .catch(function (error) { scrollerBuilding = false; post({ type: "error", message: error.message }); });

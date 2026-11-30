@@ -14,6 +14,7 @@ import { readerUiDiagnostic } from "@/src/utils/readerUiDiagnostics";
 import { FOCUS_GOAL_MINUTES } from "@/src/domain/reader/readingSession";
 import { PAPER_TEXTURES } from "@/src/domain/reader/paperTexture";
 import { PAGE_TURNS } from "@/src/domain/reader/pageTurn";
+import { DEFAULT_TRANSLATE_TO, LOOKUP_LANGUAGES } from "@/src/domain/reader/textLookup";
 
 /**
  * Ajustes de leitura (redesenho, etapa 1). Folha baixa: o texto continua visível atrás para o leitor ver o efeito.
@@ -492,6 +493,14 @@ export function ReaderSettingsPanel({
                 </View>
                 <Switch accessibilityLabel="Ocultar porcentagem e contagem de páginas" value={settings.hideReadingCounts} onValueChange={settings.setHideReadingCounts} thumbColor={settings.hideReadingCounts ? palette.accent : palette.panel} trackColor={{ false: palette.separator, true: palette.accent }} />
               </View>
+              <Field label="Traduzir para" palette={palette}>
+                <SegmentedControl
+                  options={LOOKUP_LANGUAGES.map((language, index) => ({ label: language.label, value: index }))}
+                  selectedValue={Math.max(0, LOOKUP_LANGUAGES.findIndex(language => language.value === (settings.translateTo ?? DEFAULT_TRANSLATE_TO)))}
+                  palette={palette}
+                  onSelect={(value) => settings.setTranslateTo?.(LOOKUP_LANGUAGES[Number(value)]?.value ?? DEFAULT_TRANSLATE_TO)}
+                />
+              </Field>
               {onReadInFocus ? <ActionButton label="Ler em foco" onPress={() => onReadInFocus()} palette={palette} /> : null}
               {onReadInFocus && focusMinutesLeft === null ? (
                 <Field label="Ler em foco por" palette={palette}>

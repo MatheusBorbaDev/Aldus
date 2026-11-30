@@ -20,6 +20,9 @@ import { ReaderFeedbackBanner } from "@/src/presentation/components/reader/Reade
 import { HighlightSelectionPopup } from "@/src/presentation/components/reader/HighlightSelectionPopup";
 import { QuoteCardModal } from "@/src/presentation/components/reader/QuoteCardModal";
 import { readableQuote } from "@/src/domain/reader/quoteCard";
+import { LookupActions } from "@/src/presentation/components/reader/LookupActions";
+import { DEFAULT_TRANSLATE_TO } from "@/src/domain/reader/textLookup";
+import { PdfWordFound, pdfWordMessage, PdfWordRequest } from "@/src/domain/reader/pdfWord";
 import { createStudyHighlight, highlightsForReaderMode } from "@/src/domain/usecases/StudyHighlights";
 import { studyColorNames } from "@/src/presentation/components/StudyPanelControls";
 import type { HighlightColor } from "@/src/domain/repositories/HighlightRepository";
@@ -136,16 +139,23 @@ export function ReaderScreen({ bookId }: Props) {
   // documento continua armada (as alças recapturam) e os toques de página ficam suspensos.
   // Toque longo nas zonas de toque ainda com o dedo na tela: as zonas seguem montadas para o arraste chegar ao documento.
   const [textGesture, setTextGesture] = useState(false);
-  const [selectionPopup, setSelectionPopup] = useState<{ anchor: TextReadingAnchor | null; text?: string | null; error: string | null; busy: boolean } | null>(null);
+  const [selectionPopup, setSelectionPopup] = useState<{ anchor: TextReadingAnchor | null; text?: string | null; error: string | null; busy: boolean; pdfWord?: PdfWordFound | null; original?: boolean } | null>(null);
+  // PDF Original: palavra sob o toque longo (só definir e traduzir). Uma resposta de pedido antigo ou de pop-up fechado é ignorada.
+  const [pdfWordRequest, setPdfWordRequest] = useState<PdfWordRequest | null>(null);
+  const pdfWordId = useRef<number | null>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const [quoteCard, setQuoteCard] = useState<string | null>(null);
+  const handlePdfWord = useCallback((id: number, found: PdfWordFound | null) => {
+    if (pdfWordId.current !== id) return;
+    setSelectionPopup({ anchor: null, original: true, pdfWord: found?.word ? found : null, error: found?.word ? null : pdfWordMessage(found), busy: false });
+  }, []);
   const popupIntent = useRef(false);
   const [studyHighlights, setStudyHighlights] = useState<Highlight[]>([]);
   const [studyRenderFeedback, setStudyRenderFeedback] = useState<string | null>(null);
   const [studyStorageError, setStudyStorageError] = useState<string | null>(null);
   const reloadHighlights = useCallback(async () => { setStudyHighlights(await appDependencies.highlightRepository.listByBookId(bookId)); setStudyStorageError(null); }, [bookId]);
   useEffect(() => { let active = true; setStudyHighlights([]); appDependencies.highlightRepository.listByBookId(bookId).then(values => { if (active) { setStudyHighlights(values); setStudyStorageError(null); } }).catch(e => { if (active) setStudyStorageError(e.message); }); return () => { active = false; }; }, [bookId]);
-  useEffect(() => { popupIntent.current = false; setSelectionPopup(null); setSelectionNotice(null); setQuoteCard(null); }, [bookId]);
+  useEffect(() => { popupIntent.current = false; pdfWordId.current = null; setPdfWordRequest(null); setSelectionPopup(null); setSelectionNotice(null); setQuoteCard(null); }, [bookId]);
   useEffect(() => { studySequence.current++; studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyAnchor(null); setStudyRequest(null); setStudyVisible(false); setStudySelecting(false); setStudyLoading(false); setStudyFeedback(null); setStudyRenderFeedback(null); }, [bookId]);
   const studySequence = useRef(0);
   const handleStudyResult = useCallback((result: ReaderStudyResult) => {
@@ -1078,6 +1088,7 @@ export function ReaderScreen({ bookId }: Props) {
 
   const closeSelectionPopup = () => {
     popupIntent.current = false; setSelectionPopup(null); setTextGesture(false);
+    if (pdfWordId.current !== null) { pdfWordId.current = null; setPdfWordRequest(null); return; }
     setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: false });
   };
   const selectTextAt = textReader ? (x: number, y: number) => {
@@ -1085,6 +1096,12 @@ export function ReaderScreen({ bookId }: Props) {
     popupIntent.current = true; studySelectionIntent.current = false; setStudyFeedback(null);
     setSelectionPopup({ anchor: null, error: null, busy: true });
     setStudyRequest({ id: ++studySequence.current, type: "studySelectAt", x, y });
+  } : undefined;
+  const selectPdfWordAt = isPdf && !isReflowPdf ? (x: number, y: number) => {
+    if (studyVisible || readerPanel || selectionPopup) return;
+    pdfWordId.current = ++studySequence.current;
+    setSelectionPopup({ anchor: null, original: true, error: null, busy: true });
+    setPdfWordRequest({ id: pdfWordId.current, x, y });
   } : undefined;
   const selectTextFromZone = selectTextAt ? (x: number, y: number) => {
     if (studyVisible || readerPanel || selectionPopup) return;
@@ -1102,6 +1119,10 @@ export function ReaderScreen({ bookId }: Props) {
     setSelectionPopup({ anchor, error: null, busy: true });
     setStudyRequest({ id: ++studySequence.current, type: "studyAdjust", anchor, op });
   };
+  // Texto para definir e traduzir; as vizinhanças só servem para adivinhar o idioma no aparelho.
+  const lookupAnchor = selectionPopup?.anchor, lookupWord = selectionPopup?.pdfWord;
+  const lookupText = lookupAnchor ? { text: readableQuote(lookupAnchor.quote, selectionPopup?.text), context: `${lookupAnchor.prefix}${lookupAnchor.quote}${lookupAnchor.suffix}` }
+    : lookupWord?.word ? { text: lookupWord.word, context: lookupWord.context } : null;
   const saveSelection = async (color: HighlightColor) => {
     const anchor = selectionPopup?.anchor; if (!anchor || selectionPopup?.busy) return;
     setSelectionPopup({ anchor, error: null, busy: true });
@@ -1159,7 +1180,9 @@ export function ReaderScreen({ bookId }: Props) {
         onStudyResult={handleStudyResult}
         studySelecting={studySelecting}
         panelOpen={readerPanel !== null || studyVisible || selectionPopup !== null}
-        onLongPressText={selectTextAt}
+        onLongPressText={selectTextAt ?? selectPdfWordAt}
+        pdfWordRequest={pdfWordRequest}
+        onPdfWord={handlePdfWord}
         onZoneLongPressText={selectTextFromZone}
         onDragText={dragTextTo}
         textGesture={textGesture}
@@ -1221,7 +1244,8 @@ export function ReaderScreen({ bookId }: Props) {
 
         <MotionCuesOverlay color={activePalette.text} />
         {studySelecting ? <View style={{ position: "absolute", bottom: Math.max(insets.bottom, 12) + 64, left: 16, right: 16, zIndex: 30, backgroundColor: activePalette.panel, padding: 12, borderRadius: 8 }}><Text style={{ color: activePalette.text }}>{Platform.OS === "web" ? "Arraste sobre o texto. Solte para escolher a cor." : "Toque e segure uma palavra. Ajuste a seleção e solte para escolher a cor."}</Text>{studyFeedback ? <Text accessibilityRole="alert" style={{ color: activePalette.text }}>{studyFeedback}</Text> : null}<Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={() => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudySelecting(false); setStudyVisible(true); setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: false }); }}><Text style={{ color: activePalette.accent, paddingVertical: 10 }}>Cancelar seleção</Text></Pressable></View> : null}
-        {selectionPopup ? <HighlightSelectionPopup quote={selectionPopup.anchor?.quote ?? null} error={selectionPopup.error} busy={selectionPopup.busy} palette={activePalette}
+        {selectionPopup ? <HighlightSelectionPopup quote={selectionPopup.anchor?.quote ?? selectionPopup.pdfWord?.word ?? null} markable={!selectionPopup.original}
+          lookup={lookupText ? <LookupActions text={lookupText.text} context={lookupText.context} target={settings.translateTo ?? DEFAULT_TRANSLATE_TO} busy={selectionPopup.busy} palette={activePalette} /> : null} error={selectionPopup.error} busy={selectionPopup.busy} palette={activePalette}
           bottom={Math.max(insets.bottom, 12) + 12} onColor={color => void saveSelection(color)} onAdjust={adjustSelection} onNote={noteSelection}
           onShare={() => { if (selectionPopup.anchor) setQuoteCard(readableQuote(selectionPopup.anchor.quote, selectionPopup.text)); }} onCancel={closeSelectionPopup} /> : null}
         {quoteCard !== null ? <QuoteCardModal quote={quoteCard} title={bookTitle} author={currentBook?.author ?? null} cover={currentBook?.coverImagePath ?? null} chapter={chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null} paletteName={appPaletteName ?? "classic"} palette={activePalette} onClose={() => setQuoteCard(null)} /> : null}

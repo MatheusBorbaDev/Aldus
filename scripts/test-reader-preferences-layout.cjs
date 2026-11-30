@@ -14,7 +14,7 @@ new Function('require','exports',code)(name=>{
  if(name.includes('readerUiDiagnostics'))return {readerUiDiagnostic(){}};
  if(name.includes('tokens'))return {pdfReaderThemes:{},readerThemes:{},fontFamilies:{}};
  if(name.includes('reader/pdfScroll'))return {PDF_FLOWS: [{ value: 'paged', label: 'Página a página' }, { value: 'scroll', label: 'Rolagem contínua' }]};
- if(name.includes('reader/pageTurn'))return {PAGE_TURNS: [{ value: 'none', label: 'Sem animação' }, { value: 'slide', label: 'Deslizar' }, { value: 'flip', label: 'Folhear' }]};
+ if(name.includes('reader/textLookup'))return {DEFAULT_TRANSLATE_TO:'pt',LOOKUP_LANGUAGES:[{value:'pt',label:'Português'},{value:'en',label:'Inglês'},{value:'es',label:'Espanhol'}]};if(name.includes('reader/pageTurn'))return {PAGE_TURNS: [{ value: 'none', label: 'Sem animação' }, { value: 'slide', label: 'Deslizar' }, { value: 'flip', label: 'Folhear' }]};
  if(name.includes('reader/paperTexture'))return {PAPER_TEXTURES: [{ value: 'none', label: 'Sem textura' }, { value: 'paper', label: 'Papel' }, { value: 'aged', label: 'Papel envelhecido' }]};
  if(name.includes('vector-icons'))return {Ionicons:'Icon'};
  return {};

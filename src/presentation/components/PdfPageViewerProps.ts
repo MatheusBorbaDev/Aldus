@@ -1,5 +1,6 @@
 import { PdfFitMode } from "@/src/domain/types/pdfReader";
 import type { PdfFlow } from "@/src/domain/reader/pdfScroll";
+import type { PdfWordFound, PdfWordRequest } from "@/src/domain/reader/pdfWord";
 
 export type PdfPageMode = "single" | "double";
 
@@ -21,4 +22,9 @@ export interface PdfPageViewerProps {
   onScrollPage?: (pageNumber: number, offset: number) => void;
   /** Toque sem arrastar sobre a página (só na rolagem contínua, onde não há zonas de toque). */
   onTap?: () => void;
+  /** Pressionar e segurar na rolagem contínua ou, nas páginas, fora das zonas de toque: ponto em coordenadas do visualizador. */
+  onLongPress?: (x: number, y: number) => void;
+  /** Pedido da palavra no ponto (x, y) do visualizador; a resposta traz o mesmo `id`. `null` = não deu para ler a página. */
+  wordRequest?: PdfWordRequest | null;
+  onWord?: (id: number, found: PdfWordFound | null) => void;
 }

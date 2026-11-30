@@ -12,7 +12,7 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
 new Function('require','exports','setTimeout','clearTimeout',code)(name=>{
 if(name==='react')return React;if(name==='react/jsx-runtime')return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');if(name==='react-native')return {View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'Spinner',StatusBar:'StatusBar',Platform:{OS:'android'},StyleSheet:{create:x=>x,absoluteFill:{position:'absolute',top:0,bottom:0,left:0,right:0}},AppState:{currentState:'active',addEventListener:()=>({remove:noop})},BackHandler:{addEventListener:(_,fn)=>{back.add(fn);return {remove:()=>back.delete(fn)}}},useWindowDimensions:()=>({width:420,height:780})};if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:32,bottom:24,left:5,right:7})};if(name==='expo-router')return {router:{push:noop}};if(name==='expo-brightness')return {isAvailableAsync:async()=>false};if(name==='expo-speech')return {speak(){},stop:async()=>{}};if(name.includes('/services/dependencies'))return {appDependencies:dependencies};if(name.includes('/stores/readerStore'))return {useReaderStore:readerStore};if(name.includes('/contexts/ReaderSettingsContext'))return {useReaderSettings:()=>({hideReadingCounts,fontSize:16,fontFamily:'Georgia',marginSize:24,theme:'light',brightness:100,useSystemBrightness:true,palette})};if(name.includes('epubOpenMetrics'))return {epubDiagnosticConsole:{log:noop},markEpubOpenEvent:noop,markEpubOpenSpanStart:noop,markEpubOpenSpanEnd:noop};
 if(name.endsWith('/StudyPanelControls'))return {studyColorNames:{yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo'}};
-for(const component of ['QuoteCardModal','HighlightSelectionPopup','MotionCuesOverlay','StudyBookmarksPanel','ReaderControls','ReaderSettingsPanel','DocumentReaderAdapter','PdfModeChooser','PdfReflowProcessor','PdfReflowPreviewReader'])if(name.endsWith('/'+component))return {[component]:widget(component)};
+for(const component of ['QuoteCardModal','HighlightSelectionPopup','LookupActions','MotionCuesOverlay','StudyBookmarksPanel','ReaderControls','ReaderSettingsPanel','DocumentReaderAdapter','PdfModeChooser','PdfReflowProcessor','PdfReflowPreviewReader'])if(name.endsWith('/'+component))return {[component]:widget(component)};
 if(name.startsWith('@/')||name.startsWith('.')){const base=name.startsWith('@/')?name.slice(2):path.posix.join(path.posix.dirname(file),name);return load(['.ts','.tsx'].map(ext=>base+ext).find(p=>fs.existsSync(p)));}return require(name);},exports,file.endsWith('cooperativeWork.ts')?global.setTimeout:fn=>{timers.set(++timerId,fn);return timerId},file.endsWith('cooperativeWork.ts')?global.clearTimeout:id=>timers.delete(id));return exports;}
 const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.clear();due.forEach(fn=>fn());});
 (async()=>{
@@ -38,7 +38,22 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  // Back during preparation returns to the preserved Original mode progress.
  writes.length=0;await act(async()=>{renderer=create(React.createElement(ReaderScreen,{bookId:'cancel'}));});assert.equal(back.size,1);
  await act(async()=>{assert.equal([...back][0](),true)});assert.equal(getDoc().props.pdfReadingMode,'original');
- await act(async()=>getDoc().props.onPdfTotalPages(101));assert.equal(getDoc().props.pdfPage,21);assert.equal(reader.progress,.2);await act(async()=>renderer.unmount());
+ await act(async()=>getDoc().props.onPdfTotalPages(101));assert.equal(getDoc().props.pdfPage,21);assert.equal(reader.progress,.2);
+ // PDF Original word (30/11/2026): only look up, never highlight; stale or closed answers are ignored; the document and progress stay put.
+ {const popups=()=>renderer.root.findAllByType('HighlightSelectionPopup'),word=w=>({word:w,context:'the '+w+' of',empty:false}),docBefore=getDoc(),writesBefore=writes.length;
+  await act(async()=>getDoc().props.onLongPressText(30,40));const ask=getDoc().props.pdfWordRequest;assert.deepEqual([ask.x,ask.y],[30,40]);
+  assert.equal(popups()[0].props.busy,true);assert.equal(popups()[0].props.quote,null);assert.equal(popups()[0].props.lookup,null);
+  await act(async()=>getDoc().props.onLongPressText(99,99));assert.strictEqual(getDoc().props.pdfWordRequest,ask,'one word at a time');
+  await act(async()=>getDoc().props.onPdfWord(ask.id-1,word('old')));assert.equal(popups()[0].props.quote,null,'stale answer ignored');
+  await act(async()=>getDoc().props.onPdfWord(ask.id,word('house')));
+  assert.deepEqual([popups()[0].props.quote,popups()[0].props.markable,popups()[0].props.busy],['house',false,false]);
+  assert.deepEqual([popups()[0].props.lookup.props.text,popups()[0].props.lookup.props.context,popups()[0].props.lookup.props.target],['house','the house of','pt']);
+  await act(async()=>popups()[0].props.onCancel());assert.equal(popups().length,0);assert.equal(getDoc().props.pdfWordRequest,null);
+  await act(async()=>getDoc().props.onPdfWord(ask.id,word('late')));assert.equal(popups().length,0,'a late answer does not reopen it');
+  await act(async()=>getDoc().props.onLongPressText(1,2));await act(async()=>getDoc().props.onPdfWord(getDoc().props.pdfWordRequest.id,{word:null,context:'',empty:true}));
+  assert.match(popups()[0].props.error,/Leitura Livre/);assert.equal(popups()[0].props.lookup,null);await act(async()=>popups()[0].props.onCancel());
+  assert.strictEqual(getDoc(),docBefore);assert.equal(getDoc().props.pdfPage,21);assert.equal(writes.length,writesBefore,'looking up a word saves nothing');}
+ await act(async()=>renderer.unmount());
  for(const terminal of ['onCancel','onError','onComplete']) {
    await act(async()=>{renderer=create(React.createElement(ReaderScreen,{bookId:'terminal-'+terminal}));});
    const processor=renderer.root.findByType('PdfReflowProcessor');

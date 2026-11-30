@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v19** `8b4e059` (versionCode 19), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-19-8b4e059.apk` (SHA-256 `0f44e62f40be346c…`). Lista de entrega 75/75 no APK e no site.
-  Lista de entrega: 76 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 150 suítes. Desde a v18, mudanças que também valem no Android (tema claro padrão, erros do cadastro por campo, respiro em cada página, aviso de boas-vindas) ainda não estão em APK.
+  Lista de entrega: 77 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 151 suítes. Desde a v18, mudanças que também valem no Android (tema claro padrão, erros do cadastro por campo, respiro em cada página, aviso de boas-vindas) ainda não estão em APK.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -84,6 +84,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Documento EPUB/Reflow na WebView (paginação, colunas, toque, busca, seleção) | `comp/EpubReaderDocument.ts` ⚠ 1.2k (script literal) | `comp/EpubPageViewer.{web,native}.tsx`, `comp/EpubPageViewerProps.ts`, `comp/ReaderAnchorDocument.ts` | reader-browser, `test:reader:epub:web` |
 | Âncoras e progresso | `dom/types/readingAnchor.ts`, `dom/types/readerLocation.ts` | `dom/usecases/UpdateReadingProgressUseCase.ts`, `dom/reader/readerNavigationPolicy.ts` | reading-anchors, reader-location |
 | **Grifo**: toque longo, arrastar, pop-up de cores/nota/card | pop-up: `comp/reader/HighlightSelectionPopup.tsx`; gesto no documento: `EpubReaderDocument.ts` (`longPress`, `studyDragTo`) | zonas de toque `comp/reader/ReadingTouchZones.tsx` (`textGesture`), ligação em `ReaderScreen.tsx` (`rg -n "studyDragTo\|HighlightSelection"`) | highlight-popup, `test:reader:highlight:web`, `test:reader:reflow-highlight:web` |
+| Definir e traduzir o texto selecionado (30/11); palavra sob o dedo no PDF Original | `comp/reader/LookupActions.tsx` (entra no pop-up do grifo por `lookup`; no PDF Original, `markable={false}`) | regras e endereços `dom/reader/textLookup.ts`; PDF `dom/reader/pdfWord.ts` (fonte literal `pdfWordAt`, `watchPdfPress`) e `locate` em `pdfScroll.ts`; `src/presentation/services/textLookup{,.native}.ts`; ML Kit `modules/aldus-translate`; idioma `translateTo` em Ajustes → Conforto | text-lookup, reader-screen, `test:reader:lookup:web`, `test:reader:pdf:web` |
 | Grifos/marcadores salvos, painel de marcações | `comp/StudyPanelControls.tsx`, `comp/StudyHighlightsPanel.tsx`, `comp/StudyBookmarksPanel.tsx` | `dom/usecases/Study{Highlights,Bookmarks}.ts`, `data/repositories/Sqlite{Highlight,Bookmark}Repository.ts`, `IndexedDbRepositories.ts`, fixados `dom/study/pinnedHighlights.ts` | study-storage, pinned-highlights, `test:reader:markings:web` |
 | Todas as anotações | `src/presentation/screens/AllAnnotationsScreen.tsx`, `app/annotations.tsx` | `dom/study/allAnnotations.ts` | all-annotations |
 | Card de trecho (compartilhar imagem) | `comp/reader/QuoteCardModal.tsx` | `dom/reader/quoteCard.ts`, `comp/reader/QuoteCardCanvas.{web,native}.tsx`, `src/presentation/services/shareQuoteCard.{web,native}.ts` | quote-card, quote-card-modal |
@@ -176,6 +177,15 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   autorização: APK. `test-admin-client` PASSOU segundo o dono (30/11), que o rodou; não o executei nem abri o arquivo. NÃO TESTADO: sessão real com
   código de segurança, ações e exclusão reais, e o token real na função (`verify_jwt`; se recusar, nada é excluído). Limite: conta excluída
   libera o e-mail para novo cadastro. Termos: a seção "Encerramento" não cobre pausa, banimento e exclusão pela equipe (texto ao dono antes).
+- **Definir e traduzir (30/11, tarefa 1 de 8), no código; APK NÃO:** Definir abre o Wikcionário; Traduzir abre o Google Tradutor no site e
+  usa o ML Kit no Android (pt/en/es; baixa ~30 MB por idioma só após confirmar, inglês já vem; depois funciona offline). `PROCESS_TEXT` não aceita
+  idioma de destino, por isso não foi usado. Só o texto selecionado sai do app (até 4 palavras para definir, 300 caracteres para traduzir); o
+  contexto só adivinha o idioma no aparelho. PDF Original: uma palavra por vez, sem grifo; PDF digitalizado não tem texto. NÃO TESTADO: celular,
+  ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
+  PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. FALTA (dono): aprovar o texto
+  da Política sobre Wikcionário, Google Tradutor e download de idiomas do ML Kit (a versão atual não cita isso) antes do APK.
+- **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). Já anotado: refazer "Segurança das operações"
+  (`AdminMfa.tsx`): linguagem simples, QR code e explicação. Uma chave não confirmada apareceu numa captura; o dono foi orientado a gerar outra.
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
@@ -196,6 +206,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Leitor: "Definir" e "Traduzir" no pop-up do grifo e, no PDF Original, para a palavra sob o dedo (pdf.js, sem redesenhar).
+  150/150 suítes executadas (`admin-client` não rodou), navegador (EPUB real a 1280/390/320 px, PDF real), 77/77 no site e Kotlin do
+  `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS; texto da Política pendente.
 - **30/11** — Contas no Admin: servidor aplicado (autorizado). 13 funções e os 3 arquivos da função idênticos ao repositório; RLS e
   permissões conferidas; sem login tudo nega (RPCs 42501, função 401); 12 contas inalteradas, 0 restrições; só o vínculo de
   `aldus_admin_members` impediria exclusão (contas já protegidas). Site publicado em `796084d` (lista 76/76; telas novas no pacote no ar). APK não; nenhuma ação real exercitada.
@@ -207,5 +220,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Política 0.13. Ao vivo: pasta de referência listada e EPUB baixado só com a chave. Site precisa da variável na Cloudflare (dono).
 - **26/11** — Convite da beta: teste caiu no Spam do Gmail (entregue 3/3; DKIM/DMARC ok, domínio sem reputação). Domínio verificado
   no Google Postmaster Tools; 1ª leva de 10 inscritos enviada pela Brevo. Placeholder do nome trocado para `contact.NOME` (Brevo em pt-BR).
-- **25/11** — Card de trecho: versos e parágrafos saíam colados ("apagariaMas"). O leitor manda junto da âncora uma cópia legível
-  (`studyReadable`: quebra entre blocos e em `<br>`), o card mantém as quebras (`readableQuote`, `validateQuoteForCard`) e desenha cada linha. Âncora inalterada. NÃO TESTADO no aparelho.
