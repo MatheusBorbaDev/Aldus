@@ -1,6 +1,7 @@
 import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { sanitizeBookHtml } from "@/src/domain/reader/sanitizeBookHtml";
 import { readerAnchorDocumentScript } from "@/src/presentation/components/ReaderAnchorDocument";
+import { READER_DESKTOP_CSS, readerDesktopDocumentScript } from "@/src/presentation/components/ReaderDesktopDocument";
 
 export interface ReaderDocumentOptions {
   initialRestorePending?: boolean;
@@ -14,6 +15,8 @@ export interface ReaderDocumentOptions {
   allowTextSelection?: boolean;
   /** PC (23/11/2026): duas páginas lado a lado no modo página. A "página" do leitor passa a ser o par (a tela inteira). */
   spread?: boolean;
+  /** Só a Web (30/11/2026): inclui mouse e teclado do PC, parados até `updateDesktop`. Ausente (Android) = documento igual ao de antes. */
+  desktopInput?: boolean;
   textColor: string;
   backgroundColor: string;
   /** Nonce da CSP do documento. Só para testes; por padrão é sorteado a cada documento. */
@@ -250,7 +253,7 @@ export function createEpubReaderDocument(chapters: StoredChapter[], options: Rea
     text-decoration: underline;
     opacity: 0.85;
   }
-</style>
+${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
 <style id="dynamic-typography">
   *, body, p, div, span, li, blockquote, h1, h2, h3, h4, h5, h6 {
     font-family: ${safeFont} !important;
@@ -331,7 +334,7 @@ export function createEpubReaderDocument(chapters: StoredChapter[], options: Rea
     return viewport && viewport.getBoundingClientRect().width || document.documentElement.getBoundingClientRect().width || window.innerWidth || 360;
   }
 
-  ${readerAnchorDocumentScript()}
+  ${readerAnchorDocumentScript()}${options.desktopInput ? readerDesktopDocumentScript() : ""}
 
   function getPageHeight() {
     return viewport && viewport.clientHeight || document.documentElement.clientHeight || window.innerHeight || 640;

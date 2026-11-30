@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "./pdfjsRuntime.web";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
 import { PDF_WORD_SOURCE, PdfWordFound } from "@/src/domain/reader/pdfWord";
+import { WHEEL_TURN_SOURCE } from "@/src/domain/reader/wheelTurn";
+
+type WheelTools = { wheelDelta: (event: WheelEvent) => number; createWheelTurner: (turn: (direction: -1 | 1) => void) => (event: WheelEvent, now: number) => void };
+let loadedWheelTools: WheelTools | null = null;
+const wheelTools = () => loadedWheelTools ??= new Function(`${WHEEL_TURN_SOURCE}; return { wheelDelta: wheelDelta, createWheelTurner: createWheelTurner };`)() as WheelTools;
+/** PC: respiro em volta da página, que também guarda o lugar das barras de rolagem. */
+const DESKTOP_GAP = 18;
+/** Duas páginas só quando cada uma fica com pelo menos esta fração do tamanho que teria sozinha. */
+const SPREAD_MIN_SCALE = 0.85;
 
 type Scroller = { goTo: (page: number) => void; current: () => number; locate: (x: number, y: number) => { page: number; fx: number; fy: number } | null; destroy: () => void };
 let scrollerFactory: ((options: Record<string, unknown>) => Promise<Scroller>) | null = null;
@@ -20,12 +29,15 @@ const wordTools = () => loadedWordTools ??= new Function(`${PDF_WORD_SOURCE}; re
 
 type PdfPage = Awaited<ReturnType<PDFDocumentProxy["getPage"]>>;
 
-export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord }: PdfPageViewerProps) {
+export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, desktop = false, spread = false, onVisiblePages, onTurn, wheelTurns = true, scrollRequest }: PdfPageViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const secondRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<View>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scroller = useRef<Scroller | null>(null);
-  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord });
-  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord };
+  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord, onVisiblePages, onTurn, wheelTurns });
+  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord, onVisiblePages, onTurn, wheelTurns };
+  const enteredBackwards = useRef(false);
   const scrolling = flow === "scroll";
   const totalPagesCallback = useRef(onTotalPages);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
@@ -104,53 +116,81 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     if (scrolling || !document || !canvas || !viewport.width || !viewport.height) return;
 
     let active = true;
-    let renderTask: ReturnType<PdfPage["render"]> | null = null;
+    const renderTasks: ReturnType<PdfPage["render"]>[] = [];
     setLoading(true);
 
-    void document
-      .getPage(pageMode === "double" ? Math.ceil(pageNumber / 2) : pageNumber)
-      .then((page) => {
+    const isDouble = pageMode === "double";
+    const room = desktop ? DESKTOP_GAP : 0;
+    const width = Math.max(1, viewport.width - room), height = Math.max(1, viewport.height - room);
+    const left = pageNumber % 2 === 1 ? pageNumber : pageNumber - 1;
+    const wantsSpread = desktop && spread && !isDouble && left < document.numPages;
+
+    const draw = (page: PdfPage, target: HTMLCanvasElement, fitScale: number) => {
+      const isRightHalf = isDouble && pageNumber % 2 === 0;
+      const deviceScale = Math.min(window.devicePixelRatio || 1, 2.5);
+      const pageViewport = page.getViewport({
+        scale: fitScale * zoom * deviceScale,
+        rotation: (page.rotate + rotation) % 360,
+      });
+
+      // High-resolution backing store
+      target.width = Math.ceil(pageViewport.width / (isDouble ? 2 : 1));
+      target.height = Math.ceil(pageViewport.height);
+
+      // Force full viewport fit with dynamic flex and object-fit: contain
+      target.style.width = `${target.width / deviceScale}px`;
+      target.style.height = `${target.height / deviceScale}px`;
+      target.style.maxWidth = "none";
+      target.style.maxHeight = "none";
+      target.style.objectFit = "contain";
+      target.style.flex = "none";
+      target.style.display = "block";
+
+      const context = target.getContext("2d", { alpha: false });
+      if (!context) throw new Error("Canvas indisponível.");
+
+      const renderTask = page.render({
+        canvas: target,
+        canvasContext: context,
+        viewport: pageViewport,
+        transform: isRightHalf ? [1, 0, 0, 1, -target.width, 0] : undefined,
+      });
+      renderTasks.push(renderTask);
+      return renderTask.promise;
+    };
+
+    void Promise.all(wantsSpread ? [document.getPage(left), document.getPage(left + 1)] : [document.getPage(isDouble ? Math.ceil(pageNumber / 2) : pageNumber)])
+      .then(async (pages) => {
         if (!active) return;
-        const isDouble = pageMode === "double";
-        const isRightHalf = isDouble && pageNumber % 2 === 0;
-        const pageRotation = (page.rotate + rotation) % 360;
-        const baseViewport = page.getViewport({ scale: 1, rotation: pageRotation });
+        const size = (page: PdfPage) => page.getViewport({ scale: 1, rotation: (page.rotate + rotation) % 360 });
+        let page = pages[0];
+        if (pages.length === 2) {
+          // As duas com a mesma altura na tela; se ficariam pequenas demais (páginas deitadas), mostra uma só.
+          const [first, second] = pages.map(size), aspect = first.width / first.height + second.width / second.height;
+          const pairHeight = Math.min(height, width / aspect);
+          const aloneHeight = Math.min(height, (width * first.height) / first.width);
+          if (pairHeight >= aloneHeight * SPREAD_MIN_SCALE && secondRef.current) {
+            scrollCallbacks.current.onVisiblePages?.(2);
+            await Promise.all([draw(pages[0], canvas, pairHeight / first.height), draw(pages[1], secondRef.current, pairHeight / second.height)]);
+            return;
+          }
+          page = pageNumber === left ? pages[0] : pages[1];
+        }
+        scrollCallbacks.current.onVisiblePages?.(1);
+        if (secondRef.current) secondRef.current.style.display = "none";
+        const baseViewport = size(page);
         const contentWidth = isDouble ? baseViewport.width / 2 : baseViewport.width;
-        const widthScale = viewport.width / contentWidth;
-        const heightScale = viewport.height / baseViewport.height;
-        const fitScale = fitMode === "width" ? widthScale : Math.min(widthScale, heightScale);
-        const deviceScale = Math.min(window.devicePixelRatio || 1, 2.5);
-        const pageViewport = page.getViewport({
-          scale: fitScale * zoom * deviceScale,
-          rotation: pageRotation,
-        });
-
-        // High-resolution backing store
-        canvas.width = Math.ceil(pageViewport.width / (isDouble ? 2 : 1));
-        canvas.height = Math.ceil(pageViewport.height);
-
-        // Force full viewport fit with dynamic flex and object-fit: contain
-        canvas.style.width = `${canvas.width / deviceScale}px`;
-        canvas.style.height = `${canvas.height / deviceScale}px`;
-        canvas.style.maxWidth = "none";
-        canvas.style.maxHeight = "none";
-        canvas.style.objectFit = "contain";
-        canvas.style.flex = "none";
-        canvas.style.display = "block";
-
-        const context = canvas.getContext("2d", { alpha: false });
-        if (!context) throw new Error("Canvas indisponível.");
-
-        renderTask = page.render({
-          canvas,
-          canvasContext: context,
-          viewport: pageViewport,
-          transform: isRightHalf ? [1, 0, 0, 1, -canvas.width, 0] : undefined,
-        });
-        return renderTask.promise;
+        const widthScale = width / contentWidth;
+        const heightScale = height / baseViewport.height;
+        await draw(page, canvas, fitMode === "width" ? widthScale : Math.min(widthScale, heightScale));
       })
       .then(() => {
-        if (active) setLoading(false);
+        if (!active) return;
+        setLoading(false);
+        const stage = stageRef.current as unknown as HTMLElement | null;
+        // PC: a página nova começa no topo; voltando pela borda, no fim.
+        if (desktop && stage) { stage.scrollTop = enteredBackwards.current ? stage.scrollHeight : 0; stage.scrollLeft = 0; }
+        enteredBackwards.current = false;
       })
       .catch(() => {
         if (active) {
@@ -161,13 +201,49 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
 
     return () => {
       active = false;
-      renderTask?.cancel();
+      renderTasks.forEach(task => task.cancel());
     };
-  }, [scrolling, document, pageNumber, pageMode, fitMode, zoom, rotation, viewport]);
+  }, [scrolling, document, pageNumber, pageMode, fitMode, zoom, rotation, viewport, desktop, spread]);
+
+  // PC: move a página ampliada; na borda (ou sem sobra), vira. Na rolagem contínua, só rola.
+  const moveBy = useRef<(amount: number, unit: "px" | "screen") => void>(() => undefined);
+  moveBy.current = (amount, unit) => {
+    const target = scrolling ? scrollRef.current : stageRef.current as unknown as HTMLElement | null;
+    if (!target) return;
+    const before = target.scrollTop;
+    target.scrollTop = before + (unit === "screen" ? amount * target.clientHeight : amount);
+    if (scrolling || Math.abs(target.scrollTop - before) >= 1) return;
+    enteredBackwards.current = amount < 0;
+    scrollCallbacks.current.onTurn?.(amount < 0 ? -1 : 1);
+  };
+  useEffect(() => { if (desktop && scrollRequest) moveBy.current(scrollRequest.by, scrollRequest.unit); }, [desktop, scrollRequest]);
+
+  // PC: as zonas de clique ficam por cima da página, então a roda chega à área do documento e é repassada daqui.
+  useEffect(() => {
+    const area = (stageRef.current as unknown as HTMLElement | null)?.closest<HTMLElement>("[data-testid='reader-document']");
+    if (!desktop || scrolling || !area) return;
+    const tools = wheelTools();
+    const turn = tools.createWheelTurner(direction => { enteredBackwards.current = direction < 0; scrollCallbacks.current.onTurn?.(direction); });
+    let scrolledAt = 0;
+    const onWheel = (event: WheelEvent) => {
+      const stage = stageRef.current as unknown as HTMLElement | null;
+      if (event.ctrlKey || !stage || !scrollCallbacks.current.wheelTurns) return;
+      event.preventDefault();
+      const now = performance.now(), top = stage.scrollTop, leftBefore = stage.scrollLeft;
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey) stage.scrollLeft += tools.wheelDelta(event);
+      else stage.scrollTop += tools.wheelDelta(event);
+      if (Math.abs(stage.scrollTop - top) >= 1 || Math.abs(stage.scrollLeft - leftBefore) >= 1) { scrolledAt = now; return; }
+      // O mesmo gesto que rolou a página ampliada até a borda não vira: é preciso parar e girar de novo.
+      if (now - scrolledAt < 300) { scrolledAt = now; return; }
+      turn(event, now);
+    };
+    area.addEventListener("wheel", onWheel, { passive: false });
+    return () => area.removeEventListener("wheel", onWheel);
+  }, [desktop, scrolling]);
 
   // Virar páginas: toque longo nas faixas fora das zonas de toque (primeiras e últimas linhas).
   useEffect(() => {
-    const stage = canvasRef.current?.parentElement;
+    const stage = stageRef.current as unknown as HTMLElement | null;
     if (scrolling || !stage) return;
     return wordTools().watchPdfPress(stage, (x, y) => scrollCallbacks.current.onLongPress?.(x, y));
   }, [scrolling]);
@@ -181,10 +257,14 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     const canvas = canvasRef.current;
     let spot: { page: number; fx: number; fy: number } | null = null;
     if (scrolling) spot = scroller.current?.locate(x, y) ?? null;
-    else if (canvas?.parentElement) {
-      const box = canvas.parentElement.getBoundingClientRect(), page = canvas.getBoundingClientRect();
-      const fx = (x + box.left - page.left) / page.width, fy = (y + box.top - page.top) / page.height, double = pageMode === "double";
-      if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) spot = { page: double ? Math.ceil(pageNumber / 2) : pageNumber, fx: double ? (fx + (pageNumber % 2 === 0 ? 1 : 0)) / 2 : fx, fy };
+    else if (canvas && stageRef.current) {
+      const box = (stageRef.current as unknown as HTMLElement).getBoundingClientRect(), double = pageMode === "double", second = secondRef.current;
+      const pair = !!second && second.style.display === "block", left = pageNumber % 2 === 1 ? pageNumber : pageNumber - 1;
+      for (const [target, shown] of [[canvas, pair ? left : pageNumber], ...(pair ? [[second, left + 1]] : [])] as [HTMLCanvasElement, number][]) {
+        const page = target.getBoundingClientRect();
+        const fx = (x + box.left - page.left) / page.width, fy = (y + box.top - page.top) / page.height;
+        if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { spot = { page: double ? Math.ceil(shown / 2) : shown, fx: double ? (fx + (shown % 2 === 0 ? 1 : 0)) / 2 : fx, fy }; break; }
+      }
     }
     if (!document) answer(null);
     else if (!spot) answer({ word: null, context: "", empty: false });
@@ -195,7 +275,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
 
   return (
     <View
-      style={styles.stage}
+      ref={stageRef}
+      style={[styles.stage, desktop && !scrolling ? desktopStage : null]}
       onLayout={({ nativeEvent }) =>
         setViewport({
           width: nativeEvent.layout.width,
@@ -203,7 +284,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         })
       }
     >
-      {scrolling ? <div ref={scrollRef} data-pdf-flow="scroll" style={scrollStyle} /> : <canvas ref={canvasRef} style={canvasStyle} />}
+      {scrolling ? <div ref={scrollRef} data-pdf-flow="scroll" style={scrollStyle} /> : desktop ? <div data-pdf-pages="" style={desktopPages}><canvas ref={canvasRef} style={canvasStyle} /><canvas ref={secondRef} style={{ ...canvasStyle, display: "none" }} /></div>
+        : <canvas ref={canvasRef} style={canvasStyle} />}
       {loading && !failed ? (
         <View style={styles.status}>
           <ActivityIndicator size="large" color="#315D56" />
@@ -240,6 +322,10 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 });
+
+// PC: barras só quando há o que rolar; `margin: auto` centraliza sem cortar o começo da página ampliada.
+const desktopStage = { overflow: "auto", alignItems: "flex-start", justifyContent: "flex-start" } as unknown as ViewStyle;
+const desktopPages: React.CSSProperties = { display: "flex", flex: "none", margin: "auto", gap: 2 };
 
 const canvasStyle: React.CSSProperties = {
   display: "block",

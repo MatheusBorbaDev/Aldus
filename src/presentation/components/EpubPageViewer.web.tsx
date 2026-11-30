@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readerNavigationDiagnostic, ReaderNavigationOrigin } from "@/src/utils/readerNavigationDiagnostics";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { createEpubReaderDocument } from "@/src/presentation/components/EpubReaderDocument";
-import { EpubPageInfo, EpubPageViewerProps, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
+import { EpubPageInfo, EpubPageViewerProps, ReaderDesktopInput, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
 import { epubDiagnosticConsole as console, markEpubOpenEvent } from "@/src/utils/epubOpenMetrics";
 
 function EpubPageViewerComponent({
@@ -29,6 +29,9 @@ function EpubPageViewerComponent({
   pageTurn = "slide",
   readingFlow = "paged",
   spread = false,
+  desktop = null,
+  onDesktopInput,
+  scrollRequest,
   onDocumentTap,
   onDocumentLongPress,
   onPageInfo,
@@ -38,8 +41,8 @@ function EpubPageViewerComponent({
 }: EpubPageViewerProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const firstPageReported = useRef(false);
-  const documentGestures = useRef({ onDocumentTap, onDocumentLongPress });
-  documentGestures.current = { onDocumentTap, onDocumentLongPress };
+  const documentGestures = useRef({ onDocumentTap, onDocumentLongPress, onDesktopInput });
+  documentGestures.current = { onDocumentTap, onDocumentLongPress, onDesktopInput };
   const callback = useRef(onPageInfo);
   const searchCallback = useRef(onSearchResult);
   const studyCallback = useRef(onStudyResult);
@@ -73,6 +76,7 @@ function EpubPageViewerComponent({
         textColor,
         backgroundColor,
         spread,
+        desktopInput: true,
       });
       markEpubOpenEvent(
         "srcdoc_generation_end",
@@ -150,6 +154,8 @@ function EpubPageViewerComponent({
           }
         } else if (info?.type === "study") {
           studyCallback.current?.(info as unknown as ReaderStudyResult);
+        } else if (info?.type === "desktopInput") {
+          documentGestures.current.onDesktopInput?.(info as unknown as ReaderDesktopInput);
         } else if (info?.type === "tap") {
           documentGestures.current.onDocumentTap?.();
         } else if (info?.type === "longPress" && typeof info.x === "number" && typeof info.y === "number") {
@@ -237,6 +243,15 @@ function EpubPageViewerComponent({
     frame.current?.contentWindow?.postMessage({ type: "updateFlow", flow: readingFlow }, "*");
   }, [readingFlow]);
 
+  // PC: liga o mouse e o teclado dentro do documento, sem recarregar nem mudar o layout.
+  const desktopOn = desktop !== null, desktopLetters = desktop?.letters ?? false;
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ type: "updateDesktop", enabled: desktopOn, letters: desktopLetters }, "*");
+  }, [desktopOn, desktopLetters]);
+  useEffect(() => {
+    if (scrollRequest) frame.current?.contentWindow?.postMessage({ type: "desktopScroll", by: scrollRequest.by, unit: scrollRequest.unit }, "*");
+  }, [scrollRequest]);
+
   const attachFrame = useCallback((element: HTMLIFrameElement | null) => {
     frame.current = element;
     console.log(`[FORENSIC:EpubPageViewer:iframe-ref] t=${performance.timeOrigin + performance.now()} ${element ? "attached" : "detached"}`);
@@ -275,6 +290,7 @@ function EpubPageViewerComponent({
       frame.current?.contentWindow?.postMessage({ type: "updateSurface", backgroundImage: pageSurfaceImage }, "*");
       frame.current?.contentWindow?.postMessage({ type: "updateMotion", pageTurn }, "*");
       frame.current?.contentWindow?.postMessage({ type: "updateFlow", flow: readingFlow }, "*");
+      frame.current?.contentWindow?.postMessage({ type: "updateDesktop", enabled: desktopOn, letters: desktopLetters }, "*");
     } catch {
       /* Ignore frame access error */
     }

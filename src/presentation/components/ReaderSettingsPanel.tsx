@@ -6,7 +6,7 @@ import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 import { desktopSheetStyles } from "@/src/presentation/layout/desktopSheet";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DEFAULT_READER_LINE_HEIGHT, DEFAULT_READER_PARAGRAPH_SPACING, useReaderSettings } from "@/src/presentation/contexts/ReaderSettingsContext";
+import { DEFAULT_READER_BRIGHTNESS, DEFAULT_READER_LINE_HEIGHT, DEFAULT_READER_PARAGRAPH_SPACING, useReaderSettings } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { defaultPdfReaderSettings, PdfReaderSettings, PdfReadingMode } from "@/src/domain/types/pdfReader";
 import { fontFamilies, pdfReaderThemes, readerThemes } from "@/src/theme/tokens";
 import { PdfReaderTheme } from "@/src/domain/types/pdfReader";
@@ -130,6 +130,13 @@ export function ReaderSettingsPanel({
   const updatePdfSettings = (patch: Partial<PdfReaderSettings>) => {
     if (pdfSettings) onPdfSettingsChange?.({ ...pdfSettings, ...patch });
   };
+  // Brilho automático: no Android, o do aparelho; no PC, o da tela (a página não escurece). Na Web do celular segue só a barra.
+  const autoBrightness = Platform.OS !== "web" || !!sheet;
+  const brightnessIsAuto = settings.useSystemBrightness && (Platform.OS !== "web" || settings.brightness === DEFAULT_READER_BRIGHTNESS);
+  const toggleAutoBrightness = () => {
+    if (Platform.OS === "web") settings.setBrightness(DEFAULT_READER_BRIGHTNESS);
+    settings.setUseSystemBrightness(Platform.OS === "web" ? !brightnessIsAuto : !settings.useSystemBrightness);
+  };
   const isOriginalPdf = !!pdfSettings && pdfMode === "original";
   const appearance = panelMode === "appearance";
   // Falha de gravação visível só nos ajustes (onde o leitor mexe); não fecha o painel nem altera o documento.
@@ -217,6 +224,7 @@ export function ReaderSettingsPanel({
               <View style={styles.row}>
                 <TextInput
                   accessibilityLabel="Buscar no livro"
+                  autoFocus={!!sheet}
                   value={searchText ?? ""}
                   onChangeText={onSearchTextChange}
                   onSubmitEditing={onSearch}
@@ -292,7 +300,7 @@ export function ReaderSettingsPanel({
                   <Ionicons name="sunny-outline" size={18} color={palette.secondaryText} />
                   <Slider
                     accessibilityLabel={Platform.OS === "web" ? "Luminosidade da página" : "Brilho do leitor"}
-                    style={[styles.slider, Platform.OS !== "web" && settings.useSystemBrightness ? styles.muted : null]}
+                    style={[styles.slider, autoBrightness && brightnessIsAuto ? styles.muted : null]}
                     minimumValue={20}
                     maximumValue={100}
                     step={1}
@@ -300,14 +308,14 @@ export function ReaderSettingsPanel({
                     minimumTrackTintColor={palette.accent}
                     maximumTrackTintColor={palette.separator}
                     thumbTintColor={palette.accent}
-                    onValueChange={value => { if (Platform.OS !== "web" && settings.useSystemBrightness) settings.setUseSystemBrightness(false); settings.setBrightness(value); }}
+                    onValueChange={value => { if (autoBrightness && settings.useSystemBrightness) settings.setUseSystemBrightness(false); settings.setBrightness(value); }}
                   />
-                  {Platform.OS === "web" ? <Text style={[styles.sizeValue, { color: palette.secondaryText }]}>{settings.brightness}%</Text> : (
-                    <Pressable accessibilityRole="switch" accessibilityLabel="Usar brilho do aparelho" accessibilityState={{ checked: settings.useSystemBrightness }} aria-checked={settings.useSystemBrightness}
-                      onPress={() => settings.setUseSystemBrightness(!settings.useSystemBrightness)} android_ripple={{ color: palette.separator }}
-                      style={[styles.autoChip, { borderColor: settings.useSystemBrightness ? palette.accent : palette.separator, borderWidth: settings.useSystemBrightness ? 2 : 1 }]}>
-                      {settings.useSystemBrightness ? <Ionicons name="checkmark" size={14} color={palette.text} /> : null}
-                      <Text style={{ color: palette.text, fontSize: 13, fontWeight: settings.useSystemBrightness ? "600" : "400" }}>Automático</Text>
+                  {!autoBrightness ? <Text style={[styles.sizeValue, { color: palette.secondaryText }]}>{settings.brightness}%</Text> : (
+                    <Pressable accessibilityRole="switch" accessibilityLabel={sheet ? "Não escurecer a página" : "Usar brilho do aparelho"} accessibilityState={{ checked: brightnessIsAuto }} aria-checked={brightnessIsAuto}
+                      onPress={toggleAutoBrightness} android_ripple={{ color: palette.separator }}
+                      style={[styles.autoChip, { borderColor: brightnessIsAuto ? palette.accent : palette.separator, borderWidth: brightnessIsAuto ? 2 : 1 }]}>
+                      {brightnessIsAuto ? <Ionicons name="checkmark" size={14} color={palette.text} /> : null}
+                      <Text style={{ color: palette.text, fontSize: 13, fontWeight: brightnessIsAuto ? "600" : "400" }}>{sheet && !brightnessIsAuto ? `${settings.brightness}%` : "Automático"}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -329,13 +337,13 @@ export function ReaderSettingsPanel({
               </Field>
 
               {/* PC (25/11/2026, dono): livro aberto ou uma página centralizada; na rolagem a folha já fica centralizada. */}
-              {sheet && !isOriginalPdf && settings.readingFlow !== "scroll" ? (
+              {sheet && settings.readingFlow !== "scroll" ? (
                 <Field label="Páginas na tela" palette={palette}>
                   <View accessibilityRole="radiogroup" style={styles.segmented}>
                     {([["two", "Duas páginas", "book-outline"], ["one", "Uma página", "document-outline"]] as const).map(([value, label, icon]) => {
-                      const selected = (settings.desktopPages ?? "two") === value;
+                      const selected = (isOriginalPdf ? settings.desktopPdfPages ?? "one" : settings.desktopPages ?? "two") === value;
                       return <Pressable key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected }} aria-checked={selected}
-                        onPress={() => settings.setDesktopPages?.(value)}
+                        onPress={() => { if (isOriginalPdf) settings.setDesktopPdfPages?.(value); else settings.setDesktopPages?.(value); }}
                         style={[styles.autoChip, styles.flowChoice, { borderColor: selected ? palette.accent : palette.separator, borderWidth: selected ? 2 : 1 }]}>
                         <Ionicons name={selected ? "checkmark" : icon} size={16} color={palette.text} />
                         <Text style={{ color: palette.text, fontSize: 14, fontWeight: selected ? "600" : "400" }}>{label}</Text>

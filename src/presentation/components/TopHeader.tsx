@@ -16,6 +16,9 @@ interface Props {
   onSearch?: () => void;
   onContents?: () => void;
   onStudy?: () => void;
+  /** PC (30/11/2026): no lugar do sumário, o painel lateral; e a lista de atalhos. */
+  contentsLabel?: string;
+  onShortcuts?: () => void;
   onHeight?: (height: number) => void;
   diagnosticContext?: ReaderUiContext;
 }
@@ -35,6 +38,8 @@ export function TopHeader({
   onSearch,
   onContents,
   onStudy,
+  contentsLabel = "Abrir sumário",
+  onShortcuts,
   onHeight,
   diagnosticContext,
 }: Props) {
@@ -82,12 +87,17 @@ export function TopHeader({
       {onContents ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Abrir sumário"
+          accessibilityLabel={contentsLabel}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           onPress={press("contents", onContents)}
           style={styles.iconButton}
         >
           <Ionicons name="list-outline" size={22} color={text} />
+        </Pressable>
+      ) : null}
+      {onShortcuts ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Atalhos do teclado" onPress={press("shortcuts", onShortcuts)} style={styles.iconButton}>
+          <Ionicons name="help-circle-outline" size={24} color={text} />
         </Pressable>
       ) : null}
       <Pressable

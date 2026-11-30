@@ -49,6 +49,12 @@
   usou o pdf.js 3.11 no WebView do mesmo aparelho e terminou. Relato de **usuários externos** (sem acesso ao aparelho nem ao logcat):
   falta saber a build instalada, o modelo, a versão do Android e a do Android System WebView. Preparar a Leitura Livre de PDF longo é
   lento (ver BUG 06); a importação de PDF longo também foi relatada como lenta, sem medição.
+- **REFLOW 02 — Leitura Livre junta palavras curtas** (visto em 30/11/2026, antes e depois da tarefa 7). Num PDF fictício (pdf-lib, Times 12), "dormia
+  a e e a lugar" virou "dormiaaeea lugar". Reprodução: `makePdf` em `scripts/reader-pc-harness.cjs`, parágrafo 7. Causa e efeito em PDFs reais:
+  NÃO INVESTIGADOS. Status: ABERTO.
+- **GRIFO 03 — "Tirar a última" não encurta trecho com blocos colados** (visto em 30/11/2026). Se o arquivo não tem espaço entre o título e o parágrafo
+  ("1Parágrafo"), `shrinkEnd` (`studyAdjust`, comum ao Android) trata tudo como uma palavra. No PC, Shift + ← já respeita o bloco; o botão continua
+  igual, porque a tarefa 7 não podia mudar o Android. Status: ABERTO, prioridade baixa.
 - **CARGA 01 — Assinatura SHA-256 do arquivo calculada em JavaScript no Android** (achado ao investigar "tudo demora muito").
   `ImportDuplicateService.hash` (antes de importar), `SupabaseBookFileDriver.hash` (envio e conferência do Sync) e
   `PrivateBookFileService.localFingerprint` (assinatura da Leitura Livre enquanto o livro não foi enviado) leem o arquivo em base64 em
@@ -497,6 +503,8 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
   Plano OCR repetia scans síncronos/flatMap; qualidade final, HTML e JSON também eram síncronos.
   Bytecode/scheduler histórico já corrigidos não são apresentados como defeitos novos.
 - Arquivos: PdfReflowProcessor.native.tsx, PdfReflowDocumentBuilder.ts, ReaderScreen.tsx.
+- Site no PC (30/11/2026): NÃO REPRODUZIDO com um PDF fictício de 500 páginas só com texto (primeira página em 2,6 s; maior travada de 0,13 s;
+  reabrir em 1,1 s). Não vale para celular, PDF digitalizado nem os arquivos reais.
 - Correção: guard aceita ID do cache apenas em repository findByBookId; preparação aguarda
   commit sem ocultar falha. Validação/OCR/HTML/JSON cooperativos, CPU budget de 8ms, aborto
   em cada fronteira, SQLite exclusivo/rollback e IndexedDB oncomplete/abort, geração protegida.

@@ -4,7 +4,7 @@ import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { ReaderPalette } from "@/src/theme/tokens";
 import type { PdfWordFound, PdfWordRequest } from "@/src/domain/reader/pdfWord";
-import { EpubPageViewerProps, EpubNavigationRequest, EpubPageInfo, ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
+import { EpubPageViewerProps, EpubNavigationRequest, EpubPageInfo, ReaderDesktopInput, ReaderScrollRequest, ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
 import { PdfPageMode } from "@/src/presentation/components/PdfPageViewerProps";
 import { PdfFitMode, PdfReadingMode } from "@/src/domain/types/pdfReader";
 import { PdfPageViewer } from "@/src/presentation/components/PdfPageViewer";
@@ -72,6 +72,13 @@ export interface DocumentReaderAdapterProps {
   onDragText?: (x: number, y: number, final: boolean, moved: boolean) => void;
   textGesture?: boolean;
   onZoneLongPressText?: (x: number, y: number) => void;
+  /** PC (30/11/2026): mouse e teclado. Ausente (celular, tablet, Android) = tudo como antes. */
+  desktop?: { letters: boolean } | null;
+  onDesktopInput?: (input: ReaderDesktopInput) => void;
+  scrollRequest?: ReaderScrollRequest | null;
+  /** PC: duas páginas do PDF Original lado a lado, quando cabem; o visualizador diz quantas está mostrando. */
+  pdfSpread?: boolean;
+  onPdfVisiblePages?: (pages: 1 | 2) => void;
 }
 
 /**
@@ -119,6 +126,11 @@ export function DocumentReaderAdapter({
   onDragText,
   textGesture,
   onZoneLongPressText,
+  desktop = null,
+  onDesktopInput,
+  scrollRequest,
+  pdfSpread,
+  onPdfVisiblePages,
 }: DocumentReaderAdapterProps) {
   const renderCount = useRef(0);
   const previousEpubProps = useRef<{
@@ -174,7 +186,7 @@ export function DocumentReaderAdapter({
   }, []);
 
   return (
-    <View style={styles.container}>
+    <View testID="reader-document" style={styles.container}>
       {isPdf && pdfReadingMode === "original" && filePath ? (
         <View style={styles.pdfViewport}>
           <PdfPageViewer
@@ -191,6 +203,12 @@ export function DocumentReaderAdapter({
             onLongPress={onLongPressText}
             wordRequest={pdfWordRequest}
             onWord={onPdfWord}
+            desktop={desktop !== null}
+            spread={pdfSpread}
+            onVisiblePages={onPdfVisiblePages}
+            onTurn={direction => direction > 0 ? onNextPage() : onPreviousPage()}
+            wheelTurns={!panelOpen}
+            scrollRequest={scrollRequest}
           />
         </View>
       ) : isEpub || (isPdf && pdfReadingMode === "reflow") ? (
@@ -219,6 +237,9 @@ export function DocumentReaderAdapter({
             pageTurn={settings.pageTurn}
             readingFlow={settings.readingFlow}
             spread={settings.spread}
+            desktop={desktop}
+            onDesktopInput={onDesktopInput}
+            scrollRequest={scrollRequest}
             onDocumentTap={onToggleControls}
             onDocumentLongPress={onLongPressText}
             onPageInfo={onEpubPageInfo}
@@ -235,12 +256,13 @@ export function DocumentReaderAdapter({
       )}
 
       {/* Unified touch zones overlay: Left 30% prev, Center 40% toggle, Right 30% next */}
-      {!studySelecting && (!panelOpen || textGesture) && !(isPdf && pdfReadingMode === "original" && pdfFlow === "scroll") && !((isEpub || (isPdf && pdfReadingMode === "reflow")) && settings.readingFlow === "scroll") ? <ReadingTouchZones
+      {!(desktop && !(isPdf && pdfReadingMode === "original")) && !studySelecting && (!panelOpen || textGesture) && !(isPdf && pdfReadingMode === "original" && pdfFlow === "scroll") && !((isEpub || (isPdf && pdfReadingMode === "reflow")) && settings.readingFlow === "scroll") ? <ReadingTouchZones
         onPreviousPage={onPreviousPage}
         onNextPage={onNextPage}
         onToggleControls={onToggleControls}
         onLongPressText={onZoneLongPressText ?? onLongPressText}
         onDragText={onDragText}
+        desktop={desktop !== null}
       /> : null}
     </View>
   );

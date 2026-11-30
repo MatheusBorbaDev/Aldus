@@ -29,6 +29,8 @@ interface Props {
   onSearch?: () => void;
   onContents?: () => void;
   onStudy?: () => void;
+  contentsLabel?: string;
+  onShortcuts?: () => void;
   onHeaderHeight?: (height: number) => void;
   diagnosticContext?: ReaderUiContext;
   requestedPage?: number | null;
@@ -66,6 +68,7 @@ export function ReaderControls(readerProps: Props) {
           {props.children}
         </View>
         <ControlView
+          testID="reader-menus"
           onLayout={event => readerUiDiagnostic("LAYOUT", "reflowHeader", props.diagnosticContext, event.nativeEvent.layout, { pointerEvents: props.visible ? "box-none" : "none", zIndex: 20, overflow: "visible" })}
           pointerEvents={props.visible ? "box-none" : "none"}
           style={[!isFlow && styles.controls, styles.reflowHeader, { opacity: controlOpacity }]}
@@ -84,9 +87,12 @@ export function ReaderControls(readerProps: Props) {
             onSearch={props.onSearch}
             onContents={props.onContents}
             onStudy={props.onStudy}
+            contentsLabel={props.contentsLabel}
+            onShortcuts={props.onShortcuts}
           />
         </ControlView>
         <ControlView
+          testID="reader-menus"
           onLayout={event => readerUiDiagnostic("LAYOUT", "reflowFooter", props.diagnosticContext, event.nativeEvent.layout, { pointerEvents: props.visible ? "box-none" : "none", zIndex: 20 })}
           pointerEvents={props.visible ? "box-none" : "none"}
           style={[!isFlow && styles.controls, styles.reflowFooter, { opacity: controlOpacity }]}
@@ -115,6 +121,7 @@ export function ReaderControls(readerProps: Props) {
 
   return (
     <ControlView
+      testID="reader-menus"
       pointerEvents={props.visible ? "box-none" : "none"}
       style={[isFlow ? styles.flow : styles.controls, { opacity: controlOpacity }]}
     >
@@ -132,6 +139,8 @@ export function ReaderControls(readerProps: Props) {
         onSearch={props.onSearch}
         onContents={props.onContents}
         onStudy={props.onStudy}
+        contentsLabel={props.contentsLabel}
+        onShortcuts={props.onShortcuts}
       />
       <BottomFooter
         requestedPage={props.requestedPage}

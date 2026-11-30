@@ -229,3 +229,59 @@ dizem se aceitam chamadas do navegador (CORS); sem isso, o site precisaria de um
 9. Android: Compartilhar com um app de notas ou arquivos; Salvar em arquivo na pasta Download e abrir; fechar a tela de salvar sem salvar
    (não aparece "Arquivo salvo"); Copiar texto. Não deve surgir pedido de permissão. Repita em modo avião: só depende de rede o app que
    recebe o arquivo. Confira com texto ampliado e com o celular deitado.
+
+## Leitor no PC (30/11/2026, tarefa 7 de 8)
+
+Vale só no PC (`useFormFactor() === "desktop"`: site, janela de 1024 px ou mais e mouse). Celular, tablet e Android não mudam:
+`test-reader-desktop` compara o documento do Android **byte a byte** com o de `0952367`. Uma mudança intencional nele exige recalcular os dois
+hashes e testar no aparelho.
+
+**Antes (medido no app exportado, EPUB e PDF fictícios):** linhas de até 90 letras (duas páginas) e mais longas em uma página ou na rolagem;
+texto com opacidade de 65% (Sépia inicial em 3,2:1); depois de um clique no alto ou embaixo do livro, as teclas paravam (o foco ia para o
+iframe); roda, ↓ e ↑ não faziam nada; não havia seleção com o mouse; pop-up do grifo na largura toda; PDF Original com duas barras fixas, 7 px
+cortados e começo inalcançável com zoom; Tab entrava nos menus escondidos.
+
+**Agora:**
+- **Documento:** `ReaderDesktopDocument.ts` entra só no iframe da Web (`desktopInput`) e fica parado até `updateDesktop`. O mouse não usa o toque
+  longo nem as zonas de toque. Arrastar ou dar dois cliques seleciona palavras inteiras; um clique vira nas laterais (30%) ou mostra os menus,
+  e espera 280 ms se estiver sobre uma palavra. Mensagens `desktopInput`: `turn`, `menus`, `select`, `dismiss`, `place` e `key`.
+- **Teclado:** uma só tabela (`domain/reader/readerShortcuts.ts`) para a página, o iframe e a ajuda (F1 ou ?); `hooks/useReaderShortcuts.ts`.
+  Atalhos de uma letra, número ou sinal podem ser desligados (WCAG 2.1.4). G começa um grifo pelo teclado; as setas mudam de palavra e
+  Shift + seta muda o tamanho. No PDF Original, Ctrl+F é do navegador. Janelas e campos de texto têm prioridade.
+- **Foco:** contorno de teclado (`ReaderFocusStyles`); quem chega a um menu escondido pelo Tab vê os menus.
+- **Roda:** um gesto, uma página (`domain/reader/wheelTurn.ts`); a inércia do trackpad não vira outra. Ctrl + roda fica com o navegador.
+- **Texto e luz:** até 35 vezes o tamanho da letra (cerca de 77 letras), e a folha acompanha; "Margens e largura: Larga" ocupa a folha toda. A
+  luminosidade escurece a página inteira; no automático (inicial) não escurece, e uma escolha anterior continua valendo. Contraste de 4,5:1 ou
+  mais em todos os temas de 70% a 100%; abaixo disso depende do tema (Sépia a 65%: 4,44:1).
+- **Painel lateral** (`ReaderSidePanel`, `desktopPanel`): sumário, grifos e marcadores com notas, sem cobrir o livro; a escolha fica salva neste
+  navegador. Criar e editar continuam em Marcações. Trecho ausente ou ambíguo só mostra o aviso.
+- **PDF Original:** página inteira sem barras; duas páginas opcionais (`desktopPdfPages`, padrão uma), só se cada uma ficar com 85% ou mais do
+  tamanho que teria sozinha; com zoom, roda e setas movem a página e só um gesto novo na borda vira.
+- **Busca:** já existia (uma ocorrência por vez); ganhou Ctrl+F, / e foco no campo.
+
+**BUG 06 no site (PC, PDF fictício de 500 páginas só com texto):** primeira página em 2,6 s, maior travada de 0,13 s, reabrir em 1,1 s e virar em
+0,08 s. Não reproduzido; segue aberto para celular, PDF digitalizado e os arquivos reais.
+
+**Testes:** `test-reader-desktop` (crítico) e `npm run export:web && npm run test:reader:desktop:web` (app exportado, teclado e mouse por CDP, conta
+e livros fictícios; base em `reader-pc-harness.cjs`; no CDP, use posições inteiras, senão o Chrome ignora o arraste). 22/22 proteções desfeitas
+acusadas. Celular (toque, 390 e 320 px; deitado, 844 px), antes e depois: 11 de 15 capturas idênticas; as 4 deitadas diferem em até 50 pixels
+(no máximo 4 de 255), exatamente como a versão antiga difere dela mesma.
+
+**Limites:** sem lista de resultados na busca; o grifo não passa de uma página para outra; o painel não se redimensiona; janela abaixo de
+1024 px ou tela de toque usa o leitor de toque; PDF Original sem busca, sumário ou grifo. NÃO TESTADO: trackpad e mouse físicos, leitor de
+tela, Firefox, Safari e conta real.
+
+**Roteiro no PC (Chrome ou Edge, janela larga):**
+1. Abra um EPUB. Confira a linha e o contraste. Use →, ←, Espaço, Shift + Espaço, ↓ e ↑. Clique no alto do livro e use as setas de novo.
+2. Clique nas laterais e no meio. Gire a roda devagar e depressa; no trackpad, um gesto vira uma página.
+3. Arraste sobre o texto, inclusive até a margem; dê dois cliques numa palavra da lateral. A página não vira. Grife, defina e traduza. Escolha um
+   trecho no fim da página: o pop-up sobe. Clique fora para fechar.
+4. Sem o mouse: G, →, Shift + →, 1 a 5. Esc fecha a seleção; sem seleção, mostra e esconde os menus. Tab mostra o contorno do foco.
+5. Ctrl+F e / abrem a busca; digite letras e espaços. F1 abre a ajuda; desligue os atalhos de uma letra: S e G param, as setas continuam.
+6. S abre o painel. Vá a um capítulo, a um grifo e a um marcador; continue lendo com ele aberto. Feche e abra outro livro.
+7. Ajustes: escureça a página e volte ao Automático; troque entre duas páginas, uma página e rolagem; use "Margens e largura: Larga".
+8. PDF Original: página inteira sem barras; duas páginas; zoom com roda e setas até a borda. Leitura Livre: repita 1 a 5.
+9. Estreite a janela para menos de 1024 px: volta o leitor de toque, no mesmo trecho.
+
+**No celular (site e Android):** nada deve mudar. Abra EPUB, Leitura Livre e PDF Original; toque nas laterais e no meio, segure uma palavra, grife,
+gire o aparelho e confira as margens. O Android só recebe este código num APK novo, e o documento dele é o mesmo.

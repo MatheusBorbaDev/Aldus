@@ -44,6 +44,15 @@ interface ReaderSettingsValue {
   /** PC, modo páginas (25/11/2026, dono): duas páginas como livro aberto ou uma página centralizada. Padrão: duas. */
   desktopPages: "two" | "one";
   setDesktopPages: (value: "two" | "one") => void;
+  /** PC, PDF Original (30/11/2026): duas páginas lado a lado quando cabem. Padrão: uma, como sempre foi. */
+  desktopPdfPages: "two" | "one";
+  setDesktopPdfPages: (value: "two" | "one") => void;
+  /** PC: painel lateral com sumário, grifos e marcadores; a escolha continua no próximo livro. Padrão: fechado. */
+  desktopPanel: DesktopPanel;
+  setDesktopPanel: (value: DesktopPanel) => void;
+  /** PC: atalhos de uma letra, número ou sinal (WCAG 2.1.4). Padrão: ligados. */
+  letterShortcuts: boolean;
+  setLetterShortcuts: (value: boolean) => void;
   /** Idioma de destino de "Traduzir" (30/11/2026). Padrão: português. */
   translateTo: LookupLanguage;
   setTranslateTo: (value: LookupLanguage) => void;
@@ -64,6 +73,11 @@ interface ReaderSettingsValue {
   saveError: string | null;
 }
 
+export const DESKTOP_PANELS = ["closed", "contents", "highlights", "bookmarks"] as const;
+export type DesktopPanel = (typeof DESKTOP_PANELS)[number];
+/** Valor inicial do brilho. No PC, com o brilho automático, ele significa "não escurecer a página". */
+export const DEFAULT_READER_BRIGHTNESS = 65;
+
 const READER_SETTINGS_STORAGE_KEY = "@kindle/reader-settings.v1";
 /** Padrões do EPUB; o painel usa estes valores como opção "Médio" (BUG 15). Alterar muda a leitura de quem nunca ajustou. */
 export const DEFAULT_READER_LINE_HEIGHT = 1.65;
@@ -80,7 +94,7 @@ export function ReaderSettingsProvider({ children }: PropsWithChildren) {
   const [lineHeight, setLineHeight] = useState(DEFAULT_READER_LINE_HEIGHT);
   const [paragraphSpacing, setParagraphSpacing] = useState(DEFAULT_READER_PARAGRAPH_SPACING);
   const [maxWidth, setMaxWidth] = useState(900);
-  const [brightness, setBrightness] = useState(65);
+  const [brightness, setBrightness] = useState(DEFAULT_READER_BRIGHTNESS);
   const [useSystemBrightness, setUseSystemBrightness] = useState(true);
   const [ready, setReady] = useState(false);
   const [hideReadingCounts, setHideReadingCounts] = useState(false);
@@ -90,6 +104,9 @@ export function ReaderSettingsProvider({ children }: PropsWithChildren) {
   const [pageTurn, setPageTurn] = useState<PageTurn>("slide");
   const [readingFlow, setReadingFlow] = useState<"paged" | "scroll">("paged");
   const [desktopPages, setDesktopPages] = useState<"two" | "one">("two");
+  const [desktopPdfPages, setDesktopPdfPages] = useState<"two" | "one">("one");
+  const [desktopPanel, setDesktopPanel] = useState<DesktopPanel>("closed");
+  const [letterShortcuts, setLetterShortcuts] = useState(true);
   const [translateTo, setTranslateTo] = useState<LookupLanguage>(DEFAULT_TRANSLATE_TO);
   const appTheme = useResolvedAppTheme();
   const appPalette = useAppPaletteName();
@@ -125,6 +142,9 @@ export function ReaderSettingsProvider({ children }: PropsWithChildren) {
           pageTurn: PageTurn;
           readingFlow: "paged" | "scroll";
           desktopPages: "two" | "one";
+          desktopPdfPages: "two" | "one";
+          desktopPanel: DesktopPanel;
+          letterShortcuts: boolean;
           translateTo: LookupLanguage;
         }>;
 
@@ -144,6 +164,9 @@ export function ReaderSettingsProvider({ children }: PropsWithChildren) {
         if (isPageTurn(parsed.pageTurn)) setPageTurn(parsed.pageTurn);
         if (isPdfFlow(parsed.readingFlow)) setReadingFlow(parsed.readingFlow);
         if (parsed.desktopPages === "two" || parsed.desktopPages === "one") setDesktopPages(parsed.desktopPages);
+        if (parsed.desktopPdfPages === "two" || parsed.desktopPdfPages === "one") setDesktopPdfPages(parsed.desktopPdfPages);
+        if (parsed.desktopPanel && DESKTOP_PANELS.includes(parsed.desktopPanel)) setDesktopPanel(parsed.desktopPanel);
+        if (typeof parsed.letterShortcuts === "boolean") setLetterShortcuts(parsed.letterShortcuts);
         if (isLookupLanguage(parsed.translateTo)) setTranslateTo(parsed.translateTo);
       } catch {
         // Ignore invalid persisted settings and keep defaults.
@@ -179,9 +202,12 @@ export function ReaderSettingsProvider({ children }: PropsWithChildren) {
       pageTurn,
       readingFlow,
       desktopPages,
+      desktopPdfPages,
+      desktopPanel,
+      letterShortcuts,
       translateTo,
     })));
-  }, [alignment, brightness, paperTexture, pageTurn, readingFlow, desktopPages, followAppTheme, font, fontSize, hideReadingCounts, lineHeight, margin, maxWidth, paragraphSpacing, ready, theme, trackSave, translateTo, useSystemBrightness]);
+  }, [alignment, brightness, paperTexture, pageTurn, readingFlow, desktopPages, desktopPdfPages, desktopPanel, letterShortcuts, followAppTheme, font, fontSize, hideReadingCounts, lineHeight, margin, maxWidth, paragraphSpacing, ready, theme, trackSave, translateTo, useSystemBrightness]);
 
   const value = useMemo<ReaderSettingsValue>(() => {
     const resolveTheme = <T extends ReaderTheme>(selected: T) => resolveReaderTheme(selected, followAppTheme, appTheme);
@@ -211,6 +237,12 @@ export function ReaderSettingsProvider({ children }: PropsWithChildren) {
     setReadingFlow: (value) => { if (isPdfFlow(value)) setReadingFlow(value); },
     desktopPages,
     setDesktopPages: (value) => { if (value === "two" || value === "one") setDesktopPages(value); },
+    desktopPdfPages,
+    setDesktopPdfPages,
+    desktopPanel,
+    setDesktopPanel,
+    letterShortcuts,
+    setLetterShortcuts,
     translateTo,
     setTranslateTo: (value) => { if (isLookupLanguage(value)) setTranslateTo(value); },
     palette: readerChromePalette(readerThemes[effective], appPalette),
@@ -229,7 +261,7 @@ export function ReaderSettingsProvider({ children }: PropsWithChildren) {
     setHideReadingCounts,
     saveError,
   };
-  }, [alignment, appPalette, appTheme, brightness, pageTurn, paperTexture, readingFlow, desktopPages, followAppTheme, font, fontSize, hideReadingCounts, lineHeight, margin, maxWidth, paragraphSpacing, saveError, theme, translateTo, useSystemBrightness]);
+  }, [alignment, appPalette, appTheme, brightness, pageTurn, paperTexture, readingFlow, desktopPages, desktopPdfPages, desktopPanel, letterShortcuts, followAppTheme, font, fontSize, hideReadingCounts, lineHeight, margin, maxWidth, paragraphSpacing, saveError, theme, translateTo, useSystemBrightness]);
 
   return <ReaderSettingsContext.Provider value={value}>{children}</ReaderSettingsContext.Provider>;
 }

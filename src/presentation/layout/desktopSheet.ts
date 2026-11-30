@@ -33,3 +33,9 @@ export function desktopSheetStyles(side: "left" | "right"): { backdrop: ViewStyl
     },
   };
 }
+
+export type ReaderSideTab = "contents" | "highlights" | "bookmarks";
+/** Abas do painel lateral que existem neste livro: o PDF Original não tem sumário do app nem grifos. */
+export function sideTabs(hasContents: boolean, hasHighlights: boolean): ReaderSideTab[] {
+  return [...(hasContents ? ["contents" as const] : []), ...(hasHighlights ? ["highlights" as const] : []), "bookmarks"];
+}

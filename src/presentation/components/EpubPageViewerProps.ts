@@ -1,12 +1,22 @@
 import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { TextReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
+import type { ReaderKey } from "@/src/domain/reader/readerShortcuts";
 import { ReaderNavigationOrigin } from "@/src/utils/readerNavigationDiagnostics";
 
 /** `studySelectAt`: pressionar e segurar em (x, y) do documento seleciona a palavra; `studyDragTo`: o dedo arrastado estende o trecho até (x, y) (`final` ao soltar); `studyAdjust`: aumenta/diminui o trecho pelas pontas ou pega a frase. */
 export type ReaderStudyAdjust = "growStart" | "growEnd" | "shrinkStart" | "shrinkEnd" | "sentence";
-export interface ReaderStudyRequest { id: number; type: "studyCapture" | "studyNavigate" | "studySelection" | "studySelectAt" | "studyAdjust" | "studyDragTo"; anchor?: TextReadingAnchor; enabled?: boolean; x?: number; y?: number; op?: ReaderStudyAdjust; final?: boolean }
+export interface ReaderStudyRequest { id: number; type: "studyCapture" | "studyNavigate" | "studySelection" | "studySelectAt" | "studyAdjust" | "studyDragTo" | "studyMouseSelection" | "studyKeyboardWord"; anchor?: TextReadingAnchor; enabled?: boolean; x?: number; y?: number; op?: ReaderStudyAdjust | "first" | "next" | "previous" | "shrink"; final?: boolean }
 export interface ReaderStudyResult { id: number; type: "study"; status: "captured" | "exact" | "relocated" | "ambiguous" | "missing" | "error" | "rendered" | "unsupported"; anchor?: TextReadingAnchor; /** Trecho legível (quebras de linha entre parágrafos e linhas); a âncora guarda o texto cru. */ text?: string; pageNumber?: number; message?: string; missing?: number; ambiguous?: number }
+
+/** PC (30/11/2026): o que o mouse e o teclado fizeram dentro do documento do livro. */
+export type ReaderDesktopInput =
+  | { event: "turn"; direction: -1 | 1 }
+  | { event: "menus" | "select" | "dismiss" }
+  | { event: "place"; low: boolean }
+  | ({ event: "key" } & ReaderKey);
+/** PC: rolar o texto (rolagem) ou a página ampliada (PDF Original). `by` em pontos ou em telas; no PDF em páginas, na borda vira a página. */
+export interface ReaderScrollRequest { id: number; by: number; unit: "px" | "screen" }
 
 export interface EpubPageInfo {
   pageNumber: number;
@@ -57,6 +67,10 @@ export interface EpubPageViewerProps {
   readingFlow?: "paged" | "scroll";
   /** PC: duas páginas lado a lado no modo página (só a Web usa). */
   spread?: boolean;
+  /** PC (só a Web usa): mouse e teclado do documento. `letters`: atalhos de uma letra ligados. */
+  desktop?: { letters: boolean } | null;
+  onDesktopInput?: (input: ReaderDesktopInput) => void;
+  scrollRequest?: ReaderScrollRequest | null;
   /** Na rolagem, toque sem arrastar e pressionar e segurar chegam do documento (não há zonas de toque por cima). */
   onDocumentTap?: () => void;
   onDocumentLongPress?: (x: number, y: number) => void;

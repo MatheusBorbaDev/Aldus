@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 84 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 159 suítes.
+  Lista de entrega: 86 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 160 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -99,6 +99,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Rolagem contínua (PDF Original) | `dom/reader/pdfScroll.ts` (`createPdfScroller`) | `comp/PdfPageViewer.{web,native}.tsx` | pdf-scroll, `test:reader:pdf:web` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/PdfModeChooser.tsx` | `test:reader:pdf:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts` | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
+| **Leitor no PC** (30/11): mouse, roda, atalhos, ajuda, foco, painel lateral, linha e luz; não chega ao Android | documento `comp/ReaderDesktopDocument.ts` (só na Web, `desktopInput`); atalhos `dom/reader/readerShortcuts.ts` e `src/presentation/hooks/useReaderShortcuts.ts`; ações em `ReaderScreen.tsx` (`rg -n "runShortcut\|runDesktopInput"`) | roda `dom/reader/wheelTurn.ts`; `comp/reader/{ReaderShortcutsModal,ReaderSidePanel,ReaderFocusStyles}`; linha e luz em `desktopReaderFrame.ts`; PDF em dupla e com zoom em `PdfPageViewer.web.tsx`; detalhes e roteiro no fim de `docs/context/reader.md` | reader-desktop, `test:reader:desktop:web` (base `scripts/reader-pc-harness.cjs`: app exportado com conta fictícia) |
 | Duas páginas, folha centralizada e painéis laterais no PC | `EpubReaderDocument.ts` (`reader-spread`, `updateTypography`) | `src/presentation/layout/{formFactor,desktopSheet,desktopReaderFrame}.ts`; escolha "Páginas na tela" em `ReaderSettingsPanel.tsx` (`desktopPages` no `ReaderSettingsContext`); moldura de celular do leitor (fora do PC) em `app/_layout.tsx` (`usePhoneFrame`) | desktop-layout, `test:desktop:web` |
 | Ler em voz alta | `src/presentation/hooks/useReadAloud.ts` | `dom/reader/speechText.ts` | read-aloud |
 | Brilho e motion cues | `src/presentation/hooks/useNativeReaderBrightness.ts`, `comp/MotionCues{Control,Overlay}.tsx` | `src/presentation/stores/motionCuesStore.ts` | native-brightness, motion-cues |
@@ -217,11 +218,14 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
   de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar e transferir clube.
+- **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
+  `docs/context/reader.md` (NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Firefox, Safari e conta real). Fora: lista de resultados da busca.
+  Achados à parte em BUGS_ATUAIS: REFLOW 02 e GRIFO 03.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
-- **Decisões do dono (30/11, por cards):** controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
+- **Decisões do dono (30/11, por cards):** Comunidade e textos 0.15 no site em `0952367` (CI 46508414577, 159/159). Controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
   DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
-  Aprovadas: Tarefa 7 com publicação, depois "Abrir com" para os formatos novos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
+  Tarefa 7: feita. Aprovado a seguir: "Abrir com" para os formatos novos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
   e exclusão), textos dos formatos e leva 2 da beta (envio só com outro sim). Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
@@ -237,6 +241,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
+  lateral, foco visível e PDF Original inteiro ou em dupla. Documento do Android idêntico byte a byte; 15/15 testes de navegador e 22/22 proteções.
+  BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS.
 - **30/11** — Moderação da Comunidade ligada (autorizada pelo dono): migration `20261130180000` aplicada pelo conector (48/48 funções iguais antes,
   54/54 depois; acesso sem login recusado). O painel no navegador agora testa a fila sobre a migration. Sessões reais, TOTP real e celular NÃO TESTADOS.
 - **30/11** — Comunidade refeita: abas, primeiro uso, criação em três etapas, trecho com confirmação, spoilers ocultos e menu de segurança em
@@ -248,6 +255,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — APK v21 (`ca6fca1`) com as Tarefas 1 a 4, só ARM, no Drive: cópia idêntica, mesma assinatura e permissões da v20, 81/81 e
   módulo de pastas no pacote. `test:critical` 157/157 antes do build. Instalação e uso num celular NÃO TESTADOS. CI verde (run 46456703796, 157/157)
   e site no mesmo commit.
-- **30/11** — Livros do aparelho (seletor do Android, só leitura, lote, só os novos) e coleções com nome, vazias ou não, e grupos. Aviso de
-  duplicado reconhece livros de outro aparelho; menus longos rolam. Sem migração (dois aparelhos simulados). Módulo Kotlin compila; pastas, seletor e arquivos reais do Android NÃO TESTADOS. Download inteira: o Android 11+ impede.
-  CI verde em 7fc9979 (run 46453734800, 157/157) e site nessa versão.

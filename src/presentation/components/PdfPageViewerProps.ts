@@ -1,3 +1,4 @@
+import type { ReaderScrollRequest } from "@/src/presentation/components/EpubPageViewerProps";
 import { PdfFitMode } from "@/src/domain/types/pdfReader";
 import type { PdfFlow } from "@/src/domain/reader/pdfScroll";
 import type { PdfWordFound, PdfWordRequest } from "@/src/domain/reader/pdfWord";
@@ -27,4 +28,13 @@ export interface PdfPageViewerProps {
   /** Pedido da palavra no ponto (x, y) do visualizador; a resposta traz o mesmo `id`. `null` = não deu para ler a página. */
   wordRequest?: PdfWordRequest | null;
   onWord?: (id: number, found: PdfWordFound | null) => void;
+  /** PC (30/11/2026, só a Web usa): barras de rolagem só quando precisa, roda do mouse e setas. */
+  desktop?: boolean;
+  /** PC: tenta mostrar duas páginas lado a lado; `onVisiblePages` diz quantas couberam. */
+  spread?: boolean;
+  onVisiblePages?: (pages: 1 | 2) => void;
+  /** PC: a roda ou as setas chegaram à borda da página. */
+  onTurn?: (direction: -1 | 1) => void;
+  wheelTurns?: boolean;
+  scrollRequest?: ReaderScrollRequest | null;
 }

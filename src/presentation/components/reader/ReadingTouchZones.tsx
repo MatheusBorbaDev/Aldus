@@ -10,11 +10,13 @@ interface Props {
   onLongPressText?: (x: number, y: number) => void;
   /** Arrastar depois do toque longo (23/11/2026): ponto do dedo nas mesmas coordenadas; `final` ao soltar, `moved` se houve arraste. */
   onDragText?: (x: number, y: number, final: boolean, moved: boolean) => void;
+  /** PC (30/11/2026): altura toda, sem cobrir as barras de rolagem; o teclado fica com `useReaderShortcuts`. */
+  desktop?: boolean;
 }
 
 interface TextDrag { offsetX: number; offsetY: number; startX: number; startY: number; moved: boolean; sentAt: number }
 
-export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls, onLongPressText, onDragText }: Props) {
+export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls, onLongPressText, onDragText, desktop = false }: Props) {
   const layout = useRef<LayoutRectangle | null>(null);
   const drag = useRef<TextDrag | null>(null);
   // Cada zona começa numa fração da largura (30% · 40% · 30%); o ponto vai para o contêiner somando a posição da faixa.
@@ -44,7 +46,7 @@ export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls
   };
   const dragProps = onDragText ? { onTouchMove: dragMove, onTouchEnd: dragEnd, onTouchCancel: dragEnd } : {};
   useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    if (desktop || Platform.OS !== "web" || typeof window === "undefined") return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -72,10 +74,10 @@ export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onNextPage, onPreviousPage, onToggleControls]);
+  }, [desktop, onNextPage, onPreviousPage, onToggleControls]);
 
   return (
-    <View style={styles.overlay} pointerEvents="box-none" onLayout={event => { layout.current = event.nativeEvent.layout; }}>
+    <View style={[styles.overlay, desktop ? styles.desktop : null]} pointerEvents="box-none" onLayout={event => { layout.current = event.nativeEvent.layout; }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Página anterior"
@@ -117,6 +119,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     zIndex: 5,
   },
+  desktop: { top: 0, bottom: 16, right: 16 },
   leftZone: {
     width: "30%",
     height: "100%",

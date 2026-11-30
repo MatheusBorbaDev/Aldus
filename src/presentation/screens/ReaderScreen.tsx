@@ -2,7 +2,7 @@ import { MotionCuesOverlay } from "@/src/presentation/components/MotionCuesOverl
 import { StudyBookmarksPanel } from "@/src/presentation/components/StudyBookmarksPanel";
 import { ReadingAnchor, TextReadingAnchor, parseReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { decodeReaderLocation, encodeReaderLocation } from "@/src/domain/types/readerLocation";
-import { ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
+import { ReaderDesktopInput, ReaderScrollRequest, ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { latestWriteTracker } from "@/src/core/utils/latestWrite";
@@ -46,6 +46,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -54,13 +55,13 @@ import {
   estimatePageNumber,
   estimateTotalPages,
 } from "@/src/core/utils/pagination";
-import { useReaderSettings } from "@/src/presentation/contexts/ReaderSettingsContext";
+import { DEFAULT_READER_BRIGHTNESS, useReaderSettings } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { useReaderStore } from "@/src/presentation/stores/readerStore";
 import { ReaderControls } from "@/src/presentation/components/ReaderControls";
 import { ReaderSettingsPanel } from "@/src/presentation/components/ReaderSettingsPanel";
 import { DocumentReaderAdapter } from "@/src/presentation/components/reader/DocumentReaderAdapter";
 import { documentSafeInsets, readerFeedbackTop } from "@/src/presentation/components/reader/ReaderGeometry";
-import { desktopReaderFrame, desktopReaderLayout } from "@/src/presentation/layout/desktopReaderFrame";
+import { comfortableTextWidth, desktopPageLight, desktopReaderFrame, desktopReaderLayout, dimColor } from "@/src/presentation/layout/desktopReaderFrame";
 import { readerUiDiagnostic, ReaderUiContext } from "@/src/utils/readerUiDiagnostics";
 import { readerNavigationDiagnostic, ReaderNavigationOrigin } from "@/src/utils/readerNavigationDiagnostics";
 import { EpubNavigationRequest, EpubPageInfo } from "@/src/presentation/components/EpubPageViewerProps";
@@ -90,7 +91,12 @@ import { useAppPaletteName } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies } from "@/src/presentation/services/dependencies";
 import { LibraryBook, StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
-import { DESKTOP_SHEET_WIDTH } from "@/src/presentation/layout/desktopSheet";
+import { DESKTOP_SHEET_WIDTH, sideTabs } from "@/src/presentation/layout/desktopSheet";
+import { ReaderShortcut } from "@/src/domain/reader/readerShortcuts";
+import { useReaderMenuFocus, useReaderShortcuts } from "@/src/presentation/hooks/useReaderShortcuts";
+import { ReaderShortcutsModal } from "@/src/presentation/components/reader/ReaderShortcutsModal";
+import { ReaderSidePanel } from "@/src/presentation/components/reader/ReaderSidePanel";
+import { ReaderFocusStyles } from "@/src/presentation/components/reader/ReaderFocusStyles";
 import {
   epubDiagnosticConsole as console,
   markEpubOpenEvent,
@@ -104,6 +110,10 @@ interface Props {
 
 /** Abaixo disso, mesmo no PC, cada página ficaria estreita demais para duas colunas confortáveis. */
 export const SPREAD_MIN_WIDTH = 1100;
+
+/** PC: largura do painel com sumário, grifos e marcadores. */
+const SIDE_PANEL_WIDTH = 340;
+const SHORTCUT_COLORS: Record<string, HighlightColor> = { color1: "yellow", color2: "green", color3: "blue", color4: "pink", color5: "purple" };
 
 export function ReaderScreen({ bookId }: Props) {
   const renderCount = useRef(0);
@@ -123,11 +133,17 @@ export function ReaderScreen({ bookId }: Props) {
   const [studyVisible, setStudyVisible] = useState(false);
   // PC (23/11/2026): o painel aberto encaixa ao lado e o livro abre espaço, sem texto coberto; ao mudar a largura o documento volta
   // ao trecho do topo (não ao número da página). Duas páginas só quando ainda cabem ao lado do painel.
-  const dockLeft = desktopReader && readerPanel === "contents" ? DESKTOP_SHEET_WIDTH : 0;
-  const dockRight = desktopReader && ((readerPanel !== null && readerPanel !== "contents") || studyVisible) ? DESKTOP_SHEET_WIDTH : 0;
+  // 30/11/2026: no PC o sumário abre no painel lateral, que continua aberto durante a leitura (com grifos e marcadores).
+  const sidePanelOpen = desktopReader && (settings.desktopPanel ?? "closed") !== "closed";
+  const dockLeft = sidePanelOpen ? SIDE_PANEL_WIDTH : 0;
+  const dockRight = desktopReader && (readerPanel !== null || studyVisible) ? DESKTOP_SHEET_WIDTH : 0;
   // 25/11/2026 (dono): no PC dá para escolher uma página centralizada em vez do livro aberto.
   const spreadFits = desktopReader && width - dockLeft - dockRight >= SPREAD_MIN_WIDTH;
   const spreadPages = spreadFits && (settings.desktopPages ?? "two") === "two";
+  const [popupOnTop, setPopupOnTop] = useState(false);
+  const [shortcutsVisible, setShortcutsVisible] = useState(false);
+  const [scrollRequest, setScrollRequest] = useState<ReaderScrollRequest | null>(null);
+  const [pdfVisiblePages, setPdfVisiblePages] = useState<1 | 2>(1);
   const [studyAnchor, setStudyAnchor] = useState<ReadingAnchor | null>(null);
   const [studyRequest, setStudyRequest] = useState<ReaderStudyRequest | null>(null);
   const [studyLoading, setStudyLoading] = useState(false);
@@ -711,7 +727,10 @@ export function ReaderScreen({ bookId }: Props) {
   const activePalette = isPdf && pdfReaderSettings
     ? readerChromePalette(pdfReaderThemes[pdfTheme(pdfReaderSettings.theme)], appPaletteName)
     : settings.palette;
-  const documentBrightnessFactor = Platform.OS === "web" ? Math.max(0.35, Math.min(1, settings.brightness / 100)) : 1;
+  // PC (30/11/2026): a luminosidade escurece a página toda, e não só o texto (no Sépia inicial o contraste caía para 3,2:1).
+  const pageLight = desktopReader ? desktopPageLight(settings.brightness, settings.useSystemBrightness, DEFAULT_READER_BRIGHTNESS) : 1;
+  const textWidth = (chosen: number, fontSize: number) => desktopReader ? comfortableTextWidth(fontSize, chosen) : chosen;
+  const documentBrightnessFactor = Platform.OS === "web" && !desktopReader ? Math.max(0.35, Math.min(1, settings.brightness / 100)) : 1;
   const activeReaderSettings = isReflowPdf && pdfReaderSettings
     ? {
         fontSize: pdfReaderSettings.fontSize,
@@ -719,7 +738,7 @@ export function ReaderScreen({ bookId }: Props) {
         marginSize: pdfReaderSettings.margin,
         lineHeight: pdfReaderSettings.lineHeight,
         paragraphSpacing: pdfReaderSettings.paragraphSpacing,
-        maxWidth: pdfReaderSettings.maxWidth,
+        maxWidth: textWidth(pdfReaderSettings.maxWidth, pdfReaderSettings.fontSize),
         alignment: pdfReaderSettings.alignment,
         allowTextSelection: true,
         palette: activePalette,
@@ -735,7 +754,7 @@ export function ReaderScreen({ bookId }: Props) {
         marginSize: settings.marginSize,
         lineHeight: settings.lineHeight,
         paragraphSpacing: settings.paragraphSpacing,
-        maxWidth: settings.maxWidth,
+        maxWidth: textWidth(settings.maxWidth, settings.fontSize),
         alignment: settings.alignment ?? "left",
         allowTextSelection: false,
         palette: activePalette,
@@ -1015,6 +1034,15 @@ export function ReaderScreen({ bookId }: Props) {
     handleProgress(pageCount > 1 ? (page - 1) / (pageCount - 1) : 0);
   };
 
+  const pdfSpread = desktopReader && isPdf && !isReflowPdf && settings.readingFlow !== "scroll" && (settings.desktopPdfPages ?? "one") === "two";
+  const pdfStep = pdfSpread && pdfVisiblePages === 2 ? 2 : 1;
+  // Com duas páginas, avança e volta pelo par que está na tela, sem pular nem repetir nenhuma.
+  const turnPage = (direction: -1 | 1, origin?: ReaderNavigationOrigin) => {
+    const from = pdfStep === 2 && pageNumber % 2 === 0 ? pageNumber - 1 : pageNumber;
+    if (pdfStep === 2 && direction > 0 && from + 2 > pdfTotalPages) return;
+    changePage(from + direction * pdfStep, origin);
+  };
+
   const handleBookSearch = useCallback(() => {
     const term = bookSearchText.trim();
     if (!term) return;
@@ -1037,6 +1065,25 @@ export function ReaderScreen({ bookId }: Props) {
     handleProgress(epubTotalPages > 1 ? (targetPage - 1) / (epubTotalPages - 1) : 0, "CONTENTS");
     setReaderPanel(null);
   };
+
+  const runShortcut = useRef<(shortcut: ReaderShortcut) => void>(() => undefined);
+  const runDesktopInput = useRef<(input: ReaderDesktopInput) => void>(() => undefined);
+  const windowOpen = readerPanel !== null || studyVisible || shortcutsVisible || quoteCard !== null || milestonesVisible || focusCardVisible
+    || (pdfModeChooserVisible && isPdf) || reflowPreparing || previewOpen;
+  const letters = settings.letterShortcuts ?? true;
+  const desktopKey = useReaderShortcuts({
+    enabled: desktopReader && bookStatus === "ready" && !windowOpen,
+    context: {
+      text: textReader, letters,
+      vertical: settings.readingFlow === "scroll" || (isPdf && !isReflowPdf),
+      selection: selectionPopup ? selectionPopup.original ? "word" : "text" : null,
+    },
+    run: useCallback((shortcut: ReaderShortcut) => runShortcut.current(shortcut), []),
+  });
+  const handleDesktopInput = useCallback((input: ReaderDesktopInput) => runDesktopInput.current(input), []);
+  const desktopInput = useMemo(() => desktopReader ? { letters } : null, [desktopReader, letters]);
+  useReaderMenuFocus(desktopReader && bookStatus === "ready", controlsVisible && !studySelecting, useCallback(() => setControlsVisible(true), [setControlsVisible]));
+  useEffect(() => { setShortcutsVisible(false); setScrollRequest(null); setPdfVisiblePages(1); }, [bookId]);
 
   if (bookStatus === "loading") {
     return (
@@ -1140,13 +1187,72 @@ export function ReaderScreen({ bookId }: Props) {
     closeSelectionPopup();
     studySelectionIntent.current = true; setStudyAnchor(anchor); setStudySelectionCaptured(true); setStudyFeedback(null); setStudyVisible(true);
   };
+  const navigateToAnchor = (anchor: ReadingAnchor) => {
+    if (anchor.kind === "pdf-page") {
+      if (!isPdf || isReflowPdf || anchor.sourcePage > pdfTotalPages) { setStudyFeedback("Esta página fonte não está disponível neste modo ou arquivo."); return; }
+      handleProgress(pdfTotalPages > 1 ? (anchor.sourcePage - 1) / (pdfTotalPages - 1) : 0); setStudyFeedback(null); setStudyVisible(false); return;
+    }
+    // A text location (Leitura Livre) cannot be shown in the PDF Original.
+    if (!textReader) { setStudyFeedback("Este marcador é um trecho da Leitura Livre. Abra a Leitura Livre para ir até ele."); return; }
+    setStudyLoading(true); setStudyRequest({ id: ++studySequence.current, type: "studyNavigate", anchor });
+  };
+  const openMarkings = () => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyVisible(true); setStudyAnchor(null); setStudyFeedback(null); };
+  const desktopTabs = sideTabs(readerChapterItems.length > 0, textReader);
+  const desktopPanel = settings.desktopPanel ?? "closed";
+  const desktopTab = desktopTabs.find(tab => tab === desktopPanel) ?? desktopTabs[0];
+  const toggleSidePanel = () => { setStudyFeedback(null); settings.setDesktopPanel?.(sidePanelOpen ? "closed" : desktopTabs[0]); };
+  // Trecho escolhido com o mouse ou pelo teclado: mesmo pop-up e mesma gravação do toque longo.
+  const askSelection = (request: Pick<ReaderStudyRequest, "type" | "op" | "anchor">) => {
+    popupIntent.current = true; studySelectionIntent.current = false; setStudyFeedback(null);
+    setSelectionPopup(current => ({ anchor: current?.anchor ?? null, text: current?.text, error: null, busy: true }));
+    setStudyRequest({ id: ++studySequence.current, ...request });
+  };
+  const moveText = (amount: number, unit: "px" | "screen") => setScrollRequest(current => ({ id: (current?.id ?? 0) + 1, by: amount, unit }));
+  runShortcut.current = shortcut => {
+    const scrolling = settings.readingFlow === "scroll";
+    switch (shortcut) {
+      case "next": case "previous": {
+        const direction = shortcut === "next" ? 1 : -1;
+        if (scrolling) moveText(direction * 0.9, "screen"); else turnPage(direction);
+        return;
+      }
+      case "down": moveText(90, "px"); return;
+      case "up": moveText(-90, "px"); return;
+      case "escape":
+        if (selectionPopup) closeSelectionPopup();
+        else if (studySelecting) { popupIntent.current = false; setStudySelecting(false); setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: false }); }
+        else handleToggleControls();
+        return;
+      case "search": if (textReader) setReaderPanel("search"); return;
+      case "contents": toggleSidePanel(); return;
+      case "markings": openMarkings(); return;
+      case "help": setShortcutsVisible(true); return;
+      case "highlight": if (!selectionPopup) askSelection({ type: "studyKeyboardWord", op: "first" }); return;
+      case "wordNext": case "wordPrevious": case "shrink":
+        if (selectionPopup?.anchor && !selectionPopup.busy) askSelection({ type: "studyKeyboardWord", op: shortcut === "shrink" ? "shrink" : shortcut === "wordNext" ? "next" : "previous", anchor: selectionPopup.anchor });
+        return;
+      case "grow": adjustSelection("growEnd"); return;
+      default: void saveSelection(SHORTCUT_COLORS[shortcut]);
+    }
+  };
+  runDesktopInput.current = input => {
+    if (input.event === "key") { desktopKey(input); return; }
+    if (input.event === "place") { setPopupOnTop(input.low); return; }
+    if (windowOpen) return;
+    if (input.event === "turn") { if (!selectionPopup) turnPage(input.direction); }
+    else if (input.event === "menus") { if (!selectionPopup && !studySelecting) handleToggleControls(); }
+    else if (input.event === "select") { if (!selectionPopup && !studySelecting) askSelection({ type: "studyMouseSelection" }); }
+    else if (selectionPopup) closeSelectionPopup();
+  };
   // PC: EPUB e Leitura Livre numa folha centralizada com margem (o PDF Original tem seu próprio enquadramento).
   const desktopSheet = desktopReader && (isEpub || isReflowPdf)
-    ? desktopReaderFrame({ width: width - dockLeft - dockRight, height, layout: desktopReaderLayout(settings.readingFlow ?? "paged", settings.desktopPages ?? "two", spreadFits) })
+    ? desktopReaderFrame({ width: width - dockLeft - dockRight, height, layout: desktopReaderLayout(settings.readingFlow ?? "paged", settings.desktopPages ?? "two", spreadFits),
+        text: { width: activeReaderSettings.maxWidth, margin: activeReaderSettings.marginSize } })
     : null;
   const readerDocument = (
     <View style={[styles.documentSurface, documentSafeInsets(Platform.OS, insets), dockLeft || dockRight ? { left: dockLeft, right: dockRight } : null,
       desktopSheet ? [styles.desktopSheet, { left: dockLeft + desktopSheet.left, right: dockRight + desktopSheet.right, top: desktopSheet.top, bottom: desktopSheet.bottom, backgroundColor: activePalette.background }] : null,
+      pageLight < 1 ? { filter: `brightness(${pageLight})` } as ViewStyle : null,
       { opacity: Platform.OS === "web" ? documentBrightnessFactor : 1 }]}>
       {!(isReflowPdf && !pdfReflowDocument) ? <DocumentReaderAdapter
         mimeType={bookMimeType}
@@ -1173,8 +1279,8 @@ export function ReaderScreen({ bookId }: Props) {
         onPdfTotalPages={handlePdfTotalPages}
         onEpubPageInfo={handleEpubPageInfo}
         onProgressChange={handleProgress}
-        onPreviousPage={() => changePage(pageNumber - 1, "TOUCH_ZONE")}
-        onNextPage={() => changePage(pageNumber + 1, "TOUCH_ZONE")}
+        onPreviousPage={() => turnPage(-1, "TOUCH_ZONE")}
+        onNextPage={() => turnPage(1, "TOUCH_ZONE")}
         onToggleControls={handleToggleControls}
         studyRequest={studyRequest}
         onStudyResult={handleStudyResult}
@@ -1186,6 +1292,11 @@ export function ReaderScreen({ bookId }: Props) {
         onZoneLongPressText={selectTextFromZone}
         onDragText={dragTextTo}
         textGesture={textGesture}
+        desktop={desktopInput}
+        onDesktopInput={handleDesktopInput}
+        scrollRequest={scrollRequest}
+        pdfSpread={pdfSpread}
+        onPdfVisiblePages={setPdfVisiblePages}
         studyHighlights={modeHighlights}
       /> : null}
     </View>
@@ -1210,17 +1321,19 @@ export function ReaderScreen({ bookId }: Props) {
     onSettings: () => setReaderPanel("appearance"),
     onHeaderHeight: setHeaderHeight,
     onSearch: isEpub || isReflowPdf ? () => setReaderPanel("search") : undefined,
-    onContents: readerChapterItems.length > 0 ? () => setReaderPanel("contents") : undefined,
-    onStudy: isEpub || isPdf ? () => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyVisible(true); setStudyAnchor(null); setStudyFeedback(null); } : undefined,
+    onContents: desktopReader ? toggleSidePanel : readerChapterItems.length > 0 ? () => setReaderPanel("contents") : undefined,
+    contentsLabel: desktopReader ? sidePanelOpen ? "Fechar o painel lateral" : "Abrir o painel lateral: sumário, grifos e marcadores" : undefined,
+    onShortcuts: desktopReader ? () => setShortcutsVisible(true) : undefined,
+    onStudy: isEpub || isPdf ? openMarkings : undefined,
     onProgressChange: handleProgress,
-    onPagePrevious: () => changePage(pageNumber - 1),
-    onPageNext: () => changePage(pageNumber + 1),
+    onPagePrevious: () => turnPage(-1),
+    onPageNext: () => turnPage(1),
   };
   return (
     <View
       style={[
         styles.screen,
-        { backgroundColor: activePalette.background },
+        { backgroundColor: dimColor(activePalette.background, pageLight) },
       ]}
     >
       <StatusBar
@@ -1242,10 +1355,20 @@ export function ReaderScreen({ bookId }: Props) {
           </>
         )}
 
+        {desktopReader ? <ReaderFocusStyles color={activePalette.accent} outside={activePalette.background} /> : null}
+        {sidePanelOpen ? <ReaderSidePanel bookId={bookId} width={SIDE_PANEL_WIDTH} palette={activePalette}
+          menusVisible={controlsVisible && !studySelecting}
+          tabs={desktopTabs} tab={desktopTab} onTab={tab => { setStudyFeedback(null); settings.setDesktopPanel?.(tab); }} onClose={toggleSidePanel}
+          chapters={readerChapterItems} chapterIndex={epubChapterIndex} onChapter={navigateToReaderChapter}
+          highlights={modeHighlights ?? []} reloadKey={studyVisible} feedback={studyVisible ? null : studyFeedback}
+          onNavigate={navigateToAnchor} onOpenMarkings={openMarkings} /> : null}
+        {shortcutsVisible ? <ReaderShortcutsModal palette={activePalette} text={textReader} letters={letters} onLettersChange={value => settings.setLetterShortcuts?.(value)} onClose={() => setShortcutsVisible(false)} /> : null}
+
         <MotionCuesOverlay color={activePalette.text} />
         {studySelecting ? <View style={{ position: "absolute", bottom: Math.max(insets.bottom, 12) + 64, left: 16, right: 16, zIndex: 30, backgroundColor: activePalette.panel, padding: 12, borderRadius: 8 }}><Text style={{ color: activePalette.text }}>{Platform.OS === "web" ? "Arraste sobre o texto. Solte para escolher a cor." : "Toque e segure uma palavra. Ajuste a seleção e solte para escolher a cor."}</Text>{studyFeedback ? <Text accessibilityRole="alert" style={{ color: activePalette.text }}>{studyFeedback}</Text> : null}<Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={() => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudySelecting(false); setStudyVisible(true); setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: false }); }}><Text style={{ color: activePalette.accent, paddingVertical: 10 }}>Cancelar seleção</Text></Pressable></View> : null}
         {selectionPopup ? <HighlightSelectionPopup quote={selectionPopup.anchor?.quote ?? selectionPopup.pdfWord?.word ?? null} markable={!selectionPopup.original}
           lookup={lookupText ? <LookupActions text={lookupText.text} context={lookupText.context} target={settings.translateTo ?? DEFAULT_TRANSLATE_TO} busy={selectionPopup.busy} palette={activePalette} /> : null} error={selectionPopup.error} busy={selectionPopup.busy} palette={activePalette}
+          desktop={desktopReader ? { left: dockLeft, right: dockRight, top: popupOnTop && !selectionPopup.original } : null}
           bottom={Math.max(insets.bottom, 12) + 12} onColor={color => void saveSelection(color)} onAdjust={adjustSelection} onNote={noteSelection}
           onShare={() => { if (selectionPopup.anchor) setQuoteCard(readableQuote(selectionPopup.anchor.quote, selectionPopup.text)); }} onCancel={closeSelectionPopup} /> : null}
         {quoteCard !== null ? <QuoteCardModal quote={quoteCard} title={bookTitle} author={currentBook?.author ?? null} cover={currentBook?.coverImagePath ?? null} chapter={chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null} paletteName={appPaletteName ?? "classic"} palette={activePalette} onClose={() => setQuoteCard(null)} /> : null}
@@ -1258,15 +1381,7 @@ export function ReaderScreen({ bookId }: Props) {
             if (isPdf && !isReflowPdf) { setStudyAnchor({ version: 1, kind: "pdf-page", sourcePage: pdfPage }); return; }
             setStudyLoading(true); setStudyRequest({ id: ++studySequence.current, type: "studyCapture" });
           }}
-          onNavigate={anchor => {
-            if (anchor.kind === "pdf-page") {
-              if (!isPdf || isReflowPdf || anchor.sourcePage > pdfTotalPages) { setStudyFeedback("Esta página fonte não está disponível neste modo ou arquivo."); return; }
-              handleProgress(pdfTotalPages > 1 ? (anchor.sourcePage - 1) / (pdfTotalPages - 1) : 0); setStudyVisible(false); return;
-            }
-            // A text location (Leitura Livre) cannot be shown in the PDF Original.
-            if (!textReader) { setStudyFeedback("Este marcador é um trecho da Leitura Livre. Abra a Leitura Livre para ir até ele."); return; }
-            setStudyLoading(true); setStudyRequest({ id: ++studySequence.current, type: "studyNavigate", anchor });
-          }}
+          onNavigate={navigateToAnchor}
           onClose={() => setStudyVisible(false)} /> : null}
 
         {isPdf && reflowPreparing && bookFilePath ? (

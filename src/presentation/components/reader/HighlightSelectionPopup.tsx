@@ -17,7 +17,7 @@ const ENDS: ReadonlyArray<{ title: string; minus: { op: ReaderStudyAdjust; label
  * linha e três ações (Nota, Card, Ajustar); o ajuste só aparece quando pedido, para o texto do livro continuar visível. Uma cor
  * grava o grifo na hora. Enquanto ele está aberto, os toques de virar página e mostrar controles ficam suspensos.
  */
-export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, markable = true, lookup, onColor, onAdjust, onNote, onShare, onCancel }: {
+export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, markable = true, desktop = null, lookup, onColor, onAdjust, onNote, onShare, onCancel }: {
   quote: string | null;
   error: string | null;
   busy: boolean;
@@ -25,6 +25,8 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
   bottom: number;
   /** PDF Original (30/11/2026): só a palavra, sem grifo, nota, card ou ajuste. */
   markable?: boolean;
+  /** PC (30/11/2026): compacto e centralizado entre os painéis; em cima quando o trecho está na parte de baixo da página. */
+  desktop?: { left: number; right: number; top: boolean } | null;
   /** "Definir" e "Traduzir" do texto selecionado. */
   lookup?: ReactNode;
   onColor: (color: HighlightColor) => void;
@@ -51,7 +53,8 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
     </Pressable>
   );
   return (
-    <View accessibilityLabel={markable ? "Grifar trecho" : "Palavra selecionada"} style={[styles.sheet, { bottom, backgroundColor: palette.panel, borderColor: palette.separator }]}>
+    <View accessibilityLabel={markable ? "Grifar trecho" : "Palavra selecionada"} style={[styles.sheet, { bottom, backgroundColor: palette.panel, borderColor: palette.separator },
+      desktop ? [styles.desktop, { left: desktop.left + 24, right: desktop.right + 24 }, desktop.top ? { top: 24, bottom: "auto" as const } : null] : null]}>
       <View style={styles.head}>
         {quote ? <Text numberOfLines={1} style={[styles.quote, { color: palette.secondaryText }]}>“{quote}”</Text>
           : error ? <View style={styles.spacer} /> : <Text accessibilityLiveRegion="polite" style={[styles.message, { color: palette.secondaryText }]}>Selecionando…</Text>}
@@ -92,6 +95,7 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
 }
 
 const styles = StyleSheet.create({
+  desktop: { maxWidth: 520, marginHorizontal: "auto" },
   sheet: { position: "absolute", left: 10, right: 10, zIndex: 35, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 12, gap: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   head: { flexDirection: "row", alignItems: "center", gap: 4 },
   quote: { flex: 1, fontFamily: "Georgia", fontStyle: "italic", fontSize: 14 },
