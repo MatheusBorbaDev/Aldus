@@ -9,6 +9,7 @@ import { ReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { encodeStudyLocation, exportStudyBookmarks, parseStudyBookmarksBackup, readStudyLocation } from "@/src/domain/usecases/StudyBookmarks";
 import { appDependencies } from "@/src/presentation/services/dependencies";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
+import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { StudyHighlightsPanel } from "@/src/presentation/components/StudyHighlightsPanel";
 import { HighlightReaderMode } from "@/src/domain/usecases/StudyHighlights";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -23,6 +24,7 @@ export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle
   const [editing, setEditing] = useState<Bookmark | null>(null); const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [backup, setBackup] = useState(""); const [preview, setPreview] = useState<Bookmark[] | null>(null);
   const canHighlight = Boolean(highlights && onHighlightsSaved && onSelectText);
   const [tab, setTab] = useState<"highlights" | "bookmarks">(canHighlight ? "highlights" : "bookmarks");
+  const [exporting, setExporting] = useState(false);
   const [highlightBusy, setHighlightBusy] = useState(false); const [menu, setMenu] = useState<string | null>(null); const [deleting, setDeleting] = useState<string | null>(null); const [message, setMessage] = useState<string | null>(null);
   const working = busy || highlightBusy;
   const scroll = useRef<ScrollView>(null);
@@ -65,6 +67,8 @@ export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle
     {visible.map(b => { const location = readStudyLocation(b); return <View key={b.id} style={[styles.record, { borderColor: palette.separator }]}><View style={[styles.row, { flexWrap: "nowrap", alignItems: "center" }]}><Ionicons name="bookmark" size={16} color={palette.accent} /><Text style={{ color: palette.text, fontWeight: "700", flex: 1 }}>{location?.name ?? "Marcador salvo"}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Opções do marcador ${location?.name ?? "salvo"}`} disabled={working} onPress={() => { setMenu(menu === b.id ? null : b.id); setDeleting(null); }} style={styles.close}><Ionicons name="ellipsis-horizontal" size={21} color={palette.text} /></Pressable></View><Text style={{ color: palette.secondaryText, fontSize: 12 }}>{location?.anchor.kind === "pdf-page" ? `Página ${location.anchor.sourcePage}` : location?.chapterTitle || "Referência indisponível; sua nota está preservada."}</Text>{b.textPreview ? <Text numberOfLines={3} style={{ color: palette.text, lineHeight: 22 }}>{b.textPreview}</Text> : null}{b.note ? <Text style={{ color: palette.secondaryText, lineHeight: 21 }}>{b.note}</Text> : null}{location ? button("Continuar daqui", () => onNavigate(location.anchor)) : null}
     {menu === b.id ? deleting === b.id ? <><Text style={{ color: palette.text }}>Excluir este marcador e sua nota?</Text><View style={styles.row}>{button("Cancelar exclusão", () => setDeleting(null))}{button("Confirmar exclusão", () => void run(async () => { await appDependencies.bookmarkRepository.remove(b.id); await load(); setMenu(null); setDeleting(null); if (editing?.id === b.id) { setEditing(null); setName(""); setNote(""); } }))}</View></> : <View style={styles.row}>{location ? button("Editar nota", () => { setEditing(b); setName(location.name); setNote(b.note ?? ""); setMenu(null); scroll.current?.scrollTo({ y: 0, animated: false }); }) : null}{button("Excluir marcador", () => setDeleting(b.id))}</View> : null}</View>; })}
     {!visible.length ? <Text style={{ color: palette.secondaryText }}>{bookmarks.length ? "Nenhum marcador corresponde à busca." : "Seus marcadores aparecerão aqui."}</Text> : null}
+    <StudyAction label="Exportar grifos e notas" icon="share-outline" disabled={working} onPress={() => setExporting(true)} />
+    {exporting ? <HighlightExportModal bookId={book.id} onClose={() => setExporting(false)} /> : null}
     <StudyDisclosure title="Exportar e restaurar marcadores">
     <View style={styles.row}>{button("Salvar como texto", () => void exportData("text"))}{button("Salvar como Markdown", () => void exportData("markdown"))}{button("Cópia de segurança", () => void exportData("json"))}</View>
     <StudyDisclosure title="Restaurar uma cópia de segurança">

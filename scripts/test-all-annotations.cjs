@@ -40,6 +40,7 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
     bookmarkRepository: { listByBookId: async id => library[account].bookmarks[id] ?? [] },
   } };
   const ui = {
+    Button: props => React.createElement('Pressable', { accessibilityLabel: props.accessibilityLabel ?? props.label, onPress: props.onPress }),
     AppText: ({ children }) => React.createElement('Text', null, children), Screen: ({ header, children }) => React.createElement('View', null, header, children),
     ScreenHeader: ({ title }) => React.createElement('Text', null, title), EmptyState: ({ title, description }) => React.createElement('Text', null, `${title} ${description ?? ''}`),
     SearchField: props => React.createElement('TextInput', props), Chip: props => React.createElement('Pressable', { accessibilityLabel: props.label, onPress: props.onPress }), ChipRow: ({ children }) => React.createElement('View', null, children),
@@ -50,6 +51,7 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
     'expo-router': { router: { push: target => navigations.push(target) } },
     '@/src/ui': ui,
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { border: '#ddd', surface: '#fff' } }) },
+    '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' },
     '@/src/presentation/services/dependencies': deps,
     '@/src/presentation/services/bookDisplay': { readableBookTitle: book => book.title },
     '@/src/presentation/components/StudyPanelControls': { studyColorSwatches: { green: '#0f0', yellow: '#ff0', blue: '#00f', pink: '#f0f', purple: '#80f' } },
@@ -64,9 +66,12 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
   assert.match(text(), /Olhos de ressaca/); assert.match(text(), /Capitu/); assert.ok(!text().includes('Não deve aparecer'), 'livro excluído não entra');
   const open = tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel?.startsWith('Abrir Dom Casmurro'));
   await act(async () => open.props.onPress()); assert.deepEqual(navigations.at(-1), { pathname: '/reader/[bookId]', params: { bookId: 'b1' } });
+  await act(async () => tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === 'Exportar grifos e notas de todos os livros').props.onPress());
+  assert.equal(tree.root.findByType('HighlightExportModal').props.bookId, null, 'exports every book');
   const search = tree.root.findByType('TextInput'); await act(async () => search.props.onChangeText('batata')); assert.match(text(), /Nenhuma anotação corresponde/);
   await act(async () => tree.unmount());
   account = 'B'; await act(async () => { tree = create(React.createElement(AllAnnotationsScreen)); }); await flush();
+  assert.equal(tree.root.findAllByType('Pressable').some(n => n.props.accessibilityLabel?.startsWith('Exportar')), false, 'nothing to export');
   assert.match(text(), /Nenhuma anotação ainda/, 'conta sem anotações: vazio dito como vazio'); assert.ok(!text().includes('Olhos de ressaca'), 'conta B não vê anotações de A');
   await act(async () => tree.unmount());
 

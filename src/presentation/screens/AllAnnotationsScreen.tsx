@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { AppText, Chip, ChipRow, EmptyState, Screen, ScreenHeader, SearchField } from "@/src/ui";
+import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
+import { AppText, Button, Chip, ChipRow, EmptyState, Screen, ScreenHeader, SearchField } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies } from "@/src/presentation/services/dependencies";
 import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
@@ -22,6 +23,7 @@ export function AllAnnotationsScreen() {
   const [items, setItems] = useState<AnnotationItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(""), [filter, setFilter] = useState<Filter>("all");
+  const [exporting, setExporting] = useState(false);
   const run = useRef(0);
 
   const load = useCallback(async () => {
@@ -49,6 +51,7 @@ export function AllAnnotationsScreen() {
       {!error && items === null ? <AppText tone="secondary">Carregando anotações…</AppText> : null}
       {items && items.length === 0 ? <EmptyState icon="bookmark-outline" title="Nenhuma anotação ainda" description="Grife um trecho ou crie um marcador dentro de um livro e ele aparece aqui." /> : null}
       {items && items.length > 0 ? <>
+        <Button label="Exportar grifos e notas" icon="share-outline" accessibilityLabel="Exportar grifos e notas de todos os livros" onPress={() => setExporting(true)} style={styles.export} />
         <SearchField value={query} onChangeText={setQuery} placeholder="Buscar em trechos, notas e livros" label="Buscar nas anotações" />
         <ChipRow label="Mostrar">{filters.map(([value, label]) => <Chip key={value} label={label} selected={filter === value} onPress={() => setFilter(value)} />)}</ChipRow>
         {!visible.length ? <AppText tone="secondary">Nenhuma anotação corresponde à busca.</AppText> : null}
@@ -67,11 +70,13 @@ export function AllAnnotationsScreen() {
           </Pressable>
         ))}
       </> : null}
+      {exporting ? <HighlightExportModal bookId={null} onClose={() => setExporting(false)} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  export: { alignSelf: "flex-start" },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 6, minHeight: 44 },
   meta: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },

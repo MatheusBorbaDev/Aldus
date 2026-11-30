@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 81 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 157 suítes.
+  Lista de entrega: 82 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 158 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -86,6 +86,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | **Grifo**: toque longo, arrastar, pop-up de cores/nota/card | pop-up: `comp/reader/HighlightSelectionPopup.tsx`; gesto no documento: `EpubReaderDocument.ts` (`longPress`, `studyDragTo`) | zonas de toque `comp/reader/ReadingTouchZones.tsx` (`textGesture`), ligação em `ReaderScreen.tsx` (`rg -n "studyDragTo\|HighlightSelection"`) | highlight-popup, `test:reader:highlight:web`, `test:reader:reflow-highlight:web` |
 | Definir e traduzir o texto selecionado (30/11); palavra sob o dedo no PDF Original | `comp/reader/LookupActions.tsx` (entra no pop-up do grifo por `lookup`; no PDF Original, `markable={false}`) | regras e endereços `dom/reader/textLookup.ts`; PDF `dom/reader/pdfWord.ts` (fonte literal `pdfWordAt`, `watchPdfPress`) e `locate` em `pdfScroll.ts`; `src/presentation/services/textLookup{,.native}.ts`; ML Kit `modules/aldus-translate`; idioma `translateTo` em Ajustes → Conforto | text-lookup, reader-screen, `test:reader:lookup:web`, `test:reader:pdf:web` |
 | Grifos/marcadores salvos, painel de marcações | `comp/StudyPanelControls.tsx`, `comp/StudyHighlightsPanel.tsx`, `comp/StudyBookmarksPanel.tsx` | `dom/usecases/Study{Highlights,Bookmarks}.ts`, `data/repositories/Sqlite{Highlight,Bookmark}Repository.ts`, `IndexedDbRepositories.ts`, fixados `dom/study/pinnedHighlights.ts` | study-storage, pinned-highlights, `test:reader:markings:web` |
+| Exportar grifos e notas (30/11): Markdown, CSV do Readwise e texto, de um livro ou de todos | formatos `dom/study/highlightExport.ts` | janela `comp/HighlightExportModal.tsx` (aberta por `LibrarySyncControls`, `Study{Highlights,Bookmarks}Panel` e Todas as anotações), dados `src/presentation/services/highlightExport.ts`, arquivo e cópia `services/exportFile{,.native}.ts` + `modules/aldus-export`; cores `dom/study/highlightColors.ts` | highlight-export, `test:highlight-export:web`; fontes, limites, APIs e roteiro no fim de `docs/context/reader.md` |
 | Todas as anotações | `src/presentation/screens/AllAnnotationsScreen.tsx`, `app/annotations.tsx` | `dom/study/allAnnotations.ts` | all-annotations |
 | Card de trecho (compartilhar imagem) | `comp/reader/QuoteCardModal.tsx` | `dom/reader/quoteCard.ts`, `comp/reader/QuoteCardCanvas.{web,native}.tsx`, `src/presentation/services/shareQuoteCard.{web,native}.ts` | quote-card, quote-card-modal |
 | Cartão de foco / marcos de leitura | `comp/reader/FocusCardModal.tsx`, `comp/reader/ReadingMilestonesModal.tsx` | `dom/reader/focusCard.ts`, `dom/reader/readingMilestones.ts`, `data/local/ReadingMilestoneStore.ts` | focus-card, reading-milestones |
@@ -192,6 +193,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
   PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
   (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
+- **Exportar grifos e notas (30/11, tarefa 5 de 8), gratuito; no site, APK NÃO:** sem migração, chave, serviço ou biblioteca nova; a
+  Política não muda. FALTA (dono): roteiro no fim de `docs/context/reader.md` (NÃO TESTADO: celular, Notion, Obsidian e Readwise) e
+  conferir as colunas em `readwise.io/import_bulk`, que pede login (CSV INFERIDO). Integração por API só documentada.
 - **Livros do aparelho e coleções (30/11, tarefa 4 de 8), no APK v21; coleções e grupos também no site.** Sem migração.
   FALTA (dono): roteiro no celular (`docs/context/importacao-ocr.md` §4.1; NÃO TESTADO num Android) e decidir se a Política
   cita a lista de pastas, que fica só no aparelho. Como testar no site: Biblioteca → ⋯ → Coleções → Nova coleção; Recentes → Agrupar.
@@ -229,6 +233,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Exportar grifos e notas em Markdown, CSV do Readwise e texto, de um livro ou de todos; no Android, salvar pela tela do sistema.
+  Nada inventado, cortado ou tirado do livro. Downloads e cópia reais no Chromium; Markdown 72/72 num interpretador independente; 19/19
+  proteções desfeitas acusadas. Colunas do Readwise INFERIDAS. Celular e os três serviços NÃO TESTADOS.
 - **30/11** — APK v21 (`ca6fca1`) com as Tarefas 1 a 4, só ARM, no Drive: cópia idêntica, mesma assinatura e permissões da v20, 81/81 e
   módulo de pastas no pacote. `test:critical` 157/157 antes do build. Instalação e uso num celular NÃO TESTADOS. CI verde (run 46456703796, 157/157)
   e site no mesmo commit.
@@ -241,6 +248,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — CI verde de novo (run 46428639702, `183afe5`), após falhas no typecheck desde 23/11 segundo o relato recebido: dois `style` de
   `DesktopSidebar.tsx` usavam `hovered`, tipo que só existe com os arquivos gerados pelo Expo. Agora usam `isHovered`, sem mudar o visual.
   Clone limpo: typecheck, deno check, 152/152, export, web-build, diff e audit (sem falha crítica; 6 moderadas e 3 altas).
-- **30/11** — Formatos TXT, CBZ, MOBI, AZW3, FB2 e DOCX convertidos na importação e no Drive por link. 7 amostras reais do libmobi abriram e
-  a com DRM foi recusada (só neste PC, fora do repositório); 168 arquivos danificados sem travar (achado e evitado o laço do pdf-lib);
-  posição exata e grifo no navegador em todos os de texto. Conversores num arquivo à parte (580 KB), carregado sob demanda no site.

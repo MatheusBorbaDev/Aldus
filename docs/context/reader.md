@@ -169,3 +169,63 @@ não vale no EPUB, onde a página muda com a letra. Cada um com interruptor "Mos
 guardada, o card sai sem ela. Renderer nativo e Web em sincronia (string literal, Hermes). Testes: `test-quote-card`,
 `test-quote-card-modal`, recurso na lista de entrega. Depois de A, citação digitada para livro sem arquivo (mesmo limite
 de 400 caracteres). Padrão da capa (ligada ou desligada) é decisão do dono.
+
+## Exportar grifos e notas (30/11/2026, tarefa 5 de 8)
+
+**Onde:** menu "⋯" do livro na Biblioteca (também no painel do PC), Marcações (abas Grifos e Marcadores) e Todas as anotações (todos os
+livros). Gratuito, sem `canUse`. Feito no aparelho; nada é enviado. Substitui "Salvar como texto/Markdown" dos grifos; as cópias de
+segurança em JSON continuam iguais.
+
+**Dados:** grifo = trecho, cor, data, capítulo e nota (`startCfi`), no aparelho e no Sync. **Não há página** num grifo; a posição interna só
+ordena, e o capítulo é o título gravado. Grifo antigo sem capítulo ou data fica com o campo vazio. Nota de um grifo que esta versão não sabe
+mostrar no leitor também sai. Dos marcadores sai só a nota, com nome e capítulo ou página do PDF, nunca a prévia da página; no CSV, não
+entram. Sem livros removidos ou sem arquivo, sem prefixo/sufixo da âncora e sem capítulos. Nada é cortado.
+
+**Markdown:** símbolos do livro e da nota são protegidos (título, lista, link, etiqueta, `==`, `%%`, `$`, HTML); o recuo no começo da linha sai.
+Conferido com `markdown-it` 14.1.0, fora do projeto: 36 textos no trecho e na nota, 72/72. Notion e Obsidian reais NÃO TESTADOS.
+
+**CSV do Readwise:** `Highlight,Title,Author,Note,Location,Date`, UTF-8 sem BOM, CRLF entre linhas. Compatibilidade **INFERIDA**. A página oficial
+que lista as colunas pede login (https://readwise.io/import_bulk, indicada em
+https://docs.readwise.io/readwise/docs/importing-highlights). Três páginas de terceiros concordam nessas colunas:
+https://kb.iany.me/para/lets/r/Readwise/Import+Highlights+to+Readwise+Via+CSV (acrescenta `URL`, opcional; só `Highlight` é obrigatória;
+`Location` inteira ou, se vazia, a ordem do arquivo; `Date` em UTC), https://jamesking.io/2021/10/12/readmill-to-readwise-with-jq (cita a
+página oficial) e https://github.com/sameerbajaj/kindle-to-readwise. Uma quarta, de 2020, não cita `Date`. Escolhas:
+- `Location` vazia e linhas na ordem de leitura; `Date` em UTC.
+- Nota iniciada por "." ganha "Nota: ": o ponto cria etiqueta, título ou junção
+  (https://docs.readwise.io/highlights/guides/action-tags; a página não cita o CSV).
+- Contra fórmulas em planilhas: "-" inicial vira "–"; antes de "=", "+" e "@" entra U+2060 (invisível).
+- Acima de 8.191 letras o app avisa, sem cortar: é o limite da API; o do CSV não é público. Cor e capítulo não têm coluna.
+
+**Arquivos:** Android: Compartilhar (arquivo no cache; só o último fica) e Salvar (`modules/aldus-export`, `ACTION_CREATE_DOCUMENT`, sem
+permissão e sem acesso guardado; apaga o arquivo se a gravação falhar); copiar até 200 mil letras. Web: baixar e copiar.
+
+**Integração por API (só documentada, sem código; fontes oficiais lidas em 30/11/2026).** As duas enviariam notas a terceiros: exigem decisão do
+dono, texto da Política, consentimento, remoção da conexão e um lugar seguro para o token (nunca no Sync nem em log). As páginas não
+dizem se aceitam chamadas do navegador (CORS); sem isso, o site precisaria de um servidor.
+- **Readwise** (https://readwise.io/api_deets): a pessoa cola o token de `readwise.io/access_token`; a página não descreve OAuth. Cabeçalho
+  `Authorization: Token …`; teste em `GET /api/v2/auth/` (204); envio em `POST /api/v2/highlights/`. Limites: 240 pedidos por minuto,
+  `Retry-After` no 429; trecho e nota até 8.191, título 511, autor 1.024. `highlighted_at` em ISO 8601. Não repete quando título, autor,
+  trecho e `source_url` são iguais. Começaria manual, pelo Android e por livro.
+- **Notion** (https://developers.notion.com/docs/authorization, /reference/request-limits, /reference/post-page e
+  /reference/patch-block-children): para várias pessoas, OAuth, em que cada uma escolhe as páginas. A troca do código usa o segredo do app,
+  que não pode ficar no app nem no site: seria uma Edge Function (conclusão nossa). Também há token pessoal, mas ele age como a própria
+  pessoa. `POST /v1/pages` e `PATCH /v1/blocks/{id}/children`, até 100 blocos por pedido, 2.000 letras por texto, 1.000 blocos e 500 KB
+  por envio; média de 3 pedidos por segundo (10 nos planos Business e Enterprise), com `Retry-After`. Seria preciso dividir os textos
+  e guardar o vínculo de cada grifo, para atualizar sem repetir.
+
+**Roteiro (use uma conta de teste e textos fictícios ou de domínio público).** Site e, depois do próximo APK, Android. NÃO TESTADO em celular.
+1. Num EPUB, crie 3 grifos em capítulos e cores diferentes. Num, escreva a nota: `Coração, "ação" — café`, quebra de linha e `# não é título`. Em
+   outro, a nota `.h1 teste`. Crie um marcador com nota.
+2. Biblioteca → ⋯ do livro → Exportar grifos e notas. Esperado: título, 3 grifos, 2 com nota e 1 nota de marcador.
+3. Site: Baixar arquivo nos três formatos. Confira ordem, acentos, aspas, linhas, cores e datas. O trecho do marcador não aparece.
+4. Copiar texto em Markdown: cole numa página nova do Notion e do Obsidian. `# não é título` aparece como texto. Copie também o texto simples.
+5. Readwise (opcional; só com os textos de teste, porque eles vão para o Readwise): abra `readwise.io/import_bulk` na sua conta, compare as
+   colunas e importe. Esperado: 3 grifos na ordem, com autor, data e notas; `.h1 teste` aparece como "Nota: .h1 teste". Importe de novo e
+   veja se repete. Se a página pedir outras colunas, pare e informe só os nomes delas.
+6. Abra o CSV numa planilha: um trecho que comece com `=1+1` aparece como texto, não como 2.
+7. Marcações → Grifos, Marcações → Marcadores (num PDF em PDF Original) e ⋯ da Biblioteca → Todas as anotações: o botão abre a mesma janela;
+   na última, com todos os livros.
+8. Livro sem grifos: "Este livro ainda não tem grifos nem notas". Só com nota de marcador: o CSV explica e não baixa.
+9. Android: Compartilhar com um app de notas ou arquivos; Salvar em arquivo na pasta Download e abrir; fechar a tela de salvar sem salvar
+   (não aparece "Arquivo salvo"); Copiar texto. Não deve surgir pedido de permissão. Repita em modo avião: só depende de rede o app que
+   recebe o arquivo. Confira com texto ampliado e com o celular deitado.

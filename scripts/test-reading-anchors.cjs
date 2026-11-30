@@ -51,11 +51,12 @@ const { readHighlightLocation, exportStudyHighlights, parseStudyHighlightsBackup
 const encoded = JSON.stringify({ format: 'kindle-study-highlight', version: 1, anchor, chapterTitle: 'Capítulo 1', note: 'Uma nota sobre o trecho.' });
 const highlight = { id: 'highlight', bookId: book.id, chapterId: anchor.chapterId, startCfi: encoded, endCfi: encoded, highlightedText: anchor.quote, colorLabel: 'blue', createdAt: 1 };
 assert.equal(readHighlightLocation(highlight).note, 'Uma nota sobre o trecho.');
-const highlightJson = exportStudyHighlights(book, [highlight], 'json');
+const highlightJson = exportStudyHighlights(book, [highlight]);
 assert.deepEqual(parseStudyHighlightsBackup(highlightJson, book), [highlight]);
 assert.throws(() => parseStudyHighlightsBackup(highlightJson, { ...book, id: 'other' }));
 assert.throws(() => parseStudyHighlightsBackup(highlightJson.replace('"blue"', '"invented"'), book));
-assert.throws(() => parseStudyHighlightsBackup(exportStudyHighlights(book, [{ ...highlight, highlightedText: 'Wrong quote' }], 'json'), book));
-assert.match(exportStudyHighlights(book, [highlight], 'markdown'), /Uma nota sobre o trecho/);
+assert.throws(() => parseStudyHighlightsBackup(exportStudyHighlights(book, [{ ...highlight, highlightedText: 'Wrong quote' }]), book));
+const readable = load('src/domain/study/highlightExport.ts');
+assert.match(readable.buildHighlightExport([readable.exportedBook(book, [highlight], [])], 'markdown'), /Uma nota sobre o trecho/);
 console.log('PASS highlights: anchored note, JSON roundtrip, invalid color, quote/source validation, exports.');
 console.log('PASS anchors/bookmarks: exact, text relocation, ambiguity/missing refusal, invalid anchors, edition validation, legacy preservation, JSON roundtrip, source-page/reference exports, embedded script syntax.');

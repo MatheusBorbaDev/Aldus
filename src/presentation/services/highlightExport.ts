@@ -1,0 +1,37 @@
+import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
+import { isRecordBook } from "@/src/domain/entities/LibraryBook";
+import { ExportedBook, exportedBook } from "@/src/domain/study/highlightExport";
+import { applyBookOrganization, OrganizationRecords } from "@/src/domain/types/libraryOrganization";
+import { catalogBookFor, readableBookTitle } from "@/src/presentation/services/bookDisplay";
+import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
+
+/**
+ * Grifos e notas da conta atual: de um livro ou de todos (`null`). Lê só o que já está no aparelho, um livro por vez, e nunca os
+ * capítulos. Título e autor são os que a pessoa vê na Biblioteca. Livros sem grifo nem nota não entram.
+ */
+export async function loadHighlightExport(bookId: string | null): Promise<ExportedBook[]> {
+  const run = libraryAccountScope.capture();
+  const [books, records] = await Promise.all([
+    appDependencies.bookRepository.listActive(),
+    libraryOrganization.list().catch((): OrganizationRecords => ({})),
+  ]);
+  run.check();
+  const result: ExportedBook[] = [];
+  for (const original of books) {
+    if (original.isDeleted || isRecordBook(original) || (bookId !== null && original.id !== bookId)) continue;
+    const [highlights, bookmarks] = await Promise.all([
+      appDependencies.highlightRepository.listByBookId(original.id),
+      appDependencies.bookmarkRepository.listByBookId(original.id),
+    ]);
+    run.check();
+    if (!highlights.length && !bookmarks.length) continue;
+    const record = records[original.id], book = applyBookOrganization(original, record);
+    const exported = exportedBook({
+      id: book.id,
+      title: record ? book.title : readableBookTitle(book),
+      author: record ? book.author : catalogBookFor(book)?.author ?? book.author,
+    }, highlights, bookmarks);
+    if (exported.highlights.length || exported.bookmarkNotes.length) result.push(exported);
+  }
+  return result.sort((a, b) => a.title.localeCompare(b.title, "pt-BR", { sensitivity: "base", numeric: true }));
+}

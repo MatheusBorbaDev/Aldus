@@ -11,6 +11,7 @@ import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { FlashcardSnapshot } from "@/src/domain/types/flashcards";
 import { Ionicons } from "@expo/vector-icons";
 import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
+import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { StudyAction, StudyDisclosure, StudyQuote, studyColorNames as colors, studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
 import { isPinned, orderHighlights, withPinned } from "@/src/domain/study/pinnedHighlights";
 
@@ -20,6 +21,7 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
   const [color, setColor] = useState<HighlightColor>("yellow"); const [filter, setFilter] = useState<HighlightColor | "all">("all");
   const [note, setNote] = useState(""); const [editing, setEditing] = useState<Highlight | null>(null); const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [backup, setBackup] = useState(""); const [preview, setPreview] = useState<Highlight[] | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [menu, setMenu] = useState<string | null>(null); const [deleting, setDeleting] = useState<string | null>(null); const [message, setMessage] = useState<string | null>(null);
   // Último grifo salvo nesta abertura do painel: oferece "Criar flashcard" na hora, sem procurar no menu do grifo.
   const [justSaved, setJustSaved] = useState<Highlight | null>(null);
@@ -37,9 +39,9 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
     await appDependencies.highlightRepository.save(saved);
     await onSaved(); if (!editing) onCaptureConsumed?.(); setEditing(null); setNote(""); setMessage("Grifo salvo."); setJustSaved(anchor.kind === "epub-text" ? saved : null);
   });
-  const exportData = (format: "json" | "markdown" | "text") => run(async () => {
-    const text = exportStudyHighlights(book, await appDependencies.highlightRepository.listByBookId(book.id), format);
-    if (Platform.OS === "web") { const url = URL.createObjectURL(new Blob([text], { type: format === "json" ? "application/json" : "text/plain;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `grifos.${format === "markdown" ? "md" : format === "json" ? "json" : "txt"}`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  const saveBackup = () => run(async () => {
+    const text = exportStudyHighlights(book, await appDependencies.highlightRepository.listByBookId(book.id));
+    if (Platform.OS === "web") { const url = URL.createObjectURL(new Blob([text], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = "grifos.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     else await Share.share({ title: "Grifos e notas", message: text });
     setBackup(text); setPreview(null);
   });
@@ -115,9 +117,11 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
       {menu === h.id ? <View style={styles.content}>{deleting === h.id ? <><Text style={{ color: palette.text }}>Excluir este grifo e sua nota?</Text><View style={styles.row}>{button("Cancelar exclusão", () => setDeleting(null))}{button("Confirmar exclusão", () => void run(async () => { await appDependencies.highlightRepository.remove(h.id); await onSaved(); setMenu(null); setDeleting(null); if (editing?.id === h.id) { setEditing(null); setNote(""); } }))}</View></> : <View style={styles.row}>{location ? button("Editar grifo", () => { setEditing(h); setColor(h.colorLabel); setNote(location.note); setMenu(null); onCompose?.(); }) : null}{location?.anchor.kind === "epub-text" && canUse("flashcards") ? button("Criar flashcard", () => void createFlashcard(h)) : null}{button(isPinned(h) ? "Desafixar trecho" : "Fixar trecho", () => void run(async () => { await appDependencies.highlightRepository.save(withPinned(h, !isPinned(h))); await onSaved(); setMenu(null); setMessage(isPinned(h) ? "Trecho desafixado." : "Trecho fixado no topo."); }))}{button("Excluir grifo", () => setDeleting(h.id))}</View>}</View> : null}
     </View>; })}
     {!visible.length ? <Text style={{ color: palette.secondaryText, lineHeight: 21 }}>{highlights.length ? "Nenhum grifo corresponde à busca." : "Seus trechos e notas aparecerão aqui. Toque em “Grifar um trecho” para começar."}</Text> : null}
-    <StudyDisclosure title="Exportar e restaurar grifos">
+    <StudyAction label="Exportar grifos e notas" icon="share-outline" disabled={busy} onPress={() => setExporting(true)} />
+    {exporting ? <HighlightExportModal bookId={book.id} onClose={() => setExporting(false)} /> : null}
+    <StudyDisclosure title="Cópia de segurança dos grifos">
     <Text style={{ color: palette.secondaryText }}>Guarde uma cópia dos seus apontamentos ou recupere uma cópia anterior.</Text>
-    <View style={styles.row}>{button("Salvar como texto", () => void exportData("text"))}{button("Salvar como Markdown", () => void exportData("markdown"))}{button("Cópia de segurança", () => void exportData("json"))}</View>
+    <View style={styles.row}>{button("Cópia de segurança", () => void saveBackup())}</View>
     <StudyDisclosure title="Restaurar uma cópia de segurança">
     <TextInput accessibilityLabel="Backup JSON dos grifos" value={backup} onChangeText={v => { setBackup(v); setPreview(null); }} multiline placeholder="Cole o JSON dos grifos deste livro" placeholderTextColor={palette.secondaryText} style={[styles.input, { color: palette.text, borderColor: palette.separator, minHeight: 100 }]} />
     {button("Conferir grifos importados", () => { try { setPreview(parseStudyHighlightsBackup(backup, book)); setError(null); } catch (e) { setPreview(null); setError(e instanceof Error ? e.message : "Backup inválido."); } })}

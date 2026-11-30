@@ -74,7 +74,7 @@ async function account() {
   const resolved = [], sync = { subscribe: () => () => {}, version: 0, status: { running: false, pendingFiles: 0, error: null }, engine: { status: { pending: 0, conflicts: 4, lastSync: 1, error: null }, quota: null }, conflicts: async () => conflicts, resolve: async (...x) => { resolved.push(x); } };
   const load = makeLoader({ ...runtime, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Modal: 'Modal', StyleSheet: { create: x => x } }, 'expo-router': { router: {} },
     '@/src/presentation/services/dependencies': { appDependencies: { librarySync: sync } }, '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) }, '@/src/presentation/stores/libraryStore': {},
-    '@/src/data/library/LibrarySyncCoordinator': { availabilityLabels: {} }, '@/src/data/library/LibrarySyncPayload': { libraryMutationEvents: { error: null } } });
+    '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' }, '@/src/data/library/LibrarySyncCoordinator': { availabilityLabels: {} }, '@/src/data/library/LibrarySyncPayload': { libraryMutationEvents: { error: null } } });
   let tree; await act(async () => { tree = create(React.createElement(load('src/presentation/components/LibrarySyncControls.tsx').LibrarySyncControls, {})); });
   const button = label => tree.root.findAllByType('Pressable').find(b => b.props.accessibilityLabel === label), labels = () => tree.root.findAllByType('Pressable').map(b => b.props.accessibilityLabel);
   const text = () => tree.root.findAllByType('Text').map(t => [].concat(t.props.children).join('')).join('\n');

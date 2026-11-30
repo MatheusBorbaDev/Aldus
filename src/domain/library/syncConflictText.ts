@@ -1,7 +1,8 @@
+import { HIGHLIGHT_COLOR_NAMES } from "@/src/domain/study/highlightColors";
 import { LibraryEntityKind } from "@/src/domain/types/librarySync";
 import { readHighlightLocation } from "@/src/domain/usecases/StudyHighlights";
 
-const COLORS: Record<string, string> = { yellow: "amarelo", green: "verde", blue: "azul", pink: "rosa", purple: "roxo" };
+const COLORS: Record<string, string> = HIGHLIGHT_COLOR_NAMES;
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : null;
 const percent = (label: string, value: unknown) => typeof value === "number" && Number.isFinite(value) ? `${label}${Math.round(value * 100)}%` : null;
 

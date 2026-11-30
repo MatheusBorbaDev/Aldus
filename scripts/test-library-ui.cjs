@@ -22,6 +22,7 @@ const mocks={
   '@/src/presentation/stores/libraryStore':{useLibraryStore:{getState:()=>({refresh:async()=>{}})}},
   '@/src/data/library/LibrarySyncCoordinator':{availabilityLabels:{LOCAL_AND_CLOUD:'Neste dispositivo e na nuvem',UPLOADING:'Enviando',CLOUD_ONLY:'Na nuvem',QUOTA_BLOCKED:'Envio aguardando franquia'}},
   '@/src/data/library/LibrarySyncPayload':{libraryMutationEvents:{}},
+  '@/src/presentation/components/HighlightExportModal':{HighlightExportModal:'HighlightExportModal'},
   '@/src/presentation/components/legal/LegalDocumentScreen':{LegalDocumentScreen:({footer})=>React.createElement('View',null,footer)},
 };
 const load=makeLoader(mocks),{BookCloudControls}=load('src/presentation/components/LibrarySyncControls.tsx'),DataScreen=load('app/legal/data.tsx').default;
@@ -37,6 +38,11 @@ async function render(component,props){if(renderer)await act(async()=>renderer.u
   await press(`Ações de ${book.title}`);await press('Remover deste dispositivo');await press('Confirmar remoção');assert.deepEqual(removed,['book']);
   await press(`Ações de ${book.title}`);await press('Remover da minha biblioteca');await press('Confirmar remoção');assert.deepEqual(deleted,['book']);
   await render(BookCloudControls,{book:{...book,bundledAssetId:'bundled'}});await press(`Ações de ${book.title}`);assert.equal(button('Remover deste dispositivo').props.disabled,true);
+  // 30/11/2026: the book's menu exports its highlights and notes, also when the file is only in the cloud; not for a book without a file.
+  availability='CLOUD_ONLY';await render(BookCloudControls,{book});await press(`Ações de ${book.title}`);await press('Exportar grifos e notas');
+  assert.equal(renderer.root.findByType('HighlightExportModal').props.bookId,'book');assert.equal(renderer.root.findAllByType('Modal').length,0,'the menu closes first');
+  await act(async()=>renderer.root.findByType('HighlightExportModal').props.onClose());assert.equal(renderer.root.findAllByType('HighlightExportModal').length,0);availability='LOCAL_AND_CLOUD';
+  await render(BookCloudControls,{book:{...book,id:'record-1',kind:'record'}});await press(`Ações de ${book.title}`);assert.equal(button('Exportar grifos e notas'),undefined);
   // Redesign step 3: one status line, common actions first, removals explained and cancellable.
   let opened=0,organized=0;await render(BookCloudControls,{book,title:'Título do catálogo',status:'Lendo',onOpen:()=>opened++,onOrganize:()=>organized++});
   assert.ok(text().includes('Lendo · Neste dispositivo e na nuvem'),'reading status and availability share one line');

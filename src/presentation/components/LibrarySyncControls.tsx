@@ -1,3 +1,4 @@
+import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isRecordBook, LibraryBook } from '@/src/domain/entities/LibraryBook';
@@ -61,10 +62,10 @@ interface BookMenuProps {
  * as duas remoções com a consequência de cada uma escrita e uma confirmação. A lógica de remoção é a mesma de antes.
  */
 export function BookCloudControls({book,title,status,onOpen,onOrganize,organizeDisabled=false}:BookMenuProps){
-  const sync=useLibrarySync(),{palette}=useAppTheme();const [visible,setVisible]=useState(false),[confirm,setConfirm]=useState<'device'|'library'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
+  const sync=useLibrarySync(),{palette}=useAppTheme();const [visible,setVisible]=useState(false),[exporting,setExporting]=useState(false),[confirm,setConfirm]=useState<'device'|'library'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
   const state=sync.availability(book),transfer=state==='DOWNLOADING'||state==='UPLOADING';
   const name=title??book.title,danger=palette.danger??palette.accent;
-  useEffect(()=>{setVisible(false);setConfirm(null);setError(null);},[book.ownerUserId]);
+  useEffect(()=>{setVisible(false);setExporting(false);setConfirm(null);setError(null);},[book.ownerUserId]);
   const close=()=>{if(!busy){setVisible(false);setConfirm(null);setError(null);}};
   const deviceBlocked=!book.filePath||!book.remotePath||!!book.bundledAssetId;
   const deviceHint=isRecordBook(book)?'Livro sem arquivo: só as informações estão guardadas, não há arquivo para apagar.':book.bundledAssetId?'Livro do acervo do app: não ocupa espaço extra neste aparelho.':!book.remotePath?'Disponível depois que o livro for enviado para a sua conta.':!book.filePath?'O arquivo já não está neste aparelho.':'O arquivo sai deste aparelho. O livro, o progresso e as notas continuam na sua conta e ele é baixado de novo ao abrir.';
@@ -94,13 +95,14 @@ export function BookCloudControls({book,title,status,onOpen,onOrganize,organizeD
       </View>:<>
         {onOpen?<MenuRow icon="book-outline" label="Abrir" onPress={()=>run(onOpen)}/>:null}
         {onOrganize?<MenuRow icon="pricetag-outline" label="Organizar" description="Coleções, etiquetas, série, favorito e situação de leitura" disabled={organizeDisabled} onPress={()=>run(onOrganize)}/>:null}
-        {onOpen||onOrganize?<View style={[menu.divider,{backgroundColor:palette.separator??palette.border}]}/>:null}
+        {isRecordBook(book)?null:<MenuRow icon="share-outline" label="Exportar grifos e notas" description="Markdown, CSV para o Readwise ou texto" onPress={()=>run(()=>setExporting(true))}/>}
+        {onOpen||onOrganize||!isRecordBook(book)?<View style={[menu.divider,{backgroundColor:palette.separator??palette.border}]}/>:null}
         <MenuRow icon="phone-portrait-outline" tone="danger" label="Remover deste dispositivo" description={deviceHint} disabled={busy||transfer||deviceBlocked} onPress={()=>setConfirm('device')}/>
         <MenuRow icon="trash-outline" tone="danger" label="Remover da minha biblioteca" description="Sai de todos os seus dispositivos, com progresso e notas." disabled={busy||transfer} onPress={()=>setConfirm('library')}/>
         <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={close} android_ripple={{color:palette.separator}} style={menu.closeRow}><Text style={{color:palette.accent,fontWeight:'600'}}>Fechar</Text></Pressable>
       </>}
     </View>
-  </View></Modal>:null}</>;
+  </View></Modal>:null}{exporting?<HighlightExportModal bookId={book.id} onClose={()=>setExporting(false)}/>:null}</>;
 }
 
 function MenuRow({icon,label,description,onPress,disabled=false,tone='default'}:{icon:React.ComponentProps<typeof Ionicons>['name'];label:string;description?:string;onPress:()=>void;disabled?:boolean;tone?:'default'|'danger'}){

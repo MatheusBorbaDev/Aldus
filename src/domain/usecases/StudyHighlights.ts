@@ -18,13 +18,9 @@ export function readHighlightLocation(highlight: Highlight): StudyHighlightLocat
     return { format: "kindle-study-highlight", version: 1, anchor, note: value.note, chapterTitle: value.chapterTitle, ...(value.mode === "pdf-reflow" ? { mode: "pdf-reflow" as const } : {}) };
   } catch { return null; }
 }
-export function exportStudyHighlights(book: LibraryBook, highlights: Highlight[], format: "json" | "markdown" | "text"): string {
-  if (format === "json") return JSON.stringify({ format: "kindle-study-highlights", version: 1, book: { id: book.id, title: book.title, author: book.author, fileHash: book.fileHash }, highlights }, null, 2);
-  const escape = (v: string) => format === "markdown" ? v.replace(/[\\`*_{}\[\]<>#]/g, "\\$&") : v;
-  return `${format === "markdown" ? "# " : ""}${escape(book.title)}\n${escape(book.author)}\n\n` + highlights.map(h => {
-    const location = readHighlightLocation(h);
-    return `${format === "markdown" ? "## " : ""}${escape(location?.chapterTitle ?? "Localização antiga indisponível")}\nCor: ${h.colorLabel}\n\n${format === "markdown" ? "> " : "Trecho: "}${escape(h.highlightedText).replace(/\n/g, format === "markdown" ? "\n> " : "\n")}\n\n${escape(location?.note ?? "")}\n`;
-  }).join("\n---\n\n");
+/** Cópia de segurança, que pode ser restaurada. Markdown, CSV e texto ficam em `domain/study/highlightExport.ts`. */
+export function exportStudyHighlights(book: LibraryBook, highlights: Highlight[]): string {
+  return JSON.stringify({ format: "kindle-study-highlights", version: 1, book: { id: book.id, title: book.title, author: book.author, fileHash: book.fileHash }, highlights }, null, 2);
 }
 export function parseStudyHighlightsBackup(text: string, book: LibraryBook): Highlight[] {
   if (text.length > 20_000_000) throw new Error("Backup de grifos excede 20 MB.");

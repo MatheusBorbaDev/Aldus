@@ -15,6 +15,7 @@ const load = require('./community-test-loader.cjs')({
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) },
   '@/src/presentation/contexts/AuthContext': { useAuth: () => ({ user: { id: 'u' }, canUse: () => true }) },
   '@/src/presentation/services/dependencies': { appDependencies: { highlightRepository: { save: async h => { const i = highlights.findIndex(x => x.id === h.id); if (i >= 0) highlights[i] = h; else highlights.push(h); }, remove: async () => {}, listByBookId: async () => highlights } } },
+  '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' },
   '@/src/data/local/FlashcardRepository': { createFlashcardDeckId: () => 'deck-' + (++id), createFlashcardId: () => 'card-' + (++id), flashcardsForUser: () => repository },
 });
 const { StudyHighlightsPanel } = load('src/presentation/components/StudyHighlightsPanel.tsx');
@@ -26,6 +27,8 @@ const text = node => typeof node === 'string' ? node : (node.children ?? []).map
   await act(async () => { tree = create(React.createElement(StudyHighlightsPanel, props())); });
   const press = async label => { const b = tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === label); assert.ok(b, 'missing ' + label); await act(async () => { await b.props.onPress(); }); };
   assert.equal(tree.root.findAllByType('Pressable').some(n => n.props.accessibilityLabel === 'Criar flashcard deste grifo'), false, 'no shortcut before saving');
+  await press('Exportar grifos e notas'); assert.equal(tree.root.findByType('HighlightExportModal').props.bookId, 'b1', 'exports this book');
+  await act(async () => { tree.root.findByType('HighlightExportModal').props.onClose(); }); assert.equal(tree.root.findAllByType('HighlightExportModal').length, 0);
   await press('Salvar grifo');
   assert.equal(highlights.length, 1); assert.ok(text(tree.root).includes('Grifo salvo.'));
   await press('Criar flashcard deste grifo');
