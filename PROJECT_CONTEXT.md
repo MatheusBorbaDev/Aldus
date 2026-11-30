@@ -241,6 +241,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Conversores do site corrigidos: a tslib da pdf-lib derrubava TXT, FB2, DOCX, MOBI/AZW3 e CBZ (EPUB, PDF e o pacote Android não).
+  TXT e CBZ importados no app exportado; o CI agora recusa o padrão da falha. Detalhes no fim de `docs/context/importacao-ocr.md`.
 - **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
   lateral, foco visível e PDF Original inteiro ou em dupla. Documento do Android idêntico byte a byte; 15/15 testes de navegador e 22/22 proteções.
   BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS. CI verde (run 46523018440, 160/160) e site em `39c1e47`.
@@ -252,6 +254,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Exportar grifos e notas em Markdown, CSV do Readwise e texto, de um livro ou de todos; no Android, salvar pela tela do sistema.
   Nada inventado, cortado ou tirado do livro. Downloads e cópia reais no Chromium; Markdown 72/72 num interpretador independente; 19/19
   proteções desfeitas acusadas. Colunas do Readwise INFERIDAS; celular e serviços NÃO TESTADOS. CI verde e site em `8d3ab69` (run 46471540651, 158/158).
-- **30/11** — APK v21 (`ca6fca1`) com as Tarefas 1 a 4, só ARM, no Drive: cópia idêntica, mesma assinatura e permissões da v20, 81/81 e
-  módulo de pastas no pacote. `test:critical` 157/157 antes do build. Instalação e uso num celular NÃO TESTADOS. CI verde (run 46456703796, 157/157)
-  e site no mesmo commit.

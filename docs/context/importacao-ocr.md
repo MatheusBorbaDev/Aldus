@@ -102,3 +102,12 @@ Sociedade/Manifesto têm extração textual inválida conhecida; Original contin
 Gates controlados/compilação não demonstram OCR visual físico. Conteúdo/reconhecimento não
 é enviado para OCR remoto; o SDK pode comunicar métricas técnicas/compatibilidade.
 Revisão dos transitivos nativos/Data safety e validação no Android continuam necessárias.
+
+### Conversores no site: falha corrigida em 30/11/2026
+
+Entre a publicação dos formatos novos e esta correção, **nenhum formato convertido entrava pelo site** (TXT, FB2, DOCX, MOBI/AZW3 e CBZ): aparecia
+"Não foi possível carregar o conversor. Confira a internet". EPUB e PDF não usam o conversor. Causa: na Web, o Metro usa a pdf-lib em módulos, e a
+tslib 1.x dela lê um `default` que não existe; como todos os conversores ficam no mesmo arquivo (`readers-*.js`), todos caíam. O pacote
+JavaScript do Android usa a pdf-lib em CommonJS e não tem esse padrão (pacote conferido; uso no celular NÃO TESTADO). Correção em
+`metro.config.js`, só para a tslib da pdf-lib na Web. O teste de formatos usava outro empacotador e não via a falha; agora `test-web-build
+--exported` (no CI) recusa esse padrão no export, e `npm run test:csp:web` importa TXT e CBZ no app exportado.

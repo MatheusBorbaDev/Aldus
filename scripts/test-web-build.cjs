@@ -49,6 +49,9 @@ if (process.argv.includes('--exported')) {
   assert.match(metadata.commit, /^[a-f0-9]{40}$/); assert.match(metadata.contentSha256, /^[a-f0-9]{64}$/);
   assert.ok(metadata.webFiles > 0); assert.doesNotMatch(JSON.stringify(metadata), /token|secret|apikey|supabase/i);
   assert.ok(fs.existsSync('dist/index.html'));
+  // A tslib da pdf-lib lida de um `default` inexistente derruba todos os conversores de livros no site (30/11/2026).
+  const scripts = fs.readdirSync('dist/_expo/static/js/web').filter(name => name.endsWith('.js')); assert.ok(scripts.some(name => name.startsWith('readers-')), 'conversores num arquivo separado');
+  for (const name of scripts) assert.doesNotMatch(fs.readFileSync('dist/_expo/static/js/web/' + name, 'utf8'), /__extends\s*:[^{};]*\}\s*=\s*[\w$]+\.default\b/, name + ': tslib sem default');
   const path = require('node:path'), crypto = require('node:crypto'), files = [];
   const walk = directory => { for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, item.name); if (item.isDirectory()) walk(file);
