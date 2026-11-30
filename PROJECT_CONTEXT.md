@@ -154,6 +154,9 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 Gates: `npm run typecheck`; `npm run test:critical` (ler a linha `N/N critical suites passed`; nunca `| tail` numa cadeia `&&`);
 `npm run export:web`; `node scripts/verify-release-features.cjs --source` (e `--dist` após o export); `git diff --check`.
 Suíte da área: a coluna "Teste" do mapa (`node scripts/test-<nome>.cjs` ou o `npm run` indicado). Chromium: `npm run setup:test-tools`.
+**CI (`.github/workflows/validate.yml`):** roda a cada push na `main`; confira com `gh run list --workflow validate.yml`. O typecheck deste PC
+pode passar e falhar lá: `expo-env.d.ts` e `.expo/types` são gerados, ignorados pelo Git e acrescentam tipos (ex.: `hovered`). Para igualar
+ao CI, use um clone limpo em pasta temporária com `npm ci` e siga a ordem do workflow.
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
@@ -175,7 +178,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   verificável enquanto o login passar por `*.supabase.co` (domínio próprio na Supabase é pago).
 - **Contas no Admin (29/11), SERVIDOR, SITE E APK v20 (30/11):** regras do dono: pausa com prazo opcional (volta sozinha; admins
   com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem.
-  `test-admin-client` PASSOU segundo o dono (30/11), que o rodou; não o executei nem abri o arquivo. NÃO TESTADO: sessão real com
+  `test-admin-client` PASSOU (30/11): primeiro com o dono, depois no `test:critical` completo (152/152, clone limpo) e no CI. NÃO TESTADO: sessão real com
   código de segurança, ações e exclusão reais, e o token real na função (`verify_jwt`; se recusar, nada é excluído). Limite: conta excluída
   libera o e-mail para novo cadastro. Termos: a seção "Encerramento" não cobre pausa, banimento e exclusão pela equipe (texto ao dono antes).
 - **Definir e traduzir (30/11, tarefa 1 de 8), no site e no APK v20:** Definir abre o Wikcionário; Traduzir abre o Google Tradutor no site e
@@ -215,6 +218,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — CI verde de novo (run 46428639702, `183afe5`), após falhas no typecheck desde 23/11 segundo o relato recebido: dois `style` de
+  `DesktopSidebar.tsx` usavam `hovered`, tipo que só existe com os arquivos gerados pelo Expo. Agora usam `isHovered`, sem mudar o visual.
+  Clone limpo: typecheck, deno check, 152/152, export, web-build, diff e audit (sem falha crítica; 6 moderadas e 3 altas).
 - **30/11** — Formatos TXT, CBZ, MOBI, AZW3, FB2 e DOCX convertidos na importação e no Drive por link. 7 amostras reais do libmobi abriram e
   a com DRM foi recusada (só neste PC, fora do repositório); 168 arquivos danificados sem travar (achado e evitado o laço do pdf-lib);
   posição exata e grifo no navegador em todos os de texto. Conversores num arquivo à parte (580 KB), carregado sob demanda no site.
@@ -227,6 +233,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **29/11** — Admin em painel: resumo que filtra, lista e visão 360; pausar, banir e excluir contas, com trava contra desfazer banimento
   pela ação antiga, exclusão em duas etapas e aviso para a pessoa bloqueada. Local: PGlite, navegador 1440/390/320 px; 149/149 suítes
   executadas (`admin-client` não rodou). Nada aplicado no servidor nem publicado.
-- **26/11** — Drive só pelo link colado (pedido do dono): sem conta Google, chave `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` no cabeçalho; saíram
-  OAuth, módulo `aldus-drive-auth`, seletor de pastas e o escopo `drive.readonly` (também do consentimento: verificação "não necessária").
-  Política 0.13. Ao vivo: pasta de referência listada e EPUB baixado só com a chave. Site precisa da variável na Cloudflare (dono).
