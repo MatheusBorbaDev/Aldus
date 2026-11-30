@@ -153,3 +153,57 @@ A FASE 5b é a parte **local** disso, sem servidor: marcos de um livro, cartão-
   PROJECT_CONTEXT). Fora do ledger `supabase_migrations.schema_migrations`, como as de 12/11: tratar como já existente, sem `db push`.
   Falta conferir com duas contas reais (criar clube, entrar pelo código, marcar marco, comentar, tópico com spoiler, denúncia).
   Testes: `test-community-clubs-schema` (PGlite, contas A/B/C/anon) e `test-community-clubs` (telas simuladas).
+
+### 13.4 Redesign da Comunidade (30/11/2026, tarefa 6 de 8; proposta aprovada pelo dono)
+
+Substitui as telas descritas em 13.2 e 13.3; as regras do servidor delas continuam valendo.
+
+**Navegação:** todas as páginas ficam em `app/(tabs)/community/*`, com a barra principal visível e os mesmos endereços
+(`/community/clubs` leva a `/community`). Clubes (inicial), Fóruns e Pessoas são abas; as outras páginas têm um só Voltar, com
+`router.dismissTo(parent)`. O perfil aceita `from` só para páginas da Comunidade (`communityParent`). Pontos, meta e estatísticas ficam em
+Meu perfil literário e não aparecem na prévia para outros. No PC, clubes e perfil usam duas colunas (pedido de 23/11).
+
+**Clubes:** primeiro uso em três passos; criação em três etapas (2 a 12 trechos, "Parte N" editável, sem inventar capítulos), enviada só no fim.
+O topo usa azul-noite e creme (`brand`); o resto segue o tema. Conversa: trecho atual aberto, anteriores recolhidos. "Trecho" é a parte
+combinada pelo clube, não uma citação do livro. Mudar de trecho mostra o efeito e pede confirmação; os nomes dos próximos ficam ocultos.
+A lista de membros não mostra o trecho de ninguém (o servidor ainda o envia, e versões antigas do app mostram).
+**Fóruns:** título e texto com spoiler ficam ocultos até o toque; em tópicos e respostas novos, a opção começa ligada. Sem contagens.
+**Segurança:** `SafetyMenu` ("⋯") em mensagens, membros e perfis: denunciar (sem motivo marcado), bloquear (não depende de perfil publicado) e
+remover (com confirmação). Rascunhos ficam ao fechar a janela ou falhar o envio. Nada pede texto novo na Política.
+
+**Servidor (PREPARADO, NÃO APLICADO):** `20261130180000_community_moderation.sql`, com `COMMUNITY_MODERATION_ENABLED = false`
+(`domain/serverFeatures.ts`). Desligado, o app não mostra nem chama nada disto.
+- **Fila no Admin** (`AdminReports`, `src/admin/domain/reports.ts`, `aldus_community_reports_read` e `aldus_community_moderate`):
+  `users.write` e TOTP recente para ler e decidir. Mostra só o item denunciado, motivo e detalhes; nunca quem denunciou. Ocultar, restaurar
+  ou encerrar, com motivo, revisão, pedido repetível e auditoria sem o texto. Denúncia nova reabre o caso (`reviewed_through`).
+  Item de quem é da administração: só o OWNER. Pessoa: pela conta, em Usuários. Item apagado de vez não é reconstruído.
+- **Clube:** membros denunciam nome, descrição e trechos. Oculto, o clube fica indisponível para todos, sem apagar nada.
+- **Convite:** mostra só clube e livro antes de entrar.
+- **Situação da conta:** tópicos, respostas e comentários acompanham a conta do autor, sem apagar; o que a moderação ocultou continua
+  oculto. O clube criado por uma conta pausada continua para os membros; se preciso, oculte o clube.
+- **Ordem:** (1) o dono autoriza e aprova textos, se mudarem; (2) aplicar só esta migration pelo conector, conferindo antes as anteriores
+  (as de 12/11 e 16/11 não estão no ledger; nunca `db push`); (3) conferir funções, permissões e recusa a anônimo; (4) ligar a chave num commit
+  próprio e publicar; (5) homologar com contas de teste. Apps antigos seguem funcionando: nomes, parâmetros e permissões não mudam.
+
+**Limites:** um clube não pode ser editado nem transferido; a lista traz os 50 tópicos mais recentes e cada conversa até 500 mensagens; fechar a
+página apaga rascunhos; sem aviso de mensagem nova. Os testes não comprovam contas, RLS gerenciada, teclado ou TalkBack.
+
+**Roteiro (duas contas de teste, A e B; textos fictícios). NÃO TESTADO com contas reais nem em celular.**
+1. A: Comunidade → Clubes. Primeiro uso com três passos; a barra principal continua visível em todas as páginas.
+2. A: Criar um clube → livro e nome → 4 trechos (renomeie um) → revisão → Criar. Voltar leva aos clubes, não ao formulário.
+3. A: Sobre → Copiar convite e Compartilhar convite. B: Tenho um convite → um código errado (aviso, e o texto fica) → o certo.
+4. B: sem trecho marcado, não há conversa nem Comentar. Mudar meu trecho → o primeiro → confirme → comente.
+5. A: Mudar meu trecho → os próximos aparecem como "Trecho N de 4". Escolha o último: o aviso fala em avançar vários. Cancele: nada
+   muda. Avance um: só a conversa dele aparece. Volte um: ela some e nada é apagado.
+6. Escreva um comentário, feche a janela e abra de novo. Em modo avião, tente publicar: o texto fica. Com internet, publique.
+7. "⋯" do comentário de B: Denunciar (nenhum motivo marcado) e Remover (pede confirmação). Membros não mostra o trecho de ninguém. B, sem
+   perfil publicado, pode ser bloqueado; as mensagens somem dos dois lados. Desbloqueie em Pessoas.
+8. Fóruns: novo tópico com a opção de spoiler ligada. A outra conta vê "Tópico com spoiler"; toque em Mostrar título e abra. O título e o texto
+   continuam ocultos na página até o toque. Repita com uma resposta.
+9. Sobre → Gerar outro código (confirma; o antigo não entra). B: Sair do clube. A: Excluir o clube. Os dois pedem confirmação.
+10. Abra no site um link direto de clube, tópico e perfil e toque em Voltar: clubes, fóruns e pessoas. Meu perfil literário mostra pontos e
+    meta; a Prévia, não.
+11. Android, só num APK novo: repita 2 a 9 com teclado aberto, botão Voltar do sistema, texto ampliado, celular deitado, tema escuro e TalkBack.
+12. Só depois do servidor autorizado e ligado: denuncie um comentário, um clube e um perfil. No Admin, confirme o TOTP e abra Denúncias:
+    aparece só o item denunciado, sem quem denunciou. Oculte, restaure e encerre. Denuncie de novo: o caso reabre. Pause e reative a conta de
+    teste: as mensagens somem e voltam, menos as ocultas pela moderação. Confira a Auditoria e as ações de conta de sempre.

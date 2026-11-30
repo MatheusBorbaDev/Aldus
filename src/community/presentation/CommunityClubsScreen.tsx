@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { DesktopGrid } from "@/src/presentation/components/desktop/DesktopColumns";
-import { CLUB_DRM_NOTICE, normalizeInviteCode, type ClubSummary, type CommunityClubsGateway } from "../domain/clubs";
+import { CLUB_DRM_NOTICE, normalizeInviteCode, type ClubPreview, type ClubSummary, type CommunityClubsGateway } from "../domain/clubs";
+import { COMMUNITY_MODERATION_ENABLED } from "../domain/serverFeatures";
 import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
 import { Action, CommunityGate, CommunityPage, Copy, Dialog, Field, Notice, Row, styles } from "./components";
 import { socialMessage } from "./SafetyMenu";
@@ -61,17 +62,23 @@ export function HeroAction({ label, onPress, disabled = false }: { label: string
 
 function JoinDialog({ gateway, onClose, onJoined }: { gateway: CommunityClubsGateway; onClose(): void; onJoined(id: string): void }) {
   const [code, setCode] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
-  const live = useRef(true);
+  // Com o servidor novo, o convite mostra o clube e o livro antes de a pessoa decidir entrar.
+  const [preview, setPreview] = useState<ClubPreview | null>(null);
+  const live = useRef(true), looking = COMMUNITY_MODERATION_ENABLED && !preview;
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const ready = normalizeInviteCode(code).length === 10 && !busy;
   const join = async () => {
     if (!ready) return;
     setBusy(true); setError(null);
-    try { const id = await gateway.joinClub(code); if (live.current) onJoined(id); }
+    try {
+      if (looking) { const found = await gateway.previewClub(code); if (live.current) { setPreview(found); setBusy(false); } return; }
+      const id = await gateway.joinClub(code); if (live.current) onJoined(id);
+    }
     catch (failure) { if (live.current) { setError(socialMessage(failure)); setBusy(false); } }
   };
-  return <Dialog title="Entrar com um convite" busy={busy} error={error} onClose={onClose} actions={<Action label="Entrar no clube" variant="primary" disabled={!ready} onPress={() => void join()} />}>
-    <Field label="Código do convite" value={code} onChange={setCode} busy={busy} maxLength={14} onSubmit={() => void join()} />
+  return <Dialog title="Entrar com um convite" busy={busy} error={error} onClose={onClose} actions={<Action label={looking ? "Ver convite" : "Entrar no clube"} variant="primary" disabled={!ready} onPress={() => void join()} />}>
+    <Field label="Código do convite" value={code} onChange={value => { setCode(value); setPreview(null); }} busy={busy} maxLength={14} onSubmit={() => void join()} />
+    {preview ? <View style={styles.hero}><Text style={styles.heroText}>{preview.name}</Text><Text style={styles.heroTitle}>{preview.bookTitle}</Text></View> : null}
     <Copy secondary>O código tem 10 letras e números. Ao entrar, os membros veem o seu @usuário e o que você comentar.</Copy>
   </Dialog>;
 }

@@ -10,6 +10,7 @@ const terms: Record<string, string> = {
   trialing: 'Em avaliação concedida', expired: 'Expirada', revoked: 'Revogada',
   success: 'Concluída', denied: 'Negada', trusted_backend: 'Administração do Aldus',
   server_default: 'Atribuição automática', server_database: 'Servidor verificado',
+  community_hide: 'Publicação ocultada', community_restore: 'Publicação restaurada', community_close: 'Denúncia encerrada',
   account_status: 'Situação da conta', account_pause: 'Conta pausada', account_ban: 'Conta banida',
   account_reactivate: 'Conta reativada', account_unban: 'Banimento desfeito', account_pause_ended: 'Fim automático da pausa',
   account_delete: 'Exclusão de conta autorizada', account_deleted: 'Conta excluída', benefit: 'Benefício Pro', entitlement: 'Permissão adicional',

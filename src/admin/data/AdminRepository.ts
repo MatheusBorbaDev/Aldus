@@ -2,6 +2,7 @@ import { supabase } from '@/src/data/remote/supabase';
 import { libraryAccountScope } from '@/src/data/library/LibraryAccountScope';
 import { throwIfAborted,withAbort } from '@/src/core/utils/cancellation';
 import { AdminChangeResult,AdminCommand,AdminFilters,AdminResults,isAdminMetrics,isAdminVestibularData,parseAdminSession } from '../domain/contracts';
+import { CommunityReports,isCommunityReports,REPORT_FAILURES,ReportAction,ReportFailure,ReportKind,ReportResult,ReportStatus } from '../domain/reports';
 import { ACCOUNT_FAILURES,AccountActionResult,AccountFailure,AccountFilters,AccountOverview,AccountsPanel,isAccountOverview,isAccountsPanel } from '../domain/accounts';
 
 export class AdminError extends Error {
@@ -56,6 +57,18 @@ export class AdminRepository {
  }
  async moderate(requestId:string,action:'pause'|'ban'|'reactivate'|'unban',target:string,revision:number,until:string|null,message:string,reason:string,confirmation:string,signal:AbortSignal):Promise<AccountActionResult>{
   return this.accountResult(await this.rpc('aldus_account_moderate',{p_request_id:requestId,p_action:action,p_target:target,p_expected_revision:revision,p_until:until,p_message:message,p_reason:reason,p_confirmation:confirmation},signal));
+ }
+ /** Fila de denúncias da Comunidade. O servidor exige users.write e segundo fator recente também para ler. */
+ async communityReports(status:ReportStatus,page:number,signal:AbortSignal):Promise<CommunityReports>{
+  const result=await this.rpc('aldus_community_reports_read',{p_status:status,p_page:page},signal);
+  if(!isCommunityReports(result))throw new AdminError('invalid','Dados das denúncias incompletos. Atualize para consultar de novo.');
+  return result;
+ }
+ async communityModerate(requestId:string,kind:ReportKind,target:string,action:ReportAction,revision:number,seenUntil:string,reason:string,signal:AbortSignal):Promise<ReportResult>{
+  const result=await this.rpc('aldus_community_moderate',{p_request_id:requestId,p_kind:kind,p_target:target,p_action:action,p_expected_revision:revision,p_seen_until:seenUntil,p_reason:reason},signal) as {ok?:boolean;code?:string}|null;
+  if(result?.ok===true)return {ok:true};
+  if(result?.ok===false&&REPORT_FAILURES.includes(result.code as ReportFailure))return {ok:false,code:result.code as ReportFailure};
+  throw new AdminError('invalid','Resposta de decisão inválida.');
  }
  /** Exclusão definitiva pela função do servidor. Só `deleted:true` confirma; qualquer outra resposta não é sucesso. */
  async deleteAccount(requestId:string,target:string,revision:number,reason:string,confirmation:string,signal:AbortSignal):Promise<AccountActionResult>{

@@ -58,6 +58,12 @@ export function parseClubDetail(value: unknown): ClubDetail {
   if (detail.me.role === "owner" && detail.club.inviteCode === null) fail();
   return detail;
 }
+/** O que o convite mostra antes de entrar: só o clube e o livro. */
+export interface ClubPreview { name: string; bookTitle: string }
+export function parseClubPreview(value: unknown): ClubPreview {
+  const row = object(value);
+  return { name: text(row.name, 80, 2), bookTitle: text(row.book_title, 200, 1) };
+}
 export function parseClubComment(value: unknown): ClubComment {
   const row = object(value);
   return { id: uuid(row.id), milestone: integer(row.milestone, 12), body: text(row.body, 2000, 1), createdAt: time(row.created_at), author: parsePublicName(row.author), mine: bool(row.mine) };
@@ -87,6 +93,8 @@ export function commentsByMilestone(comments: ClubComment[], milestones: string[
 
 export interface CommunityClubsGateway {
   createClub(name: string, description: string, bookTitle: string, milestones: string[]): Promise<{ clubId: string; inviteCode: string }>;
+  /** Só com a migração nova aplicada (`serverFeatures.ts`). */
+  previewClub(inviteCode: string): Promise<ClubPreview>;
   joinClub(inviteCode: string): Promise<string>;
   leaveClub(clubId: string): Promise<void>;
   deleteClub(clubId: string): Promise<void>;

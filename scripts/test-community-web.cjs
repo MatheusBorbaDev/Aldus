@@ -33,7 +33,7 @@ const modules = {
     export const server = s;
     const social = {
       listMyClubs: call('listMyClubs', () => s.clubs.map(() => ({ id: id(10), name: s.name, bookTitle: s.book, role: s.owner ? 'owner' : 'member', reachedMilestone: s.reached, milestoneCount: s.milestones.length }))),
-      joinClub: call('joinClub', () => { s.clubs = ['club']; s.owner = false; s.reached = 0; return id(10); }),
+      previewClub: call('previewClub', () => ({ name: s.name, bookTitle: s.book })), joinClub: call('joinClub', () => { s.clubs = ['club']; s.owner = false; s.reached = 0; return id(10); }),
       createClub: call('createClub', (name, description, book, milestones) => { Object.assign(s, { clubs: ['club'], name, book, milestones, reached: 0, owner: true, comments: [] }); return { clubId: id(10), inviteCode: s.code }; }),
       clubDetail: call('clubDetail', () => ({ club: { id: id(10), name: s.name, description: 'Um texto de exemplo.', bookTitle: s.book, milestones: s.milestones, ownerId: s.owner ? id(1) : id(2), inviteCode: s.owner ? s.code : null }, me: { role: s.owner ? 'owner' : 'member', reachedMilestone: s.reached },
         members: s.members.filter(m => !s.blocked.has(m.userId)).map((m, i) => ({ ...m, role: (s.owner ? i === 0 : i === 1) ? 'owner' : 'member', reachedMilestone: i + 1 })) })),
@@ -65,12 +65,14 @@ const modules = {
     for (const [filter, name] of [[/^fake$/, 'fake'], [/CommunityProvider$/, 'provider'], [/^expo-router$/, 'router'], [/AppThemeContext$/, 'theme'], [/^@expo\/vector-icons/, 'icons'], [/^react-native-safe-area-context$/, 'insets']]) b.onResolve({ filter }, () => ({ path: name, namespace: 'stub' }));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, ({ path: name }) => ({ contents: modules[name], resolveDir: root, loader: 'jsx' }));
   } };
-  await require('../.expo/reader-matrix-tools/node_modules/esbuild').build({ stdin: { contents: entry, resolveDir: root, loader: 'jsx' }, outfile: path.join(out, 'fixture.js'), bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic',
-    alias: { 'react-native': 'react-native-web' }, resolveExtensions: ['.web.tsx', '.web.ts', '.tsx', '.ts', '.web.js', '.js', '.jsx', '.json'], define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', __DEV__: 'false' }, loader: { '.js': 'jsx' }, plugins: [stub] });
+  // The second page has the server features on: they are off in the app until the migration is authorised and applied.
+  const on = { name: 'on', setup(b) { b.onLoad({ filter: /serverFeatures\.ts$/ }, () => ({ contents: 'export const COMMUNITY_MODERATION_ENABLED = true;', loader: 'ts' })); } };
+  for (const [file, plugins] of [['fixture.js', [stub]], ['on.js', [on, stub]]]) await require('../.expo/reader-matrix-tools/node_modules/esbuild').build({ stdin: { contents: entry, resolveDir: root, loader: 'jsx' }, outfile: path.join(out, file), bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic',
+    alias: { 'react-native': 'react-native-web' }, resolveExtensions: ['.web.tsx', '.web.ts', '.tsx', '.ts', '.web.js', '.js', '.jsx', '.json'], define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', __DEV__: 'false' }, loader: { '.js': 'jsx' }, plugins });
   const web = http.createServer((req, res) => {
-    if (req.url === '/fixture.js') { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); fs.createReadStream(path.join(out, 'fixture.js')).pipe(res); return; }
+    if (/^\/(?:fixture|on)\.js$/.test(req.url)) { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); fs.createReadStream(path.join(out, req.url.slice(1))).pipe(res); return; }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end('<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex}</style><div id="root"></div><script src="/fixture.js"></script></html>');
+    res.end('<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex}</style><div id="root"></div><script src="/' + (req.url.includes('serveron') ? 'on' : 'fixture') + '.js"></script></html>');
   });
   await new Promise(r => web.listen(0, '127.0.0.1', r));
   const origin = 'http://127.0.0.1:' + web.address().port, profile = fs.mkdtempSync(path.join(os.tmpdir(), 'aldus-community-'));
@@ -195,6 +197,12 @@ const modules = {
     await size(1280); await open('/community'); await open('/community/profile'); await until('Sua jornada literária');
     { const tops = await evaluate(`[...document.querySelectorAll('[role="heading"]')].filter(e => ['Sua jornada literária', 'Entre suas leituras'].includes(e.textContent)).map(e => Math.round(e.getBoundingClientRect().left))`); assert.equal(new Set(tops).size, 2, 'PC: cards side by side ' + tops); } await fits('profile-1280', []); await size(390);
     await open('/community'); await click('Meu perfil literário'); await until('Sua jornada literária'); await until('Só você vê.'); await click('Prévia para outros leitores'); assert.ok(!(await body()).includes('pontos de leitura'), 'points never appear to others'); await click('Voltar'); assert.deepEqual(await move(), ['dismissTo', '/community']);
+
+    // --- With the new server: the invitation shows the club first, and a club can be reported by its members ---
+    await open('/community', 'empty&serveron'); await click('Tenho um convite'); await type('Código do convite', 'EXEMPLO123'); assert.equal(await there('Entrar no clube'), false); await click('Ver convite'); await until('Dom Casmurro'); assert.deepEqual(await calls('joinClub'), [], 'seeing is not joining'); await fits('invite-preview', ['Entrar no clube']);
+    await type('Código do convite', 'OUTROCOD12'); assert.equal(await there('Entrar no clube'), false, 'another code has to be looked up again'); await click('Ver convite'); await click('Entrar no clube'); await until('Você ainda não começou'); assert.equal((await calls('joinClub')).length, 1);
+    await click('Sobre'); await click('Denunciar este clube'); await click('Outro motivo'); await click('Enviar denúncia'); await until('Denúncia enviada.'); assert.deepEqual(await last('reportContent'), ['club', '00000000-0000-4000-8000-000000000010', 'other', '']);
+    await open(CLUB, 'serveron'); await click('Sobre'); assert.equal(await there('Denunciar este clube'), false, 'nobody reports their own club');
 
     // --- Dark theme and larger text ---
     for (const [address, name] of [[CLUB, 'club'], ['/community/forums', 'forums'], ['/community/people', 'people']]) { await open(address, 'dark'); await size(390); await fits(name + '-dark', []); }

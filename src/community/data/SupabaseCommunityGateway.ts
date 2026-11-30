@@ -5,8 +5,8 @@ import {
   parsePublishedProfile, parseReaderCard, parseReaderLookup, publishedProfileRow, reportReasons, rows,
 } from "../domain/social";
 import {
-  type ClubComment, type ClubDetail, type ClubSummary, type CommunityClubsGateway, type ContentKind, type ThreadDetail, type ThreadSummary,
-  normalizeInviteCode, parseClubComment, parseClubDetail, parseClubSummary, parseThreadDetail, parseThreadSummary,
+  type ClubComment, type ClubDetail, type ClubPreview, type ClubSummary, type CommunityClubsGateway, type ContentKind, type ThreadDetail, type ThreadSummary,
+  normalizeInviteCode, parseClubComment, parseClubDetail, parseClubPreview, parseClubSummary, parseThreadDetail, parseThreadSummary,
 } from "../domain/clubs";
 
 import { COMMUNITY_MODERATION_ENABLED } from "../domain/serverFeatures";
@@ -127,10 +127,17 @@ export class SupabaseCommunityGateway implements CommunitySocialGateway, Communi
     if (!row || typeof row.invite_code !== "string" || !/^[A-Z0-9]{10}$/.test(row.invite_code)) throw new SocialError("contract");
     return { clubId: this.uuidResult(row.club_id), inviteCode: row.invite_code };
   }
-  async joinClub(inviteCode: string): Promise<string> {
-    const code = normalizeInviteCode(inviteCode);
+  private inviteCode(value: string): string {
+    const code = normalizeInviteCode(value);
     if (!/^[A-Z0-9]{10}$/.test(code)) throw new SocialError("target");
-    return this.uuidResult(await this.rpc("community_join_club", { p_invite_code: code }));
+    return code;
+  }
+  async previewClub(inviteCode: string): Promise<ClubPreview> {
+    if (!COMMUNITY_MODERATION_ENABLED) throw new SocialError("unavailable");
+    return parseClubPreview(await this.rpc("community_preview_club", { p_invite_code: this.inviteCode(inviteCode) }));
+  }
+  async joinClub(inviteCode: string): Promise<string> {
+    return this.uuidResult(await this.rpc("community_join_club", { p_invite_code: this.inviteCode(inviteCode) }));
   }
   async leaveClub(clubId: string): Promise<void> { await this.rpc("community_leave_club", { p_club: this.id(clubId) }); }
   async deleteClub(clubId: string): Promise<void> { await this.rpc("community_delete_club", { p_club: this.id(clubId) }); }
