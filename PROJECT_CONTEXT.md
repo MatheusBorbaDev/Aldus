@@ -235,7 +235,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **30/11** — Exportar grifos e notas em Markdown, CSV do Readwise e texto, de um livro ou de todos; no Android, salvar pela tela do sistema.
   Nada inventado, cortado ou tirado do livro. Downloads e cópia reais no Chromium; Markdown 72/72 num interpretador independente; 19/19
-  proteções desfeitas acusadas. Colunas do Readwise INFERIDAS. Celular e os três serviços NÃO TESTADOS.
+  proteções desfeitas acusadas. Colunas do Readwise INFERIDAS; celular e serviços NÃO TESTADOS. CI verde e site em `8d3ab69` (run 46471540651, 158/158).
 - **30/11** — APK v21 (`ca6fca1`) com as Tarefas 1 a 4, só ARM, no Drive: cópia idêntica, mesma assinatura e permissões da v20, 81/81 e
   módulo de pastas no pacote. `test:critical` 157/157 antes do build. Instalação e uso num celular NÃO TESTADOS. CI verde (run 46456703796, 157/157)
   e site no mesmo commit.
