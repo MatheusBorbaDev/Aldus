@@ -1,4 +1,4 @@
-// Community moderation (30/11/2026), prepared but OFF: the migration is NOT applied to the real project. Real migrations, access rules and
+// Community moderation (30/11/2026), ON since the migration was applied to the real project that day. Real migrations, access rules and
 // the existing account moderation on a local Postgres (PGlite), fictitious accounts; then the Admin queue screen with a controlled server.
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { fixture } = require('./admin-test-fixture.cjs');
@@ -147,14 +147,13 @@ async function screen() {
   fail = new AdminError('denied', 'Acesso administrativo negado.'); await render(); assert.equal(denied, 2); assert.ok(!text().includes('Texto denunciado')); fail = null;
   await act(async () => view.unmount());
 
-  // Off: the Admin has no such section and the app calls none of it.
-  assert.equal(load('src/community/domain/serverFeatures.ts').COMMUNITY_MODERATION_ENABLED, false);
+  // On, and still behind the switch and the accounts permission.
+  assert.equal(load('src/community/domain/serverFeatures.ts').COMMUNITY_MODERATION_ENABLED, true);
   assert.match(fs.readFileSync('src/admin/presentation/AdminScreen.tsx', 'utf8'), /\.\.\.\(COMMUNITY_MODERATION_ENABLED\?\[\{id:'reports'/);
   assert.equal(load('src/admin/domain/contracts.ts').SECTION_PERMISSION.reports, 'users.write');
-  assert.match(fs.readFileSync(MIGRATION, 'utf8'), /NÃO APLICADA/);
 }
 
 (async () => {
   await server(); await screen();
-  console.log('PASS community moderation (OFF, migration not applied): queue only for users.write with a recent second factor, only what was reported and never who reported it, hide/restore/close with repeat-safe requests and late reports, club reports, invite preview, OWNER-only for the administration, paused and banned accounts with the existing moderation, same permissions as before, audit without texts; Admin screen. Local Postgres and simulated screen.');
+  console.log('PASS community moderation (ON): queue only for users.write with a recent second factor, only what was reported and never who reported it, hide/restore/close with repeat-safe requests and late reports, club reports, invite preview, OWNER-only for the administration, paused and banned accounts with the existing moderation, same permissions as before, audit without texts; Admin screen. Local Postgres and simulated screen.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

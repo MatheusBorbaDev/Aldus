@@ -171,8 +171,11 @@ A lista de membros não mostra o trecho de ninguém (o servidor ainda o envia, e
 **Segurança:** `SafetyMenu` ("⋯") em mensagens, membros e perfis: denunciar (sem motivo marcado), bloquear (não depende de perfil publicado) e
 remover (com confirmação). Rascunhos ficam ao fechar a janela ou falhar o envio. Nada pede texto novo na Política.
 
-**Servidor (PREPARADO, NÃO APLICADO):** `20261130180000_community_moderation.sql`, com `COMMUNITY_MODERATION_ENABLED = false`
-(`domain/serverFeatures.ts`). Desligado, o app não mostra nem chama nada disto.
+**Servidor (APLICADO e LIGADO em 30/11, com autorização do dono):** `20261130180000_community_moderation.sql`, no ledger como
+`20261130202233 community_moderation`; o cabeçalho do arquivo ainda diz "NÃO APLICADA" porque ele fica igual ao que foi aplicado. Antes,
+48/48 funções iguais às do repositório e tabelas de clubes, tópicos, mensagens e denúncias vazias; depois, 54/54, RLS e permissões conferidas,
+e sete chamadas sem login recusadas (401). `COMMUNITY_MODERATION_ENABLED = true` (`domain/serverFeatures.ts`); desligar a chave só esconde a
+interface nova e não desfaz a migration (a situação da conta vale em qualquer versão do app).
 - **Fila no Admin** (`AdminReports`, `src/admin/domain/reports.ts`, `aldus_community_reports_read` e `aldus_community_moderate`):
   `users.write` e TOTP recente para ler e decidir. Mostra só o item denunciado, motivo e detalhes; nunca quem denunciou. Ocultar, restaurar
   ou encerrar, com motivo, revisão, pedido repetível e auditoria sem o texto. Denúncia nova reabre o caso (`reviewed_through`).
@@ -181,7 +184,7 @@ remover (com confirmação). Rascunhos ficam ao fechar a janela ou falhar o envi
 - **Convite:** mostra só clube e livro antes de entrar.
 - **Situação da conta:** tópicos, respostas e comentários acompanham a conta do autor, sem apagar; o que a moderação ocultou continua
   oculto. O clube criado por uma conta pausada continua para os membros; se preciso, oculte o clube.
-- **Ordem:** (1) o dono autoriza e aprova textos, se mudarem; (2) aplicar só esta migration pelo conector, conferindo antes as anteriores
+- **Ordem (passos 1 a 4 feitos em 30/11; falta o 5):** (1) o dono autoriza e aprova textos, se mudarem; (2) aplicar só esta migration pelo conector, conferindo antes as anteriores
   (as de 12/11 e 16/11 não estão no ledger; nunca `db push`); (3) conferir funções, permissões e recusa a anônimo; (4) ligar a chave num commit
   próprio e publicar; (5) homologar com contas de teste. Apps antigos seguem funcionando: nomes, parâmetros e permissões não mudam.
 
@@ -204,6 +207,6 @@ página apaga rascunhos; sem aviso de mensagem nova. Os testes não comprovam co
 10. Abra no site um link direto de clube, tópico e perfil e toque em Voltar: clubes, fóruns e pessoas. Meu perfil literário mostra pontos e
     meta; a Prévia, não.
 11. Android, só num APK novo: repita 2 a 9 com teclado aberto, botão Voltar do sistema, texto ampliado, celular deitado, tema escuro e TalkBack.
-12. Só depois do servidor autorizado e ligado: denuncie um comentário, um clube e um perfil. No Admin, confirme o TOTP e abra Denúncias:
+12. Servidor ligado desde 30/11: denuncie um comentário, um clube e um perfil. No Admin, confirme o TOTP e abra Denúncias:
     aparece só o item denunciado, sem quem denunciou. Oculte, restaure e encerre. Denuncie de novo: o caso reabre. Pause e reative a conta de
     teste: as mensagens somem e voltam, menos as ocultas pela moderação. Confira a Auditoria e as ações de conta de sempre.

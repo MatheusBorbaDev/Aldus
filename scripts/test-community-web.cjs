@@ -66,13 +66,13 @@ const modules = {
     b.onLoad({ filter: /.*/, namespace: 'stub' }, ({ path: name }) => ({ contents: modules[name], resolveDir: root, loader: 'jsx' }));
   } };
   // The second page has the server features on: they are off in the app until the migration is authorised and applied.
-  const on = { name: 'on', setup(b) { b.onLoad({ filter: /serverFeatures\.ts$/ }, () => ({ contents: 'export const COMMUNITY_MODERATION_ENABLED = true;', loader: 'ts' })); } };
-  for (const [file, plugins] of [['fixture.js', [stub]], ['on.js', [on, stub]]]) await require('../.expo/reader-matrix-tools/node_modules/esbuild').build({ stdin: { contents: entry, resolveDir: root, loader: 'jsx' }, outfile: path.join(out, file), bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic',
+  // The screens as they ship, with nothing switched on or off by the test.
+  for (const [file, plugins] of [['fixture.js', [stub]]]) await require('../.expo/reader-matrix-tools/node_modules/esbuild').build({ stdin: { contents: entry, resolveDir: root, loader: 'jsx' }, outfile: path.join(out, file), bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic',
     alias: { 'react-native': 'react-native-web' }, resolveExtensions: ['.web.tsx', '.web.ts', '.tsx', '.ts', '.web.js', '.js', '.jsx', '.json'], define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', __DEV__: 'false' }, loader: { '.js': 'jsx' }, plugins });
   const web = http.createServer((req, res) => {
-    if (/^\/(?:fixture|on)\.js$/.test(req.url)) { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); fs.createReadStream(path.join(out, req.url.slice(1))).pipe(res); return; }
+    if (/^\/fixture\.js$/.test(req.url)) { res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); fs.createReadStream(path.join(out, req.url.slice(1))).pipe(res); return; }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end('<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex}</style><div id="root"></div><script src="/' + (req.url.includes('serveron') ? 'on' : 'fixture') + '.js"></script></html>');
+    res.end('<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex}</style><div id="root"></div><script src="/fixture.js"></script></html>');
   });
   await new Promise(r => web.listen(0, '127.0.0.1', r));
   const origin = 'http://127.0.0.1:' + web.address().port, profile = fs.mkdtempSync(path.join(os.tmpdir(), 'aldus-community-'));
@@ -116,7 +116,7 @@ const modules = {
     await open('/community', 'empty'); await until('Leia junto, no seu ritmo'); await fits('first-use-390', ['Tenho um convite', 'Criar um clube']);
     assert.equal(await evaluate(`${find('Clubes')}.getAttribute('aria-selected')`), 'true'); assert.equal(await there('Voltar'), false, 'the areas need no way back');
     for (const words of ['pontos', 'nível', 'seguidores', 'curtida', 'em alta']) assert.ok(!(await body()).toLowerCase().includes(words), words);
-    await click('Tenho um convite'); assert.equal(await off('Entrar no clube'), true); await type('Código do convite', 'exemplo-123');
+    await click('Tenho um convite'); assert.equal(await off('Ver convite'), true); await type('Código do convite', 'exemplo-123'); await click('Ver convite');
     await evaluate(`server.fail = 'joinClub'; void 0`); await click('Entrar no clube'); await wait(200); assert.equal(await value('Código do convite'), 'exemplo-123', 'a failure keeps what was typed'); assert.equal(await there('Entrar no clube'), true); await shot('join-failed');
     await evaluate(`server.fail = null; void 0`); await click('Entrar no clube'); await until('Você ainda não começou'); assert.equal(await at(), CLUB); assert.deepEqual(await last('joinClub'), ['exemplo-123']);
     assert.equal(await there('Comentar'), false, 'no comment before the first part'); await click('Voltar'); assert.deepEqual(await move(), ['dismissTo', '/community'], 'one way back, always to the clubs'); await until('você ainda não começou');
@@ -167,7 +167,7 @@ const modules = {
     for (const bad of ['https://example.com', '/settings', '/community/club/x', '//x']) { await open('/community/reader/bia_ficticia?from=' + encodeURIComponent(bad)); await click('Voltar'); assert.deepEqual(await move(), ['dismissTo', '/community/people'], bad); }
 
     // About: copying, sharing (and its failures), a new code, deleting; a member leaves and never sees the code.
-    await open(CLUB); await click('Sobre'); await until('EXEMPLO123'); assert.equal(await there('Denunciar este clube'), false, 'off until the server has it'); await fits('about', []);
+    await open(CLUB); await click('Sobre'); await until('EXEMPLO123'); assert.equal(await there('Denunciar este clube'), false, 'nobody reports their own club'); await fits('about', []);
     await send('Page.bringToFront'); await click('Copiar convite'); await until('Convite copiado.'); assert.match(await evaluate('navigator.clipboard.readText()'), /Dom Casmurro|Clube das quartas.*EXEMPLO123/);
     await evaluate(`Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw Error('denied'); } } })`); await click('Copiar convite'); await until('Selecione o código e copie.');
     const share = async code => { await evaluate(`Object.defineProperty(navigator, 'share', { configurable: true, value: ${code} })`); await click('Compartilhar convite'); };
@@ -199,10 +199,10 @@ const modules = {
     await open('/community'); await click('Meu perfil literário'); await until('Sua jornada literária'); await until('Só você vê.'); await click('Prévia para outros leitores'); assert.ok(!(await body()).includes('pontos de leitura'), 'points never appear to others'); await click('Voltar'); assert.deepEqual(await move(), ['dismissTo', '/community']);
 
     // --- With the new server: the invitation shows the club first, and a club can be reported by its members ---
-    await open('/community', 'empty&serveron'); await click('Tenho um convite'); await type('Código do convite', 'EXEMPLO123'); assert.equal(await there('Entrar no clube'), false); await click('Ver convite'); await until('Dom Casmurro'); assert.deepEqual(await calls('joinClub'), [], 'seeing is not joining'); await fits('invite-preview', ['Entrar no clube']);
+    await open('/community', 'empty'); await click('Tenho um convite'); await type('Código do convite', 'EXEMPLO123'); assert.equal(await there('Entrar no clube'), false); await click('Ver convite'); await until('Dom Casmurro'); assert.deepEqual(await calls('joinClub'), [], 'seeing is not joining'); await fits('invite-preview', ['Entrar no clube']);
     await type('Código do convite', 'OUTROCOD12'); assert.equal(await there('Entrar no clube'), false, 'another code has to be looked up again'); await click('Ver convite'); await click('Entrar no clube'); await until('Você ainda não começou'); assert.equal((await calls('joinClub')).length, 1);
     await click('Sobre'); await click('Denunciar este clube'); await click('Outro motivo'); await click('Enviar denúncia'); await until('Denúncia enviada.'); assert.deepEqual(await last('reportContent'), ['club', '00000000-0000-4000-8000-000000000010', 'other', '']);
-    await open(CLUB, 'serveron'); await click('Sobre'); assert.equal(await there('Denunciar este clube'), false, 'nobody reports their own club');
+    await open(CLUB); await click('Sobre'); assert.equal(await there('Denunciar este clube'), false, 'nobody reports their own club');
 
     // --- Dark theme and larger text ---
     for (const [address, name] of [[CLUB, 'club'], ['/community/forums', 'forums'], ['/community/people', 'people']]) { await open(address, 'dark'); await size(390); await fits(name + '-dark', []); }

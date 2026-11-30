@@ -32,7 +32,7 @@ const sections:{id:AdminSection;label:string;icon:React.ComponentProps<typeof Io
  {id:'audit',label:'Auditoria',icon:'list-outline',description:'Rastreabilidade das operações administrativas.'},
  {id:'health',label:'Saúde do Sistema',icon:'pulse-outline',description:'Estado observado e limites da telemetria disponível.'},
  {id:'vestibular',label:'Leituras de vestibular',icon:'school-outline',description:'Listas dos editais, avisos do robô e sugestões.'},
- // Desligada até a migração da Comunidade ser aplicada (30/11/2026).
+ // Depende da migração da Comunidade, aplicada em 30/11/2026.
  ...(COMMUNITY_MODERATION_ENABLED?[{id:'reports' as const,label:'Denúncias',icon:'flag-outline' as const,description:'Publicações denunciadas na Comunidade.'}]:[]),
 ];
 const navigationGroups: { label: string; ids: AdminSection[] }[] = [

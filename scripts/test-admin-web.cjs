@@ -10,13 +10,17 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
  const f=await fixture({quota:true});await f.db.query('select aldus_admin_private.bootstrap_owner($1,$2)',[f.ownerEmail,f.ids.owner]);
  await f.as('owner');assert.equal((await f.change('member','admin',0,{role:'ADMIN',active:true,permissions:['users.read','metrics.read']})).ok,true);
  await f.db.exec('reset role');
- for(const file of ['20261117120000_account_deletion.sql','20261129120000_account_moderation.sql'])await f.db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
+ for(const file of ['20261117120000_account_deletion.sql','20261129120000_account_moderation.sql','202610130001_community_foundation.sql','20261112120000_community_social_graph.sql','20261116120000_community_clubs_forums.sql','20261130180000_community_moderation.sql'])await f.db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
  // Synthetic accounts only: enough for a second page and every chart.
  for(let i=1;i<=30;i++){const uid='99999999-9999-4999-8999-'+String(i).padStart(12,'0'),n=String(i).padStart(2,'0');
   await f.db.query("insert into auth.users(id,email,email_confirmed_at,created_at,last_sign_in_at,raw_user_meta_data) values($1,$2,now(),now()-make_interval(days=>$3::int),case when $3::int%4=0 then null else now()-make_interval(days=>$3::int/3) end,$4)",[uid,'leitor'+n+'@example.invalid',5+i*9,JSON.stringify({username:'leitor_'+n,display_name:'Conta sintética '+n})]);
   for(let b=0;b<i%13;b++)await f.db.query("insert into public.user_library_items(user_id,kind,id,book_id,payload) values($1,'book',$2,$2,'{}')",[uid,'livro-'+b]);
   if(i%9===0){await f.db.query("update public.profiles set account_status='disabled' where id=$1",[uid]);await f.db.query("insert into aldus_admin_private.account_restrictions(user_id,kind,until_at,created_by) values($1,$2,$3,$4)",[uid,i===18?'banned':'paused',i===9?new Date(Date.now()+6*86400000).toISOString():null,f.ids.owner]);}
  }
+ // One reported topic, by synthetic accounts; the queue must never show who reported it.
+ await f.db.query("update public.profiles set username='autor_ficticio' where id=$1",[f.ids.user]);await f.db.query("update public.profiles set username='denunciante_ficticio' where id=$1",[f.ids.second]);
+ await f.as('user');const topic=(await f.db.query("select public.community_create_thread('Título denunciado sintético','Texto sintético',true) as r")).rows[0].r;
+ await f.as('second');await f.db.query("select public.community_report_content('thread',$1,'harassment','Detalhe sintético')",[topic]);await f.db.exec('reset role');
  const deletedFiles=[];
  const {createAccountAdminDeleteHandler}=loader()('supabase/functions/account-admin-delete/handler.ts');
  const exported=path.resolve('dist'),bundleName=fs.readdirSync(path.join(exported,'_expo/static/js/web')).find(n=>n.startsWith('entry-'));
@@ -54,6 +58,8 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
     else if(name==='aldus_account_overview')result=(await f.db.query('select public.aldus_account_overview($1) as r',[args.p_target])).rows[0].r;
     else if(name==='aldus_account_restriction')result=(await f.db.query('select public.aldus_account_restriction() as r')).rows[0].r;
     else if(name==='aldus_account_moderate'){mutations++;result=(await f.db.query('select public.aldus_account_moderate($1,$2,$3,$4,$5,$6,$7,$8) as r',[args.p_request_id,args.p_action,args.p_target,args.p_expected_revision,args.p_until,args.p_message,args.p_reason,args.p_confirmation])).rows[0].r;if(!result.ok)console.log('SYNTHETIC_MODERATION_REJECTED',args.p_action,result.code);}
+    else if(name==='aldus_community_reports_read')result=(await f.db.query('select public.aldus_community_reports_read($1,$2) as r',[args.p_status,args.p_page])).rows[0].r;
+    else if(name==='aldus_community_moderate'){mutations++;result=(await f.db.query('select public.aldus_community_moderate($1,$2,$3,$4,$5,$6,$7) as r',[args.p_request_id,args.p_kind,args.p_target,args.p_action,args.p_expected_revision,args.p_seen_until,args.p_reason])).rows[0].r;}
     else if(name==='account-admin-delete'){
      const handler=createAccountAdminDeleteHandler((_url,key)=>key==='fixture-service'?{auth:{admin:{deleteUser:async uid=>{await f.db.exec('reset role');await f.db.query('delete from auth.sessions where user_id=$1',[uid]);await f.db.query('delete from auth.users where id=$1',[uid]);return{error:null};}}},storage:{from:()=>({remove:async()=>({error:null})})}}
       :{rpc:async(_name,a)=>({data:(await f.db.query('select public.aldus_account_delete_authorize($1,$2,$3,$4,$5) as r',[a.p_request_id,a.p_target,a.p_expected_revision,a.p_reason,a.p_confirmation])).rows[0].r,error:null})},
@@ -107,6 +113,7 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   const shot=async name=>{const png=await client.command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(shots,name+'.png'),Buffer.from(png.data,'base64'));};
   const confirm=async target=>{await input('Motivo administrativo (mínimo 8 caracteres, sem dados sensíveis)','Local browser regression');await input('Digite CONFIRMAR '+target,'CONFIRMAR '+target);await click('Confirmar operação');await until('Alteração confirmada e auditada pelo servidor.');};
   await navigate('/admin');await until('Contas com mais livros');await until('Operações críticas bloqueadas');
+  await click('Denúncias');await until('Para ler a fila, confirme o segundo fator');assert.ok(!(await text()).includes('denunciado sintético'),'Nothing reported before the second factor');await click('Usuários');
   await click('Configurar autenticador TOTP');await until('Código TOTP de 6 dígitos');
   const invalid=[...Array(10)].map((_,i)=>String(i).padStart(6,'0')).find(code=>!TOTP.verify(code));
   await input('Código TOTP de 6 dígitos',invalid);await click('Verificar TOTP');await until('Código não verificado');assert.equal(mfaReady,false);
@@ -121,6 +128,19 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   assert.ok(await client.evaluate('Number(getComputedStyle(document.querySelector(\'[data-testid="admin-shell"]\')).backgroundColor.match(/\\d+/)[0])>200'),'Light theme applies saved preference');await shot('owner-desktop-light');
   await client.evaluate("localStorage.setItem('@kindle/appTheme','dark')");await client.command('Page.reload');await until('Contas com mais livros');
   for(const [label,ready] of [['Assinaturas','Assinaturas e financeiro'],['Armazenamento','Armazenamento privado'],['Métricas','Cadastros por dia'],['Administradores','UUID da conta a promover'],['Auditoria','Auditoria administrativa'],['Saúde do Sistema','Banco de dados: conexão confirmada']]){await click(label);await until(ready);await click('Atualizar dados');await until(ready);}
+  // Report queue: only what was reported, never who reported it; hide, restore and close.
+  const hidden=()=>new Promise((resolve,reject)=>{enqueue(async()=>{await f.db.exec('reset role');resolve((await f.db.query('select hidden_at is not null as h from public.community_threads where id=$1',[topic])).rows[0].h);}).catch(reject);});
+  const internal='Motivo interno (mínimo 8 caracteres, só na auditoria)';
+  await click('Denúncias');await until('Título denunciado sintético');for(const words of ['Texto sintético','Assédio','Detalhe sintético','@autor_ficticio'])assert.ok((await text()).includes(words),words);assert.ok(!(await text()).includes('denunciante_ficticio'));await shot('reports-desktop');
+  for(const w of [390,320]){await client.command('Emulation.setDeviceMetricsOverride',{width:w,height:844,deviceScaleFactor:1,mobile:true});await wait(500);assert.ok(await client.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Report queue at '+w);
+   assert.ok(await client.evaluate(`[...document.querySelectorAll('[data-testid="admin-shell"] [role="button"]')].every(e=>{const r=e.getBoundingClientRect();return !r.width||(r.height>=43.5&&r.right<=innerWidth-8&&r.left>=8)})`),'Queue targets at '+w);await client.evaluate("[...document.querySelectorAll('[dir=auto]')].find(e=>e.textContent==='Título denunciado sintético').scrollIntoView({block:'center'})");await wait(200);await shot('reports-'+w);}
+  await client.command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await wait(400);
+  await click('Ocultar publicação');await input(internal,'Local browser regression');await wait(200);await shot('report-dialog');await click('Confirmar: Ocultar publicação');await until('Nenhuma denúncia aberta.');assert.equal(await hidden(),true);
+  await click('Encerradas');await until('Oculta pela moderação.');await click('Restaurar publicação');await input(internal,'Local browser regression');await click('Confirmar: Restaurar publicação');
+  for(let i=0;i<50&&await hidden();i++)await wait(100);assert.equal(await hidden(),false);await until('Título denunciado sintético');
+  await enqueue(async()=>{await f.as('second');await f.db.query("select public.community_report_content('thread',$1,'spam','De novo')",[topic]);await f.db.exec('reset role');});
+  await click('Abertas');await until('De novo');await click('Encerrar sem ocultar');await input(internal,'Local browser regression');await click('Confirmar: Encerrar sem ocultar');await until('Nenhuma denúncia aberta.');assert.equal(await hidden(),false);
+  await enqueue(async()=>{await f.db.exec('reset role');const rows=(await f.db.query('select action,outcome,changes from public.aldus_admin_audit where resource=$1 order by id',['community:thread:'+topic])).rows;assert.deepEqual(rows.map(r=>[r.action,r.outcome]),[['community_hide','success'],['community_restore','success'],['community_close','success']]);assert.ok(!JSON.stringify(rows).includes('sintético'),'The audit never keeps the text');});
   await click('Usuários');await until('Contas com mais livros');
   // Charts filter the list and the summary together; a second tap clears.
   await click('Situação: Banidas, 1 (3%)');await until('1 conta com os filtros aplicados');assert.ok((await text()).includes('leitor_18'));await shot('accounts-filtered');
@@ -139,7 +159,7 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   await click('Confirmar: Excluir para sempre');await until('Conta excluída.');
   await enqueue(async()=>{await f.db.exec('reset role');assert.equal((await f.db.query('select 1 from auth.users where id=$1',[f.ids.unverified])).rows.length,0);assert.equal((await f.db.query("select count(*)::int as n from public.aldus_admin_audit where action='account_deleted' and actor=$1",[f.ids.owner])).rows[0].n,1);});
   assert.deepEqual([...new Set(deletedFiles)],[f.ids.unverified]);await click('Limpar filtros');await until('34 contas no total');
-  await find(f.ids.user);await click('Gerenciar '+f.ids.user);await until('Visão 360');assert.ok(!(await text()).includes('LEGACY_'));await shot('account-360');
+  await find(f.ids.user);await click('Gerenciar autor_ficticio');await until('Visão 360');assert.ok(!(await text()).includes('LEGACY_'));await shot('account-360');
   await click('Gerenciar benefícios');await click('Conceder Pro temporário');await until('Digite CONFIRMAR');await confirm(f.ids.user);
   await enqueue(async()=>{await f.as('owner');const detail=await f.read('user',{id:f.ids.user});assert.equal(detail.data.subscription.grant_source,'trusted_backend');assert.ok(detail.data.subscription.ends_at);});
   await click('Revogar benefício Pro');await confirm(f.ids.user);await enqueue(async()=>{await f.as('owner');assert.equal((await f.read('user',{id:f.ids.user})).data.subscription.status,'revoked');});
@@ -148,7 +168,7 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   await click('Voltar para a lista');await click('Limpar filtros');await until('34 contas no total');
   for(const w of [390,320]){await client.command('Emulation.setDeviceMetricsOverride',{width:w,height:844,deviceScaleFactor:1,mobile:true});await wait(500);assert.ok(await client.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Accounts panel at '+w);
    assert.ok(await client.evaluate(`[...document.querySelectorAll('[data-testid="admin-shell"] [role="button"]')].every(e=>{const r=e.getBoundingClientRect();return !r.width||(r.height>=43.5&&r.right<=innerWidth-8&&r.left>=8)})`),'Targets of at least 44 px inside the screen at '+w);await shot('accounts-'+w);}
-  await click('Gerenciar '+f.ids.user);await until('Visão 360');await wait(300);assert.ok(await client.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'360 view at 320');await shot('account-360-320');
+  await click('Gerenciar autor_ficticio');await until('Visão 360');await wait(300);assert.ok(await client.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'360 view at 320');await shot('account-360-320');
   await client.evaluate(`document.querySelectorAll('[dir=auto]').forEach(e=>{const s=getComputedStyle(e);e.style.fontSize=(parseFloat(s.fontSize)*1.4)+'px';e.style.lineHeight='1.5'})`);assert.ok(await client.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'360 view with large text');await shot('account-360-large-text');
   await client.command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await wait(400);
   await click('Administradores');await until('UUID da conta a promover');await input('UUID da conta a promover',f.ids.second);await click('Conceder associação administrativa');await confirm(f.ids.second);await click('Revogar associação '+f.ids.second);await confirm(f.ids.second);
@@ -173,7 +193,7 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   await client.command('Emulation.setDeviceMetricsOverride',{width:430,height:932,deviceScaleFactor:1,mobile:true});await shot('owner-mobile');
   assert.ok(await client.evaluate('document.documentElement.scrollWidth<=window.innerWidth+2'),'Mobile responsive width');
   await click('Abrir navegação');await until('Navegação administrativa');await click('Auditoria');await until('Pesquisar nesta página da auditoria');
-  await navigate('/admin','admin');await until('Papel verificado: Administrador');await until('Contas com mais livros');assert.ok(!(await text()).includes('Planos e Preços'));assert.ok(!(await text()).includes('Administradores'));await shot('delegated-admin');
+  await navigate('/admin','admin');await until('Papel verificado: Administrador');await until('Contas com mais livros');assert.equal(await client.evaluate(`!!document.querySelector('[aria-label="Denúncias"]')`),false,'No queue without users.write');assert.ok(!(await text()).includes('Planos e Preços'));assert.ok(!(await text()).includes('Administradores'));await shot('delegated-admin');
   await navigate('/admin','user');await until('Acesso administrativo indisponível');assert.ok(!(await text()).includes('Contas com mais livros'));await shot('direct-route-denied');
   await navigate('/settings','user');await until('Conta e plano');await wait(500);assert.ok(!(await text()).includes('Abrir Aldus Admin'));
   // What a paused person sees on the site after signing in.
@@ -184,6 +204,6 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   await navigate('/admin','owner');await until('Contas com mais livros');await enqueue(async()=>{await f.db.exec('reset role');await f.db.query('delete from auth.sessions where user_id=$1',[f.ids.owner]);});
   await click('Revalidar permissões');await until('Acesso administrativo indisponível');
   await client.evaluate("localStorage.setItem('fixture-admin-offline','1')");await client.command('Page.reload');await until('Acesso administrativo indisponível');assert.ok(!(await text()).includes('Contas com mais livros'));
-  assert.ok(mutations>=3);assert.equal(challenges.size,0,'Challenges consumed after successful verification');console.log('PASS exported Admin Web -> controlled HTTP -> PostgreSQL/PGlite: all ten sections, synthetic TOTP enroll/wrong/right code, owner/delegated role/Pro denial, session revocation/offline, audited Pro grant/revoke, accounts panel with chart filters and paging, pause/reactivate/ban/unban/delete, 360 view at 320/390 px and large text, blocked-account notice, entitlement, admin grant/revoke, price/config/rollback forms, Settings notice and desktop/mobile. Auth and Storage are fixtures, not managed-service proof; screenshots .expo/admin-validation.');
+  assert.ok(mutations>=3);assert.equal(challenges.size,0,'Challenges consumed after successful verification');console.log('PASS exported Admin Web -> controlled HTTP -> PostgreSQL/PGlite: all ten sections, synthetic TOTP enroll/wrong/right code, owner/delegated role/Pro denial, session revocation/offline, audited Pro grant/revoke, report queue (second factor first, only what was reported, hide, restore, reopen, close; 320/390 px), accounts panel with chart filters and paging, pause/reactivate/ban/unban/delete, 360 view at 320/390 px and large text, blocked-account notice, entitlement, admin grant/revoke, price/config/rollback forms, Settings notice and desktop/mobile. Auth and Storage are fixtures, not managed-service proof; screenshots .expo/admin-validation.');
  }finally{client?.close();chrome.kill();await wait(350);server.closeAllConnections();await new Promise(r=>server.close(r));await queue;await f.db.close();if(fs.existsSync(profile)&&path.dirname(fs.realpathSync(profile)).toLowerCase()===fs.realpathSync(os.tmpdir()).toLowerCase()&&path.basename(profile).startsWith('aldus-admin-browser-'))try{fs.rmSync(profile,{recursive:true,maxRetries:5,retryDelay:100})}catch{}}
 })().catch(error=>{console.error(error);process.exitCode=1});

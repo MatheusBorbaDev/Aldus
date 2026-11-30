@@ -46,12 +46,12 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 83 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 159 suítes.
+  Lista de entrega: 84 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 159 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
   fora do ledger); `username-login` publicada com Upstash. Em 30/11, pelo conector Supabase: `20261129120000/120100` (no ledger com o nome do arquivo e a versão
-  do dia da aplicação; não usar `db push`) e a função `account-admin-delete` (`verify_jwt=true`). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
+  do dia da aplicação; não usar `db push`) e `20261130180000` (ledger `20261130202233`), mais a função `account-admin-delete` (`verify_jwt=true`). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
 
 ## 4. Arquitetura e invariantes
 
@@ -135,7 +135,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Navegação, abas, design system | `app/(tabs)/_layout.tsx`, `src/ui/*` (`Screen` com `StatusBarScrim`) | `src/theme/{tokens,appUi}.ts`, `comp/{AppUi,SettingsLayout,TopHeader}.tsx` | ui-primitives, app-design; `docs/context/design-system.md` |
 | Flashcards, Estudo, Batalha | `app/(tabs)/study.tsx`, `src/presentation/screens/FlashcardStudyScreen.tsx` | `dom/study/*`, `comp/flashcards/*`, `data/local/Flashcard*`, `data/remote/FlashcardBattleRepository.ts`, `app/battle.tsx`, `app/decks`, `app/study`, lembrete `src/presentation/services/reviewReminder.ts` | flashcards, flashcard-*; skill study-flashcards |
 | Leituras de vestibular (25/11) | tela `app/vestibular.tsx` (entrada em `app/(tabs)/study.tsx`, aba Estudo visível para todos); obra aberta no lugar: `comp/study/VestibularBookPanel.tsx` (primeiro a mesma obra já na Biblioteca da conta, depois domínio público via Gutendex + fontes da conta com "Baixar e adicionar", por fim a ficha do catálogo) | `dom/study/vestibularReadings.ts`, `data/study/{VestibularReadingsService,vestibularDependencies}.ts`, Admin `src/admin/presentation/AdminVestibular.tsx` (seção "Leituras de vestibular", só OWNER), `supabase/migrations/20261125120000_vestibular_readings.sql` (listas, sugestões, RPCs do Admin), `20261125120100_vestibular_watch.sql` (robô pg_net/pg_cron); APLICADAS 25/11 + carga `supabase/seed/vestibular-lists-2026-11-25.json` (`scripts/write-vestibular-seed.cjs`) | vestibular-readings, vestibular-schema, vestibular-ui, vestibular-admin, vestibular-download |
-| Comunidade (perfil, pessoas, clubes, fóruns) | `src/community/presentation/*` (abas e janelas em `components.tsx`, denunciar/bloquear/remover em `SafetyMenu.tsx`), rotas só em `app/(tabs)/community/*` | `src/community/{domain,application,data}/*` (trechos e spoilers `domain/reading.ts`, chaves `domain/serverFeatures.ts`), convite `adapters/invite{,.native}.ts`, migrations `*community*` (a `20261130180000`, com a fila `src/admin/presentation/AdminReports.tsx`, NÃO está aplicada) | community-*, `test:community:web`; `docs/context/community-estudo.md` (telas atuais, servidor e roteiro em §13.4) |
+| Comunidade (perfil, pessoas, clubes, fóruns) | `src/community/presentation/*` (abas e janelas em `components.tsx`, denunciar/bloquear/remover em `SafetyMenu.tsx`), rotas só em `app/(tabs)/community/*` | `src/community/{domain,application,data}/*` (trechos e spoilers `domain/reading.ts`, chaves `domain/serverFeatures.ts`), convite `adapters/invite{,.native}.ts`, migrations `*community*` (a `20261130180000`, com a fila `src/admin/presentation/AdminReports.tsx`, está aplicada desde 30/11) | community-*, `test:community:web`; `docs/context/community-estudo.md` (telas atuais, servidor e roteiro em §13.4) |
 | Contas no Admin (29/11): painel, visão 360, pausar/banir/excluir, aviso da conta bloqueada | `src/admin/domain/accounts.ts`, `src/admin/presentation/{AdminAccounts,AdminAccount360,AccountActionDialog,panels}.tsx` | `src/admin/data/AdminRepository.ts`, `comp/BlockedAccount.tsx` (aberto por `AccountEntry`), `domain/auth/accountRestriction.ts`; servidor: `supabase/migrations/20261129120{000_account_moderation,100_account_pause_expiry}.sql` e `supabase/functions/account-admin-delete` | account-moderation, account-panel, `test:admin:web` |
 | Planos/cotas e Admin | `src/domain/saas/*`, `app/plan/*`, `src/admin/**`, `app/admin/index.tsx` | `data/saas/SupabaseAccountPlanRepository.ts` | saas-*, admin-* |
 | Textos legais | `src/legal/legalContent.ts`, `app/legal/*` | `src/legal/{legalConfig,thirdPartyNotices.generated}.ts`, `comp/legal/LegalDocumentScreen.tsx` | legal (mostrar texto ao dono antes) |
@@ -214,17 +214,17 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). Já anotado: refazer "Segurança das operações"
   (`AdminMfa.tsx`): linguagem simples, QR code e explicação. Uma chave apareceu numa captura, mas o dono não a usou (30/11): nada a trocar; gerar outra ao configurar.
-- **Comunidade (30/11, tarefa 6 de 8), telas no site; APK NÃO:** redesign aprovado e feito (`docs/context/community-estudo.md` §13.4).
-  FALTA (dono): autorizar a migration `20261130180000` (fila de denúncias, denúncia de clube, prévia do convite, situação da conta), hoje
-  NÃO APLICADA e desligada (`COMMUNITY_MODERATION_ENABLED`); resolver isso antes de divulgar a Comunidade. Roteiro em §13.4 NÃO TESTADO
-  (contas reais e celular). Depois: editar e transferir clube.
+- **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
+  prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
+  de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar e transferir clube.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
-- **Decisões do dono:**  nome/e-mail do controlador
-  (LGPD); moderação da Comunidade ou desligá-la; página de instruções e convite do beta; conta Android de
-  distribuição limitada; importar do Skoob; leitor de ISBN pela câmera.
-- **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); fila de
-  denúncias no Admin; catálogo A4/B3/D.
+- **Decisões do dono (30/11, por cards):** controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
+  DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Aprovadas: frase das pastas na Política,
+  Tarefa 7 com publicação, depois "Abrir com" para os formatos novos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
+  e exclusão), textos dos formatos e leva 2 da beta (envio só com outro sim). Em aberto: página de instruções e convite do beta; conta Android de
+  distribuição limitada.
+- **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
 - Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
@@ -237,6 +237,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Moderação da Comunidade ligada (autorizada pelo dono): migration `20261130180000` aplicada pelo conector (48/48 funções iguais antes,
+  54/54 depois; acesso sem login recusado). O painel no navegador agora testa a fila sobre a migration. Sessões reais, TOTP real e celular NÃO TESTADOS.
 - **30/11** — Comunidade refeita: abas, primeiro uso, criação em três etapas, trecho com confirmação, spoilers ocultos e menu de segurança em
   tudo. Servidor e fila do Admin prontos e desligados (migration NÃO APLICADA), testados em Postgres local; os testes acusaram uma regra frouxa
   na migration, corrigida. 28/28 proteções acusadas; rotas reais 16/16 (conta e servidor fictícios). Contas reais, Supabase e celular NÃO TESTADOS. CI verde (run 46499147494, 159/159) e site em `3b35f38`.
@@ -249,6 +251,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Livros do aparelho (seletor do Android, só leitura, lote, só os novos) e coleções com nome, vazias ou não, e grupos. Aviso de
   duplicado reconhece livros de outro aparelho; menus longos rolam. Sem migração (dois aparelhos simulados). Módulo Kotlin compila; pastas, seletor e arquivos reais do Android NÃO TESTADOS. Download inteira: o Android 11+ impede.
   CI verde em 7fc9979 (run 46453734800, 157/157) e site nessa versão.
-- **30/11** — Sincronização: cinco falhas corrigidas, escolha de posição e estado no leitor; dois aparelhos simulados (Postgres local). Diário desligado (migração não aplicada); conta, Supabase e celular reais NÃO TESTADOS. CI FALHOU em `90aa6eb`
-  (run 46440062214, 154/155): `reflow-finalization` supunha trabalho maior que uma fatia de 48 ms; agora usa relógio simulado (app sem mudança).
-  CI verde em `e20278d` (run 46443065518, 155/155; audit: 3 altas e 6 moderadas, nenhuma crítica).

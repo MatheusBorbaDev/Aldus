@@ -62,6 +62,7 @@ const detailRow = (extra = {}) => ({ club: { id: CLUB, name: 'Clube de teste', d
     const state = { log: [], clubs: [], detail: clubs.parseClubDetail(detailRow()), comments: [comment(COMMENT, 1)], threads: [], thread: null };
     return { state, gateway: {
       listMyClubs: async () => state.clubs,
+      previewClub: async code => { state.log.push(['preview', code]); return { name: 'Clube de teste', bookTitle: 'Livro de teste' }; },
       joinClub: async code => { state.log.push(['join', code]); return CLUB; },
       createClub: async (n, d, b, m) => { state.log.push(['create', n, b, m]); return { clubId: CLUB, inviteCode: 'ABCDE12345' }; },
       clubDetail: async () => state.detail, listClubComments: async () => state.comments,
@@ -105,14 +106,15 @@ const detailRow = (extra = {}) => ({ club: { id: CLUB, name: 'Clube de teste', d
   for (const good of ['/community', '/community/forums', '/community/people', '/community/club/' + CLUB, '/community/thread/' + THREAD]) assert.equal(reading.communityParent(good, 'x'), good);
   for (const bad of [undefined, null, ['/community'], '', '//evil', 'https://x', '/settings', '/community/club/../../admin', '/community/reader/a', '/community?x']) assert.equal(reading.communityParent(bad, '/community/people'), '/community/people', String(bad));
   assert.equal(reading.postDate(new Date(2026, 0, 5, 7, 9).getTime()), '05/01/2026 às 07:09');
-  const { COMMUNITY_MODERATION_ENABLED } = load('src/community/domain/serverFeatures'); assert.equal(COMMUNITY_MODERATION_ENABLED, false, 'desligado até a migração ser autorizada e aplicada');
-  await assert.rejects(gateway.reportContent('club', CLUB, 'spam', ''), e => e.kind === 'report', 'o app não chama o que o servidor ainda não tem');
+  const { COMMUNITY_MODERATION_ENABLED } = load('src/community/domain/serverFeatures'); assert.equal(COMMUNITY_MODERATION_ENABLED, true, 'ligado desde a migração de 30/11');
+  session = { user: { id: A } }; next = { data: null, error: null }; await gateway.reportContent('club', CLUB, 'spam', ''); assert.deepEqual(calls.at(-1), ['community_report_content', { p_kind: 'club', p_id: CLUB, p_reason: 'spam', p_details: '' }]);
+  next = { data: { name: 'Clube de teste', book_title: 'Livro de teste' }, error: null }; assert.deepEqual(await gateway.previewClub('abcde-12345'), { name: 'Clube de teste', bookTitle: 'Livro de teste' }); assert.deepEqual(calls.at(-1), ['community_preview_club', { p_invite_code: 'ABCDE12345' }]);
   const choose = async (menu, item) => { await press(menu); await press(item); };
 
   // Clubes: primeiro uso, entrar com código e criar em três etapas.
   await render(CommunityClubsScreen); assert.match(text(), /Marque até onde você leu/); assert.match(text(), /própria cópia do livro/);
-  await press('Tenho um convite'); assert.equal(button('Entrar no clube').props.disabled, true, 'sem código completo');
-  await type('Código do convite', 'abcde-12345'); await press('Entrar no clube'); assert.deepEqual(net.state.log.at(-1), ['join', 'abcde-12345']); assert.equal(navigations.at(-1), `/community/club/${CLUB}`);
+  await press('Tenho um convite'); assert.equal(button('Ver convite').props.disabled, true, 'sem código completo'); assert.ok(!button('Entrar no clube'), 'ver antes de entrar');
+  await type('Código do convite', 'abcde-12345'); await press('Ver convite'); assert.deepEqual(net.state.log.at(-1), ['preview', 'abcde-12345']); assert.ok(!net.state.log.some(l => l[0] === 'join'), 'ver não é entrar'); assert.match(text(), /Livro de teste/); await press('Entrar no clube'); assert.deepEqual(net.state.log.at(-1), ['join', 'abcde-12345']); assert.equal(navigations.at(-1), `/community/club/${CLUB}`);
   await press('Criar um clube'); assert.equal(navigations.at(-1), '/community/new-club');
   await render(CommunityNewClubScreen); assert.equal(button('Continuar').props.disabled, true); await type('Título do livro', 'Livro de teste'); await type('Nome do clube', 'Clube novo'); await press('Continuar');
   await press('Menos um trecho'); await press('Menos um trecho'); assert.equal(button('Menos um trecho').props.disabled, true); await type('Nome do trecho 1', 'Início'); await type('Nome do trecho 2', 'Fim'); await press('Continuar');
@@ -131,7 +133,7 @@ const detailRow = (extra = {}) => ({ club: { id: CLUB, name: 'Clube de teste', d
   await press('Membros'); assert.match(text(), /@bob/); assert.ok(!/Leu até|Ainda não marcou/.test(text()), 'ninguém vê até onde cada um leu'); assert.ok(!button('Opções de @alice'), 'sem menu para a própria pessoa');
   await choose('Opções de @bob', 'Denunciar @bob'); await press('Spam ou propaganda'); await press('Enviar denúncia'); assert.deepEqual(net.state.log.at(-1), ['report-person', B, 'spam']);
   await choose('Opções de @bob', 'Remover @bob do clube'); assert.ok(!net.state.log.some(l => l[0] === 'remove-member'), 'pede confirmação'); await press('Remover do clube'); assert.deepEqual(net.state.log.at(-1), ['remove-member', B]);
-  await press('Sobre'); assert.match(text(), /ABCDE12345/); assert.ok(!button('Denunciar este clube'), 'desligado'); await press('Copiar convite'); assert.match(copies.at(-1), /código ABCDE12345.*própria cópia/); assert.match(text(), /Convite copiado/);
+  await press('Sobre'); assert.match(text(), /ABCDE12345/); assert.ok(!button('Denunciar este clube'), 'ninguém denuncia o próprio clube'); await press('Copiar convite'); assert.match(copies.at(-1), /código ABCDE12345.*própria cópia/); assert.match(text(), /Convite copiado/);
   inviteFails = true; await press('Copiar convite'); assert.match(text(), /Não foi possível copiar/, 'nenhum toque fica sem resposta'); await press('Compartilhar convite'); assert.match(shares.at(-1), /ABCDE12345/);
   await press('Gerar outro código'); assert.ok(!net.state.log.some(l => l[0] === 'regenerate')); const confirmCode = renderer.root.findAllByType('Pressable').filter(n => n.props.accessibilityLabel === 'Gerar outro código').at(-1); await act(async () => confirmCode.props.onPress()); await flush(); assert.deepEqual(net.state.log.at(-1), ['regenerate']);
   const confirmLast = async label => { const b = renderer.root.findAllByType('Pressable').filter(n => n.props.accessibilityLabel === label).at(-1); await act(async () => b.props.onPress()); await flush(); };
@@ -139,6 +141,7 @@ const detailRow = (extra = {}) => ({ club: { id: CLUB, name: 'Clube de teste', d
   // Membro: sem código, sai com confirmação; sem trecho não vê nem escreve comentários.
   net = fake(); net.state.detail = clubs.parseClubDetail(detailRow({ club: { invite_code: null }, me: { role: 'member', reached_milestone: 0 } })); net.state.comments = [];
   await render(CommunityClubScreen); assert.match(text(), /Você ainda não começou/); assert.ok(!button('Comentar')); await press('Sobre'); assert.ok(!button('Copiar convite'));
+  await press('Denunciar este clube'); await press('Spam ou propaganda'); await press('Enviar denúncia'); assert.deepEqual(net.state.log.at(-1), ['report', 'club', CLUB, 'spam', '']);
   await press('Sair do clube'); assert.ok(!net.state.log.some(l => l[0] === 'leave')); await confirmLast('Sair do clube'); assert.deepEqual(net.state.log.at(-1), ['leave']);
 
   // Fóruns: lista primeiro, spoiler ligado por padrão, título oculto e busca.
