@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import { Platform } from "react-native";
-import { BookFormatError, PICKER_EXTENSIONS, PICKER_MIME_TYPES } from "@/src/domain/import/bookFormats";
+import { PICKER_EXTENSIONS, PICKER_MIME_TYPES } from "@/src/domain/import/bookFormats";
 import type { PreparedBook } from "@/src/data/formats/BookConversionService";
+import { friendlyImportError } from "@/src/domain/import/importErrors";
 import { BookImportLifecycle } from "@/src/domain/import/BookImportLifecycle";
 import { BookImportState, idleBookImportState, isBookImportTerminal } from "@/src/domain/types/bookImport";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
@@ -175,15 +176,4 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
     dismiss,
     busy: selecting || (state.phase !== "idle" && !isBookImportTerminal(state.phase)),
   };
-}
-
-function friendlyImportError(error: unknown): string {
-  if (!(error instanceof Error)) return "Não foi possível importar este arquivo.";
-  if (error.name === "AbortError") return "Importação cancelada.";
-  if (error instanceof BookFormatError) return error.message;
-  if (/formato não suportado/i.test(error.message)) return error.message;
-  if (/não (é|possui).*válid|inválid|corrompid|ZIP EPUB|META-INF|OPF|capítulos legíveis/i.test(error.message)) return `Arquivo inválido: ${error.message}`;
-  if (/não encontrado|não foi possível ler|identificar|acess/i.test(error.message)) return `Arquivo inacessível: ${error.message}`;
-  if (/armazenamento|biblioteca local|SQLite|IndexedDB|quota/i.test(error.message)) return `Erro de armazenamento: ${error.message}`;
-  return error.message || "Não foi possível importar este arquivo.";
 }

@@ -39,6 +39,7 @@
     "test:reader:study:web": "node scripts/run-reader-browser.cjs --study",
     "test:reader:lookup:web": "node scripts/test-text-lookup-web.cjs",
     "test:sync:web": "node scripts/test-sync-status-web.cjs",
+    "test:device-books:web": "node scripts/test-device-books-web.cjs",
     "test:formats:web": "node scripts/test-book-formats-web.cjs",
     "test:reader:pdf:web": "node scripts/test-pdf-viewer-browser.cjs",
     "test:reader:markings:web": "node scripts/test-study-panel-web.cjs",

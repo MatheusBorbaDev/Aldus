@@ -5,7 +5,7 @@ import { withAbort } from "@/src/core/utils/cancellation";
 import { hashBookFile, hashLocalBookFile, MAX_PRIVATE_BOOK_SIZE, NativeFileHasher } from "@/src/data/library/BookFileIntegrity";
 import { nativeFileHasher } from "@/src/data/library/nativeFileHasher";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
-import { LibraryBook } from "@/src/domain/entities/LibraryBook";
+import { isRecordBook, LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { BookRepository } from "@/src/domain/repositories/BookRepository";
 import { findImportedDuplicate, parseImportHashIndex, rememberImportHash, serializeImportHashIndex } from "@/src/domain/import/importDuplicates";
 import { PickedBookFile } from "./LocalBookImportService";
@@ -37,7 +37,7 @@ export interface ImportDuplicateCheck {
  */
 export class ImportDuplicateService {
   constructor(
-    private readonly books: Pick<BookRepository, "findById">,
+    private readonly books: Pick<BookRepository, "findById"> & Partial<Pick<BookRepository, "listActive">>,
     private readonly storage: KeyValueStorage = AsyncStorage,
     private readonly files: HashFileSystem = FileSystem as unknown as HashFileSystem,
     private readonly platform: string = Platform.OS,
@@ -50,17 +50,30 @@ export class ImportDuplicateService {
     if (!run.userId) return none;
     let hash: string | null;
     try {
-      hash = await this.hash(file, signal);
+      hash = await this.hashFile(file, signal);
     } catch (error) {
       if (signal.aborted) throw error;
       return none;
     }
     if (!hash) return none;
     run.check();
+    return { hash, existing: await this.find(hash), userId: run.userId };
+  }
+
+  /**
+   * O livro da conta com este conteúdo. Primeiro, o índice das importações feitas neste aparelho; depois (30/11/2026), a assinatura que o
+   * Sync gravou nos livros, que também reconhece o que veio de outro aparelho.
+   */
+  async find(hash: string): Promise<LibraryBook | null> {
+    const run = libraryAccountScope.capture();
+    if (!run.userId) return null;
     const index = parseImportHashIndex(await this.storage.getItem(importHashKey(run.userId)).catch(() => null));
     const existing = await findImportedDuplicate(index, hash, id => this.books.findById(id));
     run.check();
-    return { hash, existing, userId: run.userId };
+    if (existing) return existing;
+    const books = await this.books.listActive?.().catch(() => []) ?? [];
+    run.check();
+    return books.find(book => !book.isDeleted && !isRecordBook(book) && book.fileHash === hash) ?? null;
   }
 
   /** Grava o hash do livro recém-importado. Ignora se a conta mudou; erro de gravação só perde um aviso futuro. */
@@ -71,7 +84,8 @@ export class ImportDuplicateService {
     await this.storage.setItem(key, serializeImportHashIndex(rememberImportHash(index, check.hash, bookId)));
   }
 
-  private async hash(file: PickedBookFile, signal: AbortSignal): Promise<string | null> {
+  /** SHA-256 do arquivo; `null` quando está vazio, é grande demais ou não pode ser lido assim. */
+  async hashFile(file: PickedBookFile, signal: AbortSignal): Promise<string | null> {
     const blob = file.file;
     if (blob) {
       if (blob.size <= 0 || blob.size > MAX_PRIVATE_BOOK_SIZE) return null;

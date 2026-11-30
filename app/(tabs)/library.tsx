@@ -18,7 +18,7 @@ import { manualProgressFraction, manualProgressLabel, RECORD_FORMAT_LABELS } fro
 import { useHideReadingCounts } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { useLibrary } from "@/src/presentation/hooks/useLibrary";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
-import { libraryOrganization } from "@/src/presentation/services/dependencies";
+import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
 import { BookOrganizationModal, readingStatusLabels } from "@/src/presentation/components/BookOrganizationModal";
 import { BookOrganization, inferredReadingStatus, normalizeLibraryText, OrganizationRecords } from "@/src/domain/types/libraryOrganization";
 import { BookCard as SharedBookCard } from "@/src/presentation/components/BookCard";
@@ -261,6 +261,7 @@ function LibraryContent() {
 
   const addItems: ActionMenuItem[] = [
     { key: "file", label: "Importar arquivo", description: SUPPORTED_FORMATS_TEXT, icon: "document-text-outline", disabled: bookImport.busy, onPress: () => void bookImport.start() },
+    ...(appDependencies.deviceBooks.available ? [{ key: "device", label: "Livros do aparelho", description: "Escolha pastas ou vários arquivos de uma vez", icon: "folder-open-outline" as const, disabled: bookImport.busy, onPress: () => router.push("/import/device" as never) }] : []),
     { key: "drive", label: "Conectar Google Drive", description: "Leia os livros das suas pastas", icon: "logo-google", onPress: () => router.push("/sources?add=drive" as never) },
     { key: "link", label: "Adicionar biblioteca por link", description: "Uma coleção de livros disponível na internet", icon: "link-outline", onPress: () => router.push("/sources?add=link" as never) },
     { key: "catalog", label: "Buscar qualquer livro", description: "Catálogo de informações: guarde mesmo sem o arquivo", icon: "search-outline", onPress: () => router.push("/catalog" as never) },

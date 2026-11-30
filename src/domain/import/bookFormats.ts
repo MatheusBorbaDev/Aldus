@@ -37,6 +37,9 @@ export function originalFormatLabel(name: string): string | null {
 
 export const SUPPORTED_FORMATS_TEXT = "EPUB, PDF, MOBI, AZW3, FB2, DOCX, TXT ou CBZ";
 
+/** Finais de nome procurados nas pastas do aparelho. Só ".zip" fica de fora: quase nunca é um livro. */
+export const BOOK_FILE_SUFFIXES: readonly string[] = [".epub", ".pdf", ".txt", ".cbz", ".mobi", ".azw", ".azw3", ".prc", ".fb2", ".fb2.zip", ".docx"];
+
 export function isBookFileName(name: string): boolean {
   return BOOK_EXTENSION.test(name);
 }

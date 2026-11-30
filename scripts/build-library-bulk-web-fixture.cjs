@@ -18,7 +18,7 @@ const mocks={
  const books=()=>Array.from({length:window.fixture.count},(_,i)=>({id:scope.userId+'-'+i,title:'Livro sintético '+String(i+1).padStart(4,'0'),author:'Aldus QA',fileName:'qa.epub',filePath:'file:///qa.epub',mimeType:'application/epub+zip',progress:i%3===0?.25:0,lastOpenedDate:i===0?1760000000000:null,addedDate:i}));
  window.fixture.books=books;window.fixture.switchAccount=id=>{scope.set(id);window.dispatchEvent(new Event('fixture-change'))};window.fixture.resize=count=>{window.fixture.count=count;window.dispatchEvent(new Event('fixture-change'))};
  const raw=new LibraryOrganizationStore({getItem:async key=>localStorage.getItem(key),setItem:async(key,v)=>localStorage.setItem(key,v)});
- export const appDependencies={bookRepository:{findById:async()=>null}};
+ export const appDependencies={bookRepository:{findById:async()=>null},deviceBooks:{available:false}};
  export const libraryOrganization=new AccountOrganizationRepository(raw,{scope,listActive:async()=>books(),findById:async id=>books().find(b=>b.id===id)??null});
  window.fixture.records=()=>libraryOrganization.list();`,
  '@/src/presentation/hooks/useLibrary':`import React from'react';import'@/src/presentation/services/dependencies';export function useLibrary(){const[books,set]=React.useState(()=>window.fixture.books());React.useEffect(()=>{const f=()=>set(window.fixture.books());window.addEventListener('fixture-change',f);return()=>window.removeEventListener('fixture-change',f)},[]);return{books,status:'success',error:null,reload:async()=>set(window.fixture.books())}}`,
