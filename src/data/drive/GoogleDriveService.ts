@@ -1,3 +1,4 @@
+import { convertibleFromName, storedFormat } from "@/src/domain/import/bookFormats";
 import { UserSource } from "@/src/domain/types/sources";
 import { ScrapedLink } from "@/src/domain/types/search";
 import { SourceCatalogListing, SourceFolder, SourceOperationContext } from "@/src/domain/types/sourceCatalog";
@@ -146,11 +147,14 @@ export class GoogleDriveService {
           // em livros compartilhados) entra como o livro de destino; o download usa o id e a chave do destino. Outros atalhos de
           // arquivo e atalhos com destino inválido continuam fora, sem derrubar a indexação.
           const linked = file.mimeType === SHORTCUT_MIME ? file.shortcutDetails : undefined;
-          const linkedBook = linked && /^application\/(?:pdf|epub\+zip|epub)$/.test(linked.targetMimeType ?? "") && /^[\w-]+$/.test(linked.targetId ?? "") ? linked : undefined;
+          // 30/11/2026: o Drive raramente reconhece MOBI, FB2 e CBZ; para esses vale a extensão do nome (menos nos arquivos do Google).
+          const convertible = convertibleFromName(file.name);
+          const linkedType = linked?.targetMimeType ?? "";
+          const linkedBook = linked && (/^application\/(?:pdf|epub\+zip|epub)$/.test(linkedType) || (convertible && linkedType && !linkedType.startsWith("application/vnd.google-apps."))) && /^[\w-]+$/.test(linked.targetId ?? "") ? linked : undefined;
           if (file.mimeType === SHORTCUT_MIME && !linkedBook) continue;
           if (!linkedBook && file.mimeType.startsWith("application/vnd.google-apps.")) continue;
           const bookId = linkedBook ? linkedBook.targetId! : file.id, mimeType = linkedBook ? linkedBook.targetMimeType! : file.mimeType;
-          const format = mimeType === "application/pdf" ? "pdf" : mimeType === "application/epub+zip" || mimeType === "application/epub" ? "epub" : /\.pdf$/i.test(file.name) ? "pdf" : /\.epub$/i.test(file.name) ? "epub" : null;
+          const format = mimeType === "application/pdf" ? "pdf" : mimeType === "application/epub+zip" || mimeType === "application/epub" ? "epub" : /\.pdf$/i.test(file.name) ? "pdf" : /\.epub$/i.test(file.name) ? "epub" : convertible ? storedFormat(convertible) : null;
           if (!format || books.has(bookId)) continue;
           if (books.size >= 200000) throw new DriveError("api");
           const size = Number(file.size);

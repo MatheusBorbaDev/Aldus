@@ -1,3 +1,4 @@
+import { stripBookExtension } from "@/src/domain/import/bookFormats";
 /**
  * Leituras obrigatórias de vestibulares (25/11/2026, ideia do dono). A pessoa escolhe o vestibular e vê primeiro a lista da prova
  * que vem pela frente e, embaixo, as listas já usadas. Toda lista tem a fonte oficial (edital); sem lista publicada, o app diz isso
@@ -101,7 +102,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 const STOP = new Set(["o", "a", "os", "as", "de", "da", "do", "das", "dos", "e", "the", "um", "uma"]);
 const words = (text: string) => fold(text).split(" ").filter(word => word && !STOP.has(word));
 export function sameWork(candidate: { title: string; author?: string }, book: { title: string; author: string }): boolean {
-  const wanted = words(book.title), got = words(candidate.title.replace(/\.(?:epub|pdf)$/i, ""));
+  const wanted = words(book.title), got = words(stripBookExtension(candidate.title));
   if (!wanted.length || !got.length) return false;
   // O título pedido inteiro aparece no começo do título encontrado (aceita subtítulo: "Iracema: lenda do Ceará").
   if (!wanted.every((word, index) => got[index] === word)) return false;

@@ -62,7 +62,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    target.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:data}));await new Promise(r=>setTimeout(r,250));const overlay=document.body.innerText.includes('Solte para importar');
    target.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:data}));await new Promise(r=>setTimeout(r,250));return {overlay,after:document.body.innerText.includes('Solte para importar'),dropped:window.fixture.dropped||[],text:document.body.innerText}})()`);
   const epub=await drop('Dom Casmurro.epub','application/epub+zip');assert.equal(epub.overlay,true,'dragging a file shows where to drop');assert.equal(epub.after,false);assert.deepEqual(epub.dropped,['Dom Casmurro.epub']);
-  const txt=await drop('notas.txt','text/plain');assert.deepEqual(txt.dropped,['Dom Casmurro.epub'],'other file types are not imported');assert.match(txt.text,/Solte um arquivo EPUB ou PDF para importar/);
+  const txt=await drop('notas.rtf','application/rtf');assert.deepEqual(txt.dropped,['Dom Casmurro.epub'],'other file types are not imported');assert.match(txt.text,/Solte um arquivo EPUB, PDF, MOBI, AZW3, FB2, DOCX, TXT ou CBZ para importar/);
   // Ctrl+K focuses the search; Enter with two or more letters opens the catalog search.
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'k',code:'KeyK',modifiers:2,windowsVirtualKeyCode:75});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'k',code:'KeyK',modifiers:2,windowsVirtualKeyCode:75});
   assert.equal(await evaluate(`document.activeElement.getAttribute('aria-label')`),'Buscar livros no catálogo','Ctrl+K focuses the search');

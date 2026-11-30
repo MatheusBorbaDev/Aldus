@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { SourceCatalogItem, sourceIdentity } from "@/src/domain/types/sourceCatalog";
 import { UserSource } from "@/src/domain/types/sources";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { originalFormatLabel, stripBookExtension } from "@/src/domain/import/bookFormats";
 import { useDownloadStore } from "@/src/presentation/stores/downloadStore";
 import { useLibraryStore } from "@/src/presentation/stores/libraryStore";
 import { appDependencies } from "@/src/presentation/services/dependencies";
@@ -13,12 +14,14 @@ export function SourceBookSheet({ source, item, importedBookId, onImported, onCl
   const { palette } = useAppTheme(), { jobs, enqueue, cancel } = useDownloadStore();
   const [message, setMessage] = useState<string | null>(null), [starting, setStarting] = useState(false);
   const job = sourceItemJob(item, jobs), state = sourceAcquisitionState(item, importedBookId, job), active = starting || state === "downloading";
+  // Só o Drive traz o nome real do arquivo; a extensão original diz ao download que é preciso converter.
+  const original = item.drive ? originalFormatLabel(item.title) : null;
   const acquire = async () => {
     if (active || importedBookId || item.availability === "unavailable") return;
     setStarting(true); setMessage(null);
     try {
       const format = item.format === "pdf" ? "pdf" : "epub", id = sourceDownloadId(source.id, item.remoteBookId);
-      const fileName = `${item.title.replace(/\.(epub|pdf)$/i, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 100) || "livro"}.${format}`;
+      const fileName = `${stripBookExtension(item.title).replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 100) || "livro"}.${original === "FB2" && /\.zip\s*$/i.test(item.title) ? "fb2.zip" : original?.toLowerCase() ?? format}`;
       await enqueue({ id, url: item.url, fileName, format, source: { sourceId: source.id, remoteBookId: item.remoteBookId, sourceIdentity: sourceIdentity(source) }, drive: item.drive ? { sourceId: source.id, fileId: item.drive.fileId } : undefined, status: "queued", progress: 0, localUri: null, error: null, attempts: 0 });
       const completed = useDownloadStore.getState().jobs[id];
       if (completed?.status === "completed") {
@@ -39,7 +42,7 @@ export function SourceBookSheet({ source, item, importedBookId, onImported, onCl
   const progress = job?.phase === "downloading" ? job.progressKnown ? `Baixando ${Math.round(job.progress * 100)}%` : "Baixando…" : job?.phase === "persisting" ? "Salvando na Biblioteca…" : job?.phase === "reading_metadata" ? "Lendo metadados…" : job?.phase === "validating" ? "Validando arquivo…" : "Preparando / importando…";
   return <Modal visible transparent onRequestClose={onClose}><View style={[styles.backdrop, { backgroundColor: palette.overlay }]}><View style={[styles.sheet, { backgroundColor: palette.panel }]}><ScrollView contentContainerStyle={{ gap: 16 }}>
     <Text style={{ color: palette.text, fontSize: 20, fontWeight: "600" }}>{item.title}</Text>
-    <Text style={{ color: palette.secondaryText }}>{item.author ?? "Autor não informado"} · {item.format.toUpperCase()}{item.estimatedSize != null ? ` · ${(item.estimatedSize / 1048576).toFixed(1)} MB` : ""}</Text>
+    <Text style={{ color: palette.secondaryText }}>{item.author ?? "Autor não informado"} · {original ?? item.format.toUpperCase()}{item.estimatedSize != null ? ` · ${(item.estimatedSize / 1048576).toFixed(1)} MB` : ""}</Text>
     {item.parentFolderId ? <Text style={{ color: palette.secondaryText, fontSize: 12 }}>{item.relativeFolderPath || "Raiz da fonte"}</Text> : null}
     <Text style={{ color: palette.secondaryText }}>{state === "imported" ? "Na biblioteca" : state === "unavailable" ? "Download indisponível nesta fonte." : "Arquivo remoto. Baixado somente quando você escolhe importar."}</Text>
     {active ? <View style={{ gap: 12 }}><ActivityIndicator color={palette.accent} /><Text accessibilityLiveRegion="polite" style={{ color: palette.secondaryText }}>{progress}</Text>{job?.cancellable ? <Pressable accessibilityRole="button" onPress={() => void cancel(job.id)}><Text style={{ color: palette.accent }}>Cancelar importação</Text></Pressable> : null}</View> : null}

@@ -21,7 +21,7 @@ function SourceSummaryContent({ source, onManage }: Props) {
   const [menu, setMenu] = useState(false);
   const updating = view.status === 'refreshing' || view.status === 'loading';
   const auth = capabilities.requiresAuthorization && view.status === 'auth_required';
-  const status = updating ? sourceProgressLabel(view.operation) ?? 'Carregando biblioteca…' : auth ? 'Reconectar para atualizar' : !source.enabled ? 'Desativada' : view.status === 'error' ? 'Precisa de atenção' : !view.catalog ? 'Aguardando primeira atualização' : view.catalog.items.length === 0 ? 'Nenhum EPUB ou PDF encontrado' : view.status === 'offline' || view.status === 'stale' ? 'Catálogo salvo neste dispositivo' : 'Pronta para explorar';
+  const status = updating ? sourceProgressLabel(view.operation) ?? 'Carregando biblioteca…' : auth ? 'Reconectar para atualizar' : !source.enabled ? 'Desativada' : view.status === 'error' ? 'Precisa de atenção' : !view.catalog ? 'Aguardando primeira atualização' : view.catalog.items.length === 0 ? 'Nenhum livro encontrado' : view.status === 'offline' || view.status === 'stale' ? 'Catálogo salvo neste dispositivo' : 'Pronta para explorar';
   const open = () => {
     if (capabilities.supportsCatalog) router.push({ pathname: '/sources/[sourceId]', params: { sourceId: source.id } } as never);
     else if (capabilities.supportsSearch) { useSearchStore.getState().selectSource(source.name); router.push('/(tabs)/search' as never); }

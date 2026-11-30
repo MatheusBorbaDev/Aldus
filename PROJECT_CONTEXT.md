@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v20** `587a51b` (versionCode 20, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:Meu DriveAldus APKAldus-1.0.0-beta.2-20-587a51b.apk` (SHA-256 `2db37e5841aa8187…`, mesmas permissões da v19). Lista de entrega 77/77 no APK; site no mesmo commit. 219 MB (v19: 156): o `libtranslate_jni.so` do ML Kit vem para 4 processadores. Próximo APK só ARM (`reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono em 30/11): APK de conferência, não entregue, com 117 MB, mesma assinatura e permissões, 77/77 e mesma lista de arquivos fora `lib/x86*`. Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 77 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 151 suítes.
+  Lista de entrega: 78 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 152 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -112,6 +112,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Catálogo / aba Descobrir (vitrine, sortear, ficha, Google Books) | `src/presentation/screens/CatalogScreen.tsx`, `app/(tabs)/search.tsx`, `app/catalog.tsx` | `dom/catalog/catalogShelves.ts` (`pickSurprise`), `data/catalog/{CatalogService,catalogSources,catalogLinking}.ts`, `comp/catalog/*` | catalog, catalog-records, discover-ui |
 | Livro sem arquivo e progresso manual | `dom/catalog/recordBook.ts` | `dom/catalog/catalogLink.ts`, `comp/catalog/CatalogLinkPrompt.tsx` | catalog-records, record-books-sql |
 | Importar EPUB/PDF (arquivo, "Abrir com", duplicados) | `data/imports/LocalBookImportService.ts`, `src/presentation/hooks/useBookImport.ts` | `comp/BookImportModal.tsx`, `data/epub/*`, `data/local/PdfFileImporter.ts`, `data/imports/ImportDuplicateService.ts`, `dom/library/incomingFile.ts`, `app/open-file.tsx`, `app/+native-intent.tsx`, hash nativo `modules/aldus-file-hash` | book-import, import-duplicates, open-with, file-hash |
+| Outros formatos (30/11): TXT, CBZ, MOBI/AZW3 sem DRM, FB2 e DOCX, **convertidos no aparelho antes da importação** para EPUB (CBZ → PDF); servidor, Sync e leitor seguem só com EPUB e PDF | `data/formats/BookConversionService.ts` (`prepare`, chamado por `useBookImport` e `DownloadManager`) | extensões, tipos do seletor, assinaturas e avisos `dom/import/bookFormats.ts`; conversores sob demanda `data/formats/readers.ts` (`txtBook`, `fb2Book`, `docxBook`, `mobiBook` + `mobiFile`, `comicPdf`), `epubBuilder.ts` (sempre o mesmo resultado), `markup.ts` (limpeza), `bytes.ts` (codificações); arquivos `conversionFiles{,.native}.ts`; imagens no Android `modules/aldus-image`; Drive pela extensão em `GoogleDriveService` | book-formats, google-drive, `test:formats:web` (amostras em `scripts/book-format-fixtures.cjs`) |
 | Importar Goodreads (CSV) | `src/presentation/screens/GoodreadsImportScreen.tsx`, `app/import/goodreads.tsx` | `dom/library/goodreads{Csv,Import}.ts`, `data/catalog/goodreadsImporter.ts` | goodreads-import |
 | Capa padrão e capas | `dom/catalog/defaultCover.ts`, `comp/BookCover.tsx` | `src/utils/coverHelper.ts`, `src/presentation/services/PdfThumbnailGenerator.*` | book-covers, cover-thumbnails |
 | Acervo embutido (domínio público) | `data/library/bundledCatalog.ts`, `data/library/bundledBookManifest.json` | `data/epub/BundledEpubCatalog.ts`, `data/imports/LegacyBundledReattachService.ts` | bundled-catalog, legacy-reattach |
@@ -184,6 +185,14 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
   PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
   (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
+- **Outros formatos de livro (30/11, tarefa 2 de 8), no site; APK NÃO:** sem migração, chave, serviço ou biblioteca nova (JSZip, cheerio e
+  pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
+  Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
+  infinito com PNG danificado). PENDENTE: CBR (a biblioteca usa WebAssembly e o código UnRAR tem licença própria; CBR que é ZIP abre), DJVU
+  (DjVu.js é GPL v2+), "Abrir com" para os formatos novos e textos públicos que só citam EPUB e PDF (landing, legais, e-mails, guia inicial; dono
+  aprova). Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
+  pasta real do Drive. Como testar: Biblioteca → + → Importar arquivo com cada formato; ler, grifar, sair e voltar; importar o mesmo arquivo de novo
+  (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). Já anotado: refazer "Segurança das operações"
   (`AdminMfa.tsx`): linguagem simples, QR code e explicação. Uma chave apareceu numa captura, mas o dono não a usou (30/11): nada a trocar; gerar outra ao configurar.
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
@@ -206,6 +215,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Formatos TXT, CBZ, MOBI, AZW3, FB2 e DOCX convertidos na importação e no Drive por link. 7 amostras reais do libmobi abriram e
+  a com DRM foi recusada (só neste PC, fora do repositório); 168 arquivos danificados sem travar (achado e evitado o laço do pdf-lib);
+  posição exata e grifo no navegador em todos os de texto. Conversores num arquivo à parte (580 KB), carregado sob demanda no site.
 - **30/11** — Leitor: "Definir" e "Traduzir" no pop-up do grifo e, no PDF Original, para a palavra sob o dedo (pdf.js, sem redesenhar).
   150/150 suítes executadas (`admin-client` não rodou), navegador (EPUB real a 1280/390/320 px, PDF real), 77/77 no site e Kotlin do
   `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS. Política 0.14 com o texto aprovado. APK v20 e site em `587a51b`. Próximo APK só ARM (219 → 117 MB).
@@ -218,5 +230,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **26/11** — Drive só pelo link colado (pedido do dono): sem conta Google, chave `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` no cabeçalho; saíram
   OAuth, módulo `aldus-drive-auth`, seletor de pastas e o escopo `drive.readonly` (também do consentimento: verificação "não necessária").
   Política 0.13. Ao vivo: pasta de referência listada e EPUB baixado só com a chave. Site precisa da variável na Cloudflare (dono).
-- **26/11** — Convite da beta: teste caiu no Spam do Gmail (entregue 3/3; DKIM/DMARC ok, domínio sem reputação). Domínio verificado
-  no Google Postmaster Tools; 1ª leva de 10 inscritos enviada pela Brevo. Placeholder do nome trocado para `contact.NOME` (Brevo em pt-BR).

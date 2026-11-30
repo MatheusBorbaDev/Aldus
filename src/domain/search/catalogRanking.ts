@@ -1,10 +1,11 @@
+import { stripBookExtension } from "@/src/domain/import/bookFormats";
 import { ScrapedLink } from "@/src/domain/types/search";
 import { cancellableWait, throwIfAborted } from "@/src/core/utils/cancellation";
 
 const stopWords = new Set("a o as os um uma uns umas de do da dos das e em no na nos nas por para the an of and by to in".split(" "));
 const authorSpellings: Record<string, string> = { dostoievski: "dostoyevsky", dostoievsky: "dostoyevsky", dostoevsky: "dostoyevsky", dostoevski: "dostoyevsky", dostojevski: "dostoyevsky", dostoievskij: "dostoyevsky" };
 export function normalizeCatalogText(value: string): string {
-  return value.replace(/\.(?:pdf|epub)\s*$/i, "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
+  return stripBookExtension(value).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 export function catalogTokens(value: string): string[] {
   return [...new Set(normalizeCatalogText(value).split(" ").filter(word => word && !stopWords.has(word)).map(word => authorSpellings[word] ?? word))];

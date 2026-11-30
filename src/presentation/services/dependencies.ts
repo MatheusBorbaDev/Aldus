@@ -1,3 +1,5 @@
+import { BookConversionService } from "@/src/data/formats/BookConversionService";
+import { conversionFiles } from "@/src/data/formats/conversionFiles";
 import { AccountBookRepository, scopeBookData } from "@/src/data/library/AccountBookRepository";
 import { SupabaseAccountPlanRepository } from '@/src/data/saas/SupabaseAccountPlanRepository';
 import { AccountOrganizationRepository } from "@/src/data/library/AccountOrganizationRepository";
@@ -78,6 +80,7 @@ const epubImporter = new EpubFileImporter(importEpub, useWebStorage ? webBookFil
 const bundledEpubCatalog = new BundledEpubCatalog(bookRepository);
 const pdfImporter = new PdfFileImporter(bookRepository, chapterRepository, useWebStorage ? webBookFileStore : undefined);
 const localBookImporter = new LocalBookImportService(epubImporter, pdfImporter);
+const bookConverter = new BookConversionService(conversionFiles);
 const importDuplicates = new ImportDuplicateService(bookRepository);
 const readingSessions = new ReadingSessionStore();
 const readingMilestones = new ReadingMilestoneStore();
@@ -85,6 +88,6 @@ const legacyReattach = new LegacyBundledReattachService(bookRepository, useWebSt
 const bundledPdfCatalog = new BundledPdfCatalog(pdfImporter, bookRepository);
 const pdfReflowCache = scopeBookData(useWebStorage ? new IndexedDbPdfReflowCacheRepository() : new SqlitePdfReflowCacheRepository(), bookRepository);
 const pdfReaderSettings = scopeBookData(journalReadingData(rawPdfSettings,'pdf_position',librarySyncEngine), bookRepository);
-const downloadManager = new DownloadManager(epubImporter, undefined, pdfImporter, driveDownloadResolver);
+const downloadManager = new DownloadManager(epubImporter, undefined, pdfImporter, driveDownloadResolver, bookConverter);
 export const libraryOrganization = new AccountOrganizationRepository(journalOrganization(rawOrganization,librarySyncEngine), bookRepository);
-export const appDependencies = { importDuplicates, readingSessions, legacyReattach, readingMilestones, bookRepository, chapterRepository, readingProgressRepository, bookmarkRepository, highlightRepository, librarySync, librarySyncEngine, libraryReplica, privateBookFiles, getLibrary: new GetLibraryUseCase(bookRepository, libraryOrganization), seedMockBook: new SeedMockBookUseCase(bookRepository, chapterRepository, readingProgressRepository), openBook: new OpenBookUseCase(bookRepository, chapterRepository, readingProgressRepository, libraryOrganization, (id,signal)=>privateBookFiles.ensureLocal(id,signal)), updateReadingProgress: new UpdateReadingProgressUseCase(readingProgressRepository), epubImporter, localBookImporter, bundledEpubCatalog, pdfImporter, bundledPdfCatalog, webBookFileStore, pdfReflowCache, pdfReaderSettings, searchBooks, downloadManager };
+export const appDependencies = { bookConverter, importDuplicates, readingSessions, legacyReattach, readingMilestones, bookRepository, chapterRepository, readingProgressRepository, bookmarkRepository, highlightRepository, librarySync, librarySyncEngine, libraryReplica, privateBookFiles, getLibrary: new GetLibraryUseCase(bookRepository, libraryOrganization), seedMockBook: new SeedMockBookUseCase(bookRepository, chapterRepository, readingProgressRepository), openBook: new OpenBookUseCase(bookRepository, chapterRepository, readingProgressRepository, libraryOrganization, (id,signal)=>privateBookFiles.ensureLocal(id,signal)), updateReadingProgress: new UpdateReadingProgressUseCase(readingProgressRepository), epubImporter, localBookImporter, bundledEpubCatalog, pdfImporter, bundledPdfCatalog, webBookFileStore, pdfReflowCache, pdfReaderSettings, searchBooks, downloadManager };

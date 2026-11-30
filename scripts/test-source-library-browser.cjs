@@ -146,7 +146,7 @@ async function cdp(url) {
     await client.command('Network.enable'); await client.command('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await click('Atualizar'); await until('última atualização disponível'); await input('bras cubas'); await until('Memórias Póstumas'); await screenshot('offline-search');
     await client.command('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await navigate('/sources/drive-offline'); await until('Reconecte o Google Drive'); await screenshot('auth-required');
+    await navigate('/sources/drive-offline'); await until('4 livros'); await screenshot('drive-stored-tree'); // Drive by link since 26/11: no account to reconnect
     await until('Livro Root.epub'); assert.ok((await text()).includes('4 livros'),'stored Drive tree visible without auth');
     assert.ok(!(await text()).includes('Dom Casmurro.epub'), 'Root does not flatten nested books');
     const openFolder = async name => { const selector = '[aria-label=' + JSON.stringify('Abrir pasta: ' + name) + ']'; assert.ok(await client.evaluate(`(() => {const e=document.querySelector(${JSON.stringify(selector)});e?.click();return !!e;})()`)); await wait(300); };
@@ -173,7 +173,7 @@ async function cdp(url) {
     const errorState = await client.evaluate(`({ alerts: document.querySelectorAll('[role=alert]').length, text: document.body.innerText })`);
     assert.equal(errorState.alerts, 1, 'one error notice, not stacked messages'); assert.ok(!errorState.text.includes('Use Atualizar') && !errorState.text.includes('quando houver'), 'empty-state and generic refresh text do not repeat the error');
     fail=false;
-    await navigate('/sources/browser-source'); await until('20 livros'); books = []; await click('Atualizar'); await until('Nenhum EPUB ou PDF'); await screenshot('empty');
+    await navigate('/sources/browser-source'); await until('20 livros'); books = []; await click('Atualizar'); await until('Nenhum livro'); await screenshot('empty');
     books = Array.from({ length: 1000 }, (_, i) => ({ id: `remote-${i}`, title: `Livro ${String(i).padStart(4,'0')}`, url: '/fixture.epub', format: 'epub' }));
     hold=true; const start = performance.now(); await click('Atualizar'); await until('Buscando livros'); await screenshot('refreshing'); releaseResponses(); await until('1.000 livros'); const indexedMs = performance.now() - start; await wait(1000);
     const mounted = await client.evaluate(`document.querySelectorAll('[aria-label^="Abrir Livro "]').length`); assert.ok(mounted < 250, `virtualized list, mounted ${mounted}/1000`);

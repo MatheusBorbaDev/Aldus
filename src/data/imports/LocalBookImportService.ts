@@ -150,7 +150,7 @@ function unreadable(): never {
 function formatFromSignature(signature: string): BookImportFormat {
   if (signature.startsWith("%PDF-")) return "pdf";
   if (signature.startsWith("PK")) return "epub";
-  throw new Error("Formato não suportado. Selecione um arquivo EPUB ou PDF válido.");
+  throw new Error("Formato não suportado. Use EPUB, PDF, MOBI, AZW3, FB2, DOCX, TXT ou CBZ.");
 }
 
 function safeFileName(fileName: string): string {

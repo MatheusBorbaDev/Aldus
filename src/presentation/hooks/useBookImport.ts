@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
+import { Platform } from "react-native";
+import { BookFormatError, PICKER_EXTENSIONS, PICKER_MIME_TYPES } from "@/src/domain/import/bookFormats";
+import type { PreparedBook } from "@/src/data/formats/BookConversionService";
 import { BookImportLifecycle } from "@/src/domain/import/BookImportLifecycle";
 import { BookImportState, idleBookImportState, isBookImportTerminal } from "@/src/domain/types/bookImport";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
@@ -41,8 +44,12 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
       const operation = lifecycle.start({ source: "local", fileName: asset.name, fileSize: asset.size });
       const startedAt = lifecycle.current().startedAt ?? Date.now();
       importDiagnostic({ operationId: operation.operationId, source: "local", phase: "preparing", event: "start", startedAt, fileSize: asset.size, uri: asset.uri });
+      let prepared: PreparedBook | null = null;
       try {
-        const picked = asset;
+        // Outros formatos viram EPUB ou PDF antes de tudo: o aviso de duplicado e o resto da importação usam o arquivo convertido.
+        prepared = await appDependencies.bookConverter.prepare(asset, operation.signal);
+        if (!lifecycle.isCurrent(operation.operationId)) return;
+        const picked = prepared.file;
         // Fase 1: o mesmo arquivo já importado (SHA-256 no índice local da conta) pede uma decisão antes de importar.
         const duplicateCheck = await appDependencies.importDuplicates.check(picked, operation.signal);
         // Acervo, etapa 2: o mesmo arquivo de um título do acervo antigo volta para o livro que já existe na conta.
@@ -91,6 +98,8 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
         const message = friendlyImportError(error);
         lifecycle.fail(operation.operationId, message);
         importDiagnostic({ operationId: operation.operationId, source: "local", format: lifecycle.current().format, phase: "error", event: "error", startedAt, fileSize: lifecycle.current().fileSize, uri: asset.uri });
+      } finally {
+        void prepared?.dispose();
       }
   };
   const lock = () => {
@@ -105,7 +114,7 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
     if (!lock()) return;
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: ["application/epub+zip", "application/epub", "application/pdf", "application/octet-stream"],
+        type: Platform.OS === "web" ? [...PICKER_MIME_TYPES, ...PICKER_EXTENSIONS] : [...PICKER_MIME_TYPES],
         copyToCacheDirectory: true,
       });
       if (result.canceled || !result.assets[0]) return;
@@ -171,6 +180,7 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
 function friendlyImportError(error: unknown): string {
   if (!(error instanceof Error)) return "Não foi possível importar este arquivo.";
   if (error.name === "AbortError") return "Importação cancelada.";
+  if (error instanceof BookFormatError) return error.message;
   if (/formato não suportado/i.test(error.message)) return error.message;
   if (/não (é|possui).*válid|inválid|corrompid|ZIP EPUB|META-INF|OPF|capítulos legíveis/i.test(error.message)) return `Arquivo inválido: ${error.message}`;
   if (/não encontrado|não foi possível ler|identificar|acess/i.test(error.message)) return `Arquivo inacessível: ${error.message}`;

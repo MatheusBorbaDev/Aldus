@@ -1,3 +1,4 @@
+import { stripBookExtension } from "@/src/domain/import/bookFormats";
 /**
  * Capa padrão Aldus (aprovada pelo dono em 18/11/2026; especificação em docs/context/design-system.md). Para livro sem capa:
  * gerada no aparelho, nunca baixada. O mesmo título + autor (normalizados) gera sempre a mesma capa; a cor vem do próprio livro,
@@ -34,7 +35,7 @@ export function coverHash(value: string): number {
 }
 
 export function cleanCoverTitle(title: string): string {
-  return title.replace(/\.(?:epub|pdf)\s*$/i, "").replace(/\s+/g, " ").trim() || "Sem título";
+  return stripBookExtension(title).replace(/\s+/g, " ").trim() || "Sem título";
 }
 export function cleanCoverAuthor(author?: string | null): string {
   const value = author?.replace(/\s+/g, " ").trim();

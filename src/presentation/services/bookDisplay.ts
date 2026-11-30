@@ -1,3 +1,4 @@
+import { stripBookExtension } from "@/src/domain/import/bookFormats";
 import { Book, MOCK_BOOKS } from "@/src/constants/mockBooks";
 
 /**
@@ -28,6 +29,6 @@ export function readableBookTitle(book: { title: string; fileName?: string | nul
   if (catalog) return catalog.title;
   const title = book.title.trim();
   if (!title || /\s/.test(title) || !/[-_]/.test(title)) return title;
-  const spaced = title.replace(/\.(epub|pdf)$/i, "").replace(/[-_]+/g, " ").trim();
+  const spaced = stripBookExtension(title).replace(/[-_]+/g, " ").trim();
   return spaced ? spaced[0].toLocaleUpperCase("pt-BR") + spaced.slice(1) : title;
 }

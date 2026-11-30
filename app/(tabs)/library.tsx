@@ -1,3 +1,4 @@
+import { isBookFileName, SUPPORTED_FORMATS_TEXT } from "@/src/domain/import/bookFormats";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ActivityIndicator,
@@ -245,7 +246,7 @@ function LibraryContent() {
       if (!hasFiles(event)) return;
       event.preventDefault(); setDragging(false);
       const files = Array.from(event.dataTransfer?.files ?? []), books = files.filter(isBookFile);
-      if (!books.length) { setNotice("Solte um arquivo EPUB ou PDF para importar."); return; }
+      if (!books.length) { setNotice(`Solte um arquivo ${SUPPORTED_FORMATS_TEXT} para importar.`); return; }
       void importDropped(books[0]).then(started => {
         if (!started) setNotice("Espere a importação em andamento terminar e solte o arquivo de novo.");
         else if (files.length > 1) setNotice(`Importando “${books[0].name}”. Solte um arquivo por vez.`);
@@ -259,7 +260,7 @@ function LibraryContent() {
   const stopSelecting = () => { setSelecting(false); setSelection(new Set()); setNotice(null); };
 
   const addItems: ActionMenuItem[] = [
-    { key: "file", label: "Importar arquivo", description: "EPUB ou PDF deste dispositivo", icon: "document-text-outline", disabled: bookImport.busy, onPress: () => void bookImport.start() },
+    { key: "file", label: "Importar arquivo", description: SUPPORTED_FORMATS_TEXT, icon: "document-text-outline", disabled: bookImport.busy, onPress: () => void bookImport.start() },
     { key: "drive", label: "Conectar Google Drive", description: "Leia os livros das suas pastas", icon: "logo-google", onPress: () => router.push("/sources?add=drive" as never) },
     { key: "link", label: "Adicionar biblioteca por link", description: "Uma coleção de livros disponível na internet", icon: "link-outline", onPress: () => router.push("/sources?add=link" as never) },
     { key: "catalog", label: "Buscar qualquer livro", description: "Catálogo de informações: guarde mesmo sem o arquivo", icon: "search-outline", onPress: () => router.push("/catalog" as never) },
@@ -417,7 +418,7 @@ function LibraryContent() {
             <EmptyState
               icon={books.length === 0 ? "library-outline" : "search-outline"}
               title={books.length === 0 ? "Sua estante começa aqui" : "Nenhum livro encontrado"}
-              description={books.length === 0 ? "Importe um EPUB ou PDF, conecte o Google Drive ou busque em catálogos públicos." : catalogQuery ? `“${catalogQuery}” não está na sua biblioteca. Procure no catálogo e guarde o livro mesmo sem o arquivo.` : "Tente outro termo ou remova os filtros."}
+              description={books.length === 0 ? "Importe um livro do aparelho, conecte o Google Drive ou busque em catálogos públicos." : catalogQuery ? `“${catalogQuery}” não está na sua biblioteca. Procure no catálogo e guarde o livro mesmo sem o arquivo.` : "Tente outro termo ou remova os filtros."}
             >
               {books.length && catalogQuery ? <Button label="Procurar no catálogo" icon="search" variant="primary" onPress={() => router.push({ pathname: "/catalog", params: { q: catalogQuery } } as never)} /> : null}
               {books.length ? <Button label="Limpar filtros" onPress={clearFilters} /> : <Button label="Adicionar livros" icon="add" variant="primary" onPress={() => setOpenMenu("add")} />}
@@ -444,7 +445,7 @@ function LibraryContent() {
       {dragging ? (
         <View pointerEvents="none" style={[styles.dropOverlay, { borderColor: palette.accent, backgroundColor: palette.background }]}>
           <AppText variant="heading">Solte para importar</AppText>
-          <AppText variant="bodySmall" tone="secondary">Um arquivo EPUB ou PDF por vez.</AppText>
+          <AppText variant="bodySmall" tone="secondary">Um arquivo por vez: {SUPPORTED_FORMATS_TEXT}.</AppText>
         </View>
       ) : null}
       <ActionMenu visible={openMenu === "add"} title="Adicionar livros" items={addItems} onClose={() => setOpenMenu(null)} />
@@ -525,7 +526,7 @@ const LibraryBookCell = memo(function LibraryBookCell({ hideCounts, item, record
 const SANE_DATE = Date.UTC(2000, 0, 1);
 
 function isBookFile(file: File): boolean {
-  return /.(epub|pdf)$/i.test(file.name) || file.type === "application/pdf" || file.type === "application/epub+zip";
+  return isBookFileName(file.name) || file.type === "application/pdf" || file.type === "application/epub+zip";
 }
 
 /** Linhas do painel do PC: só o que o livro tem. Porcentagem some com "Ocultar porcentagem e páginas". */

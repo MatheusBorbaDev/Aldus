@@ -10,6 +10,8 @@ import { NetworkStatusService } from "@/src/data/downloads/NetworkStatusService"
 import { importDiagnostic } from "@/src/utils/importDiagnostics";
 import type { PdfFileImporter } from "@/src/data/local/PdfFileImporter";
 import { DriveError } from "@/src/data/drive/DriveErrors";
+import type { BookConversionService } from "@/src/data/formats/BookConversionService";
+import { BookFormatError, convertibleFromName } from "@/src/domain/import/bookFormats";
 
 interface DownloadRequest { url: string; headers: Record<string, string>; }
 export interface DownloadRequestResolver {
@@ -27,7 +29,7 @@ interface ActiveDownload {
 export class DownloadManager {
   private readonly active = new Map<string, ActiveDownload>();
 
-  constructor(private readonly epubImporter: EpubFileImporter, private readonly network = new NetworkStatusService(), private readonly pdfImporter?: PdfFileImporter, private readonly requestResolver?: DownloadRequestResolver) {}
+  constructor(private readonly epubImporter: EpubFileImporter, private readonly network = new NetworkStatusService(), private readonly pdfImporter?: PdfFileImporter, private readonly requestResolver?: DownloadRequestResolver, private readonly converter?: Pick<BookConversionService, "prepare">) {}
 
   async download(job: DownloadJob, onUpdate: (job: DownloadJob) => void): Promise<DownloadJob> {
     const operationId = job.operationId ?? `download-${Date.now().toString(36)}`;
@@ -143,7 +145,7 @@ export class DownloadManager {
         chunks.push(new Uint8Array(await withAbort(response.arrayBuffer(), requestController.signal)));
       }
       clearTimeout(timeout);
-      const file = new Blob(chunks.map(chunk => Uint8Array.from(chunk).buffer), { type: job.format === "pdf" ? "application/pdf" : "application/epub+zip" });
+      const file = new Blob(chunks.map(chunk => Uint8Array.from(chunk).buffer), { type: convertibleFromName(job.fileName) ? "application/octet-stream" : job.format === "pdf" ? "application/pdf" : "application/epub+zip" });
       if (!file.size) throw new DownloadError("Arquivo baixado vazio.");
       const fileName = safeFileName(job.fileName);
       current = this.phase(current, "validating", true, onUpdate, { progressKnown: false });
@@ -240,7 +242,24 @@ export class DownloadManager {
     }
   }
 
-  private importFile(job: DownloadJob, uri: string, name: string, blob: Blob | undefined, options: { signal: AbortSignal; onPhase: (update: { phase: string; cancellable: boolean }) => void }) {
+  /** MOBI, FB2, TXT e os demais são convertidos depois de baixados; no Android, o livro passa a ser o arquivo convertido. */
+  private async importFile(job: DownloadJob, uri: string, name: string, blob: Blob | undefined, options: { signal: AbortSignal; onPhase: (update: { phase: string; cancellable: boolean }) => void }) {
+    if (!this.converter || !convertibleFromName(name)) return this.importStored(job, uri, name, blob, options);
+    const prepared = await this.converter.prepare({ uri, name, size: blob?.size ?? null, file: blob }, options.signal, blob ? undefined : uri.slice(0, uri.lastIndexOf("/") + 1));
+    if (!prepared.converted) return this.importStored(job, uri, name, blob, options);
+    const { file } = prepared;
+    try {
+      const imported = await this.importStored({ ...job, format: file.mimeType === "application/pdf" ? "pdf" : "epub" }, file.uri, file.name, file.file, options);
+      if (blob) await prepared.dispose();
+      else await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      return imported;
+    } catch (error) {
+      await prepared.dispose();
+      throw error;
+    }
+  }
+
+  private importStored(job: DownloadJob, uri: string, name: string, blob: Blob | undefined, options: { signal: AbortSignal; onPhase: (update: { phase: string; cancellable: boolean }) => void }) {
     if (job.format === "pdf") {
       if (!this.pdfImporter) throw new DownloadError("Importador PDF indisponível.");
       return this.pdfImporter.importFromUri(uri, name, undefined, blob, options);
@@ -277,7 +296,7 @@ function remotePhase(phase: string): DownloadPhase {
 }
 
 function friendlyDownloadError(error: unknown): string {
-  if (error instanceof DriveError) return error.message;
+  if (error instanceof DriveError || error instanceof BookFormatError) return error.message;
   if (!(error instanceof Error) || !error.message) return "Não foi possível baixar e importar o livro.";
   if (/HTTP|download|tempo de resposta|rede|conex/i.test(error.message)) return `Erro de download: ${error.message}`;
   if (/não (é|possui).*válid|inválid|corrompid|ZIP EPUB|META-INF|OPF|capítulos legíveis/i.test(error.message)) return `Arquivo inválido: ${error.message}`;

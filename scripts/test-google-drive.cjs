@@ -42,7 +42,7 @@ const folderMeta = {mimeType:'application/vnd.google-apps.folder'};
     assert.equal(u.searchParams.get('driveId'),'shared_drive'); assert.equal(u.searchParams.get('corpora'),'drive');
     assert.equal(u.searchParams.get('q'),"'folder_123456789' in parents and trashed = false");
     if(!u.searchParams.has('pageToken')) return response({files:[file('epub1','Memórias Póstumas de Brás Cubas.epub'),file('zip','zip.zip','application/zip'),file('shortcut','O Banquete.pdf','application/vnd.google-apps.shortcut')],nextPageToken:'page2'});
-    return response({files:[file('pdf2','A Sociedade do Espetáculo.pdf','application/pdf'),file('wrong','doc.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document')]});
+    return response({files:[file('pdf2','A Sociedade do Espetáculo.pdf','application/pdf'),file('wrong','planilha.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')]});
   });
   const books=await drive.list(source); assert.deepEqual(books.map(b=>b.format),['epub','pdf']); assert.equal(requests.length,3);
   assert.ok(books.every(b=>b.sourceId===source.id)); assert.equal(books[0].author,undefined,'Do not invent authors or read EPUB to obtain them');
@@ -53,6 +53,15 @@ const folderMeta = {mimeType:'application/vnd.google-apps.folder'};
   assert.equal(acquisition.headers['X-Goog-Drive-Resource-Keys'],'epub1/key123'); assert.equal(acquisition.headers['X-Goog-Api-Key'],KEY); assert.equal(acquisition.headers.Authorization,undefined);
   await assert.rejects(drive.downloadRequest(source,'not-in-folder'),e=>e.code==='not-found');
   console.log('PASS public link: app key in header only, no account token, EPUB/PDF metadata, shared-drive pagination, index refresh, download headers');
+
+  // 30/11/2026: formatos convertidos na importação entram pela extensão; documentos do Google e extensões desconhecidas continuam fora.
+  {
+    const G='application/vnd.google-apps.',link=(id,name,targetId,targetMimeType)=>({...file(id,name,G+'shortcut'),shortcutDetails:{targetId,targetMimeType}});
+    const mixed=service(async url=>{const u=new URL(url);return u.searchParams.has('q')?response({files:[file('t1','notas.txt','text/plain'),file('c1','HQ 01.CBZ','application/octet-stream'),file('m1','livro.mobi','application/x-mobipocket-ebook'),file('m2','livro.azw3','application/octet-stream'),file('f1','livro.fb2','text/xml'),file('f2','livro.fb2.zip','application/zip'),file('d1','livro.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+      file('g1','documento.docx',G+'document'),file('x1','arquivo.cbr','application/vnd.rar'),file('x2','livro.djvu','image/vnd.djvu'),file('x3','dados.zip','application/zip'),link('s1','Emprestado.azw3','alvo1','application/octet-stream'),link('s2','Planilha.txt','alvo2',G+'spreadsheet'),link('s3','Foto','alvo3','image/png')]}):response({id:source.folderId,name:'Pasta',mimeType:G+'folder'});});
+    assert.deepEqual((await mixed.list(source)).map(b=>[b.drive.fileId,b.title,b.format]),[['t1','notas.txt','epub'],['c1','HQ 01.CBZ','pdf'],['m1','livro.mobi','epub'],['m2','livro.azw3','epub'],['f1','livro.fb2','epub'],['f2','livro.fb2.zip','epub'],['d1','livro.docx','epub'],['alvo1','Emprestado.azw3','epub']]);
+    console.log('PASS Drive link: TXT, CBZ, MOBI, AZW3, FB2 and DOCX listed by extension (also through shortcuts); Google documents, CBR, DJVU and plain ZIP stay out');
+  }
 
   // Pasta privada: com a chave do app o Google responde 404/403; a mensagem ensina a compartilhar pelo link.
   for(const [status,code] of [[401,'expired'],[403,'api'],[404,'not-found'],[429,'rate-limit'],[503,'api']]) await assert.rejects(service(async()=>new Response('',{status})).list(source),e=>e.code===code);

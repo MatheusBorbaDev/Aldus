@@ -247,7 +247,7 @@ function SourceLibraryContent({ source }: { source: UserSource }) {
   const empty = updating || searchingItems || (!view.catalog && (view.status === "error" || view.status === "auth_required")) ? null
     : searching ? <EmptyState icon="search-outline" title="Nenhum resultado nesta fonte" description="Experimente outro título ou autor." />
     : insideFolder ? <EmptyState icon="folder-open-outline" title="Pasta vazia" description="Esta pasta não contém livros ou subpastas." />
-    : view.catalog ? <EmptyState icon="library-outline" title="Nenhum EPUB ou PDF foi encontrado nesta fonte." description="Adicione arquivos à fonte e use Atualizar." />
+    : view.catalog ? <EmptyState icon="library-outline" title="Nenhum livro foi encontrado nesta fonte." description="Adicione arquivos à fonte e use Atualizar." />
     : <EmptyState icon="cloud-download-outline" title="Biblioteca ainda não atualizada" description="Use Atualizar para obter o catálogo. Nada será baixado durante a indexação.">
         <Button label="Atualizar agora" icon="refresh" variant="primary" onPress={refresh} />
       </EmptyState>;
