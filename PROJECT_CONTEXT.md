@@ -45,7 +45,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
-- Último APK: **v20** `587a51b` (versionCode 20, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:Meu DriveAldus APKAldus-1.0.0-beta.2-20-587a51b.apk` (SHA-256 `2db37e5841aa8187…`, mesmas permissões da v19). Lista de entrega 77/77 no APK; site no mesmo commit. 219 MB (v19: 156): o `libtranslate_jni.so` do ML Kit vem para 4 processadores. Próximo APK só ARM (`reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono em 30/11): APK de conferência, não entregue, com 117 MB, mesma assinatura e permissões, 77/77 e mesma lista de arquivos fora `lib/x86*`. Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
+- Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
   Lista de entrega: 81 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 157 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
@@ -192,14 +192,14 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
   PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
   (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
-- **Livros do aparelho e coleções (30/11, tarefa 4 de 8); APK NÃO:** coleções e grupos no site; pastas só no próximo APK. Sem migração.
-  FALTA (dono): APK v21, roteiro no celular (`docs/context/importacao-ocr.md` §4.1; NÃO TESTADO num Android) e decidir se a Política
+- **Livros do aparelho e coleções (30/11, tarefa 4 de 8), no APK v21; coleções e grupos também no site.** Sem migração.
+  FALTA (dono): roteiro no celular (`docs/context/importacao-ocr.md` §4.1; NÃO TESTADO num Android) e decidir se a Política
   cita a lista de pastas, que fica só no aparelho. Como testar no site: Biblioteca → ⋯ → Coleções → Nova coleção; Recentes → Agrupar.
-- **Sincronização entre aparelhos (30/11, tarefa 3 de 8), no site; APK NÃO:** regras, limites e roteiro em `docs/context/biblioteca-sync.md` §6.0.
+- **Sincronização entre aparelhos (30/11, tarefa 3 de 8), no site e no APK v21:** regras, limites e roteiro em `docs/context/biblioteca-sync.md` §6.0.
   Só o aparelho com a versão nova segue as regras novas. FALTA (dono): fazer o roteiro real com uma conta de teste (NÃO TESTADO: celular, conta e
   Supabase reais; BUG 02 aberto) e decidir sobre o **diário**: autorizar a migração `20261130120000` e aprovar o texto da Política; depois,
   ligar `READING_SESSIONS_SYNC_ENABLED`. Nessa ordem.
-- **Outros formatos de livro (30/11, tarefa 2 de 8), no site; APK NÃO:** sem migração, chave, serviço ou biblioteca nova (JSZip, cheerio e
+- **Outros formatos de livro (30/11, tarefa 2 de 8), no site e no APK v21:** sem migração, chave, serviço ou biblioteca nova (JSZip, cheerio e
   pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
   Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
   infinito com PNG danificado). PENDENTE: CBR (a biblioteca usa WebAssembly e o código UnRAR tem licença própria; CBR que é ZIP abre), DJVU
@@ -229,6 +229,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — APK v21 (`ca6fca1`) com as Tarefas 1 a 4, só ARM, no Drive: cópia idêntica, mesma assinatura e permissões da v20, 81/81 e
+  módulo de pastas no pacote. `test:critical` 157/157 antes do build. Instalação e uso num celular NÃO TESTADOS. CI verde (run 46456703796, 157/157)
+  e site no mesmo commit.
 - **30/11** — Livros do aparelho (seletor do Android, só leitura, lote, só os novos) e coleções com nome, vazias ou não, e grupos. Aviso de
   duplicado reconhece livros de outro aparelho; menus longos rolam. Sem migração (dois aparelhos simulados). Módulo Kotlin compila; pastas, seletor e arquivos reais do Android NÃO TESTADOS. Download inteira: o Android 11+ impede.
   CI verde em 7fc9979 (run 46453734800, 157/157) e site nessa versão.
@@ -241,6 +244,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Formatos TXT, CBZ, MOBI, AZW3, FB2 e DOCX convertidos na importação e no Drive por link. 7 amostras reais do libmobi abriram e
   a com DRM foi recusada (só neste PC, fora do repositório); 168 arquivos danificados sem travar (achado e evitado o laço do pdf-lib);
   posição exata e grifo no navegador em todos os de texto. Conversores num arquivo à parte (580 KB), carregado sob demanda no site.
-- **30/11** — Leitor: "Definir" e "Traduzir" no pop-up do grifo e, no PDF Original, para a palavra sob o dedo (pdf.js, sem redesenhar).
-  150/150 suítes executadas (`admin-client` não rodou), navegador (EPUB real a 1280/390/320 px, PDF real), 77/77 no site e Kotlin do
-  `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS. Política 0.14 com o texto aprovado. APK v20 e site em `587a51b`. Próximo APK só ARM (219 → 117 MB).
