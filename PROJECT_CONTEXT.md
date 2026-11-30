@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v19** `8b4e059` (versionCode 19), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-19-8b4e059.apk` (SHA-256 `0f44e62f40be346c…`). Lista de entrega 75/75 no APK e no site.
-  Lista de entrega: 75 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 146 suítes. Desde a v18, mudanças que também valem no Android (tema claro padrão, erros do cadastro por campo, respiro em cada página, aviso de boas-vindas) ainda não estão em APK.
+  Lista de entrega: 76 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 150 suítes. Desde a v18, mudanças que também valem no Android (tema claro padrão, erros do cadastro por campo, respiro em cada página, aviso de boas-vindas) ainda não estão em APK.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -171,10 +171,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
   em `android/app/src/main/assets/` e pede novo APK; (3) Play Console (US$ 25, 12 testadores por 14 dias). Marca do Google não
   verificável enquanto o login passar por `*.supabase.co` (domínio próprio na Supabase é pago).
-- **Contas no Admin (29/11), SERVIDOR IMPLANTADO em 30/11; site e APK NÃO:** regras do dono: pausa com prazo opcional (volta sozinha; admins
+- **Contas no Admin (29/11), SERVIDOR E SITE (`796084d`) NO AR em 30/11; APK NÃO:** regras do dono: pausa com prazo opcional (volta sozinha; admins
   com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem. Falta, com
-  autorização: push do site → APK. `test-admin-client` NÃO RODOU (a proteção de privacidade recusou comandos que o citavam; supõe-se que
-  tenha e-mail pessoal, arquivo não aberto) e cobre o `AdminRepository` alterado: dono roda antes do push. NÃO TESTADO: sessão real com
+  autorização: APK. `test-admin-client` PASSOU segundo o dono (30/11), que o rodou; não o executei nem abri o arquivo. NÃO TESTADO: sessão real com
   código de segurança, ações e exclusão reais, e o token real na função (`verify_jwt`; se recusar, nada é excluído). Limite: conta excluída
   libera o e-mail para novo cadastro. Termos: a seção "Encerramento" não cobre pausa, banimento e exclusão pela equipe (texto ao dono antes).
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
@@ -199,7 +198,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **30/11** — Contas no Admin: servidor aplicado (autorizado). 13 funções e os 3 arquivos da função idênticos ao repositório; RLS e
   permissões conferidas; sem login tudo nega (RPCs 42501, função 401); 12 contas inalteradas, 0 restrições; só o vínculo de
-  `aldus_admin_members` impediria exclusão (contas já protegidas). Site e APK não publicados; nenhuma ação real exercitada.
+  `aldus_admin_members` impediria exclusão (contas já protegidas). Site publicado em `796084d` (lista 76/76; telas novas no pacote no ar). APK não; nenhuma ação real exercitada.
 - **29/11** — Admin em painel: resumo que filtra, lista e visão 360; pausar, banir e excluir contas, com trava contra desfazer banimento
   pela ação antiga, exclusão em duas etapas e aviso para a pessoa bloqueada. Local: PGlite, navegador 1440/390/320 px; 149/149 suítes
   executadas (`admin-client` não rodou). Nada aplicado no servidor nem publicado.
