@@ -45,8 +45,8 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
-- Último APK: **v19** `8b4e059` (versionCode 19), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-19-8b4e059.apk` (SHA-256 `0f44e62f40be346c…`). Lista de entrega 75/75 no APK e no site.
-  Lista de entrega: 77 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 151 suítes. Desde a v18, mudanças que também valem no Android (tema claro padrão, erros do cadastro por campo, respiro em cada página, aviso de boas-vindas) ainda não estão em APK.
+- Último APK: **v20** `587a51b` (versionCode 20, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:Meu DriveAldus APKAldus-1.0.0-beta.2-20-587a51b.apk` (SHA-256 `2db37e5841aa8187…`, mesmas permissões da v19). Lista de entrega 77/77 no APK; site no mesmo commit. 219 MB (v19: 156): o `libtranslate_jni.so` do ML Kit vem para 4 processadores; tirar `x86`/`x86_64` reduziria, a decidir.
+  Lista de entrega: 77 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 151 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -172,20 +172,20 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
   em `android/app/src/main/assets/` e pede novo APK; (3) Play Console (US$ 25, 12 testadores por 14 dias). Marca do Google não
   verificável enquanto o login passar por `*.supabase.co` (domínio próprio na Supabase é pago).
-- **Contas no Admin (29/11), SERVIDOR E SITE (`796084d`) NO AR em 30/11; APK NÃO:** regras do dono: pausa com prazo opcional (volta sozinha; admins
-  com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem. Falta, com
-  autorização: APK. `test-admin-client` PASSOU segundo o dono (30/11), que o rodou; não o executei nem abri o arquivo. NÃO TESTADO: sessão real com
+- **Contas no Admin (29/11), SERVIDOR, SITE E APK v20 (30/11):** regras do dono: pausa com prazo opcional (volta sozinha; admins
+  com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem.
+  `test-admin-client` PASSOU segundo o dono (30/11), que o rodou; não o executei nem abri o arquivo. NÃO TESTADO: sessão real com
   código de segurança, ações e exclusão reais, e o token real na função (`verify_jwt`; se recusar, nada é excluído). Limite: conta excluída
   libera o e-mail para novo cadastro. Termos: a seção "Encerramento" não cobre pausa, banimento e exclusão pela equipe (texto ao dono antes).
-- **Definir e traduzir (30/11, tarefa 1 de 8), no código; APK NÃO:** Definir abre o Wikcionário; Traduzir abre o Google Tradutor no site e
+- **Definir e traduzir (30/11, tarefa 1 de 8), no site e no APK v20:** Definir abre o Wikcionário; Traduzir abre o Google Tradutor no site e
   usa o ML Kit no Android (pt/en/es; baixa ~30 MB por idioma só após confirmar, inglês já vem; depois funciona offline). `PROCESS_TEXT` não aceita
   idioma de destino, por isso não foi usado. Só o texto selecionado sai do app (até 4 palavras para definir, 300 caracteres para traduzir); o
   contexto só adivinha o idioma no aparelho. PDF Original: uma palavra por vez, sem grifo; PDF digitalizado não tem texto. NÃO TESTADO: celular,
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
   PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
-  (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: APK, com autorização.
+  (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). Já anotado: refazer "Segurança das operações"
-  (`AdminMfa.tsx`): linguagem simples, QR code e explicação. Uma chave não confirmada apareceu numa captura; o dono foi orientado a gerar outra.
+  (`AdminMfa.tsx`): linguagem simples, QR code e explicação. Uma chave apareceu numa captura, mas o dono não a usou (30/11): nada a trocar; gerar outra ao configurar.
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
@@ -208,7 +208,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **30/11** — Leitor: "Definir" e "Traduzir" no pop-up do grifo e, no PDF Original, para a palavra sob o dedo (pdf.js, sem redesenhar).
   150/150 suítes executadas (`admin-client` não rodou), navegador (EPUB real a 1280/390/320 px, PDF real), 77/77 no site e Kotlin do
-  `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS. Política 0.14 com o texto aprovado.
+  `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS. Política 0.14 com o texto aprovado. APK v20 e site em `587a51b`.
 - **30/11** — Contas no Admin: servidor aplicado (autorizado). 13 funções e os 3 arquivos da função idênticos ao repositório; RLS e
   permissões conferidas; sem login tudo nega (RPCs 42501, função 401); 12 contas inalteradas, 0 restrições; só o vínculo de
   `aldus_admin_members` impediria exclusão (contas já protegidas). Site publicado em `796084d` (lista 76/76; telas novas no pacote no ar). APK não; nenhuma ação real exercitada.
