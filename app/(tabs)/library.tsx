@@ -1,5 +1,5 @@
 import { isBookFileName, SUPPORTED_FORMATS_TEXT } from "@/src/domain/import/bookFormats";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -18,7 +18,10 @@ import { manualProgressFraction, manualProgressLabel, RECORD_FORMAT_LABELS } fro
 import { useHideReadingCounts } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { useLibrary } from "@/src/presentation/hooks/useLibrary";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
-import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
+import { allCollections, BookGroup, BookGrouping, groupBooks, usedCollections } from "@/src/domain/library/collections";
+import { deleteCollection } from "@/src/domain/usecases/EditCollection";
+import { CollectionBooksModal } from "@/src/presentation/components/CollectionBooksModal";
+import { appDependencies, emptyCollections, libraryOrganization } from "@/src/presentation/services/dependencies";
 import { BookOrganizationModal, readingStatusLabels } from "@/src/presentation/components/BookOrganizationModal";
 import { BookOrganization, inferredReadingStatus, normalizeLibraryText, OrganizationRecords } from "@/src/domain/types/libraryOrganization";
 import { BookCard as SharedBookCard } from "@/src/presentation/components/BookCard";
@@ -46,6 +49,9 @@ import { ActionMenu, ActionMenuItem, AppText, Button, Chip, ChipRow, EmptyState,
 type BookFilter = "all" | "want" | "reading" | "completed" | "unread" | "interrupted" | "favorites" | "stalled";
 type BookSort = "recent" | "title" | "author" | "progress" | "series";
 type OpenMenu = "add" | "more" | "format" | "sort" | null;
+/** Linhas da lista agrupada (por autor ou formato): título do grupo ou uma fileira de livros. */
+type GroupRow = { key: string; group: BookGroup } | { key: string; books: LibraryBook[] };
+const groupings: { value: BookGrouping; label: string }[] = [{ value: "none", label: "Sem agrupar" }, { value: "author", label: "Agrupar por autor" }, { value: "format", label: "Agrupar por formato" }];
 
 const filters: { value: BookFilter; label: string }[] = [
   { value: "all", label: "Todos" },
@@ -94,6 +100,13 @@ function LibraryContent() {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [rename, setRename] = useState<string | null>(null);
   const [manageCollections, setManageCollections] = useState(false);
+  const [emptyNames, setEmptyNames] = useState<string[]>([]);
+  const [collectionMenu, setCollectionMenu] = useState<string | null>(null);
+  /** Coleção aberta para escolher os livros; `null` = nova. */
+  const [editing, setEditing] = useState<{ name: string | null } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [grouping, setGrouping] = useState<BookGrouping>("none");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const [layoutWidth, setLayoutWidth] = useState(360);
   const [format, setFormat] = useState<'all' | 'epub' | 'pdf'>('all');
@@ -108,7 +121,7 @@ function LibraryContent() {
   const visibleBooksRef = useRef<LibraryBook[]>([]);
   const dropTarget = useRef<View>(null);
   // 19/11/2026 (dono): tocar de novo na aba Biblioteca, já nela, volta ao início da lista, como nos outros apps.
-  const listRef = useRef<FlatList<LibraryBook>>(null);
+  const listRef = useRef<FlatList<LibraryBook | GroupRow>>(null);
   useScrollToTop(listRef);
   const { width: windowWidth } = useWindowDimensions();
   const gutter = uiLayout.gutter(windowWidth);
@@ -117,9 +130,9 @@ function LibraryContent() {
   const loadOrganization = useCallback(async () => {
     const request = ++requests.current, scope = libraryAccountScope.capture();
     try {
-      const records = await libraryOrganization.list(); scope.check();
+      const [records, names] = await Promise.all([libraryOrganization.list(), emptyCollections.list().catch(() => [])]); scope.check();
       if (request !== requests.current) return;
-      setOrganization(records); setOrganizationError(null);
+      setOrganization(records); setEmptyNames(names); setOrganizationError(null);
     } catch (failure) {
       if (request !== requests.current) return;
       try { scope.check(); } catch { return; }
@@ -131,7 +144,7 @@ function LibraryContent() {
     await loadOrganization(); await reload();
   };
   useEffect(() => { void loadOrganization().catch(() => undefined); return () => { requests.current++; }; }, [books, loadOrganization]);
-  const collections = useMemo(() => [...new Set(books.flatMap(book => organization[book.id]?.collections ?? []))].sort((a, b) => a.localeCompare(b, "pt-BR")), [books, organization]);
+  const collections = useMemo(() => allCollections(usedCollections(books, organization), emptyNames), [books, organization, emptyNames]);
   useEffect(() => { if (collection && !collections.includes(collection)) setCollection(""); }, [collection, collections]);
   // Callbacks estáveis: a célula memoizada (LibraryBookCell) só redesenha quando os próprios dados mudam (onda 2, P1).
   const toggleSelection = useCallback((id: string) => setSelection(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; }), []);
@@ -207,6 +220,18 @@ function LibraryContent() {
   const stalledCount = useMemo(() => books.filter(book => isStalled(book, organization[book.id])).length, [books, organization]);
   const visibleFilters = stalledCount || filter === "stalled" ? [...filters, stalledFilter] : filters;
 
+  const groupRows = useMemo<GroupRow[] | null>(() => grouping === "none" ? null : groupBooks(visibleBooks, grouping, book => toCardBook(book, organization[book.id]).author).flatMap(group => {
+    const rows: GroupRow[] = [{ key: group.key, group }];
+    if (!collapsed.has(group.key)) for (let i = 0; i < group.books.length; i += columns) rows.push({ key: group.books[i].id, books: group.books.slice(i, i + columns) });
+    return rows;
+  }), [grouping, visibleBooks, organization, collapsed, columns]);
+  const toggleGroup = useCallback((key: string) => setCollapsed(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; }), []);
+  const renderRow = useCallback(({ item }: { item: LibraryBook | GroupRow }) => {
+    if ("group" in item) return <GroupHeader group={item.group} collapsed={collapsed.has(item.key)} onToggle={toggleGroup} />;
+    if ("books" in item) return <View style={[styles.groupRow, columns > 1 ? styles.gridRow : null]}>{item.books.map(book => <Fragment key={book.id}>{renderBook({ item: book })}</Fragment>)}</View>;
+    return renderBook({ item });
+  }, [renderBook, collapsed, toggleGroup, columns]);
+
   const selectedSort =
     sorts.find((item) => item.value === sort)?.label ??
     "Adicionados recentemente";
@@ -214,7 +239,8 @@ function LibraryContent() {
   const paddingTop = Platform.OS === "web" ? space.xxl : Math.max(insets.top, space.lg);
   const filtersActive = Boolean(query || filter !== "all" || format !== "all" || collection);
   const catalogQuery = libraryCatalogQuery(query);
-  visibleBooksRef.current = visibleBooks;
+  // Shift + clique segue a ordem da tela: com grupos, a ordem deles, sem os recolhidos.
+  visibleBooksRef.current = groupRows ? groupRows.flatMap(row => "books" in row ? row.books : []) : visibleBooks;
   const focusedBook = desktop && focusedId ? books.find(book => book.id === focusedId && !book.isDeleted) ?? null : null;
   const focusedCard = focusedBook ? toCardBook(focusedBook, organization[focusedBook.id]) : null;
   const focusedDetails = focusedBook ? desktopBookDetails(focusedBook, organization[focusedBook.id], hideCounts) : [];
@@ -278,9 +304,30 @@ function LibraryContent() {
   const formatItems: ActionMenuItem[] = (["all", "epub", "pdf"] as const).map(value => ({
     key: value, label: value === "all" ? "Todos os formatos" : value.toUpperCase(), icon: format === value ? "checkmark" : "ellipse-outline", onPress: () => setFormat(value),
   }));
-  const sortItems: ActionMenuItem[] = sorts.map(item => ({
+  const sortItems: ActionMenuItem[] = [...sorts.map((item): ActionMenuItem => ({
     key: item.value, label: item.label, icon: sort === item.value ? "checkmark" : "ellipse-outline", onPress: () => setSort(item.value),
-  }));
+  })), ...groupings.map((item): ActionMenuItem => ({
+    key: `group-${item.value}`, label: item.label, icon: grouping === item.value ? "checkmark" : "albums-outline", onPress: () => { setGrouping(item.value); setCollapsed(new Set()); },
+  }))];
+  const collectionSize = (name: string) => books.filter(book => organization[book.id]?.collections.includes(name)).length;
+  const collectionItems: ActionMenuItem[] = collectionMenu === null ? [] : [
+    { key: "show", label: "Ver livros", icon: "eye-outline", onPress: () => { clearFilters(); setCollection(collectionMenu); setManageCollections(false); } },
+    { key: "books", label: "Adicionar ou remover livros", icon: "checkbox-outline", onPress: () => setEditing({ name: collectionMenu }) },
+    { key: "rename", label: "Renomear", icon: "create-outline", onPress: () => setRename(collectionMenu) },
+    { key: "delete", label: "Excluir coleção", description: "Os livros continuam na Biblioteca", icon: "trash-outline", onPress: () => setDeleting(collectionMenu) },
+  ];
+  const removeCollection = async (name: string) => {
+    const scope = libraryAccountScope.capture();
+    setDeleting(null);
+    try {
+      await deleteCollection(libraryOrganization, emptyCollections, name, scope.check); scope.check();
+      setNotice(`Coleção “${name}” excluída. Os livros continuam na Biblioteca.`);
+    } catch (failure) {
+      try { scope.check(); } catch { return; }
+      setNotice(failure instanceof Error ? failure.message : "Não foi possível excluir a coleção. Tente de novo.");
+    }
+    await refreshOrganization().catch(() => undefined);
+  };
   const formatLabel = format === "all" ? "Todos" : format.toUpperCase();
 
   const header = (
@@ -306,26 +353,38 @@ function LibraryContent() {
       ) : null}
       <View style={styles.toolbar}>
         <Button label={format === "all" ? "Formato" : formatLabel} variant="ghost" icon="funnel-outline" trailingIcon="chevron-down" style={styles.toolbarShrink} accessibilityLabel={`Filtrar formato: ${formatLabel}`} onPress={() => setOpenMenu("format")} />
-        <Button label={sortShortLabels[sort]} variant="ghost" icon="swap-vertical-outline" style={styles.toolbarShrink} accessibilityLabel={`Ordenar livros: ${selectedSort}`} onPress={() => setOpenMenu("sort")} />
+        <Button label={sortShortLabels[sort]} variant="ghost" icon="swap-vertical-outline" style={styles.toolbarShrink} accessibilityLabel={`Ordenar e agrupar livros: ${selectedSort}${grouping === "none" ? "" : grouping === "author" ? ", por autor" : ", por formato"}`} onPress={() => setOpenMenu("sort")} />
         <View style={styles.toolbarSpacer} />
         <IconButton icon={layout === "grid" ? "list-outline" : "grid-outline"} label={layout === "grid" ? "Exibir em lista" : "Exibir em grade"} onPress={() => setLayout(layout === "grid" ? "list" : "grid")} />
       </View>
 
       {manageCollections ? (
         <View style={styles.panel}>
-          <ListGroup title="Suas coleções" footer={collections.length ? undefined : "Nenhuma coleção ainda. Uma coleção reúne pelo menos um livro."}>
+          <ListGroup title="Suas coleções" footer={collections.length ? undefined : "Nenhuma coleção ainda."}>
             {collections.map(name => (
               <ListRow
                 key={name}
                 title={name}
-                description={`${books.filter(book => organization[book.id]?.collections.includes(name)).length} livros`}
+                description={collectionSize(name) === 0 ? "Vazia, só neste aparelho" : collectionSize(name) === 1 ? "1 livro" : `${collectionSize(name)} livros`}
                 icon="albums-outline"
-                trailing={<Button label="Renomear" variant="ghost" disabled={!!organizationError} accessibilityLabel={`Renomear coleção ${name}`} onPress={() => setRename(name)} />}
+                disabled={!!organizationError}
+                accessibilityHint="Ver, escolher livros, renomear ou excluir"
+                onPress={() => setCollectionMenu(name)}
               />
             ))}
           </ListGroup>
+          {deleting !== null ? (
+            <View style={[styles.confirm, { backgroundColor: palette.surfaceSecondary }]}>
+              <AppText variant="label" accessibilityRole="alert">{`Excluir a coleção “${deleting}”?`}</AppText>
+              <AppText variant="bodySmall" tone="secondary">Os livros continuam na Biblioteca. A exclusão vale para todos os seus aparelhos.</AppText>
+              <View style={styles.panelActions}>
+                <Button label="Excluir coleção" onPress={() => void removeCollection(deleting)} />
+                <Button label="Cancelar" variant="ghost" onPress={() => setDeleting(null)} />
+              </View>
+            </View>
+          ) : null}
           <View style={styles.panelActions}>
-            <Button label="Criar coleção com livros" icon="add" onPress={() => { startSelecting(); setNotice("Selecione os livros e toque em Organizar seleção para criar uma coleção. Uma coleção reúne pelo menos um livro."); setManageCollections(false); }} />
+            <Button label="Nova coleção" icon="add" disabled={!!organizationError} onPress={() => setEditing({ name: null })} />
             <Button label="Fechar" variant="ghost" onPress={() => setManageCollections(false)} />
           </View>
         </View>
@@ -402,13 +461,13 @@ function LibraryContent() {
         <FlatList
           ref={listRef}
           testID="library-book-list"
-          data={visibleBooks}
-          key={`columns-${columns}-${layout}`}
-          numColumns={columns}
-          keyExtractor={(book) => book.id}
-          renderItem={renderBook}
+          data={(groupRows ?? visibleBooks) as Array<LibraryBook | GroupRow>}
+          key={groupRows ? `groups-${columns}-${layout}` : `columns-${columns}-${layout}`}
+          numColumns={groupRows ? 1 : columns}
+          keyExtractor={item => "key" in item ? item.key : item.id}
+          renderItem={renderRow}
           contentContainerStyle={[styles.list, { paddingHorizontal: gutter, paddingTop }]}
-          columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
+          columnWrapperStyle={!groupRows && columns > 1 ? styles.gridRow : undefined}
           initialNumToRender={12}
           maxToRenderPerBatch={12}
           windowSize={7}
@@ -452,11 +511,18 @@ function LibraryContent() {
       <ActionMenu visible={openMenu === "add"} title="Adicionar livros" items={addItems} onClose={() => setOpenMenu(null)} />
       <ActionMenu visible={openMenu === "more"} title="Biblioteca" items={moreItems} onClose={() => setOpenMenu(null)} />
       <ActionMenu visible={openMenu === "format"} title="Formato" items={formatItems} onClose={() => setOpenMenu(null)} />
-      <ActionMenu visible={openMenu === "sort"} title="Ordenar livros" items={sortItems} onClose={() => setOpenMenu(null)} />
+      <ActionMenu visible={openMenu === "sort"} title="Ordenar e agrupar" items={sortItems} onClose={() => setOpenMenu(null)} />
+      <ActionMenu visible={collectionMenu !== null} title={collectionMenu ?? ""} items={collectionItems} onClose={() => setCollectionMenu(null)} />
+      {editing ? <CollectionBooksModal name={editing.name} onClose={() => setEditing(null)}
+        books={books.filter(book => !book.isDeleted).map(book => { const card = toCardBook(book, organization[book.id]); return { id: book.id, title: card.title, author: card.author, member: editing.name !== null && (organization[book.id]?.collections.includes(editing.name) ?? false) }; })}
+        onSaved={async (name, count) => {
+          setNotice(editing.name === null ? `Coleção “${name}” criada com ${count} ${count === 1 ? "livro" : "livros"}.` : `Coleção “${name}” atualizada: ${count} ${count === 1 ? "livro" : "livros"}.`);
+          await refreshOrganization();
+        }} /> : null}
       {organizing ? <BookOrganizationModal book={organizing} record={organization[organizing.id]} onClose={() => setOrganizing(null)} onSaved={refreshOrganization} /> : null}
       {bulkOpen || rename ? <LibraryBulkModal bookIds={rename ? books.filter(book => organization[book.id]?.collections.includes(rename)).map(book => book.id) : selectedIds} collections={collections} rename={rename ?? undefined} onClose={() => { setBulkOpen(false); setRename(null); }} onSaved={async (count, replacement) => {
         await refreshOrganization(); if (rename && collection === rename && replacement) setCollection(replacement);
-        setNotice(`${count} ${count === 1 ? 'livro atualizado' : 'livros atualizados'}. ${count ? 'As alterações estão salvas no dispositivo.' : 'A organização já estava atualizada.'}`);
+        setNotice(rename && replacement ? `Coleção renomeada para “${replacement}”.` : `${count} ${count === 1 ? 'livro atualizado' : 'livros atualizados'}. ${count ? 'As alterações estão salvas no dispositivo.' : 'A organização já estava atualizada.'}`);
         setSelecting(false); setSelection(new Set());
       }} /> : null}
       <BookImportModal
@@ -482,6 +548,20 @@ function LibraryContent() {
     </View>
   );
 }
+
+/** Título de um grupo; tocar recolhe ou mostra os livros dele. */
+const GroupHeader = memo(function GroupHeader({ group, collapsed, onToggle }: { group: BookGroup; collapsed: boolean; onToggle(key: string): void }) {
+  const { palette } = useAppTheme();
+  const count = `${group.books.length} ${group.books.length === 1 ? "livro" : "livros"}`;
+  return (
+    <Pressable accessibilityRole="button" aria-expanded={!collapsed} accessibilityState={{ expanded: !collapsed }} accessibilityLabel={`${group.title}, ${count}`} onPress={() => onToggle(group.key)}
+      android_ripple={{ color: palette.surfaceSecondary }} style={[styles.groupHeader, { borderBottomColor: palette.separator }]}>
+      <AppText variant="heading" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>{group.title}</AppText>
+      <AppText variant="caption" tone="secondary">{count}</AppText>
+      <Ionicons name={collapsed ? "chevron-down" : "chevron-up"} size={18} color={palette.secondaryText} />
+    </Pressable>
+  );
+});
 
 interface LibraryBookCellProps {
   hideCounts: boolean;
@@ -579,6 +659,9 @@ const styles = StyleSheet.create({
   toolbarShrink: { flexShrink: 1, minWidth: 0 },
   toolbarSpacer: { flexGrow: 1 },
   panel: { gap: space.md },
+  confirm: { gap: space.sm, padding: space.md, borderRadius: radius.lg },
+  groupHeader: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, marginBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  groupRow: { flexDirection: "row" },
   panelActions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   selectionBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, padding: space.sm, paddingLeft: space.lg, borderRadius: radius.lg },
   inlineError: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },

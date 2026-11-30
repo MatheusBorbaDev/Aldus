@@ -3,7 +3,8 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, Text
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LibraryBulkAction, organizeLibrarySelection } from "@/src/domain/usecases/OrganizeLibrarySelection";
 import { readingStatuses } from "@/src/domain/types/libraryOrganization";
-import { libraryOrganization } from "@/src/presentation/services/dependencies";
+import { renameCollection } from "@/src/domain/usecases/EditCollection";
+import { emptyCollections, libraryOrganization } from "@/src/presentation/services/dependencies";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { readingStatusLabels } from "./BookOrganizationModal";
@@ -36,9 +37,9 @@ export function LibraryBulkModal({ bookIds, collections, rename, onClose, onSave
   const apply = async () => {
     setSaving(true); setError(null);
     try {
-      const action: LibraryBulkAction = rename ? { kind: "rename-collection", name: rename, replacement: name }
-        : "name" in selected.action ? { ...selected.action, name } : selected.action;
-      const count = await organizeLibrarySelection(libraryOrganization, bookIds, action, scope.check);
+      const action: LibraryBulkAction = "name" in selected.action ? { ...selected.action, name } : selected.action;
+      const count = rename ? await renameCollection(libraryOrganization, emptyCollections, rename, name, scope.check)
+        : await organizeLibrarySelection(libraryOrganization, bookIds, action, scope.check);
       scope.check(); if (!live.current) return;
       setCommitted(true);
       await onSaved(count, rename ? name.trim() : undefined);

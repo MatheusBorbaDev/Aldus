@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v20** `587a51b` (versionCode 20, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:Meu DriveAldus APKAldus-1.0.0-beta.2-20-587a51b.apk` (SHA-256 `2db37e5841aa8187…`, mesmas permissões da v19). Lista de entrega 77/77 no APK; site no mesmo commit. 219 MB (v19: 156): o `libtranslate_jni.so` do ML Kit vem para 4 processadores. Próximo APK só ARM (`reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono em 30/11): APK de conferência, não entregue, com 117 MB, mesma assinatura e permissões, 77/77 e mesma lista de arquivos fora `lib/x86*`. Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 79 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 155 suítes.
+  Lista de entrega: 81 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 157 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -108,11 +108,13 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | --- | --- | --- | --- |
 | Biblioteca (lista, filtros, busca vazia → catálogo, voltar ao topo) | `app/(tabs)/library.tsx` | `comp/BookCard.tsx`, `comp/BookCover.tsx`, `comp/bookCoverPresentation.ts`, `src/presentation/stores/libraryStore.ts`, `src/presentation/hooks/useLibrary.ts` | library-ui, `test:library:web` |
 | Organizar, estantes, lote, "Quero ler", nota/resenha | `comp/BookOrganizationModal.tsx`, `comp/LibraryBulkModal.tsx` | `dom/usecases/OrganizeLibrarySelection.ts`, `dom/library/readingShelves.ts`, `data/local/LibraryOrganizationStore.ts` | book-organization-modal, library-organization, `test:library:bulk:web` |
+| Coleções (criar, livros, renomear, excluir) e agrupar por autor ou formato (30/11) | `dom/usecases/EditCollection.ts`, `dom/library/collections.ts` | `comp/CollectionBooksModal.tsx`, painel e grupos em `app/(tabs)/library.tsx`, vazias em `data/local/EmptyCollectionsStore.ts`, renomear em `comp/LibraryBulkModal.tsx`; `docs/context/biblioteca-sync.md` §6.0.1 | collections, `test:library:bulk:web` |
 | Biblioteca no PC (painel, Ctrl/Shift, soltar arquivo, barra lateral) | `comp/desktop/DesktopSidebar.tsx`, `comp/desktop/DesktopBookPanel.tsx` | `src/presentation/layout/desktopSelection.ts`, `comp/desktop/DesktopColumns.tsx` | desktop-layout, `test:desktop:web` |
 | Catálogo / aba Descobrir (vitrine, sortear, ficha, Google Books) | `src/presentation/screens/CatalogScreen.tsx`, `app/(tabs)/search.tsx`, `app/catalog.tsx` | `dom/catalog/catalogShelves.ts` (`pickSurprise`), `data/catalog/{CatalogService,catalogSources,catalogLinking}.ts`, `comp/catalog/*` | catalog, catalog-records, discover-ui |
 | Livro sem arquivo e progresso manual | `dom/catalog/recordBook.ts` | `dom/catalog/catalogLink.ts`, `comp/catalog/CatalogLinkPrompt.tsx` | catalog-records, record-books-sql |
 | Importar EPUB/PDF (arquivo, "Abrir com", duplicados) | `data/imports/LocalBookImportService.ts`, `src/presentation/hooks/useBookImport.ts` | `comp/BookImportModal.tsx`, `data/epub/*`, `data/local/PdfFileImporter.ts`, `data/imports/ImportDuplicateService.ts`, `dom/library/incomingFile.ts`, `app/open-file.tsx`, `app/+native-intent.tsx`, hash nativo `modules/aldus-file-hash` | book-import, import-duplicates, open-with, file-hash |
 | Outros formatos (30/11): TXT, CBZ, MOBI/AZW3 sem DRM, FB2 e DOCX, **convertidos no aparelho antes da importação** para EPUB (CBZ → PDF); servidor, Sync e leitor seguem só com EPUB e PDF | `data/formats/BookConversionService.ts` (`prepare`, chamado por `useBookImport` e `DownloadManager`) | extensões, tipos do seletor, assinaturas e avisos `dom/import/bookFormats.ts`; conversores sob demanda `data/formats/readers.ts` (`txtBook`, `fb2Book`, `docxBook`, `mobiBook` + `mobiFile`, `comicPdf`), `epubBuilder.ts` (sempre o mesmo resultado), `markup.ts` (limpeza), `bytes.ts` (codificações); arquivos `conversionFiles{,.native}.ts`; imagens no Android `modules/aldus-image`; Drive pela extensão em `GoogleDriveService` | book-formats, google-drive, `test:formats:web` (amostras em `scripts/book-format-fixtures.cjs`) |
+| Livros do aparelho (30/11, só Android): pastas, só os novos, importação em lote | `data/imports/DeviceBooksService.ts` | tela `src/presentation/screens/DeviceBooksScreen.tsx` (`app/import/device.tsx`), regras `dom/import/deviceBooks.ts`, mensagens `dom/import/importErrors.ts`, módulo só de leitura `modules/aldus-folders` + `data/imports/deviceFolders{,.native}.ts` | device-books, `test:device-books:web`; limites e roteiro em `docs/context/importacao-ocr.md` §4.1 |
 | Importar Goodreads (CSV) | `src/presentation/screens/GoodreadsImportScreen.tsx`, `app/import/goodreads.tsx` | `dom/library/goodreads{Csv,Import}.ts`, `data/catalog/goodreadsImporter.ts` | goodreads-import |
 | Capa padrão e capas | `dom/catalog/defaultCover.ts`, `comp/BookCover.tsx` | `src/utils/coverHelper.ts`, `src/presentation/services/PdfThumbnailGenerator.*` | book-covers, cover-thumbnails |
 | Acervo embutido (domínio público) | `data/library/bundledCatalog.ts`, `data/library/bundledBookManifest.json` | `data/epub/BundledEpubCatalog.ts`, `data/imports/LegacyBundledReattachService.ts` | bundled-catalog, legacy-reattach |
@@ -189,6 +191,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
   PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
   (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
+- **Livros do aparelho e coleções (30/11, tarefa 4 de 8); APK NÃO:** coleções e grupos no site; pastas só no próximo APK. Sem migração.
+  FALTA (dono): APK v21, roteiro no celular (`docs/context/importacao-ocr.md` §4.1; NÃO TESTADO num Android) e decidir se a Política
+  cita a lista de pastas, que fica só no aparelho. Como testar no site: Biblioteca → ⋯ → Coleções → Nova coleção; Recentes → Agrupar.
 - **Sincronização entre aparelhos (30/11, tarefa 3 de 8), no site; APK NÃO:** regras, limites e roteiro em `docs/context/biblioteca-sync.md` §6.0.
   Só o aparelho com a versão nova segue as regras novas. FALTA (dono): fazer o roteiro real com uma conta de teste (NÃO TESTADO: celular, conta e
   Supabase reais; BUG 02 aberto) e decidir sobre o **diário**: autorizar a migração `20261130120000` e aprovar o texto da Política; depois,
@@ -223,6 +228,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Livros do aparelho (seletor do Android, só leitura, lote, só os novos) e coleções com nome, vazias ou não, e grupos. Aviso de
+  duplicado reconhece livros de outro aparelho; menus longos rolam. Sem migração (dois aparelhos simulados). Cada proteção desfeita faz o
+  teste falhar. Módulo Kotlin compila; pastas, seletor e arquivos reais do Android NÃO TESTADOS. Download inteira: o Android 11+ impede.
 - **30/11** — Sincronização: cinco falhas corrigidas, escolha de posição e estado no leitor; dois aparelhos simulados (Postgres local). Diário desligado (migração não aplicada); conta, Supabase e celular reais NÃO TESTADOS. CI FALHOU em `90aa6eb`
   (run 46440062214, 154/155): `reflow-finalization` supunha trabalho maior que uma fatia de 48 ms; agora usa relógio simulado (app sem mudança).
   CI verde em `e20278d` (run 46443065518, 155/155; audit: 3 altas e 6 moderadas, nenhuma crítica).
@@ -235,6 +243,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Leitor: "Definir" e "Traduzir" no pop-up do grifo e, no PDF Original, para a palavra sob o dedo (pdf.js, sem redesenhar).
   150/150 suítes executadas (`admin-client` não rodou), navegador (EPUB real a 1280/390/320 px, PDF real), 77/77 no site e Kotlin do
   `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS. Política 0.14 com o texto aprovado. APK v20 e site em `587a51b`. Próximo APK só ARM (219 → 117 MB).
-- **30/11** — Contas no Admin: servidor aplicado (autorizado). 13 funções e os 3 arquivos da função idênticos ao repositório; RLS e
-  permissões conferidas; sem login tudo nega (RPCs 42501, função 401); 12 contas inalteradas, 0 restrições; só o vínculo de
-  `aldus_admin_members` impediria exclusão (contas já protegidas). Site publicado em `796084d` (lista 76/76; telas novas no pacote no ar). APK não; nenhuma ação real exercitada.

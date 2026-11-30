@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { AppText } from "./Text";
@@ -45,6 +45,8 @@ export function ActionMenu({ visible, title, items, onClose }: ActionMenuProps) 
           ]}
         >
           <AppText variant="heading" style={styles.title}>{title}</AppText>
+          {/* Menu comprido, celular deitado ou texto ampliado: as opções rolam, e o título e Cancelar continuam na tela. */}
+          <ScrollView style={styles.items} contentContainerStyle={styles.itemsContent}>
           {items.map(item => (
             <Pressable
               key={item.key}
@@ -66,6 +68,7 @@ export function ActionMenu({ visible, title, items, onClose }: ActionMenuProps) 
               </View>
             </Pressable>
           ))}
+          </ScrollView>
           <Button label="Cancelar" variant="ghost" onPress={onClose} style={styles.cancel} />
         </View>
       </View>
@@ -76,7 +79,10 @@ export function ActionMenu({ visible, title, items, onClose }: ActionMenuProps) 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
   rootWide: { justifyContent: "center", alignItems: "center", padding: space.xxl },
+  items: { flexGrow: 0, flexShrink: 1 },
+  itemsContent: { gap: space.xxs },
   sheet: {
+    maxHeight: "94%",
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingTop: space.xl,

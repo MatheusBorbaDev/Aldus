@@ -44,6 +44,7 @@ import { IndexedDbPdfReflowCacheRepository } from "@/src/data/repositories/Index
 import { PdfReaderSettingsStore } from "@/src/data/local/PdfReaderSettingsStore";
 import { LibraryOrganizationStore } from "@/src/data/local/LibraryOrganizationStore";
 import { LocalBookImportService } from "@/src/data/imports/LocalBookImportService";
+import { EmptyCollectionsStore } from "@/src/data/local/EmptyCollectionsStore";
 import { DeviceBooksService } from "@/src/data/imports/DeviceBooksService";
 import { deviceFolders } from "@/src/data/imports/deviceFolders";
 import { ImportDuplicateService } from "@/src/data/imports/ImportDuplicateService";
@@ -95,4 +96,5 @@ const pdfReflowCache = scopeBookData(useWebStorage ? new IndexedDbPdfReflowCache
 const pdfReaderSettings = scopeBookData(journalReadingData(rawPdfSettings,'pdf_position',librarySyncEngine), bookRepository);
 const downloadManager = new DownloadManager(epubImporter, undefined, pdfImporter, driveDownloadResolver, bookConverter);
 export const libraryOrganization = new AccountOrganizationRepository(journalOrganization(rawOrganization,librarySyncEngine), bookRepository);
+export const emptyCollections = new EmptyCollectionsStore();
 export const appDependencies = { deviceBooks, bookConverter, importDuplicates, readingSessions, legacyReattach, readingMilestones, bookRepository, chapterRepository, readingProgressRepository, bookmarkRepository, highlightRepository, librarySync, librarySyncEngine, libraryReplica, privateBookFiles, getLibrary: new GetLibraryUseCase(bookRepository, libraryOrganization), seedMockBook: new SeedMockBookUseCase(bookRepository, chapterRepository, readingProgressRepository), openBook: new OpenBookUseCase(bookRepository, chapterRepository, readingProgressRepository, libraryOrganization, (id,signal)=>privateBookFiles.ensureLocal(id,signal), id=>librarySync.markPositionSeen(id).catch(()=>undefined)), updateReadingProgress: new UpdateReadingProgressUseCase(readingProgressRepository), epubImporter, localBookImporter, bundledEpubCatalog, pdfImporter, bundledPdfCatalog, webBookFileStore, pdfReflowCache, pdfReaderSettings, searchBooks, downloadManager };

@@ -24,8 +24,9 @@ repositórios por conta, `LibraryLocalReplica`, journal, service e coordinator a
 - Operação em lote reutiliza a escrita local/CAS e os guards de conta. Não prometa
   transação remota de lote: o servidor aplica por livro. Serialização por runtime não
   comprova atomicidade entre abas Web independentes.
-- Coleção é associação existente de livros; não acrescente entidade paralela de coleção
-  vazia sem uma mudança de produto explícita. Seleção da UI limpa ao trocar de conta.
+- Coleção é um nome na organização de cada livro e já sincroniza; não crie entidade nem tabela.
+  Só o nome de uma coleção vazia fica no aparelho, por conta (`EmptyCollectionsStore`, pedido do
+  dono em 30/11/2026). Seleção da UI limpa ao trocar de conta.
 
 ## Arquivos e conta remota
 

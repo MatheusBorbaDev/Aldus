@@ -141,6 +141,16 @@ perfil do navegador, não outra aba); W = web. "Sincronizar" = Ajustes → Conta
 7. Com uma pergunta aberta, fechar o app e abrir de novo: a pergunta continua. Repetir 3 com um PDF, em PDF Original e em Leitura Livre.
 Anotar aparelho, versão, hora, passo, esperado e o que apareceu. Não enviar capturas com e-mail, livros ou notas pessoais.
 
+### 6.0.1. Coleções (30/11/2026)
+
+Uma coleção é um nome em `organization.collections` de cada livro: um livro pode estar em até 100, e isso **já sincroniza, sem migração**
+(conferido com dois aparelhos simulados e as migrations do repositório). Criar e escolher livros (`editCollection`), renomear
+(`renameCollection`; um nome igual reúne as duas) e excluir (`deleteCollection`; os livros ficam) usam a organização por livro, numa gravação
+única. Nome novo que só muda acento ou maiúscula é recusado; os que já existem não mudam. **Limites:** a coleção vazia fica só no aparelho, por
+conta, até ganhar o primeiro livro. Ela é guardada quando o editor tira o último livro; pela seleção em lote, por Organizar ou ao remover o
+livro, ela some como antes. Agrupar por autor ou formato é só visual e volta a "Sem agrupar" ao reabrir. Os formatos convertidos aparecem
+como EPUB ou PDF.
+
 ### 6.1. SaaS freemium — Etapa 1 (15/10/2026)
 
 IMPLEMENTADO LOCALMENTE / IMPLANTAÇÃO REMOTA PENDENTE. Catálogo autoritativo em

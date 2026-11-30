@@ -40,6 +40,47 @@ abort impede iniciar parse/publicação de seu retorno tardio. O ZIP e o documen
 ainda precisam caber em memória; isto não demonstra capacidade ilimitada ou Amêndoas físico.
 
 
+### 4.1. Livros do aparelho (30/11/2026, só Android)
+
+**Acesso:** seletor de pastas do sistema (`modules/aldus-folders`, `ACTION_OPEN_DOCUMENT_TREE`), guardado **só para leitura**, sem permissão nova
+no manifesto. O seletor do Expo também guardaria a permissão de escrita. O Android 11+ **não deixa escolher Download inteira**, nem a raiz da memória
+ou do cartão (documentação oficial); para esses arquivos há "Escolher vários arquivos". Pasta movida ou apagada perde o acesso: aparece
+"Sem acesso" e nada é esquecido.
+
+**Novos e repetidos** (`DeviceBooksService`, `deviceBooks.ts`): o registro por conta guarda endereço, tamanho, data e SHA-256 do original. Mesmo
+endereço, tamanho e data = conhecido, sem ler. Senão, só lê o arquivo se o tamanho for igual ao de um livro ou arquivo conhecido. Na importação
+compara o original e depois o resultado convertido. `ImportDuplicateService.find` agora também usa o `fileHash` do Sync (vale para a
+importação normal): reconhece livros de outro aparelho. Repetido é pulado. Removido da Biblioteca e "Não mostrar mais" não voltam como novos.
+
+**Privacidade:** pastas, nomes e registro ficam só no aparelho, por conta. Nada de uma pasta começa marcado (pode haver documentos pessoais, e o
+importado vai para a nuvem privada). O acesso só é devolvido quando nenhuma conta do aparelho usa a pasta.
+
+**Limites:** sem busca automática nem em segundo plano; procura ao abrir a tela e no botão. Até 5.000 arquivos, 5.000 subpastas e 24 níveis por
+pasta; 50 pastas. Nomes iniciados por ponto e `.zip` comuns são ignorados. Convertido que veio de outro aparelho aparece como novo até a
+importação, e não se repete se o resultado da conversão for igual (páginas de CBZ decodificadas pelo Android podem variar). Arquivo acima de
+512 MiB só é reconhecido se já entrou por esta tela. Sair é bloqueado durante a importação; o sistema pode interromper o app em segundo plano
+(o que já entrou fica). Cada livro é copiado uma vez para o cache e apagado em seguida: precisa desse espaço livre.
+
+**Roteiro no Android (NÃO TESTADO num aparelho).** Use cópias de livros livres, numa conta de teste.
+1. No gerenciador de arquivos, crie `Documentos/Teste Aldus` com um EPUB, um PDF e um TXT; dentro dela, a subpasta `Mais`, com outro EPUB e um
+   FB2. Ponha também uma foto e um PDF que não seja livro.
+2. Biblioteca → + → Livros do aparelho → Escolher pasta → `Teste Aldus` → Usar esta pasta → Permitir. Não deve surgir pedido de "acesso a todos os
+   arquivos". Esperado: 6 novos, com formato, tamanho e subpasta; nenhum marcado; a foto não aparece.
+3. Marque o PDF que não é livro → Não mostrar mais. Esperado: 5 novos.
+4. Marcar todos → Importar 5 livros. Esperado: "Importando 1 de 5…" e depois "5 livros importados." Abra o EPUB, o PDF e o TXT.
+5. Volte à tela e toque em Procurar livros novos. Esperado: 0 novos. Feche o app, reinicie o celular e repita: a pasta continua lá.
+6. Renomeie um EPUB, copie o TXT com outro nome e ponha um EPUB novo na pasta. Procurar: só **1 novo**. Importe.
+7. Remova um livro importado da Biblioteca. Procurar: ele não volta como novo; em Mostrar também, aparece "Removido da Biblioteca".
+8. Toque em Escolher pasta e tente Download: o Android deve impedir. Use Escolher vários arquivos e marque dois livros de Download e um
+   repetido. Esperado: os dois marcados e o repetido como "Já na Biblioteca".
+9. Importe vários livros grandes e toque em Parar. Esperado: "Importação interrompida", e os que entraram continuam. O botão Voltar do Android
+   não sai durante a importação.
+10. Mova ou renomeie `Teste Aldus` e procure: "Sem acesso". Escolha a pasta de novo: os livros aparecem como "Já na Biblioteca", sem repetir.
+11. No site, entre com a mesma conta: os livros chegam e "Livros do aparelho" não aparece no +. Importe no celular um arquivo que você tenha
+    enviado primeiro pelo site, depois de sincronizar: não deve repetir.
+12. Remova a pasta no Aldus. Esperado: arquivos e livros continuam. Com outra conta no mesmo celular, nenhuma pasta aparece.
+Anote aparelho, Android, versão do app, passo e resultado. Não envie capturas com e-mail, nomes de arquivos pessoais ou documentos.
+
 ## 10. OCR
 
 Android: aldus-pdf-ocr, PdfRenderer e ML Kit Text Recognition v2 latino empacotado 16.0.1.
