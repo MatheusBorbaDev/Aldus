@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v20** `587a51b` (versionCode 20, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:Meu DriveAldus APKAldus-1.0.0-beta.2-20-587a51b.apk` (SHA-256 `2db37e5841aa8187…`, mesmas permissões da v19). Lista de entrega 77/77 no APK; site no mesmo commit. 219 MB (v19: 156): o `libtranslate_jni.so` do ML Kit vem para 4 processadores. Próximo APK só ARM (`reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono em 30/11): APK de conferência, não entregue, com 117 MB, mesma assinatura e permissões, 77/77 e mesma lista de arquivos fora `lib/x86*`. Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 78 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 152 suítes.
+  Lista de entrega: 79 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 155 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -117,6 +117,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Capa padrão e capas | `dom/catalog/defaultCover.ts`, `comp/BookCover.tsx` | `src/utils/coverHelper.ts`, `src/presentation/services/PdfThumbnailGenerator.*` | book-covers, cover-thumbnails |
 | Acervo embutido (domínio público) | `data/library/bundledCatalog.ts`, `data/library/bundledBookManifest.json` | `data/epub/BundledEpubCatalog.ts`, `data/imports/LegacyBundledReattachService.ts` | bundled-catalog, legacy-reattach |
 | Sync da biblioteca / conta / outbox | `data/library/LibrarySyncService.ts` | `LibrarySyncCoordinator.ts`, `LibrarySyncPersistence.ts`, `LibraryLocalReplica.ts`, `AccountBookRepository.ts`, `SupabaseLibraryAdapter.ts`, `JournaledReadingData.ts`, `comp/LibrarySyncControls.tsx`, Web a cada 90 s `src/presentation/services/webPeriodicSync.ts` | `test:library:*`; ler `docs/context/biblioteca-sync.md` |
+| Conflitos entre aparelhos (30/11): posição que não volta sozinha, escolhas, estado no leitor; diário DESLIGADO | regra `dom/library/syncPosition.ts`; motor `LibrarySyncService.ts` (`receiveNow`, `changeNow`, `resolvePosition`, `markPositionSeen`) | aviso e estado `comp/reader/ReaderSyncStatus.tsx` (camada em `app/reader/[bookId].tsx`; alturas em `stores/readerChromeStore.ts`), textos `dom/library/syncConflictText.ts`, escolhas em `LibrarySyncControls.tsx`; diário `data/library/ReadingSessionSync.ts` + `supabase/migrations/20261130120000_reading_sessions.sql` (NÃO APLICADA) | sync-two-devices (base `scripts/sync-two-devices-fixture.cjs`), sync-status, reading-sessions-sync, `test:sync:web`; roteiro em `docs/context/biblioteca-sync.md` §6.0 |
 
 ### Fontes, Drive, conta e demais telas
 | Recurso | Comece por | Também | Teste |
@@ -188,6 +189,10 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
   PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
   (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
+- **Sincronização entre aparelhos (30/11, tarefa 3 de 8), no site; APK NÃO:** regras, limites e roteiro em `docs/context/biblioteca-sync.md` §6.0.
+  Só o aparelho com a versão nova segue as regras novas. FALTA (dono): fazer o roteiro real com uma conta de teste (NÃO TESTADO: celular, conta e
+  Supabase reais; BUG 02 aberto) e decidir sobre o **diário**: autorizar a migração `20261130120000` e aprovar o texto da Política; depois,
+  ligar `READING_SESSIONS_SYNC_ENABLED`. Nessa ordem.
 - **Outros formatos de livro (30/11, tarefa 2 de 8), no site; APK NÃO:** sem migração, chave, serviço ou biblioteca nova (JSZip, cheerio e
   pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
   Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
@@ -218,6 +223,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — Sincronização: cinco falhas reproduzidas e corrigidas (posição voltava sozinha; edições e versões se perdiam), escolha de posição e
+  estado no leitor, escolhas legíveis na Conta. Dois aparelhos simulados em migrations reais (Postgres local), 360 passos aleatórios; desfazer
+  cada correção faz o teste falhar. Diário pronto e desligado (migração não aplicada). Conta, Supabase e celular reais NÃO TESTADOS.
 - **30/11** — CI verde de novo (run 46428639702, `183afe5`), após falhas no typecheck desde 23/11 segundo o relato recebido: dois `style` de
   `DesktopSidebar.tsx` usavam `hovered`, tipo que só existe com os arquivos gerados pelo Expo. Agora usam `isHovered`, sem mudar o visual.
   Clone limpo: typecheck, deno check, 152/152, export, web-build, diff e audit (sem falha crítica; 6 moderadas e 3 altas).
@@ -230,6 +238,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Contas no Admin: servidor aplicado (autorizado). 13 funções e os 3 arquivos da função idênticos ao repositório; RLS e
   permissões conferidas; sem login tudo nega (RPCs 42501, função 401); 12 contas inalteradas, 0 restrições; só o vínculo de
   `aldus_admin_members` impediria exclusão (contas já protegidas). Site publicado em `796084d` (lista 76/76; telas novas no pacote no ar). APK não; nenhuma ação real exercitada.
-- **29/11** — Admin em painel: resumo que filtra, lista e visão 360; pausar, banir e excluir contas, com trava contra desfazer banimento
-  pela ação antiga, exclusão em duas etapas e aviso para a pessoa bloqueada. Local: PGlite, navegador 1440/390/320 px; 149/149 suítes
-  executadas (`admin-client` não rodou). Nada aplicado no servidor nem publicado.

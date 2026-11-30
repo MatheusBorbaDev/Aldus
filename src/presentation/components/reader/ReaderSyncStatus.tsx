@@ -1,0 +1,91 @@
+/**
+ * Sincronização dentro do leitor (30/11/2026). Fica por cima da tela, fora do documento: não remonta o livro nem muda a posição.
+ * - Estado discreto do livro, só com os controles visíveis, sempre escrito (a cor e o ícone só reforçam).
+ * - Escolha de posição quando outro aparelho está em outro ponto. Nada muda até a pessoa responder.
+ */
+import { useState, type ComponentProps } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { BookSyncState } from "@/src/data/library/LibrarySyncCoordinator";
+import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControls";
+import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { useReaderChromeStore } from "@/src/presentation/stores/readerChromeStore";
+import { useReaderStore } from "@/src/presentation/stores/readerStore";
+
+const STATES: Record<BookSyncState, { label: string; icon: ComponentProps<typeof Ionicons>["name"] }> = {
+  synced: { label: "Sincronizado", icon: "cloud-done-outline" },
+  syncing: { label: "Sincronizando…", icon: "sync" },
+  pending: { label: "Pendente: salvo neste aparelho", icon: "cloud-upload-outline" },
+  error: { label: "Erro ao sincronizar: salvo neste aparelho", icon: "alert-circle-outline" },
+  decision: { label: "Há uma escolha pendente", icon: "git-compare-outline" },
+};
+const percent = (value: number) => `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`;
+
+export function ReaderSyncStatus({ bookId, onReload }: { bookId: string; onReload: () => void }) {
+  const sync = useLibrarySync();
+  const { palette } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const { controlsVisible, progress } = useReaderStore();
+  const { header, footer } = useReaderChromeStore();
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const state = sync.bookSyncState(bookId);
+  const found = sync.positionChoice(bookId);
+  const here = found?.here ?? progress;
+  // Chegou uma posição nova, mas a leitura aqui já a alcançou: não há o que perguntar.
+  const choice = found && (found.here !== null || found.there > here + 0.005) ? found : null;
+
+  const choose = async (target: "local" | "remote") => {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      await sync.choosePosition(bookId, target);
+      if (target === "remote") onReload();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Não foi possível guardar a escolha. Tente de novo.");
+    } finally { setBusy(false); }
+  };
+
+  return (
+    // Abaixo do cabeçalho e acima do rodapé medidos: nunca cobre o botão Voltar, a barra de progresso ou a página.
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      {choice ? (
+        <View accessibilityLiveRegion="polite" style={[styles.banner, { top: (controlsVisible ? Math.max(header, insets.top) : insets.top) + 8, backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>Você está em outro ponto em outro aparelho</Text>
+          <Text style={[styles.body, { color: palette.secondaryText }]}>{`Aqui: ${percent(here)}. No outro aparelho: ${percent(choice.there)}. As duas posições estão guardadas até você escolher.`}</Text>
+          {error ? <Text accessibilityRole="alert" style={[styles.body, { color: palette.danger }]}>{error}</Text> : null}
+          <View style={styles.actions}>
+            <Action label={`Ir para ${percent(choice.there)}`} strong busy={busy} onPress={() => void choose("remote")} />
+            <Action label={`Ficar em ${percent(here)}`} busy={busy} onPress={() => void choose("local")} />
+          </View>
+        </View>
+      ) : null}
+      {controlsVisible && state && !choice && footer > 0 ? (
+        <View pointerEvents="none" style={[styles.status, { bottom: footer + 8, backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Ionicons name={STATES[state].icon} size={14} color={state === "error" ? palette.danger : palette.secondaryText} />
+          <Text style={[styles.statusText, { color: state === "error" ? palette.danger : palette.secondaryText }]}>{STATES[state].label}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Action({ label, strong = false, busy, onPress }: { label: string; strong?: boolean; busy: boolean; onPress: () => void }) {
+  const { palette } = useAppTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress} android_ripple={{ color: palette.separator }}
+      style={[styles.action, { borderColor: strong ? palette.accent : palette.border, opacity: busy ? 0.5 : 1 }]}>
+      <Text style={{ color: strong ? palette.accent : palette.text, fontWeight: strong ? "700" : "500", textAlign: "center" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  banner: { position: "absolute", left: 10, right: 10, zIndex: 40, alignSelf: "center", maxWidth: 560, marginHorizontal: "auto", borderWidth: 1, borderRadius: 14, padding: 14, gap: 8, elevation: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  title: { fontSize: 16, fontWeight: "700", lineHeight: 22 },
+  body: { fontSize: 14, lineHeight: 20 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  action: { flexGrow: 1, flexBasis: 120, minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 10, paddingVertical: 8 },
+  status: { position: "absolute", alignSelf: "center", maxWidth: "90%", zIndex: 9, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  statusText: { fontSize: 12, lineHeight: 16, flexShrink: 1 },
+});

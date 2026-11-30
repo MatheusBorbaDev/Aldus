@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRef, useState } from "react";
+import { useReaderChromeStore } from "@/src/presentation/stores/readerChromeStore";
 import { readerNavigationDiagnostic } from "@/src/utils/readerNavigationDiagnostics";
 
 interface Props {
@@ -59,7 +60,7 @@ export function BottomFooter({
   });
 
   return (
-    <View style={[layoutMode === "flow" ? styles.footerFlow : styles.footer, { backgroundColor: background, paddingBottom, borderTopColor: withAlpha(secondaryText, "33") }]}>
+    <View onLayout={event => useReaderChromeStore.setState({ footer: event.nativeEvent.layout.height })} style={[layoutMode === "flow" ? styles.footerFlow : styles.footer, { backgroundColor: background, paddingBottom, borderTopColor: withAlpha(secondaryText, "33") }]}>
       <View style={styles.sliderRow}>
         <Pressable
           accessibilityRole="button"

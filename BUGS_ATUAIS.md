@@ -386,6 +386,10 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
 - Testes realizados: library-sync/files/reading-sync/coordinator/restart PASS em SQLite/
   fronteiras controladas; library-rls PASS em PostgreSQL/PGlite A/B/anon e fences Storage.
   App Web com dois IndexedDB/HTTP fixture passou upload/download/remoções/rollback/conta.
+- 30/11/2026: cinco falhas reproduzidas e corrigidas em dois aparelhos simulados com as migrations e RLS reais em Postgres local
+  (`test-sync-two-devices`): posição avançada voltava sozinha (sem internet, releitura e livro aberto), edição sumia quando o item era
+  apagado no outro aparelho, versão guardada era descartada por nova edição e escrita recusada podia sobrescrever a outra versão.
+  Isso não explica as 37 operações antigas. Roteiro real em docs/context/biblioteca-sync.md §6.0: **NÃO TESTADO**; o BUG continua aberto.
 - Testes pendentes: inventário admin, comparar implantação existente e avaliar somente a nova
   migration de hardening (BUG 11); HTTP autenticado A/B/disabled, Storage e dois aparelhos.
 - Dependências externas: plugins Supabase/GitHub/Vercel disponíveis na Etapa 1.5; inventário

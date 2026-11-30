@@ -18,7 +18,9 @@ repositórios por conta, `LibraryLocalReplica`, journal, service e coordinator a
 - Use a outbox/journal existentes: dirty/ready, operation UUID, CAS/baseRevision,
   recibo idempotente e replay de escrita interrompida. Não limpe a fila para remover aviso.
 - Pull aprende tombstones antes de push. Exclusão do pai impede ressurreição de filhos.
-  Conflito preserva intenção e pede escolha; maior progresso ou relógio não vence sozinho.
+  Conflito preserva intenção e pede escolha; maior progresso ou relógio não vence sozinho
+  num conflito, e a posição mais avançada nunca volta sozinha (`syncPosition.ts`, 30/11/2026).
+  Não crie tipo novo em `user_library_items`: apps instalados recusam e param de sincronizar tudo.
 - Operação em lote reutiliza a escrita local/CAS e os guards de conta. Não prometa
   transação remota de lote: o servidor aplica por livro. Serialização por runtime não
   comprova atomicidade entre abas Web independentes.

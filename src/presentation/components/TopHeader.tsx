@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReaderChromeStore } from "@/src/presentation/stores/readerChromeStore";
 import { readerUiDiagnostic, ReaderUiContext } from "@/src/utils/readerUiDiagnostics";
 
 interface Props {
@@ -43,7 +44,7 @@ export function TopHeader({
 
   return (
     <View
-      onLayout={event => { onHeight?.(event.nativeEvent.layout.height); readerUiDiagnostic("LAYOUT", "header", diagnosticContext, event.nativeEvent.layout, { zIndex: 20, elevation: 4, pointerEvents: "auto" }); }}
+      onLayout={event => { onHeight?.(event.nativeEvent.layout.height); useReaderChromeStore.setState({ header: event.nativeEvent.layout.height }); readerUiDiagnostic("LAYOUT", "header", diagnosticContext, event.nativeEvent.layout, { zIndex: 20, elevation: 4, pointerEvents: "auto" }); }}
       style={[
         layoutMode === "flow" ? styles.headerFlow : styles.header,
         { paddingTop, borderBottomColor: withAlpha(text, "1F") },

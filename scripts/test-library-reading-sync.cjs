@@ -42,7 +42,10 @@ if(require.main===module)(async()=>{
  await a.synchronize();await b.synchronize();assert.equal((await b.books.findById(book.id)).filePath,'','B receives only cloud metadata');
  const progress=(percentage)=>({id:'progress-book-x',bookId:book.id,currentChapterId:'book-x:chapter',cfiPosition:'{"anchor":"confirmed"}',percentage,pageNumber:4,updatedAt:Date.now()});
  await a.progress.save(progress(.9));await a.synchronize();await b.synchronize();assert.equal((await b.progress.findByBookId(book.id)).percentage,.9);
- await b.progress.save(progress(.1));await b.synchronize();await a.synchronize();assert.equal((await a.progress.findByBookId(book.id)).percentage,.1);
+ await b.sync.markPositionSeen(book.id);await b.progress.save(progress(.1));await b.synchronize();await a.synchronize();
+ // Owner's rule (30/11/2026): A keeps 90% until the person answers; then it takes B's position with its anchor.
+ assert.equal((await a.progress.findByBookId(book.id)).percentage,.9);await a.sync.resolvePosition(book.id,'remote');await a.sync.markPositionSeen(book.id);
+ assert.equal((await a.progress.findByBookId(book.id)).percentage,.1);assert.equal((await a.progress.findByBookId(book.id)).cfiPosition,'{"anchor":"confirmed"}');
  const mark=id=>({id,bookId:book.id,chapterId:'book-x:chapter',cfiPosition:'anchor',textPreview:'Excerpt',note:'Private note '+id,createdAt:1});
  await a.marks.save(mark('mark-a'));await b.marks.save(mark('mark-b'));await a.synchronize();await b.synchronize();await a.synchronize();assert.equal((await a.marks.listByBookId(book.id)).length,2);
  await b.marks.save({...mark('mark-a'),note:'Edited on B'});await b.synchronize();await a.synchronize();assert.equal((await a.marks.findById('mark-a')).note,'Edited on B');

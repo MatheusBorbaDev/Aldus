@@ -1,4 +1,5 @@
 import { parseQuota, QuotaError } from '@/src/domain/saas/quota';
+import type { ReadingSessionRecord } from '@/src/domain/reader/readingSession';
 import { supabase } from '@/src/data/remote/supabase';
 import { LibraryRemoteAdapter, LibrarySyncEntry, RemoteLibraryRow, validateRemoteRow } from '@/src/domain/types/librarySync';
 import { throwIfAborted, withAbort } from '@/src/core/utils/cancellation';
@@ -42,6 +43,9 @@ export class SupabaseLibraryAdapter implements LibraryRemoteAdapter {
   }
   async quota(owner: string, signal: AbortSignal) {
     return parseQuota(await this.request('rpc/saas_quota_snapshot',await this.headers(owner,signal),signal,{}),owner);
+  }
+  async readingSessions(owner: string, sessions: ReadingSessionRecord[], after: number, signal: AbortSignal) {
+    return await this.request('rpc/reading_sessions_sync',await this.headers(owner,signal),signal,{p_sessions:sessions,p_after:after}) as { sessions: unknown[]; cursor: number; more: boolean };
   }
   async pull(owner: string, signal: AbortSignal): Promise<RemoteLibraryRow[]> {
     const headers=await this.headers(owner,signal), rows:RemoteLibraryRow[]=[];let cursor=0;

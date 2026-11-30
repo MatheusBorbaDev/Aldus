@@ -3,7 +3,8 @@ import { isRecordBook, LibraryBook, RECORD_BOOKS_SYNC_ENABLED } from '@/src/doma
 import { LibrarySyncState, syncKey } from '@/src/domain/types/librarySync';
 import { AccountBookRepository } from './AccountBookRepository';
 import { LibraryLocalReplica } from './LibraryLocalReplica';
-import { LibrarySyncService } from './LibrarySyncService';
+import { LibrarySyncService, pendingDecisions } from './LibrarySyncService';
+import { positionChoice, PositionChoice } from '@/src/domain/library/syncPosition';
 import { PrivateBookFileService } from './PrivateBookFileService';
 import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope';
 import { libraryMutationEvents } from './LibrarySyncPayload';
@@ -11,6 +12,9 @@ import { findBundledAsset } from './BundledBookIdentity';
 
 export type LibraryAvailability = 'LOCAL' | 'SYNC_PENDING' | 'UPLOADING' | 'SYNCED' | 'CLOUD_ONLY' | 'DOWNLOADING' | 'ERROR' | 'CONFLICT' | 'QUOTA_BLOCKED';
 export const availabilityLabels: Record<LibraryAvailability,string> = { LOCAL:'Neste dispositivo', SYNC_PENDING:'Sincronização pendente', UPLOADING:'Enviando arquivo…', SYNCED:'Sincronizado na nuvem', CLOUD_ONLY:'Na nuvem · baixar ao abrir', DOWNLOADING:'Baixando arquivo…', ERROR:'Falha na sincronização', CONFLICT:'Conflito · revisar sincronização', QUOTA_BLOCKED:'Envio aguardando franquia' };
+
+/** Reading data of one book (position, highlights, notes, bookmarks, organization); the file has its own state. */
+export type BookSyncState = 'decision' | 'syncing' | 'error' | 'pending' | 'synced';
 
 /** Account-scoped orchestration. UI never accesses Storage or database REST directly. */
 export class LibrarySyncCoordinator {
@@ -24,7 +28,9 @@ export class LibrarySyncCoordinator {
   version = 0;
   status = { running:false, pendingFiles:0, error:null as string|null };
   constructor(private books:AccountBookRepository, private replica:LibraryLocalReplica,
-    readonly engine:LibrarySyncService, readonly files:PrivateBookFileService, private scope:LibraryAccountScope=libraryAccountScope) {
+    readonly engine:LibrarySyncService, readonly files:PrivateBookFileService, private scope:LibraryAccountScope=libraryAccountScope,
+    /** Diário; ausente enquanto a sincronização dele estiver desligada. */
+    private diary?: { sync(): Promise<void> }) {
     engine.subscribe(()=>this.emit()); files.subscribe(()=>this.emit());
     libraryMutationEvents.subscribe(()=>{this.schedule();void this.refresh().catch(()=>undefined);});
     scope.subscribe(()=>{this.stop();this.state=null;this.status={running:false,pendingFiles:0,error:null};libraryMutationEvents.error=null;this.emit();});
@@ -90,6 +96,8 @@ export class LibrarySyncCoordinator {
           catch(error){check();fileError=error instanceof Error?error.message:'Exclusão do arquivo pendente.';}
         }
       }
+      // Por último e à parte: um erro no diário não impede a biblioteca, mas aparece.
+      if(this.diary)try{await this.diary.sync();}catch(error){check();fileError??=error instanceof Error?error.message:'Não foi possível sincronizar o diário.';}
       check();this.status={...this.status,error:fileError};libraryMutationEvents.error=null;
       for(const listener of this.completedListeners)listener();
     }catch(error){run.check();if(this.lifecycle!==lifecycle||!this.enabled)return;this.status={...this.status,error:error instanceof Error?error.message:'Não foi possível sincronizar.'};throw error;}
@@ -101,6 +109,25 @@ export class LibrarySyncCoordinator {
     if(!book || entry?.dirty || entry?.conflict || !remote || remote.deleted_at || remote.payload.remotePath!==book.remotePath || !book.remotePath)throw new Error('Sincronize o livro antes de remover a cópia deste dispositivo.');
     await this.files.removeDeviceCopy(id);run.check();await this.refresh();for(const listener of this.completedListeners)listener();
   }
-  async conflicts(){const state=await this.engine.snapshot();return Object.values(state?.entries??{}).filter(e=>e.conflict).map(e=>({...e,parentDeleted:!!state?.entries[syncKey('book',e.bookId)]?.shadow?.deleted_at}));}
+  /** `null`: no account, or this book has nothing to synchronise yet. */
+  bookSyncState(bookId:string):BookSyncState|null {
+    if(!this.scope.userId)return null;
+    const entries=Object.values(this.state?.entries??{}).filter(e=>e.bookId===bookId);
+    if(!entries.length)return null;
+    if(entries.some(e=>e.conflict))return 'decision';
+    if(this.status.running||this.engine.status.running)return 'syncing';
+    if(this.status.error||this.engine.status.error||libraryMutationEvents.error)return 'error';
+    return entries.some(e=>e.dirty||!e.shadow)?'pending':'synced';
+  }
+  positionChoice(bookId:string):PositionChoice|null {return this.scope.userId?positionChoice(this.state,bookId):null;}
+  async choosePosition(bookId:string,choice:'local'|'remote'){
+    const pending=positionChoice(await this.engine.snapshot(),bookId);
+    if(pending && pending.here===null){if(choice==='local')await this.engine.markPositionSeen(bookId);}
+    else await this.engine.resolvePosition(bookId,choice);
+    await this.refresh();this.schedule(0);
+  }
+  /** The opened book must not show a notice from before it was opened. */
+  async markPositionSeen(bookId:string){const run=this.scope.capture();await this.engine.markPositionSeen(bookId);const state=await this.engine.snapshot();run.check();this.state=state;this.emit();}
+  async conflicts(){const state=await this.engine.snapshot();return (state?pendingDecisions(state):[]).map(e=>({...e,parentDeleted:!!state?.entries[syncKey('book',e.bookId)]?.shadow?.deleted_at}));}
   async resolve(key:string,choice:'local'|'remote'){await this.engine.resolveConflict(key,choice);await this.refresh();for(const listener of this.completedListeners)listener();this.schedule(0);}
 }

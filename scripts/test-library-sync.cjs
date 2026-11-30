@@ -28,12 +28,15 @@ function server() {
  remote.offline(true);await change(a,'book','book',{title:'X',format:'epub'});await assert.rejects(a.service.sync(),/offline/);assert.equal(a.service.status.pending,1);
  remote.offline(false);remote.lose();await assert.rejects(a.service.sync(),/lost response/);assert.equal(a.service.status.pending,1);
  await a.service.sync();await b.service.sync();assert.equal(remote.records.size,1);assert.equal(b.local.get('book:book').payload.title,'X');
- await change(a,'progress','position',{percentage:.9});await a.service.sync();await b.service.sync();
- await change(b,'progress','position',{percentage:.1});await b.service.sync();await a.service.sync();assert.equal(a.local.get('progress:position').payload.percentage,.1);
- // Concurrent same-entity edits preserve local intent explicitly, with server revision winner.
- await change(a,'progress','position',{percentage:.2});await change(b,'progress','position',{percentage:.3});await a.service.sync();await b.service.sync();
- assert.equal(b.service.status.conflicts,1);assert.equal(b.local.get('progress:position').payload.percentage,.2);
- await b.service.resolveConflict('progress:position','local');await b.service.sync();await a.service.sync();assert.equal(a.local.get('progress:position').payload.percentage,.3);
+ await change(a,'progress','book',{percentage:.9});await a.service.sync();await b.service.sync();
+ await b.service.markPositionSeen('book');await change(b,'progress','book',{percentage:.1});await b.service.sync();await a.service.sync();
+ // Owner's rule (30/11/2026): rereading on B no longer moves A back by itself; A moves only when the person answers.
+ assert.equal(a.local.get('progress:book').payload.percentage,.9);assert.equal(a.service.status.conflicts,1);
+ await a.service.resolveConflict('progress:book','remote');await a.service.markPositionSeen('book');assert.equal(a.local.get('progress:book').payload.percentage,.1);assert.equal(a.service.status.conflicts,0);
+ // Concurrent positions: the account keeps the first one, this device stays where it was, and the person chooses.
+ await change(a,'progress','book',{percentage:.2});await change(b,'progress','book',{percentage:.3});await a.service.sync();await b.service.sync();
+ assert.equal(b.service.status.conflicts,1);assert.equal(b.local.get('progress:book').payload.percentage,.3);assert.equal([...remote.records.values()].find(r=>r.kind==='progress').payload.percentage,.2);
+ await b.service.resolveConflict('progress:book','local');await b.service.sync();await a.service.sync();assert.equal(a.local.get('progress:book').payload.percentage,.3);
  // Pending annotation on B must not block learning A's book tombstone.
  await change(b,'bookmark','mark',{note:'offline note'});await change(a,'book','book',{title:'X',format:'epub'},true);await a.service.sync();await b.service.sync();
  assert.equal(b.local.get('book:book').deleted,true);assert.equal(b.service.status.pending,0);await assert.rejects(change(b,'book','book',{title:'revive',format:'epub'}),/removido/);

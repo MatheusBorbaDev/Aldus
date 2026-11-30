@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isReadingSessionRecord, MIN_SAVED_SESSION_SECONDS, ReadingSessionRecord } from "@/src/domain/reader/readingSession";
 
-/** Sessões medidas (Fase 2), só neste aparelho e por conta: A e B nunca leem as sessões uma da outra. Não sincroniza. */
+/** Sessões medidas (Fase 2), só neste aparelho e por conta: A e B nunca leem as sessões uma da outra. Entre aparelhos: ver `ReadingSessionSync`, desligado. */
 export const READING_SESSIONS_KEY_PREFIX = "@aldus/reading-sessions.v1:";
 export const readingSessionsKey = (userId: string) => READING_SESSIONS_KEY_PREFIX + encodeURIComponent(userId);
 export const MAX_STORED_READING_SESSIONS = 2000;
@@ -35,6 +35,22 @@ export class ReadingSessionStore {
 
   async list(userId: string): Promise<ReadingSessionRecord[]> {
     return parse(await this.storage.getItem(readingSessionsKey(userId)));
+  }
+
+  /** Junta sessões vindas de outro aparelho: por id, vale a de maior tempo ativo. Mesma fila e mesmo limite de `save`. */
+  merge(userId: string, records: readonly ReadingSessionRecord[]): Promise<void> {
+    const run = this.queue.then(async () => {
+      const key = readingSessionsKey(userId);
+      const sessions = new Map(parse(await this.storage.getItem(key)).map(item => [item.id, item]));
+      for (const record of records) {
+        const known = sessions.get(record.id);
+        if (isReadingSessionRecord(record) && (!known || known.activeSeconds < record.activeSeconds)) sessions.set(record.id, record);
+      }
+      const sorted = [...sessions.values()].sort((a, b) => a.startedAt - b.startedAt);
+      await this.storage.setItem(key, JSON.stringify({ version: 1, sessions: sorted.slice(-MAX_STORED_READING_SESSIONS) }));
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
   }
 
   save(userId: string, record: ReadingSessionRecord): Promise<boolean> {

@@ -15,6 +15,7 @@ new Function('require', 'exports', compiled)(name => {
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 0 }) };
   if (name === '@react-native-community/slider') return { __esModule: true, default: props => React.createElement('input', { type: 'range', 'aria-label': props.accessibilityLabel, min: 0, max: 1, step: props.step, defaultValue: props.value, style: { flex: 1, minWidth: 0 }, disabled: props.disabled }) };
   if (name.endsWith('/readerNavigationDiagnostics')) return { readerNavigationDiagnostic() {} };
+  if (name.endsWith('/readerChromeStore')) return { useReaderChromeStore: { setState() {} } };
   throw Error('Unexpected dependency: ' + name);
 }, exportsForFooter);
 (async () => {

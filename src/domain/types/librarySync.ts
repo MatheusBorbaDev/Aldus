@@ -10,7 +10,23 @@ export interface LibrarySyncEntry {
   operationId: string; baseRevision: number;
   shadow?: RemoteLibraryRow;
   /** Preserve rejected local intent; never silently destroy concurrent edits. */
-  conflict?: { payload: Record<string, any>; deleted: boolean };
+  conflict?: SyncConflict;
+  /** Other set-aside versions, still waiting for their own decision. */
+  earlier?: SyncConflict[];
+  /** A more advanced position arrived and the book has not been opened since (positions only). */
+  unseen?: boolean;
+}
+export interface SyncConflict { payload: Record<string, any>; deleted: boolean }
+/** Sets one more version aside without dropping the ones already kept; identical versions are kept once. */
+export function keepConflict(entry: Pick<LibrarySyncEntry, 'conflict' | 'earlier'>, version: SyncConflict): Pick<LibrarySyncEntry, 'conflict' | 'earlier'> {
+  const all = [version, ...(entry.conflict ? [entry.conflict] : []), ...(entry.earlier ?? [])];
+  const unique = all.filter((item, index) => all.findIndex(other => other.deleted === item.deleted && equalSyncPayload(other.payload, item.payload)) === index);
+  return unique.length > 1 ? { conflict: unique[0], earlier: unique.slice(1) } : { conflict: unique[0] };
+}
+/** The decided version leaves; the next one set aside, if any, takes its place. */
+export function nextConflict(entry: Pick<LibrarySyncEntry, 'earlier'>): Pick<LibrarySyncEntry, 'conflict' | 'earlier'> {
+  const [conflict, ...earlier] = entry.earlier ?? [];
+  return conflict ? { conflict, ...(earlier.length ? { earlier } : {}) } : {};
 }
 export interface LibrarySyncState { id: string; entries: Record<string, LibrarySyncEntry>; lastSync: number | null;
   quotaBlocks?: Record<string, import('../saas/quota').QuotaBlock>;

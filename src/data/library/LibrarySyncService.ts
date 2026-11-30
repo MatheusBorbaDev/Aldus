@@ -1,7 +1,15 @@
 import { QuotaSnapshot, isQuotaError, quotaSignature } from '@/src/domain/saas/quota';
 import { newLibraryId } from '@/src/domain/entities/libraryId';
 import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope';
-import { equalSyncPayload, LibraryEntityKind, LibraryRemoteAdapter, LibrarySyncEntry, LibrarySyncPersistence, LibrarySyncState, RemoteLibraryRow, syncKey, validateRemoteRow } from '@/src/domain/types/librarySync';
+import { equalSyncPayload, keepConflict, LibraryEntityKind, LibraryRemoteAdapter, LibrarySyncEntry, LibrarySyncPersistence, LibrarySyncState, nextConflict, RemoteLibraryRow, syncKey, validateRemoteRow } from '@/src/domain/types/librarySync';
+import { holdsLocalPosition, holdsRemotePosition, isPositionKind, positionRetreats } from '@/src/domain/library/syncPosition';
+
+/** Books first (tombstones), then PDF positions, which decide for the book's plain progress. */
+const rank=(kind: LibraryEntityKind)=>kind==='book'?0:kind==='pdf_position'?1:2;
+/** PDF position and progress are one decision for the person. */
+export function pendingDecisions(state: LibrarySyncState): LibrarySyncEntry[] {
+  return Object.values(state.entries).filter(e=>e.conflict && !(e.kind==='progress' && state.entries[syncKey('pdf_position',e.bookId)]?.conflict));
+}
 
 export interface LibrarySyncStatus { running: boolean; pending: number; conflicts: number; lastSync: number | null; error: string | null; }
 export class LibrarySyncService {
@@ -26,7 +34,7 @@ export class LibrarySyncService {
     if (!run.userId) return;
     const state = await this.persistence.read(run.userId); run.check();
     this.status = { ...this.status, pending: Object.values(state.entries).filter(e => e.dirty).length,
-      conflicts: Object.values(state.entries).filter(e => e.conflict).length, lastSync: state.lastSync };
+      conflicts: pendingDecisions(state).length, lastSync: state.lastSync };
     this.emit();
   }
   /** Write ahead of local mutation. Unfinished writes replay locally before any remote push. */
@@ -34,17 +42,24 @@ export class LibrarySyncService {
     const run=this.scope.capture();
     return this.exclusive(()=>{run.check();return this.changeNow(kind,id,bookId,payload,deleted,write);});
   }
-  private async changeNow(kind: LibraryEntityKind, id: string, bookId: string, payload: Record<string, any>, deleted: boolean, write: () => Promise<void>) {
+  private async changeNow(kind: LibraryEntityKind, id: string, bookId: string, payload: Record<string, any>, deleted: boolean, write: () => Promise<void>, decided = false) {
     const run = this.scope.capture(); if (!run.userId) throw new Error('Entre na sua conta.');
     const owner = run.userId, key = syncKey(kind,id), operationId = newLibraryId();
     let unchanged = false;
+    const position = isPositionKind(kind);
     let prior: LibrarySyncEntry | undefined;
     await this.persistence.mutate(owner, state => {
       const old = state.entries[key];
       prior=old ? JSON.parse(JSON.stringify(old)) : undefined;
-      if (old?.ready && !old.conflict && old.deleted === deleted && equalSyncPayload(old.payload,payload)) { unchanged = true; return; }
+      if (position && old && !deleted && !decided && !old.shadow?.deleted_at && holdsLocalPosition(state,old,payload)) {
+        // This device keeps reading where it is; the account keeps its position until the person chooses.
+        old.conflict={payload,deleted:false};unchanged=true;return;
+      }
+      if (!decided && old?.ready && !(position && old.conflict) && old.deleted === deleted && equalSyncPayload(old.payload,payload)) { unchanged = true; return; }
       if (old?.shadow?.deleted_at) throw new Error('Item removido da biblioteca da conta. Importe novamente para criar outra identidade.');
-      state.entries[key] = { key,kind,id,bookId,payload,deleted,dirty:true,ready:false,operationId,baseRevision:old?.shadow?.revision??0,shadow:old?.shadow };
+      // A new edit never discards a version waiting for a decision (positions hold a single one, handled above).
+      const kept=position||!old?.conflict?{}:decided?nextConflict(old):{conflict:old.conflict,...(old.earlier?{earlier:old.earlier}:{})};
+      state.entries[key] = { key,kind,id,bookId,payload,deleted,dirty:true,ready:false,operationId,baseRevision:old?.shadow?.revision??0,shadow:old?.shadow,...kept };
     }); run.check();
     try { await write(); }
     catch(error) {
@@ -81,10 +96,10 @@ export class LibrarySyncService {
         for(const item of entries) {
           const key=syncKey(kind,item.id),old=state.entries[key];
           if(old?.shadow?.deleted_at)throw new Error('Item removido da biblioteca.');
-          if(old?.ready&&!old.conflict&&!old.deleted&&equalSyncPayload(old.payload,item.payload))continue;
+          if(old?.ready&&!old.deleted&&equalSyncPayload(old.payload,item.payload))continue;
           prior.set(key,old?JSON.parse(JSON.stringify(old)):undefined);
           const operationId=newLibraryId();operations.set(key,operationId);
-          state.entries[key]={key,kind,id:item.id,bookId:item.bookId,payload:item.payload,deleted:false,dirty:true,ready:false,operationId,baseRevision:old?.shadow?.revision??0,shadow:old?.shadow};
+          state.entries[key]={key,kind,id:item.id,bookId:item.bookId,payload:item.payload,deleted:false,dirty:true,ready:false,operationId,baseRevision:old?.shadow?.revision??0,shadow:old?.shadow,...(old?.conflict?{conflict:old.conflict,...(old.earlier?{earlier:old.earlier}:{})}:{})};
         }
       });
       let result:T;
@@ -158,8 +173,8 @@ export class LibrarySyncService {
       }
       // Pull first to learn parent tombstones; dirty edits are preserved until CAS resolves them.
       const initialRows=await this.remote.pull(owner,signal);check();
-      for(const row of initialRows.sort((a,b)=>Number(b.kind==='book')-Number(a.kind==='book'))){validateRemoteRow(row,owner);await this.receive(owner,row);check();}
-      const pending=Object.values((await this.persistence.read(owner)).entries).filter(e=>e.dirty&&e.ready).sort((a,b)=>Number(b.kind==='book')-Number(a.kind==='book'));
+      for(const row of initialRows.sort((a,b)=>rank(a.kind)-rank(b.kind))){validateRemoteRow(row,owner);await this.receive(owner,row);check();}
+      const pending=Object.values((await this.persistence.read(owner)).entries).filter(e=>e.dirty&&e.ready).sort((a,b)=>rank(a.kind)-rank(b.kind));
       for(const snapshot of pending) {
         check(); const currentState=await this.persistence.read(owner),current=currentState.entries[snapshot.key];check();
         if(!current?.dirty||!current.ready)continue;
@@ -178,7 +193,7 @@ export class LibrarySyncService {
         }
       }
       const rows=await this.remote.pull(owner,signal);check();
-      for(const row of rows.sort((a,b)=>Number(b.kind==='book')-Number(a.kind==='book'))) { validateRemoteRow(row,owner); await this.receive(owner,row);check(); }
+      for(const row of rows.sort((a,b)=>rank(a.kind)-rank(b.kind))) { validateRemoteRow(row,owner); await this.receive(owner,row);check(); }
       await this.persistence.mutate(owner,s=>{s.lastSync=Date.now();});check();
       const blocks=(await this.persistence.read(owner)).quotaBlocks??{};check();
       const blocked=Object.values(blocks).find(b=>this.quotaKey==='unavailable'||b.signature===this.quotaKey);
@@ -200,24 +215,84 @@ export class LibrarySyncService {
     await this.persistence.mutate(owner,state=>{
       const old=state.entries[key];
       if(old?.shadow && old.shadow.revision>row.revision)return;
-      if(old?.dirty && operationId && old.operationId!==operationId) { old.shadow=row;old.baseRevision=row.revision;return; }
+      if(old?.dirty && operationId && old.operationId!==operationId) {
+        // Edited again while the request was on its way. Only an accepted write moves the base forward: after a refusal, adopting
+        // the other device's revision would let the newer edit overwrite it unseen. The next push is refused and becomes a decision.
+        if(accepted!==false){old.shadow=row;old.baseRevision=row.revision;}
+        return;
+      }
       if(old?.dirty && !operationId && !row.deleted_at)return;
-      const conflict=accepted===false && old?.dirty ? {payload:old.payload,deleted:old.deleted}:old?.conflict;
-      const next:LibrarySyncEntry={key,kind:row.kind,id:row.id,bookId:row.book_id,payload:row.payload,deleted:!!row.deleted_at,dirty:false,ready:true,operationId:newLibraryId(),baseRevision:row.revision,shadow:row,...(conflict?{conflict}:{})};
+      const rejected=accepted===false && !!old?.dirty;
+      const common={key,kind:row.kind,id:row.id,bookId:row.book_id,payload:row.payload,deleted:!!row.deleted_at,dirty:false,ready:true,operationId:newLibraryId(),baseRevision:row.revision,shadow:row};
+      if(old && isPositionKind(row.kind) && !row.deleted_at && accepted!==true) {
+        const known=old.shadow?.revision===row.revision;
+        if(known && old.conflict)return;
+        if((rejected || !known) && holdsRemotePosition(state,old,row.payload,rejected)) {
+          // Nothing is written to this device: it stays where it was and the account's position waits for the choice.
+          state.entries[key]={...common,conflict:{payload:old.conflict?.payload??old.payload,deleted:false}};
+          return;
+        }
+        const here=old.conflict?.payload??old.payload;
+        const next:LibrarySyncEntry={...common,...((known?old.unseen:old.unseen||positionRetreats(row.kind,row.payload,here))?{unseen:true}:{})};
+        state.entries[key]=next;apply=next;
+        return;
+      }
+      let kept:Pick<LibrarySyncEntry,'conflict'|'earlier'>=old?.conflict?{conflict:old.conflict,...(old.earlier?{earlier:old.earlier}:{})}:{};
+      // Removed on another device while edited here: the edit was never sent, so it must be kept for a decision too.
+      const removedWhileEdited=!!row.deleted_at && accepted!==true && !!old?.dirty && (row.kind==='bookmark'||row.kind==='highlight');
+      if(old && (rejected || removedWhileEdited) && !(old.deleted===!!row.deleted_at && (old.deleted || equalSyncPayload(old.payload,row.payload))))kept=keepConflict(old,{payload:old.payload,deleted:old.deleted});
+      const next:LibrarySyncEntry={...common,...kept};
       state.entries[key]=next;apply=next;
       if(state.quotaBlocks){
         delete state.quotaBlocks[key];
         if(row.kind==='book' && (row.deleted_at || row.payload.remotePath))delete state.quotaBlocks['file:'+row.id];
       }
-      if(row.kind==='book'&&row.deleted_at)for(const e of Object.values(state.entries))if(e.bookId===row.id&&e.kind!=='book'){if(e.dirty)e.conflict={payload:e.payload,deleted:e.deleted};e.dirty=false;}
+      if(row.kind==='book'&&row.deleted_at)for(const e of Object.values(state.entries))if(e.bookId===row.id&&e.kind!=='book'){if(e.dirty)Object.assign(e,keepConflict(e,{payload:e.payload,deleted:e.deleted}));e.dirty=false;}
     });run.check();if(apply)await this.applyLocal(owner,apply);run.check();
   }
   async resolveConflict(key: string, choice: 'local'|'remote') {
     const run=this.scope.capture();if(!run.userId)return;
-    const state=await this.persistence.read(run.userId),entry=state.entries[key];run.check();if(!entry?.conflict)return;
-    if(choice==='local' && (entry.shadow?.deleted_at || state.entries[syncKey('book',entry.bookId)]?.shadow?.deleted_at))throw new Error('Livro removido da conta. Importe novamente para criar uma nova identidade.');
-    if(choice==='local') { const local=entry.conflict;await this.change(entry.kind,entry.id,entry.bookId,local.payload,local.deleted,()=>this.applyLocal(run.userId!,{...entry,payload:local.payload,deleted:local.deleted})); }
-    else await this.persistence.mutate(run.userId,s=>{delete s.entries[key].conflict;});
+    const owner=run.userId,state=await this.persistence.read(owner),entry=state.entries[key];run.check();if(!entry?.conflict)return;
+    if(isPositionKind(entry.kind))return this.resolvePosition(entry.bookId,choice);
+    const local=entry.conflict,restorable=entry.kind==='bookmark'||entry.kind==='highlight';
+    if(choice==='local' && (state.entries[syncKey('book',entry.bookId)]?.shadow?.deleted_at || (entry.shadow?.deleted_at && !restorable)))throw new Error('Livro removido da conta. Importe novamente para criar uma nova identidade.');
+    const drop=()=>this.persistence.mutate(owner,s=>{const current=s.entries[key];if(!current)return;const {conflict:_conflict,earlier:_earlier,...rest}=current;s.entries[key]={...rest,...nextConflict(current)};});
+    if(choice==='local' && entry.shadow?.deleted_at) {
+      // The server never revives a removed identity. The kept version returns under a new one, derived from this decision so that
+      // repeating it after an interruption does not create a second copy.
+      const id=`${entry.kind}-restaurado-${entry.operationId}-${entry.earlier?.length??0}`,payload={...local.payload,id};
+      await this.change(entry.kind,id,entry.bookId,payload,false,()=>this.applyLocal(owner,{...entry,key:syncKey(entry.kind,id),id,payload,deleted:false,shadow:undefined}));run.check();
+      await drop();
+    } else if(choice==='local') {
+      await this.exclusive(()=>{run.check();return this.changeNow(entry.kind,entry.id,entry.bookId,local.payload,local.deleted,()=>this.applyLocal(owner,{...entry,payload:local.payload,deleted:local.deleted}),true);});
+    } else await drop();
     await this.refreshStatus();
+  }
+  /** One answer for the book: this device's position goes to the account, or the account's position comes to this device. */
+  async resolvePosition(bookId: string, choice: 'local'|'remote') {
+    const run=this.scope.capture();if(!run.userId)return;const owner=run.userId;
+    await this.exclusive(async()=>{
+      for(const kind of ['pdf_position','progress'] as const) {
+        run.check();const key=syncKey(kind,bookId),state=await this.persistence.read(owner),entry=state.entries[key];run.check();
+        if(!entry?.conflict)continue;
+        if(choice==='local' && state.entries[syncKey('book',bookId)]?.shadow?.deleted_at)throw new Error('Livro removido da conta. Importe novamente para criar uma nova identidade.');
+        const payload=entry.conflict.payload;
+        if(choice==='local')await this.changeNow(kind,entry.id,bookId,payload,false,()=>this.applyLocal(owner,{...entry,payload,deleted:false}),true);
+        else {
+          await this.applyLocal(owner,entry);run.check();
+          // Still unseen: a page turned in the old screen before it reloads must not undo this choice.
+          await this.persistence.mutate(owner,s=>{const current=s.entries[key];if(!current)return;delete current.conflict;current.unseen=true;});
+        }
+      }
+    });
+    run.check();await this.refreshStatus();
+  }
+  /** The book is being opened (or the person chose to stay): from now on, its saved position is known to this device. */
+  async markPositionSeen(bookId: string) {
+    const run=this.scope.capture();if(!run.userId)return;
+    const keys=[syncKey('pdf_position',bookId),syncKey('progress',bookId)],state=await this.persistence.read(run.userId);run.check();
+    if(!keys.some(key=>state.entries[key]?.unseen))return;
+    await this.exclusive(()=>{run.check();return this.persistence.mutate(run.userId!,s=>{for(const key of keys)if(s.entries[key])delete s.entries[key].unseen;});});
+    run.check();
   }
 }

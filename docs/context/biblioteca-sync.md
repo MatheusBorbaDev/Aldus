@@ -101,6 +101,46 @@ rede depois do cancelamento. Prazo de I/O encerra a chamada sem tocar na outbox.
 Erros distinguem contrato ausente, sessão, autorização/42501 e rede; não recomendar novo
 login como solução automática para RLS/ACL negada. test-library-remote cobre essas fronteiras.
 
+### 6.0. Sincronização entre aparelhos (30/11/2026)
+
+**O que sincroniza:** livro (dados e arquivo), posição (`progress`; nos PDFs, também `pdf_position`), grifos com nota, marcadores com nota e
+organização. **Só no aparelho:** diário, marcos, aparência, ajustes e histórico de busca. O diário tem código e migração prontos, **desligados**
+(`READING_SESSIONS_SYNC_ENABLED`, `20261130120000_reading_sessions.sql` NÃO APLICADA).
+
+**Como resolve:** por item, com a revisão do servidor (CAS); nunca pelo relógio. A organização é um item só por livro.
+- Posição mais à frente entra sozinha. Uma mais atrás, ou duas mudanças ao mesmo tempo, pedem escolha: cada aparelho fica onde está,
+  `payload` é a da conta, `conflict` é a deste aparelho e nada é enviado até a resposta (nem depois de fechar o app).
+- `unseen`: chegou uma posição mais avançada com o livro aberto. Virar páginas atrás dela não a apaga; alcançá-la encerra a pergunta. Abrir o
+  livro marca como vista **antes** de ler a posição (`OpenBookUseCase`).
+- No mesmo capítulo do EPUB compara a âncora do texto (folga de 1500 caracteres); no resto, a fração (0,2%). Nos PDFs, `pdf_position` decide
+  pelos dois registros, e trocar de modo não é voltar.
+- Grifo ou marcador editado aqui e apagado lá, ou o contrário, pede escolha. Manter o apagado cria um item novo, com identidade derivada da
+  decisão (repetir não duplica). Nova edição ou novo conflito não descarta versões guardadas (`earlier`).
+- Escrita recusada durante outra edição não adota a revisão alheia: a edição seguinte também é recusada e vira escolha.
+
+**Sem internet:** tudo fica gravado e na fila; volta ao abrir, reconectar, mudar algo ou, no site, a cada 90 s. **Acesso:** RLS só da própria conta,
+escrita só por `library_apply`, conta pausada é recusada e a fila espera.
+
+**Limites:** voltar menos de ~1 página segue sem perguntar. Se a pessoa escolhe voltar num aparelho, o outro também pergunta. Escolher uma
+posição mais avançada leva ao outro aparelho sem perguntar, mesmo que ele estivesse relendo. Nos PDFs, se os dois registros de uma mesma
+leitura chegarem em sincronizações diferentes, a porcentagem da Biblioteca pode mudar antes da pergunta. Duas coleções ou etiquetas
+mudadas ao mesmo tempo no mesmo livro pedem uma escolha só. Aparelho com versão antiga (até a v20) segue as regras antigas nele mesmo. Duas
+abas do mesmo navegador não são dois aparelhos: compartilham o banco e não foram testadas.
+
+**Roteiro real (uma conta de teste criada pelo dono; nunca a de um leitor).** Use a mesma versão nova nos dois lados. O = Android (ou um segundo
+perfil do navegador, não outra aba); W = web. "Sincronizar" = Ajustes → Conta → Sincronizar agora.
+1. W: importar um EPUB pequeno, ir a ~20%, sincronizar. O: sincronizar e abrir. Esperado: ~20% e "Sincronizado" com os controles visíveis.
+2. W: dois grifos (um com nota) e um marcador com nota; sincronizar. O: aparecem os três. O: apagar um grifo. W: ele some.
+3. O em modo avião: ir a ~70% e criar um grifo. Esperado: "Pendente" ou "Erro ao sincronizar: salvo neste aparelho". W: ir a ~30% e sincronizar.
+   O com internet: continua em ~70% e pergunta. Responder **Ficar** → W vai a ~70%. Repetir respondendo **Ir para** → O reabre em ~30%.
+4. Livro aberto em O a ~30%. W: ir a ~60%, sincronizar. O: sair e voltar ao app; aparece a pergunta. Virar uma página sem responder. W continua
+   em ~60%. Responder.
+5. O em modo avião: editar a nota de um grifo. W: apagar o mesmo grifo, sincronizar. O com internet: Ajustes → Conta → Revisar escolhas pendentes.
+   Testar **Manter…** (volta nos dois) e, com outro grifo, **Aceitar a remoção**.
+6. O em modo avião: apagar um grifo. W: editar o mesmo grifo. O com internet: o grifo continua e há uma escolha.
+7. Com uma pergunta aberta, fechar o app e abrir de novo: a pergunta continua. Repetir 3 com um PDF, em PDF Original e em Leitura Livre.
+Anotar aparelho, versão, hora, passo, esperado e o que apareceu. Não enviar capturas com e-mail, livros ou notas pessoais.
+
 ### 6.1. SaaS freemium — Etapa 1 (15/10/2026)
 
 IMPLEMENTADO LOCALMENTE / IMPLANTAÇÃO REMOTA PENDENTE. Catálogo autoritativo em
