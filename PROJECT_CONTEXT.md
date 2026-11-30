@@ -198,12 +198,12 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Política não muda. FALTA (dono): roteiro no fim de `docs/context/reader.md` (NÃO TESTADO: celular, Notion, Obsidian e Readwise) e
   conferir as colunas em `readwise.io/import_bulk`, que pede login (CSV INFERIDO). Integração por API só documentada.
 - **Livros do aparelho e coleções (30/11, tarefa 4 de 8), no APK v21; coleções e grupos também no site.** Sem migração.
-  FALTA (dono): roteiro no celular (`docs/context/importacao-ocr.md` §4.1; NÃO TESTADO num Android) e decidir se a Política
-  cita a lista de pastas, que fica só no aparelho. Como testar no site: Biblioteca → ⋯ → Coleções → Nova coleção; Recentes → Agrupar.
+  FALTA (dono): roteiro no celular (`docs/context/importacao-ocr.md` §4.1; NÃO TESTADO num Android). Textos legais 0.15 (30/11), com a
+  frase da lista de pastas aprovada pelo dono em "Privacidade e Dados". Como testar no site: Biblioteca → ⋯ → Coleções → Nova coleção; Recentes → Agrupar.
 - **Sincronização entre aparelhos (30/11, tarefa 3 de 8), no site e no APK v21:** regras, limites e roteiro em `docs/context/biblioteca-sync.md` §6.0.
   Só o aparelho com a versão nova segue as regras novas. FALTA (dono): fazer o roteiro real com uma conta de teste (NÃO TESTADO: celular, conta e
-  Supabase reais; BUG 02 aberto) e decidir sobre o **diário**: autorizar a migração `20261130120000` e aprovar o texto da Política; depois,
-  ligar `READING_SESSIONS_SYNC_ENABLED`. Nessa ordem.
+  Supabase reais; BUG 02 aberto). **Diário:** o dono decidiu manter desligado (30/11); `20261130120000` segue NÃO APLICADA. Se ele mudar de
+  ideia, a ordem é: texto e migração aprovados, migração aplicada, textos e `READING_SESSIONS_SYNC_ENABLED` publicados juntos.
 - **Outros formatos de livro (30/11, tarefa 2 de 8), no site e no APK v21:** sem migração, chave, serviço ou biblioteca nova (JSZip, cheerio e
   pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
   Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
@@ -220,8 +220,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
 - **Decisões do dono (30/11, por cards):** controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
-  DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Aprovadas: frase das pastas na Política,
-  Tarefa 7 com publicação, depois "Abrir com" para os formatos novos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
+  DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
+  Aprovadas: Tarefa 7 com publicação, depois "Abrir com" para os formatos novos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
   e exclusão), textos dos formatos e leva 2 da beta (envio só com outro sim). Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
