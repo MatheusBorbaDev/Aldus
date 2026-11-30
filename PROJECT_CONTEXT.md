@@ -159,7 +159,8 @@ Gates: `npm run typecheck`; `npm run test:critical` (ler a linha `N/N critical s
 Suíte da área: a coluna "Teste" do mapa (`node scripts/test-<nome>.cjs` ou o `npm run` indicado). Chromium: `npm run setup:test-tools`.
 **CI (`.github/workflows/validate.yml`):** roda a cada push na `main`; confira com `gh run list --workflow validate.yml`. O typecheck deste PC
 pode passar e falhar lá: `expo-env.d.ts` e `.expo/types` são gerados, ignorados pelo Git e acrescentam tipos (ex.: `hovered`). Para igualar
-ao CI, use um clone limpo em pasta temporária com `npm ci` e siga a ordem do workflow.
+ao CI, use um clone limpo em pasta temporária (`git clone -c core.autocrlf=false`; sem isso o Windows troca as quebras de linha e
+`email-templates` falha) com `npm ci` e siga a ordem do workflow.
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
@@ -229,8 +230,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **30/11** — Livros do aparelho (seletor do Android, só leitura, lote, só os novos) e coleções com nome, vazias ou não, e grupos. Aviso de
-  duplicado reconhece livros de outro aparelho; menus longos rolam. Sem migração (dois aparelhos simulados). Cada proteção desfeita faz o
-  teste falhar. Módulo Kotlin compila; pastas, seletor e arquivos reais do Android NÃO TESTADOS. Download inteira: o Android 11+ impede.
+  duplicado reconhece livros de outro aparelho; menus longos rolam. Sem migração (dois aparelhos simulados). Módulo Kotlin compila; pastas, seletor e arquivos reais do Android NÃO TESTADOS. Download inteira: o Android 11+ impede.
+  CI verde em 7fc9979 (run 46453734800, 157/157) e site nessa versão.
 - **30/11** — Sincronização: cinco falhas corrigidas, escolha de posição e estado no leitor; dois aparelhos simulados (Postgres local). Diário desligado (migração não aplicada); conta, Supabase e celular reais NÃO TESTADOS. CI FALHOU em `90aa6eb`
   (run 46440062214, 154/155): `reflow-finalization` supunha trabalho maior que uma fatia de 48 ms; agora usa relógio simulado (app sem mudança).
   CI verde em `e20278d` (run 46443065518, 155/155; audit: 3 altas e 6 moderadas, nenhuma crítica).
