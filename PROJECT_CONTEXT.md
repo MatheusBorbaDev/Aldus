@@ -182,8 +182,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   idioma de destino, por isso não foi usado. Só o texto selecionado sai do app (até 4 palavras para definir, 300 caracteres para traduzir); o
   contexto só adivinha o idioma no aparelho. PDF Original: uma palavra por vez, sem grifo; PDF digitalizado não tem texto. NÃO TESTADO: celular,
   ML Kit real (download e tradução) e sessão real no site. Como testar: segurar uma palavra → Definir / Traduzir; repetir em modo avião; no
-  PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. FALTA (dono): aprovar o texto
-  da Política sobre Wikcionário, Google Tradutor e download de idiomas do ML Kit (a versão atual não cita isso) antes do APK.
+  PDF, em Virar páginas (inclusive na primeira linha) e em rolagem; trocar Ajustes → Conforto → Traduzir para. Política 0.14
+  (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: APK, com autorização.
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). Já anotado: refazer "Segurança das operações"
   (`AdminMfa.tsx`): linguagem simples, QR code e explicação. Uma chave não confirmada apareceu numa captura; o dono foi orientado a gerar outra.
 - **Comunidade:** dono pediu repaginação completa (25/11: "botões sem sentido", confusa); não iniciada, mostrar proposta antes.
@@ -208,7 +208,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **30/11** — Leitor: "Definir" e "Traduzir" no pop-up do grifo e, no PDF Original, para a palavra sob o dedo (pdf.js, sem redesenhar).
   150/150 suítes executadas (`admin-client` não rodou), navegador (EPUB real a 1280/390/320 px, PDF real), 77/77 no site e Kotlin do
-  `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS; texto da Política pendente.
+  `aldus-translate` compilado na variante debug. Celular e ML Kit real NÃO TESTADOS. Política 0.14 com o texto aprovado.
 - **30/11** — Contas no Admin: servidor aplicado (autorizado). 13 funções e os 3 arquivos da função idênticos ao repositório; RLS e
   permissões conferidas; sem login tudo nega (RPCs 42501, função 401); 12 contas inalteradas, 0 restrições; só o vínculo de
   `aldus_admin_members` impediria exclusão (contas já protegidas). Site publicado em `796084d` (lista 76/76; telas novas no pacote no ar). APK não; nenhuma ação real exercitada.
