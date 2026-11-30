@@ -243,7 +243,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
   lateral, foco visível e PDF Original inteiro ou em dupla. Documento do Android idêntico byte a byte; 15/15 testes de navegador e 22/22 proteções.
-  BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS.
+  BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS. CI verde (run 46523018440, 160/160) e site em `39c1e47`.
 - **30/11** — Moderação da Comunidade ligada (autorizada pelo dono): migration `20261130180000` aplicada pelo conector (48/48 funções iguais antes,
   54/54 depois; acesso sem login recusado). O painel no navegador agora testa a fila sobre a migration. Sessões reais, TOTP real e celular NÃO TESTADOS.
 - **30/11** — Comunidade refeita: abas, primeiro uso, criação em três etapas, trecho com confirmação, spoilers ocultos e menu de segurança em
