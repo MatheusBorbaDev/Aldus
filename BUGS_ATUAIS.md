@@ -1,6 +1,6 @@
 # Aldus Reader — Bugs Atuais
 
-## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS NO CÓDIGO; PDF WEB 04 ABERTO
+## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS E NO AR no site (Android só num APK novo); PDF WEB 04 ABERTO
 
 Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictícios e o Supabase simulado, no Chrome 158 e no Edge 158 (mesmos resultados).
 - **PDF WEB 03 — As imagens testadas somem da Leitura Livre no site (prioridade ALTA).** PNG, JPEG e imagem impressa pelo Chrome: 0 na Leitura Livre. No teste direto do
@@ -17,7 +17,7 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   `test:pdf:compat:web` (4/4; falhava antes da correção); na 1ª rodada, 5 das 29 passavam, e os testes foram reforçados. **Limites:** PDFs já preparados no aparelho
   continuam sem imagens até serem refeitos (versão 12 mantida; decisão do dono). Máscaras, imagens desenhadas em grupo e gráficos vetoriais continuam de fora; uma foto com muito
   texto por cima também some. **NÃO TESTADO:** Firefox, WebKit, Safari, PDFs reais e Android (código próprio, sem mudança).
-  **01/12, segunda parte — NENHUMA IMAGEM SAI POR ESPAÇO (no código; só no site, `pdfReflowFigures.ts` e `pdfReflowImages.ts`), a pedido do dono.** O limite acima, que deixava
+  **01/12, segunda parte — NENHUMA IMAGEM SAI POR ESPAÇO (no ar em `0adfbee`; só no site, `pdfReflowFigures.ts` e `pdfReflowImages.ts`), a pedido do dono.** O limite acima, que deixava
   fotos de fora, foi trocado: se o total passar de ~30 MB por livro, só as maiores diminuem (nunca abaixo de 640 pixels de lado). Também entram: gráficos vetoriais, tabelas
   com linhas (imagem e texto), máscaras, imagens em pedaços ou em grupo, imagens viradas e figuras dentro de páginas digitalizadas com texto. A foto atrás de texto
   **visível** agora aparece (só o fundo de uma cor sai); o logotipo da margem aparece uma vez. Cada imagem tem o tamanho do PDF (4/3 de pixel por ponto). Páginas viradas são
@@ -34,7 +34,7 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   separados). Num diálogo com recuo, as 4 falas e o texto seguinte viraram 1. No PDF de 400 páginas, 399 parágrafos tinham dois juntos.
 - **REFLOW 06 — PDF curto com texto recebe aviso de OCR (MÉDIA).** Menos de 500 caracteres (ou 20 por página) vira `image-based`, mesmo quando o plano de OCR diz
   `TEXT_VALID`; em português também. O aviso usa "Reflow", e não "Leitura Livre".
-- **REFLOW 04 a 06 e textos perdidos — CORRIGIDOS NO CÓDIGO em 01/12 (`pdfReflowLayout.ts`, comum ao Android; lá, só num APK novo).** O dono pediu para revisar a conversão.
+- **REFLOW 04 a 06 e textos perdidos — CORRIGIDOS E NO AR no site em 01/12, `0adfbee` (CI 46751689440, 166/166; teste repetido no site no Chrome e no Edge; `pdfReflowLayout.ts`, comum ao Android; lá, só num APK novo).** O dono pediu para revisar a conversão.
   Antes, 2 de 24 PDFs com resultado conhecido saíam exatos. A revisão achou também: "Capítulo 1 A chegada" virava "Capítulo 1"; uma frase com "Capítulo 2…" no começo da linha
   era cortada ou apagada; número do texto na margem, título igual ao cabeçalho e "SUMÁRIO" sumiam; cabeçalho com número ou de poucas páginas entrava no texto; número de nota e
   nota de rodapé cortavam a frase; "guarda-" + "chuva" virava "guardachuva". Regra nova: **na dúvida, o texto fica.**
@@ -85,6 +85,12 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
   no perfil normal, funciona.
 - **Erros do próprio teste, já corrigidos:** ele aceitava a tela preta como PDF desenhado e saía da página antes de a importação terminar (o app só mostra o livro com
   ela completa). **NÃO TESTADOS:** login e Drive reais, grifos, CBZ, outros formatos, iPhone, Mac e leitor de tela.
+
+## BIBLIOTECAS — novos avisos em 01/12/2026 (sem mudança no projeto). Status: ABERTO
+
+- `npm audit --omit=dev` passou de 3 para 6 (1 baixo, 4 moderados, 1 alto: `ws`; nenhum crítico), com o mesmo `package-lock.json`. Para `ws`, `node-forge` e `terser`, o npm
+  indica atualização sem trocar versão principal; para `minimatch` e as que dependem dele, indica trocar a do Expo (não usar `npm audit fix --force`). O `ws` vem das ferramentas de
+  montagem e também por baixo do React Native; efeito no app Android NÃO VERIFICADO. Corrigir depende do dono.
 
 ## LEITOR 01 — Sair de duas páginas depois de mudar de capítulo pode voltar uma página (01/12/2026). Prioridade: MÉDIA. Status: ABERTO, antigo
 

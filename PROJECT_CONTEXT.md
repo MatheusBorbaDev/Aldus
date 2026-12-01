@@ -244,7 +244,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
 - **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido e no ar em `e33c02f`, só no site. NÃO TESTADO: Firefox atual e Safari real.
 - **Leitura Livre (01/12), revisão pedida pelo dono (rápida, sem perder imagens e o mais precisa possível):** texto (REFLOW 04 a 06) e imagens (PDF WEB 03, segunda parte)
-  corrigidos no código; o texto e a montagem também mudam no Android, só num APK novo. FALTA: itálico, negrito, fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
+  corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. FALTA: itálico, negrito, fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
   PDFs reais, OCR, Android, Firefox e Safari. Refazer os PDFs já preparados: decisão em aberto (o dono cancelou "manter como estão"). Versão 12 mantida.
 - Bugs ativos e bloqueios externos (PDF WEB 04, LEITOR 01, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
@@ -260,6 +260,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **01/12** — Leitura Livre revisada a pedido do dono. Texto: de 2/24 para 28/28 PDFs exatos, *Memórias póstumas* sem perder letra, e 3.000 sorteados sem perda, troca de ordem ou corte (`pdfReflowLayout.ts`).
   Imagens, só no site: nenhuma sai por espaço; gráficos, tabelas, páginas viradas e figuras de digitalizadas (`pdfReflowFigures.ts`). 58/58 proteções acusadas.
+  No ar em `0adfbee`: CI 46751689440 (166/166); teste repetido no site, no Chrome e no Edge. Avisos das bibliotecas: 6, um alto (`ws`), sem mudança no projeto.
 - **01/12** — PDF WEB 03 corrigido, só no site: imagens na Leitura Livre (`pdfReflowImages.ts`), sem logotipos repetidos nem fotos atrás do texto, sem
   espera de 1,5 s por página e sem capa pedindo OCR; limite por livro. Chrome e Edge; 29/29 proteções acusadas. Textos já preparados não mudam.
   No ar em `df15eed`: CI 46721071509 (165/165); teste repetido no site publicado, no Chrome e no Edge.
