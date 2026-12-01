@@ -1,5 +1,24 @@
 # Aldus Reader — Bugs Atuais
 
+## PDF WEB 01 e 02 — PDF no Firefox 142 e Leitura Livre no WebKit 26 (01/12/2026). Prioridade: ALTA. Status: ABERTOS
+
+Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase simulado (Playwright 1.56.1, perfil normal, nada enviado).
+- **PDF WEB 01 (Firefox 142):** nenhum PDF abre, nem no PDF Original (aviso e tela preta) nem na Leitura Livre. Causa CONFIRMADA: o site usa a versão moderna do
+  pdf.js 6.3.289, que precisa de `Map.prototype.getOrInsertComputed`, e o Firefox 142 não tem esse recurso. Outros navegadores sem ele devem falhar (INFERIDO);
+  as versões atuais do Firefox NÃO foram testadas.
+- **PDF WEB 02 (WebKit 26, base do Safari 26):** o PDF Original abre, mas a Leitura Livre falha. Causa CONFIRMADA: `getTextContent` lê o texto com `for await` e falta
+  `ReadableStream.prototype[Symbol.asyncIterator]`. A versão legacy do pdf.js **não resolve** este caso. O WebKit no Windows não é igual ao Safari do iPhone ou do
+  Mac: no Safari real, INFERIDO e NÃO TESTADO.
+- **Solução testada só fora do app:** com um pequeno complemento antes do pdf.js, na página **e no worker**, com `getOrInsertComputed` e a leitura aos poucos,
+  desenho, texto e lista de imagens funcionaram no Firefox 142, no WebKit 26 e no Chrome 158, com as versões moderna e legacy. Só a legacy resolve o 01, não o 02.
+- **Passaram nos dois:** Biblioteca; EPUB (importar, avançar, voltar, atalhos, roda do mouse e posição depois de recarregar); TXT convertido; e 20 páginas em
+  1280, 390 e 320 px sem rolagem lateral. O PDF Original passou no WebKit. Resultado: Firefox 8/10 e WebKit 9/10, desconsiderando os erros de pedidos cancelados na
+  troca de página (parada, 0 erros).
+- **Safari em aba privada (INFERIDO):** no modo temporário do WebKit, não dá para guardar arquivos, e o app mostra "Não foi possível gravar os dados persistentes";
+  no perfil normal, funciona.
+- **Erros do próprio teste, já corrigidos:** ele aceitava a tela preta como PDF desenhado e saía da página antes de a importação terminar (o app só mostra o livro com
+  ela completa). **NÃO TESTADOS:** login e Drive reais, grifos, CBZ, outros formatos, iPhone, Mac e leitor de tela.
+
 ## INSTALAÇÃO 01 — APK baixado do GitHub pelo navegador: "pacote parece ser inválido" (19/11/2026)
 
 - Redmi do dono (23117RA68G, Android 16, instalador do Google). Arquivo `Aldus-1.0.0-beta.2-10.apk` do pré-release
