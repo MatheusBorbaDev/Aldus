@@ -243,7 +243,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   nela (162/162). Depois de mudar o `package-lock.json`, rodar `npm ci` de novo antes de um APK. Se só `email-templates` falhar nesta pasta, veja se a troca de
   branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
 - **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido e no ar em `e33c02f`, só no site. NÃO TESTADO: Firefox atual e Safari real.
-- **Leitura Livre com PDFs variados (01/12, teste no Chrome e no Edge):** imagens no site (PDF WEB 03: corrigido e no ar em `df15eed`; o dono decidiu não refazer os PDFs já preparados), colunas misturadas (REFLOW 04), parágrafos juntos (05), aviso de
+- **Leitura Livre com PDFs variados (01/12, teste no Chrome e no Edge):** imagens no site (PDF WEB 03: corrigido e no ar em `df15eed`; PDFs já preparados só mudam se refeitos, FALTA o dono decidir), colunas misturadas (REFLOW 04), parágrafos juntos (05), aviso de
   OCR em PDF curto (06) e avisos de PDF com senha ou danificado (PDF WEB 04). FALTA o dono escolher entre os outros (04 a 06 também mexem no Android).
 - Bugs ativos e bloqueios externos (PDF WEB 04, REFLOW 04 a 06, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
