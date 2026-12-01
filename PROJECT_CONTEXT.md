@@ -224,8 +224,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leitura em conjunto (30/11, tarefa 8 de 8):** teste com duas contas artificiais, só num servidor local, aprovado duas vezes seguidas e incluído em
   `verify:publish` e no CI. Permissão para mostrar o trecho e saída de quem criou o clube: prontas e DESLIGADAS; **`20261201120000` NÃO APLICADA** (FALTA: o dono
   autorizar a migration e aprovar os textos; ordem, limites e roteiro em `docs/context/community-estudo.md` §13.5). NÃO TESTADO: Supabase e contas reais, celular.
-  **Push BLOQUEADO (30/11):** o GitHub recusou `bb6ecb2` porque o login do `gh` não tem a permissão `workflow`, exigida para mudar
-  `validate.yml`. Em 01/12 o dono rodou `gh auth refresh`, mas o Terminal do app procura o login em outra pasta; com o endereço certo, ainda falta aprovar. Até lá, o código e o passo do CI ficam só neste PC. Não contornar.
+  Publicação autorizada pelo dono em 01/12, depois de ele liberar a permissão `workflow` do GitHub (exigida para mudar `validate.yml`).
 - **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
