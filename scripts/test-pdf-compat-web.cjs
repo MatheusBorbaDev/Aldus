@@ -18,22 +18,34 @@ async function sharedPdf(options) {
   return Buffer.from(await pdf.save());
 }
 
-/** Uma cor por imagem: capa (JPEG, página inteira, sem texto), ilustração com fundo transparente, imagem dentro de um bloco com posição própria
- *  e página girada devem aparecer, nesta ordem. O logotipo de todas as páginas e a foto atrás do texto (digitalizada) não. */
-const IMAGES = { capa: [200, 30, 30], ilustracao: [30, 150, 30], bloco: [30, 30, 200], girada: [200, 160, 30] };
+/** Uma cor por figura, na ordem em que devem aparecer. O logotipo está em todas as páginas e aparece só na primeira; o fundo liso fica de fora. */
+const IMAGES = { capa: [200, 30, 30], logotipo: [120, 120, 120], ilustracao: [30, 150, 30], bloco: [30, 30, 200], foto: [20, 140, 150], digitalizada: [130, 40, 150], grafico: [230, 110, 20], tabela: [20, 60, 90], girada: [200, 160, 30], virada: [150, 90, 40] };
 async function imagesPdf(jpeg) {
-  const { PDFDocument, StandardFonts, degrees } = require('pdf-lib'), { PNG } = require('pngjs'), pdf = await PDFDocument.create(), font = await pdf.embedFont(StandardFonts.TimesRoman); let count = 0;
-  const png = async (color, hole = false) => { const image = new PNG({ width: 120, height: 80 }); for (let i = 0; i < image.data.length; i += 4) image.data.set([...color, hole && (i / 4) % 120 < 60 ? 0 : 255], i); return PNG.sync.write(image); };
-  const text = (page, top, blocks) => { let y = top; for (let block = 0; block < blocks; block++) { let line = ''; for (const word of [...paragraph(++count, 60).split(' '), null]) { if (word !== null && font.widthOfTextAtSize(`${line} ${word}`, 12) < 455) { line = line ? `${line} ${word}` : word; continue; } page.drawText(line, { x: 70, y, size: 12, font }); y -= 17; line = word ?? ''; } y -= 14; } };
+  const { PDFDocument, StandardFonts, TextRenderingMode, degrees, rgb, setTextRenderingMode } = require('pdf-lib'), { PNG } = require('pngjs'), pdf = await PDFDocument.create(), font = await pdf.embedFont(StandardFonts.TimesRoman), color = list => rgb(...list.map(value => value / 255)); let count = 0;
+  const png = async (fill, paint, width = 120, height = 80) => { const image = new PNG({ width, height }); for (let i = 0; i < image.data.length; i += 4) image.data.set([...(paint?.((i / 4) % width, Math.floor(i / 4 / width)) ?? [...fill, 255])], i); return pdf.embedPng(PNG.sync.write(image)); };
+  const broken = width => { const out = []; let line = ''; for (const word of paragraph(++count, 60).split(' ')) { if (font.widthOfTextAtSize(`${line} ${word}`, 12) < width) line = line ? `${line} ${word}` : word; else { out.push(line); line = word; } } return [...out, line]; };
+  const text = (page, top, blocks) => { let y = top; for (let block = 0; block < blocks; block++) { for (const line of broken(455)) { page.drawText(line, { x: 70, y, size: 12, font }); y -= 17; } y -= 14; } };
   pdf.addPage([595, 842]).drawImage(await pdf.embedJpg(Uint8Array.from(jpeg)), { x: 0, y: 0, width: 595, height: 842 });
-  const logo = await pdf.embedPng(await png([120, 120, 120])), add = () => { const page = pdf.addPage([595, 842]); page.drawImage(logo, { x: 450, y: 790, width: 60, height: 40 }); return page; };
-  let page = add(); text(page, 760, 2); page.drawImage(await pdf.embedPng(await png(IMAGES.ilustracao, true)), { x: 70, y: 380, width: 180, height: 120 }); text(page, 340, 1);
-  const inner = await PDFDocument.create(), small = inner.addPage([20, 20]); small.drawImage(await inner.embedPng(await png(IMAGES.bloco)), { x: 0, y: 0, width: 20, height: 20 });
+  const logo = await png(IMAGES.logotipo), add = () => { const page = pdf.addPage([595, 842]); page.drawImage(logo, { x: 450, y: 790, width: 60, height: 40 }); return page; };
+  let page = add(); text(page, 760, 2); page.drawImage(await png(IMAGES.ilustracao, x => (x < 60 ? [0, 0, 0, 0] : undefined)), { x: 70, y: 380, width: 180, height: 120 }); text(page, 340, 1);
+  const inner = await PDFDocument.create(), small = inner.addPage([20, 20]), square = new PNG({ width: 20, height: 20 }); for (let i = 0; i < square.data.length; i += 4) square.data.set([...IMAGES.bloco, 255], i); small.drawImage(await inner.embedPng(PNG.sync.write(square)), { x: 0, y: 0, width: 20, height: 20 });
   // A escala (8x) e a altura estão na matriz do próprio bloco: sem ela, a imagem teria 20 pontos e sumiria. O logotipo vem depois: precisa voltar ao lugar.
   const block = await pdf.embedPage((await PDFDocument.load(await inner.save())).getPage(0), undefined, [8, 0, 0, 8, 0, 340]); page = pdf.addPage([595, 842]); text(page, 760, 2);
   page.drawPage(block, { x: 70, y: 0, xScale: 1, yScale: 1 }); page.drawImage(logo, { x: 450, y: 790, width: 60, height: 40 });
-  page = add(); page.drawImage(await pdf.embedPng(await png([250, 240, 225])), { x: 0, y: 0, width: 595, height: 842 }); text(page, 760, 4);
-  page = add(); text(page, 760, 1); page.drawImage(await pdf.embedPng(await png(IMAGES.girada)), { x: 70, y: 600, width: 180, height: 60 }); page.setRotation(degrees(90));
+  // Foto de página inteira com texto visível por cima: é conteúdo. Fundo liso com texto por cima: é só cor.
+  page = pdf.addPage([595, 842]); page.drawImage(await png([], (x, y) => [...IMAGES.foto.map(value => value + (y < 20 ? 90 : 0)), 255]), { x: 0, y: 0, width: 595, height: 842 }); text(page, 700, 3);
+  page = pdf.addPage([595, 842]); page.drawImage(await png([250, 240, 225]), { x: 0, y: 0, width: 595, height: 842 }); text(page, 760, 3);
+  // Digitalizada: a foto traz uma figura (do ponto 100,500 ao 300,640), e o texto é invisível.
+  page = pdf.addPage([595, 842]); page.drawImage(await png([], (x, y) => (x >= 100 && x < 300 && y >= 500 && y < 640 ? [...IMAGES.digitalizada, 255] : [244, 240, 230, 255]), 595, 842), { x: 0, y: 0, width: 595, height: 842 }); page.pushOperators(setTextRenderingMode(TextRenderingMode.Invisible)); text(page, 780, 3);
+  // Gráfico só com traços e barras, com dois rótulos; e uma tabela com linhas.
+  page = add(); text(page, 760, 2); page.drawLine({ start: { x: 100, y: 360 }, end: { x: 100, y: 520 }, thickness: 1 }); page.drawLine({ start: { x: 100, y: 360 }, end: { x: 330, y: 360 }, thickness: 1 });
+  [60, 90, 120, 150].forEach((height, n) => page.drawRectangle({ x: 112 + n * 54, y: 361, width: 50, height, color: color(IMAGES.grafico) })); page.drawText('Vendas', { x: 120, y: 500, size: 9, font }); page.drawText('1893', { x: 125, y: 370, size: 9, font }); text(page, 310, 1);
+  page = add(); text(page, 760, 1); [0, 1, 2, 3].forEach(n => page.drawLine({ start: { x: 70, y: 600 - n * 24 }, end: { x: 370, y: 600 - n * 24 }, thickness: 2, color: color(IMAGES.tabela) })); [0, 1, 2].forEach(n => page.drawLine({ start: { x: 70 + n * 150, y: 600 }, end: { x: 70 + n * 150, y: 528 }, thickness: 2, color: color(IMAGES.tabela) }));
+  [['Cidade', 'Ano'], ['Curitiba', '1893'], ['Recife', '1901']].forEach((row, n) => row.forEach((cell, k) => page.drawText(cell, { x: 80 + k * 150, y: 583 - n * 24, size: 12, font }))); text(page, 480, 1);
+  // Girada: o texto está de pé no papel, e a página foi girada. Virada: o texto e a imagem foram escritos de lado, e a página girada os põe de pé.
+  page = add(); text(page, 760, 1); page.drawImage(await png(IMAGES.girada), { x: 70, y: 600, width: 180, height: 60 }); page.setRotation(degrees(90));
+  page = pdf.addPage([595, 842]); let x = 80; for (const line of [...broken(600), null, ...broken(600)]) { if (line) page.drawText(line, { x, y: 70, size: 12, font, rotate: degrees(90) }); x += 17; }
+  page.drawImage(await png([], (column, row) => [...(row < 40 ? IMAGES.virada : [235, 235, 235]), 255]), { x: 560, y: 70, width: 180, height: 120, rotate: degrees(90) }); page.setRotation(degrees(90));
   return { bytes: Buffer.from(await pdf.save()), paragraphs: count };
 }
 
@@ -100,23 +112,27 @@ async function imagesPdf(jpeg) {
     for (let n = 1; n <= 96; n++) assert.ok(text.includes(paragraph(n, 85)), `parágrafo ${n} na Leitura Livre`);
     await page.screenshot({ path: path.join(shots, `${engine}-leitura-livre.png`) });
 
-    // Imagens da Leitura Livre: as quatro esperadas, na ordem e com a cor certa (e fundo branco onde a ilustração é transparente).
+    // Figuras da Leitura Livre: todas, na ordem, com a cor certa e de pé; e o texto inteiro, sem os rótulos do gráfico no meio das frases.
     const draw = await context.newPage(); await draw.setViewportSize({ width: 300, height: 420 }); await draw.setContent(`<body style="margin:0;background:rgb(${IMAGES.capa})">`); const pictures = await imagesPdf(await draw.screenshot({ type: 'jpeg', quality: 95 })); await draw.close();
     const third = await add('imagens.pdf', pictures.bytes); await choose(third.id, 'Leitura Livre'); await until(() => frame()?.evaluate(() => document.querySelectorAll('.epub-chapter p').length > 0), 'Leitura Livre com imagens', 30000);
     await until(() => frame()?.evaluate(() => document.querySelectorAll('.epub-chapter img').length > 0), 'imagens na Leitura Livre', 20000); await page.waitForTimeout(500);
-    const seen = await frame().evaluate(async () => { const out = []; for (const image of document.querySelectorAll('.epub-chapter img')) { await image.decode(); const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext('2d'); context.drawImage(image, 0, 0); const at = part => [...context.getImageData(Math.floor(canvas.width * part), Math.floor(canvas.height / 2), 1, 1).data].slice(0, 3), box = image.getBoundingClientRect(); out.push({ left: at(0.25), right: at(0.75), shown: box.width > 20 && box.height > 20, after: [...document.querySelectorAll('.epub-chapter p')].filter(p => p.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).length }); } return out; });
-    const near = (a, b) => a.every((value, n) => Math.abs(value - b[n]) <= 12);
-    assert.equal(seen.length, 4, 'só as quatro imagens esperadas: ' + JSON.stringify(seen)); assert.ok(seen.every(image => image.shown), 'as imagens aparecem na tela');
-    Object.entries(IMAGES).forEach(([name, color], n) => assert.ok(near(seen[n].right, color), `${name}: ${seen[n].right}`)); assert.ok(near(seen[1].left, [255, 255, 255]), 'fundo branco na parte transparente: ' + seen[1].left);
-    assert.equal(seen[0].after, 0, 'a capa vem antes do texto'); assert.ok(seen[1].after > 0 && seen[2].after > seen[1].after, 'a ilustração e o bloco ficam no meio do texto: ' + seen.map(image => image.after));
+    const seen = await frame().evaluate(async colors => { const out = []; for (const image of document.querySelectorAll('.epub-chapter img')) { await image.decode(); const canvas = document.createElement('canvas'), w = canvas.width = image.naturalWidth, h = canvas.height = image.naturalHeight, context = canvas.getContext('2d'); context.drawImage(image, 0, 0); const data = context.getImageData(0, 0, w, h).data, part = {}, halves = { top: 0, bottom: 0 };
+      for (let i = 0; i < data.length; i += 4) for (const [name, color] of Object.entries(colors)) if (color.every((value, n) => Math.abs(value - data[i + n]) <= 14)) { part[name] = (part[name] ?? 0) + 4 / data.length; if (name === 'virada') halves[i < data.length / 2 ? 'top' : 'bottom']++; }
+      const box = image.getBoundingClientRect(), [best] = Object.entries(part).sort((a, b) => b[1] - a[1]); out.push({ name: best?.[0], part: best?.[1] ?? 0, left: [...context.getImageData(w >> 2, h >> 1, 1, 1).data].slice(0, 3), up: halves.top > halves.bottom * 5, wide: w > h, alt: image.alt, shown: box.width > 20 && box.height > 20, size: [box.width, box.height, w, h].map(Math.round).join('x'), after: [...document.querySelectorAll('.epub-chapter p')].filter(p => p.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).map(p => p.textContent.match(/Parágrafo (\d+):/)?.[1]).filter(Boolean).pop() ?? '0' }); } return out; }, IMAGES);
+    const named = name => seen.find(image => image.name === name), brief = JSON.stringify(seen.map(({ name, part, after, wide, size }) => [name, Number(part.toFixed(2)), after, wide, size]));
+    assert.deepEqual(seen.map(image => image.name), Object.keys(IMAGES), 'todas as figuras, na ordem, e nenhuma a mais: ' + brief); assert.ok(seen.every(image => image.shown && image.part > 0.02), 'as figuras aparecem na tela: ' + brief);
+    const widths = { logotipo: 80, ilustracao: 240, bloco: 213, girada: 240, virada: 240 }; for (const [name, width] of Object.entries(widths)) assert.ok(Math.abs(Number(named(name).size.split('x')[0]) - width) <= 2, `${name} no tamanho do PDF: ${named(name).size}`);
+    assert.deepEqual(named('ilustracao').left.every(value => value > 243), true, 'fundo branco na parte transparente'); assert.equal(named('grafico').alt, 'Figura: Vendas 1893'); assert.ok(named('virada').up && named('virada').wide, 'a imagem da página virada fica de pé: ' + brief); assert.ok(named('digitalizada').part > 0.8, 'só a figura, sem a página digitalizada: ' + brief);
+    assert.ok(seen.every((image, n) => n === 0 || Number(image.after) >= Number(seen[n - 1].after)), 'as figuras seguem o texto: ' + brief); assert.deepEqual([named('capa'), named('ilustracao'), named('bloco'), named('grafico'), named('tabela')].map(image => Number(image.after)), [0, 2, 5, 16, 18], brief);
     const words = (await frame().evaluate(() => [...document.querySelectorAll('.epub-chapter p')].map(item => item.textContent).join(' '))).replace(/\s+/g, ' ');
-    for (let n = 1; n <= pictures.paragraphs; n++) assert.ok(words.includes(paragraph(n, 60)), `parágrafo ${n} do PDF com imagens`);
+    for (let n = 1, from = 0; n <= pictures.paragraphs; n++) { const at = words.indexOf(paragraph(n, 60), from); assert.ok(at >= 0, `parágrafo ${n} do PDF com imagens, na ordem`); from = at; }
+    for (const row of ['Cidade Ano', 'Curitiba 1893', 'Recife 1901']) assert.ok(words.includes(row), 'texto da tabela: ' + row); assert.ok(!words.includes('Vendas'), 'o rótulo do gráfico não entra no texto');
     await page.screenshot({ path: path.join(shots, `${engine}-imagens.png`) });
 
     assert.ok(workerServed > 0, 'o pdf.js rodou no worker');
     // O WebKit chama de erro um pedido cancelado ao trocar de página; com a página parada não há nenhum (conferido em 01/12/2026).
     const real = errors.filter(error => !(engine === 'webkit' && /due to access control checks/.test(error))); assert.deepEqual(real, [], 'nenhum erro de página nem bloqueio da CSP');
-    console.log(`PASS PDF in ${engine}${old ? ' WITHOUT Map.getOrInsertComputed and stream iteration (page and worker)' : ''}: covers, PDF Original, Leitura Livre (96/96 paragraphs) and its images (cover, transparent picture, form block and rotated page shown; repeated logo and scan behind the text left out), worker used, no page error. Outside requests answered locally: ${[...new Set(outside)].join(', ') || 'none'}.`);
+    console.log(`PASS PDF in ${engine}${old ? ' WITHOUT Map.getOrInsertComputed and stream iteration (page and worker)' : ''}: covers, PDF Original, Leitura Livre (96/96 paragraphs) and its 10 figures in order (cover, logo once, transparency, form block, photo under visible text, figure inside a scan, vector chart with labels as description, ruled table plus its text, rotated and sideways pages), worker used, no page error. Outside requests answered locally: ${[...new Set(outside)].join(', ') || 'none'}.`);
   } finally {
     await context?.close().catch(() => {}); server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
     if (path.basename(profile).startsWith('aldus-pdf-compat-')) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 });

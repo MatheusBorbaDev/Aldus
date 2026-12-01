@@ -55,6 +55,8 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
   let characterCount = 0;
   let tocMode = false;
   let tocTitle: PdfReflowBlock | null = null;
+  // Título de capítulo em maiúsculas que ainda pode continuar na linha de baixo.
+  let openTitle: { line: VisualLine; block: PdfReflowBlock } | null = null;
   let paragraph: FlowParagraph | null = null;
 
   let note: FlowParagraph | null = null;
@@ -109,8 +111,9 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         const block: PdfReflowBlock = {
           type: "image",
           src: event.image.src,
-          alt: dropCap ? "Letra capitular decorativa" : "Ilustração",
+          alt: dropCap ? "Letra capitular decorativa" : event.image.alt ?? "Ilustração",
           presentation: dropCap ? "drop-cap" : undefined,
+          width: dropCap ? undefined : Math.round(event.image.width),
           pageNumber: page.pageNumber,
         };
         if (isOpen() && !dropCap) { flushNote(); waiting.push(block); }
@@ -145,10 +148,23 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         continue;
       }
 
+      if (openTitle) {
+        const title: { line: VisualLine; block: PdfReflowBlock } = openTitle;
+        openTitle = null;
+        if (isUpper(text) && !CHAPTER.test(text) && title.line.region === line.region && !startsParagraph(title.line, line, 1, title.block.text!)) {
+          title.block.text = `${title.block.text} ${text}`;
+          chapters[chapters.length - 1].title = title.block.text;
+          openTitle = { line, block: title.block };
+          continue;
+        }
+      }
+
       if (tocMode) endToc();
 
       const current = paragraph as FlowParagraph | null;
-      const separate = (!current || startsParagraph(current.last, line, current.count, paragraphEnd(current.parts))) && (!event.after || startsParagraph(line, event.after, 1, text));
+      const begins = !current || startsParagraph(current.last, line, current.count, paragraphEnd(current.parts));
+      // Um título todo em maiúsculas pode ocupar duas linhas; os outros precisam estar separados também da linha de baixo.
+      const separate = begins && (isUpper(text) || !event.after || startsParagraph(line, event.after, 1, text));
       const chapterHeading = normalizeChapterHeading(text);
       const chapterKey = getChapterHeadingKey(chapterHeading);
       if (chapterKey && isChapterHeading(chapterHeading, line, bodyFontSize, separate)) {
@@ -162,12 +178,9 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         } else {
           currentChapter.title = chapterHeading;
         }
-        chapters[chapters.length - 1].blocks.push({
-          type: "heading",
-          text: chapterHeading,
-          level: 1,
-          pageNumber: page.pageNumber,
-        });
+        const block: PdfReflowBlock = { type: "heading", text: chapterHeading, level: 1, pageNumber: page.pageNumber };
+        chapters[chapters.length - 1].blocks.push(block);
+        if (isUpper(chapterHeading)) openTitle = { line, block };
         continue;
       }
 
@@ -184,7 +197,7 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         continue;
       }
 
-      if (!current || startsParagraph(current.last, line, current.count, paragraphEnd(current.parts))) {
+      if (!current || begins) {
         flushParagraph();
         paragraph = openFlow(line, text);
       } else {
@@ -261,6 +274,8 @@ function continueFlow(flow: FlowParagraph, line: VisualLine, text: string, words
   flow.count += 1;
 }
 
+const isUpper = (text: string): boolean => /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text);
+
 function isRunningLabel(line: VisualLine): boolean {
   return line.y <= line.pageHeight * MARGIN || line.y >= line.pageHeight * (1 - MARGIN);
 }
@@ -268,7 +283,9 @@ function isRunningLabel(line: VisualLine): boolean {
 /** Um título de capítulo fica sozinho ou tem letra maior. "Capítulo 2 da outra história…" no meio de uma frase é texto. */
 function isChapterHeading(heading: string, line: VisualLine, bodyFontSize: number, separate: boolean): boolean {
   const rest = heading.match(CHAPTER)?.[3].trim() ?? "";
-  if (heading.length > 100 || /(?:[,;]|[.·…]{3,}\s*\d{1,4}|\s\d{1,4})$/u.test(rest) || /^\p{Ll}/u.test(rest)) return false;
+  // Linha de sumário: pontinhos, ou um espaço largo, antes do número da página. "UM EPISÓDIO DE 1814" é título.
+  if (heading.length > 100 || /[.·…]{3,}\s*\d{1,4}$/u.test(rest) || (line.tabular && /\s\d{1,4}$/u.test(rest))) return false;
+  if (/^\p{Ll}/u.test(rest) || (/[,;]$/u.test(rest) && !isUpper(rest))) return false;
   return separate || rest === "" || line.fontSize >= bodyFontSize * 1.1;
 }
 
@@ -441,7 +458,9 @@ function* storedChapterSteps(bookId: string, document: PdfReflowDocument): Gener
         const className = block.presentation === "drop-cap" ? " class=\"pdf-reflow-drop-cap\"" : "";
         const src = yield* escapeHtmlSteps(block.src, true);
         const alt = yield* escapeHtmlSteps(block.alt ?? "Ilustração", true);
-        fragments.push(`<figure${className}><img data-pdf-reflow-image="true" src="${src}" alt="${alt}" /></figure>`);
+        // O tamanho é o do PDF (1 ponto = 4/3 de pixel), e não o número de pixels do arquivo. O leitor limita à largura da tela.
+        const style = block.width && Number.isFinite(block.width) ? ` style="width:${Math.round(block.width * 4 / 3)}px"` : "";
+        fragments.push(`<figure${className}><img data-pdf-reflow-image="true" src="${src}" alt="${alt}"${style} /></figure>`);
       } else if (block.type === "heading") {
         const level = Math.min(3, Math.max(1, block.level ?? 2));
         const text = yield* escapeHtmlSteps(block.text ?? "");

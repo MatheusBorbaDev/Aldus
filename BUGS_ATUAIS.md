@@ -17,6 +17,16 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   `test:pdf:compat:web` (4/4; falhava antes da correção); na 1ª rodada, 5 das 29 passavam, e os testes foram reforçados. **Limites:** PDFs já preparados no aparelho
   continuam sem imagens até serem refeitos (versão 12 mantida; decisão do dono). Máscaras, imagens desenhadas em grupo e gráficos vetoriais continuam de fora; uma foto com muito
   texto por cima também some. **NÃO TESTADO:** Firefox, WebKit, Safari, PDFs reais e Android (código próprio, sem mudança).
+  **01/12, segunda parte — NENHUMA IMAGEM SAI POR ESPAÇO (no código; só no site, `pdfReflowFigures.ts` e `pdfReflowImages.ts`), a pedido do dono.** O limite acima, que deixava
+  fotos de fora, foi trocado: se o total passar de ~30 MB por livro, só as maiores diminuem (nunca abaixo de 640 pixels de lado). Também entram: gráficos vetoriais, tabelas
+  com linhas (imagem e texto), máscaras, imagens em pedaços ou em grupo, imagens viradas e figuras dentro de páginas digitalizadas com texto. A foto atrás de texto
+  **visível** agora aparece (só o fundo de uma cor sai); o logotipo da margem aparece uma vez. Cada imagem tem o tamanho do PDF (4/3 de pixel por ponto). Páginas viradas são
+  lidas no sentido do texto. Corrigido: imagem preto e branco (1 bit) saía em negativo. Rótulos curtos de um gráfico viram a descrição dele. O código evita `toBlob`, porque o livro
+  não ficou pronto (mais de 240 s) com outra aba na frente. **Tempo** (Chrome, até ficar pronto): 400 páginas de texto 2,5 s; 60 gráficos 2,6 s; 100 páginas digitalizadas
+  com texto 6,1 s (100 figuras); 150 fotos (64 MB) 16,8 s, 150 de 150 (antes 9,6 s com 90). **VALIDADO** no site exportado: 10 figuras na ordem, no tamanho e na posição
+  certos (Chrome e Edge); 58/58 proteções acusadas, com as do texto (na 1ª rodada, 44/49 nas regras; testes reforçados).
+  **Limites:** desenhos menores que 36 pontos e imagens menores que 24 não entram; texto escrito em outro sentido na mesma página não é reposicionado; numa página digitalizada,
+  figura muito clara, com menos de 56 pontos ou encostada no texto pode faltar. Num PDF impresso pelo Chrome com letra 9, o pdf.js entrega palavras partidas ("liv ro").
 - **REFLOW 04 — Duas colunas saem misturadas, linha por linha (ALTA).** 0/24 parágrafos corretos. Nenhuma regra de colunas foi encontrada em `PdfReflowDocumentBuilder.ts`
   (comum ao Android; lá, INFERIDO). Nesse PDF (Chrome, letra 9), "liv ro" e "v ento" já saem partidos do pdf.js, antes do código do Aldus; em PDFs reais, NÃO TESTADO.
 - **REFLOW 05 — Parágrafos ficam juntos (MÉDIA).** O texto fica completo, mas `shouldStartParagraph` só separa com recuo (depois de um fim de frase) ou espaço
@@ -28,7 +38,8 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   Antes, 2 de 24 PDFs com resultado conhecido saíam exatos. A revisão achou também: "Capítulo 1 A chegada" virava "Capítulo 1"; uma frase com "Capítulo 2…" no começo da linha
   era cortada ou apagada; número do texto na margem, título igual ao cabeçalho e "SUMÁRIO" sumiam; cabeçalho com número ou de poucas páginas entrava no texto; número de nota e
   nota de rodapé cortavam a frase; "guarda-" + "chuva" virava "guardachuva". Regra nova: **na dúvida, o texto fica.**
-  **VALIDADO neste PC:** `test-pdf-reflow-precision` (crítico): 26/26 exatos, sem letra perdida; e 3.000 PDFs sorteados, fora dos usados para criar as regras: 0 com texto
+  **VALIDADO neste PC:** `test-pdf-reflow-precision` (crítico): 28/28 exatos, sem letra perdida; *Memórias póstumas* (PDF real do app) com as
+  275.673 letras (antes faltavam 2.085), e 160 títulos completos (antes, 162 capítulos: dois eram frases do texto; "CAPÍTULO PRIMEIRO" segue como texto); e 3.000 PDFs sorteados, fora dos usados para criar as regras: 0 com texto
   perdido, fora de ordem ou cortado no meio, e 47.794/47.870 separações de parágrafo (99,8%). Na comparação com o código antigo, 45/200 saíam completos e na ordem.
   **Limites:** quando a última linha enche a coluna ou a página, o PDF não mostra onde o parágrafo termina, e dois podem ficar juntos; num PDF de uma página, o cabeçalho fica
   (em bloco próprio); tabelas ficam uma linha por parágrafo; itálico, negrito, fórmulas e letra capitular ainda não são tratados. Os PDFs sorteados são fictícios: PDFs reais,
@@ -74,6 +85,13 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
   no perfil normal, funciona.
 - **Erros do próprio teste, já corrigidos:** ele aceitava a tela preta como PDF desenhado e saía da página antes de a importação terminar (o app só mostra o livro com
   ela completa). **NÃO TESTADOS:** login e Drive reais, grifos, CBZ, outros formatos, iPhone, Mac e leitor de tela.
+
+## LEITOR 01 — Sair de duas páginas depois de mudar de capítulo pode voltar uma página (01/12/2026). Prioridade: MÉDIA. Status: ABERTO, antigo
+
+- No PC, com duas páginas, avançar para outro capítulo e depois mudar para uma página pode mostrar a página anterior. VERIFICADO com *Memórias póstumas* na Leitura Livre:
+  25 de 59 pares com a conversão antiga e 19 de 59 com a nova. No EPUB testado, 0 de 59, mas nenhum par começou exatamente num capítulo. Causa NÃO INVESTIGADA (posição de leitura,
+  `EpubReaderDocument.ts`). `test-reader-browser` escolhe um trecho dentro de um capítulo; as verificações não mudaram.
+- `test:reader:pdf:web` às vezes falha ao comparar a imagem da página do PDF Original (5 de 6 numa série); o visualizador não mudou. Causa NÃO INVESTIGADA.
 
 ## INSTALAÇÃO 01 — APK baixado do GitHub pelo navegador: "pacote parece ser inválido" (19/11/2026)
 

@@ -20,6 +20,8 @@ export interface PdfReflowTextItem {
 
 export interface PdfReflowImage {
   src: string;
+  /** Descrição, quando há: os rótulos de um gráfico recortado. */
+  alt?: string;
   x: number;
   y: number;
   width: number;
@@ -33,6 +35,8 @@ export interface PdfReflowBlock {
   src?: string;
   alt?: string;
   presentation?: "drop-cap";
+  /** Largura da imagem no PDF, em pontos. */
+  width?: number;
   pageNumber: number;
 }
 

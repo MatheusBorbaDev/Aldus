@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { loadedPdfJs, loadPdfJs, PdfJsModule } from "./pdfjsRuntime.web";
-import { PdfReflowImage, PdfReflowPageData } from "@/src/domain/types/pdfReader";
+import { PdfReflowPageData } from "@/src/domain/types/pdfReader";
 import { buildPdfReflowDocumentAsync } from "@/src/data/local/PdfReflowDocumentBuilder";
 import { buildPdfReflowPreviewAsync, REFLOW_PREVIEW_PAGES } from "@/src/data/local/pdfReflowPreview";
 import { assessTextExtractionQuality, isClearlyCorruptedTextExtraction, CORRUPT_PDF_TEXT, isValidatedReflowDocumentAsync } from "@/src/data/local/pdfReflowQuality";
 import { createPdfOcrPlanAsync, createReflowDerivation } from "@/src/data/local/pdfOcrPolicy";
 import { PdfReflowProgress, PdfReflowProcessorProps, reflowProgressLabel } from "@/src/presentation/components/PdfReflowProcessorProps";
 import { createReflowOperation } from "./reflowOperation";
-import { getPdfImageObject, pagesForWebOcrPlan, PdfImageObject, pdfImageBounds, pdfImageToDataUri, REFLOW_IMAGE_BUDGET, removeRepeatedImages, withoutTextBackgrounds } from "./pdfReflowImages";
+import { createPictureStore, extractPagePictures, finishPictures, keepFirstRepeated, pagesForWebOcrPlan, placeText, readingRotation } from "./pdfReflowImages";
 import { appThemeTokens } from "@/src/theme/tokens";
 
 interface PdfTextItem {
@@ -67,25 +67,26 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     void opened
       .then(async (pdf) => {
         const pages: PdfReflowPageData[] = [];
-        const store: ImageStore = { left: REFLOW_IMAGE_BUDGET, shared: new Map() };
+        const store = createPictureStore();
+        // O worker lê a próxima página enquanto esta é processada aqui.
+        const load = async (pageNumber: number) => {
+          const page = await pdf.getPage(pageNumber);
+          const [textContent, operatorList] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
+          return { page, textContent, operatorList };
+        };
+        let next: ReturnType<typeof load> | null = load(1);
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
           if (!operation.active) return;
-          const page = await pdf.getPage(pageNumber);
+          const { page, textContent, operatorList } = await next!;
+          next = pageNumber < pdf.numPages ? load(pageNumber + 1) : null;
+          // O erro aparece quando chegar a vez dela; depois de cancelar, ele não interessa mais.
+          next?.catch(() => undefined);
           try {
           if (!operation.active) return;
-          const textContent = await page.getTextContent();
-          const viewport = page.getViewport({ scale: 1 });
-          const operatorList = await page.getOperatorList();
-          const textItems = textContent.items.filter(isTextItem).map((item) => ({
-            text: item.str,
-            direction: item.dir,
-            x: item.transform[4],
-            y: item.transform[5],
-            width: item.width,
-            height: item.height,
-            fontName: item.fontName,
-            hasEOL: item.hasEOL,
-          }));
+          const rawItems = textContent.items.filter(isTextItem);
+          // Uma página virada é lida no sentido do texto, e as imagens acompanham.
+          const viewport = page.getViewport({ scale: 1, rotation: readingRotation(rawItems, page.rotate) });
+          const textItems = placeText(rawItems, viewport);
           const quality = assessTextExtractionQuality(textItems);
           if (quality.totalChars > 0 && isClearlyCorruptedTextExtraction(quality)) {
             if (isPdfReflowDiagnosticsEnabled()) {
@@ -95,14 +96,14 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
           if (quality.totalChars === 0 && isPdfReflowDiagnosticsEnabled()) {
             console.warn("[PDF Reflow] página sem texto extraído", { pageNumber, totalPages: pdf.numPages });
           }
-          const images = await extractPageImages(page, operatorList.fnArray, operatorList.argsArray, textItems, viewport.width, viewport.height, store);
-          pages.push({ pageNumber, pageWidth: viewport.width, pageHeight: viewport.height, textItems, images });
+          const content = await extractPagePictures(page, operatorList.fnArray, operatorList.argsArray, textItems, viewport, loadedPdfJs(), store);
+          pages.push({ pageNumber, pageWidth: viewport.width, pageHeight: viewport.height, ...content });
           if (pages.length === REFLOW_PREVIEW_PAGES && callbacks.current.onPreview) {
             void buildPdfReflowPreviewAsync(pages, operation.signal)
               .then(preview => { if (preview && operation.active) callbacks.current.onPreview?.(preview); })
               .catch(() => undefined);
           }
-          update({ stage: "extracting", currentPage: pageNumber, totalPages: pdf.numPages, imageCount: images.length });
+          update({ stage: "extracting", currentPage: pageNumber, totalPages: pdf.numPages, imageCount: content.images.length });
           } finally { page.cleanup(); }
         }
         if (operation.active) {
@@ -114,7 +115,9 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
             release();
             return;
           }
-          removeRepeatedImages(pages);
+          keepFirstRepeated(pages);
+          await finishPictures(pages, store, () => operation.active);
+          if (!operation.active) return;
           update({ stage: "building", currentPage: pdf.numPages, totalPages: pdf.numPages });
           const document = await buildPdfReflowDocumentAsync(pages, pdf.numPages, operation.signal, createReflowDerivation(pdf.numPages, []));
           pages.length = 0;
@@ -177,71 +180,6 @@ function isTextItem(item: unknown): item is PdfTextItem {
   if (!item || typeof item !== "object") return false;
   const candidate = item as Partial<PdfTextItem>;
   return typeof candidate.str === "string" && candidate.str.length > 0 && Array.isArray(candidate.transform) && typeof candidate.width === "number";
-}
-
-/** Espaço que resta para imagens e as que se repetem entre páginas, já convertidas. */
-interface ImageStore { left: number; shared: Map<string, string> }
-
-async function extractPageImages(
-  page: PDFPageProxy,
-  operators: number[],
-  argumentsList: unknown[][],
-  textItems: PdfReflowPageData["textItems"],
-  pageWidth: number,
-  pageHeight: number,
-  store: ImageStore
-): Promise<PdfReflowImage[]> {
-  const { OPS, ImageKind } = loadedPdfJs();
-  const imageOperators = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintXObject]);
-  const candidates: Array<{ source: unknown; bounds: ReturnType<typeof pdfImageBounds> }> = [];
-  let transform = [1, 0, 0, 1, 0, 0];
-  const stack: number[][] = [];
-
-  for (let index = 0; index < operators.length; index += 1) {
-    const operator = operators[index];
-    const args = argumentsList[index] ?? [];
-    if (operator === OPS.save) {
-      stack.push(transform);
-      transform = [...transform];
-    } else if (operator === OPS.restore) {
-      transform = stack.pop() ?? transform;
-    } else if (operator === OPS.paintFormXObjectBegin) {
-      // Bloco com posição própria, comum em PDFs de editoras: sem ela, a imagem de dentro sairia do lugar ou sumiria.
-      stack.push(transform);
-      const matrix = args[0] as ArrayLike<number> | null | undefined;
-      if (matrix?.length === 6) transform = multiplyTransform(transform, Array.from(matrix));
-    } else if (operator === OPS.paintFormXObjectEnd) {
-      transform = stack.pop() ?? transform;
-    } else if (operator === OPS.transform && args.length >= 6) {
-      transform = multiplyTransform(transform, args.slice(0, 6).map(Number));
-    } else if (imageOperators.has(operator)) {
-      const bounds = pdfImageBounds(transform, page.view, pageHeight);
-      if (bounds.width < 28 || bounds.height < 28) continue;
-      candidates.push({ source: args[0], bounds });
-    }
-  }
-
-  const visible = withoutTextBackgrounds(candidates, textItems, pageWidth, pageHeight);
-  const images = await Promise.all(visible.map(async ({ source, bounds }) => {
-    if (store.left <= 0) return null;
-    const id = typeof source === "string" ? source : null;
-    const known = id ? store.shared.get(id) : undefined;
-    if (known) return { src: known, ...bounds };
-    const image = id ? await getPdfImageObject(page, id) : source;
-    if (!image || typeof image !== "object" || store.left <= 0) return null;
-    const src = pdfImageToDataUri(image as PdfImageObject, ImageKind);
-    if (!src) return null;
-    store.left -= src.length;
-    if (id?.startsWith("g_")) store.shared.set(id, src);
-    return { src, ...bounds };
-  }));
-  return images.filter((image): image is PdfReflowImage => image !== null);
-}
-
-function multiplyTransform(first: number[], second: number[]): number[] {
-  const [a, b, c, d, e, f] = first;
-  const [g, h, i, j, k, l] = second;
-  return [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
 }
 
 const styles = StyleSheet.create({
