@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 87 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 163 suítes.
+  Lista de entrega: 87 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 164 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -97,7 +97,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
 | Textura de papel e paletas | `dom/reader/paperTexture.ts`, `src/theme/tokens.ts` (`appPalettes`, `readerChromePalette`) | `updateSurface` em `EpubReaderDocument.ts`, `src/presentation/contexts/AppThemeContext.tsx`, `app/preferences.tsx` | paper-texture, app-design |
 | Rolagem contínua (PDF Original) | `dom/reader/pdfScroll.ts` (`createPdfScroller`) | `comp/PdfPageViewer.{web,native}.tsx` | pdf-scroll, `test:reader:pdf:web` |
-| PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/PdfModeChooser.tsx` | `test:reader:pdf:web` |
+| PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts` | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
 | **Leitor no PC** (30/11): mouse, roda, atalhos, ajuda, foco, painel lateral, linha e luz; não chega ao Android | documento `comp/ReaderDesktopDocument.ts` (só na Web, `desktopInput`); atalhos `dom/reader/readerShortcuts.ts` e `src/presentation/hooks/useReaderShortcuts.ts`; ações em `ReaderScreen.tsx` (`rg -n "runShortcut\|runDesktopInput"`) | roda `dom/reader/wheelTurn.ts`; `comp/reader/{ReaderShortcutsModal,ReaderSidePanel,ReaderFocusStyles}`; linha e luz em `desktopReaderFrame.ts`; PDF em dupla e com zoom em `PdfPageViewer.web.tsx`; detalhes e roteiro no fim de `docs/context/reader.md` | reader-desktop, `test:reader:desktop:web` (base `scripts/reader-pc-harness.cjs`: app exportado com conta fictícia) |
 | Duas páginas, folha centralizada e painéis laterais no PC | `EpubReaderDocument.ts` (`reader-spread`, `updateTypography`) | `src/presentation/layout/{formFactor,desktopSheet,desktopReaderFrame}.ts`; escolha "Páginas na tela" em `ReaderSettingsPanel.tsx` (`desktopPages` no `ReaderSettingsContext`); moldura de celular do leitor (fora do PC) em `app/_layout.tsx` (`usePhoneFrame`) | desktop-layout, `test:desktop:web` |
@@ -228,7 +228,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
-  `docs/context/reader.md` (Firefox 142 e WebKit 26 testados em 01/12: EPUB, atalhos e roda do mouse passaram; PDF com falhas, ver PDF WEB 01 e 02. NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Safari real e conta real). Fora: lista de resultados da busca.
+  `docs/context/reader.md` (Firefox 142 e WebKit 26 testados em 01/12: EPUB, atalhos e roda do mouse passaram; falhas de PDF corrigidas no código, ver PDF WEB 01 e 02. NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Safari real e conta real). Fora: lista de resultados da busca.
   Achados à parte em BUGS_ATUAIS: REFLOW 03 (corrigido no código em 01/12) e GRIFO 03.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
@@ -242,7 +242,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Bibliotecas da pasta principal atualizadas (01/12, `npm ci` autorizado pelo dono):** 774/774 versões iguais às do `package-lock.json`, e `verify:publish` completo
   nela (162/162). Depois de mudar o `package-lock.json`, rodar `npm ci` de novo antes de um APK. Se só `email-templates` falhar nesta pasta, veja se a troca de
   branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
-- **PDF no Firefox 142 e Leitura Livre no WebKit 26 falham (PDF WEB 01 e 02, 01/12):** causa confirmada e solução testada fora do app; FALTA o dono autorizar a correção.
+- **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido no código, só no site. NÃO TESTADO: Firefox atual e Safari real.
 - Bugs ativos e bloqueios externos (PDF WEB 01 e 02, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
@@ -255,6 +255,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — PDF WEB 01 e 02 corrigidos no código, só no site: `pdfjsCompat.ts` carrega antes do pdf.js, na página e no worker. Capa, PDF Original e
+  Leitura Livre no Firefox 142, WebKit 26 e Chrome (96/96 parágrafos). 17/17 proteções acusadas; teste de navegador novo no `verify:publish`. Android não mudou.
 - **01/12** — Testes no site em Firefox 142 (8/10) e WebKit 26 (9/10), sem mudar o app: PDF não abre no Firefox, e a Leitura Livre falha no WebKit
   (PDF WEB 01 e 02, com causas confirmadas). Navegadores de teste baixados com autorização e apagados. Celular e contas reais aguardam o dono.
 - **01/12** — REFLOW 03: a Leitura Livre não junta mais palavras de uma letra das frases ("a e e a", "livro o"); títulos espaçados continuam juntos. Textos
@@ -264,4 +266,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   faltam testes com contas reais. Frase aprovada pelo dono; revisão jurídica pendente. No Android, só num APK novo.
 - **01/12** — Registros corrigidos: BUG 11 aplicado no servidor (leitura autorizada: 4/4 funções e 5/5 regras iguais), 12 e 13, segurança de 15/11 e REFLOW 03
   (antes, código repetido). Bibliotecas da pasta principal reinstaladas (`npm ci`; 774/774; `verify:publish` 162/162). Conta desativada real NÃO TESTADA.
-- **01/12** — Guia de boas-vindas cita os formatos convertidos (frase aprovada pelo dono; mesmo id, sem reaparecer). No Android, só num APK novo.

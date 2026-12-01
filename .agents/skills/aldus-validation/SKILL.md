@@ -31,7 +31,7 @@ em `dist`/fixtures/perfis comuns. Testes por domínio complementam a matriz gera
 | Mudança | Comandos adicionais pertinentes |
 | --- | --- |
 | Documento EPUB/Reflow/âncoras | `npm run test:reader:epub:web`; `npm run test:reader:reflow:web`; `npm run test:reader:study:web` |
-| PDF Original | `npm run test:reader:pdf:web` |
+| PDF Original | `npm run test:reader:pdf:web`; site exportado e navegadores sem recursos do pdf.js: `npm run test:pdf:compat:web` |
 | Marcações/seleção/backup | `npm run test:reader:markings:web`; `node scripts/test-reading-anchors.cjs`; `node scripts/test-study-storage.cjs` |
 | Aparência, concentração e geometria | `npm run test:reader:settings:web`; `npm run test:reader:concentration:web` |
 | Biblioteca/organização em lote | `npm run test:library:bulk`; `npm run test:library:bulk:web`; `npm run test:library:web` |

@@ -1,3 +1,4 @@
+import "./pdfjsCompat";
 import type * as PdfJs from "pdfjs-dist";
 
 export type PdfJsModule = typeof PdfJs;
