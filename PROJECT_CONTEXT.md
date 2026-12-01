@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 87 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 166 suítes.
+  Lista de entrega: 86 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 165 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -101,7 +101,6 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
 | **Leitor no PC** (30/11): mouse, roda, atalhos, ajuda, foco, painel lateral, linha e luz; não chega ao Android | documento `comp/ReaderDesktopDocument.ts` (só na Web, `desktopInput`); atalhos `dom/reader/readerShortcuts.ts` e `src/presentation/hooks/useReaderShortcuts.ts`; ações em `ReaderScreen.tsx` (`rg -n "runShortcut\|runDesktopInput"`) | roda `dom/reader/wheelTurn.ts`; `comp/reader/{ReaderShortcutsModal,ReaderSidePanel,ReaderFocusStyles}`; linha e luz em `desktopReaderFrame.ts`; PDF em dupla e com zoom em `PdfPageViewer.web.tsx`; detalhes e roteiro no fim de `docs/context/reader.md` | reader-desktop, `test:reader:desktop:web` (base `scripts/reader-pc-harness.cjs`: app exportado com conta fictícia) |
 | Duas páginas, folha centralizada e painéis laterais no PC | `EpubReaderDocument.ts` (`reader-spread`, `updateTypography`) | `src/presentation/layout/{formFactor,desktopSheet,desktopReaderFrame}.ts`; escolha "Páginas na tela" em `ReaderSettingsPanel.tsx` (`desktopPages` no `ReaderSettingsContext`); moldura de celular do leitor (fora do PC) em `app/_layout.tsx` (`usePhoneFrame`) | desktop-layout, `test:desktop:web` |
-| Ler em voz alta | `src/presentation/hooks/useReadAloud.ts` | `dom/reader/speechText.ts` | read-aloud |
 | Brilho e motion cues | `src/presentation/hooks/useNativeReaderBrightness.ts`, `comp/MotionCues{Control,Overlay}.tsx` | `src/presentation/stores/motionCuesStore.ts` | native-brightness, motion-cues |
 | **Proteções do site** (30/11): CSP e HSTS; fotos de perfil só do Google | `scripts/content-security-policy.cjs`, aplicada por `write-cloudflare-assets.cjs`; HSTS em `vercel.json`; `dom/auth/avatar.ts`; leitura dos endereços com a `decode-uri-component` corrigida (`metro.config.js` e `src/shims/decodeUriComponent.js`) | regras em `.agents/skills/aldus-web-delivery/SKILL.md` | platform-security, route-query, web-build, `test:csp:web` (`--live <site> <projeto>` confere o site no ar sem conta real) |
 | HTML do livro (segurança, imagens) | `dom/reader/sanitizeBookHtml.ts`, `comp/ChapterRenderer.tsx` | | book-html-security |
@@ -246,6 +245,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leitura Livre (01/12), revisão pedida pelo dono (rápida, sem perder imagens e o mais precisa possível):** texto (REFLOW 04 a 06) e imagens (PDF WEB 03, segunda parte)
   corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. FALTA: itálico, negrito, fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
   PDFs reais, OCR, Android, Firefox e Safari. Refazer os PDFs já preparados: decisão em aberto (o dono cancelou "manter como estão"). Versão 12 mantida.
+- **Leitura em voz alta REMOVIDA (01/12, pedido do dono):** só no código; site e APK NÃO. Saíram o botão, o aviso, o teste e o `expo-speech`. O `package-lock.json` mudou: a pasta
+  principal precisa de `npm ci` depois da junção. FALTA: publicar, com o OK do dono; no Android, só num APK novo. A ficha da Play (rascunho) ainda cita a função: texto novo à espera do OK do dono.
 - Bugs ativos e bloqueios externos (PDF WEB 04, LEITOR 01, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
@@ -258,6 +259,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Leitura em voz alta removida a pedido do dono: `useReadAloud.ts`, `speechText.ts`, botão em Conforto, aviso no leitor, teste e `expo-speech`.
+  `chapterLanguage` continua no documento do livro; posição e documento não mudaram. Site e APK NÃO; celular NÃO TESTADO.
 - **01/12** — Leitura Livre revisada a pedido do dono. Texto: de 2/24 para 28/28 PDFs exatos, *Memórias póstumas* sem perder letra, e 3.000 sorteados sem perda, troca de ordem ou corte (`pdfReflowLayout.ts`).
   Imagens, só no site: nenhuma sai por espaço; gráficos, tabelas, páginas viradas e figuras de digitalizadas (`pdfReflowFigures.ts`). 58/58 proteções acusadas.
   No ar em `0adfbee`: CI 46751689440 (166/166); teste repetido no site, no Chrome e no Edge. Avisos das bibliotecas: 6, um alto (`ws`), sem mudança no projeto.
@@ -269,5 +272,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **01/12** — PDF WEB 01 e 02 corrigidos, só no site: `pdfjsCompat.ts` carrega antes do pdf.js, na página e no worker. Capa, PDF Original e
   Leitura Livre no Firefox 142, WebKit 26 e Chrome (96/96 parágrafos). 17/17 proteções acusadas; teste de navegador novo no `verify:publish`. Android não mudou.
   No ar em `e33c02f`: CI 46692315073 (164/164); no site, Firefox e Chrome 10/10 e WebKit 9/10 (só pedidos cancelados na troca de página).
-- **01/12** — Testes no site em Firefox 142 (8/10) e WebKit 26 (9/10), sem mudar o app: PDF não abre no Firefox, e a Leitura Livre falha no WebKit
-  (PDF WEB 01 e 02, com causas confirmadas). Navegadores de teste baixados com autorização e apagados. Celular e contas reais aguardam o dono.

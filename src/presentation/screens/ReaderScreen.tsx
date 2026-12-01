@@ -13,9 +13,6 @@ import { ReadingMilestonesModal } from "@/src/presentation/components/reader/Rea
 import { FocusCardModal } from "@/src/presentation/components/reader/FocusCardModal";
 import { MilestonePlan, milestoneLabel, milestoneScheduleText } from "@/src/domain/reader/readingMilestones";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
-import { useReadAloud } from "@/src/presentation/hooks/useReadAloud";
-import { htmlToSpeechText, speechStartOffset } from "@/src/domain/reader/speechText";
-import { chapterLanguage } from "@/src/presentation/components/EpubReaderDocument";
 import { ReaderFeedbackBanner } from "@/src/presentation/components/reader/ReaderFeedbackBanner";
 import { HighlightSelectionPopup } from "@/src/presentation/components/reader/HighlightSelectionPopup";
 import { QuoteCardModal } from "@/src/presentation/components/reader/QuoteCardModal";
@@ -794,20 +791,6 @@ export function ReaderScreen({ bookId }: Props) {
       .catch(() => setReflowFeedback("Não foi possível salvar os marcos deste livro."));
   }, [bookId]);
   const milestoneText = milestonePlan ? milestoneLabel(milestonePlan, progress) : null;
-  // Leitura em voz alta (onda C1): texto do capítulo atual a partir da posição proporcional da página; não navega nem grava posição.
-  const readAloud = useReadAloud();
-  const listen = useCallback(() => {
-    const source = isEpub ? chapters : isReflowPdf ? pdfReflowChapters : [];
-    const chapter = source[epubChapterIndex];
-    if (!chapter) return;
-    const sorted = [...chapterLocations].sort((a, b) => a.pageNumber - b.pageNumber);
-    const here = sorted.findIndex(item => item.chapterIndex === epubChapterIndex);
-    const chapterStart = here >= 0 ? sorted[here].pageNumber : epubPage;
-    const nextStart = here >= 0 ? sorted.slice(here + 1).find(item => item.pageNumber > chapterStart)?.pageNumber ?? epubTotalPages + 1 : epubPage + 1;
-    const text = htmlToSpeechText(chapter.html);
-    readAloud.start(text.slice(speechStartOffset(text, epubPage, chapterStart, nextStart)), chapterLanguage(chapter.html));
-    setReaderPanel(null);
-  }, [chapterLocations, chapters, epubChapterIndex, epubPage, epubTotalPages, isEpub, isReflowPdf, pdfReflowChapters, readAloud]);
   const displayedTotalPages = isPdf && !isReflowPdf
     ? pdfTotalPages
     : isEpub || isReflowPdf
@@ -1420,17 +1403,7 @@ export function ReaderScreen({ bookId }: Props) {
           />
         ) : null}
 
-        {readAloud.speaking || readAloud.error ? (
-          <ReaderFeedbackBanner
-            message={readAloud.error ?? "Lendo em voz alta…"}
-            transient={false}
-            palette={activePalette}
-            top={readerFeedbackTop(insets.top, controlsVisible && !studySelecting, headerHeight)}
-            actionLabel={readAloud.error ? "Fechar" : "Parar"}
-            actionAccessibilityLabel={readAloud.error ? "Fechar aviso" : "Parar leitura em voz alta"}
-            onDismiss={readAloud.stop}
-          />
-        ) : readingSession.summary ? (
+        {readingSession.summary ? (
           <ReaderFeedbackBanner
             message={readingSession.summary}
             transient={false}
@@ -1492,9 +1465,6 @@ export function ReaderScreen({ bookId }: Props) {
           onFocusSummaryChange={readingSession.setFocusSummaryEnabled}
           onOpenDoNotDisturb={Platform.OS === "android" ? () => { void openSystemDoNotDisturb(); } : undefined}
           onOpenMilestones={() => { setReaderPanel(null); setMilestonesVisible(true); }}
-          onListen={isEpub || isReflowPdf ? listen : undefined}
-          onStopListening={readAloud.stop}
-          listening={readAloud.speaking}
           pdfMode={isPdf ? pdfReadingMode : undefined}
           pdfSettings={isPdf ? pdfReaderSettings : null}
           onPdfModeChange={isPdf ? handlePdfModeChange : undefined}
