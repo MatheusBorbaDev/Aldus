@@ -26,8 +26,16 @@ config.resolver.blockList = [
 const pdfLib = path.dirname(require.resolve("pdf-lib/package.json"));
 const pdfLibTslib = path.join(path.dirname(require.resolve("tslib", { paths: [pdfLib] })), "tslib.es6.js");
 const resolveRequest = config.resolver.resolveRequest;
-config.resolver.resolveRequest = (context, name, platform) => platform === "web" && name === "tslib" && path.normalize(context.originModulePath).startsWith(pdfLib + path.sep)
-  ? { type: "sourceFile", filePath: pdfLibTslib }
-  : (resolveRequest ?? context.resolveRequest)(context, name, platform);
+// Endereços do app (01/12/2026, site e Android): a query-string usada pelo expo-router chama a decode-uri-component como função, mas a versão
+// sem as falhas GHSA só existe em módulos ES. O arquivo abaixo entrega a mesma função no formato esperado. Remover quando o expo-router
+// deixar de usar a query-string 7. Conferido por test-route-query e pelas páginas do app em test:csp:web.
+const queryString = path.dirname(require.resolve("query-string"));
+const decodeComponent = path.join(__dirname, "src/shims/decodeUriComponent.js");
+config.resolver.resolveRequest = (context, name, platform) => {
+  const from = path.normalize(context.originModulePath);
+  if (platform === "web" && name === "tslib" && from.startsWith(pdfLib + path.sep)) return { type: "sourceFile", filePath: pdfLibTslib };
+  if (name === "decode-uri-component" && from.startsWith(queryString + path.sep)) return { type: "sourceFile", filePath: decodeComponent };
+  return (resolveRequest ?? context.resolveRequest)(context, name, platform);
+};
 
 module.exports = config;
