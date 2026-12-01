@@ -15,8 +15,9 @@ export function Button({title,onPress,disabled=false,accessibilityLabel,selected
  const {palette}=useAppTheme();const selectedInk=palette.accent;
  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel??title} accessibilityState={{disabled,selected,expanded}} disabled={disabled} onPress={onPress} android_ripple={{color:palette.surfaceSecondary}} style={[styles.button,{borderColor:danger?palette.danger:selected?selectedInk:navigation?'transparent':palette.border,backgroundColor:selected?palette.surfaceSecondary:navigation?'transparent':palette.surface,opacity:disabled ? 0.55 : 1,flexDirection:'row',gap:10,alignItems:'center',justifyContent:navigation?'flex-start':'center'}]}>{icon?<Ionicons name={icon} size={19} color={selected?selectedInk:palette.secondaryText}/>:null}{title?<Text style={{color:danger?palette.danger:selected?selectedInk:palette.text,fontWeight:'600',flexShrink:1}}>{title}</Text>:null}</Pressable>;
 }
-export function Field({label,value,onChange,secure=false,multiline=false}:{label:string;value:string;onChange:(v:string)=>void;secure?:boolean;multiline?:boolean}){
- const {palette}=useAppTheme();return <View style={{marginVertical:6}}><Label>{label}</Label><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} secureTextEntry={secure} multiline={multiline} autoCapitalize="none" style={[styles.input,{color:palette.text,backgroundColor:palette.input,borderColor:palette.border,minHeight:multiline?76:44}]}/></View>;
+/** `numeric`: teclado de números e preenchimento do código de uso único. */
+export function Field({label,value,onChange,onSubmit,secure=false,multiline=false,numeric=false}:{label:string;value:string;onChange:(v:string)=>void;onSubmit?:()=>void;secure?:boolean;multiline?:boolean;numeric?:boolean}){
+ const {palette}=useAppTheme();return <View style={{marginVertical:6}}><Label>{label}</Label><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} onSubmitEditing={onSubmit} secureTextEntry={secure} multiline={multiline} inputMode={numeric?'numeric':undefined} autoComplete={numeric?'one-time-code':undefined} autoCapitalize="none" style={[styles.input,{color:palette.text,backgroundColor:palette.input,borderColor:palette.border,minHeight:multiline?76:44}]}/></View>;
 }
 export const rowStyle={flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'center'} as const;
 export const money=(n:number|null|undefined)=>n==null?'Não definido':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
@@ -30,11 +31,11 @@ export function ConfirmChange({change,onClose,onSaved,onDenied}:{change:PendingC
   const result=await adminRepository.change(requestId,change.target,change.revision,change.command,reason,confirmation,new AbortController().signal);
   if(result.ok){onSaved();onClose();}
   else if(result.code==='conflict')setError('O recurso mudou. Feche, atualize os dados e revise a ação.');
-  else if(result.code==='forbidden_or_mfa'){setError('Permissão revogada ou MFA recente necessário. Atualize a autorização.');onDenied();}
+  else if(result.code==='forbidden_or_mfa'){setError('Permissão revogada ou código do autenticador vencido. Feche e confirme um código novo.');onDenied();}
   else setError(result.code==='rate_limit'?'Limite de operações atingido. Aguarde um minuto.':'O servidor rejeitou a configuração. Revise os campos.');
  }catch{setError('Resposta indisponível. Tentar novamente usa o mesmo identificador e evita duplicar a ação.');}finally{setBusy(false);}}
  return <Modal visible transparent animationType="fade" onRequestClose={()=>{if(!busy)onClose();}}><View style={styles.scrim}><ScrollView keyboardShouldPersistTaps="handled" accessibilityViewIsModal style={[styles.dialog,{backgroundColor:palette.surface,borderColor:palette.border,maxHeight:'90%'}]}>
-  <Text style={[styles.heading,{color:palette.text}]}>{change.title}</Text><Label>{change.description}</Label><Muted>Recurso: {change.target}. A ação será auditada e exige TOTP verificado nos últimos 10 minutos.</Muted>
+  <Text style={[styles.heading,{color:palette.text}]}>{change.title}</Text><Label>{change.description}</Label><Muted>Recurso: {change.target}. A ação será auditada e exige um código do autenticador confirmado nos últimos 10 minutos.</Muted>
   <Field label="Motivo administrativo (mínimo 8 caracteres, sem dados sensíveis)" value={reason} onChange={v=>{setReason(v);setRequestId(newLibraryId());}}/>
   <Field label={`Digite CONFIRMAR ${change.target}`} value={confirmation} onChange={setConfirmation}/>
   {!!error&&<Label>{error}</Label>}<View style={rowStyle}><Button title={busy?'Salvando…':'Confirmar operação'} disabled={busy||reason.trim().length<8||confirmation!==`CONFIRMAR ${change.target}`} onPress={()=>void submit()}/><Button title="Cancelar" disabled={busy} onPress={onClose}/></View>

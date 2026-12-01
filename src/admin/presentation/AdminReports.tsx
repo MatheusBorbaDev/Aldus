@@ -30,7 +30,7 @@ export function AdminReports({ enabled, owner, reload, onDenied, onOpenAccount }
   const show = (next: ReportStatus) => { setStatus(next); setPage(0); setNotice(''); };
   const close = useCallback((refresh: boolean, revalidate: boolean) => { setPending(null); if (revalidate) denied.current(); else if (refresh) setAgain(value => value + 1); }, []);
 
-  if (!enabled) return <Card title="Confirme o segundo fator"><Muted>Uma denúncia pode trazer uma conversa privada de clube. Para ler a fila, confirme o segundo fator acima.</Muted></Card>;
+  if (!enabled) return <Card title="Confirme o código do autenticador"><Muted>Uma denúncia pode trazer uma conversa privada de clube. Para ler a fila, confirme o código do autenticador acima.</Muted></Card>;
   return <View>
     <View style={[rowStyle, { marginBottom: 12 }]}>
       <Button title="Abertas" selected={status === 'open'} onPress={() => show('open')} />

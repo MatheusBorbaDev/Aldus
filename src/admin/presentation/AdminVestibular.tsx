@@ -31,7 +31,7 @@ export function AdminVestibular({ data, enabled, onChanged }: { data: AdminVesti
   ];
   const disabled = !enabled || busy || !reasonOk;
   return <>
-    {!enabled ? <Card title="Confirmação em duas etapas"><Muted>Para alterar, confirme o código do autenticador (MFA) nesta sessão.</Muted></Card> : null}
+    {!enabled ? <Card title="Confirmação em duas etapas"><Muted>Para alterar, confirme o código do autenticador acima.</Muted></Card> : null}
     <Card title="Motivo das alterações">
       <Muted>Obrigatório (8 caracteres ou mais). Vai para a auditoria junto com cada ação abaixo.</Muted>
       <Field label="Motivo" value={reason} onChange={setReason} />

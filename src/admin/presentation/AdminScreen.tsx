@@ -100,8 +100,8 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
    </View>
    <ScrollView contentContainerStyle={{padding:desktop?28:16,paddingBottom:Math.max(insets.bottom,28),width:'100%',gap:6}}>
     {!desktop&&menuOpen?<Card title="Navegação administrativa">{nav}</Card>:null}
-    <View style={[rowStyle,{justifyContent:'space-between',marginBottom:16}]}><Muted>Papel verificado: {termLabel(session.role)}</Muted><Muted>{session.recentMfa?'Segundo fator recente confirmado':'Alterações aguardam segundo fator'}</Muted></View>
-    <AdminMfa recent={session.recentMfa} onVerified={refreshAccess}/>
+    <View style={[rowStyle,{justifyContent:'space-between',marginBottom:16}]}><Muted>Papel verificado: {termLabel(session.role)}</Muted><Muted>{session.recentMfa?'Alterações liberadas':'Alterações pedem o código do autenticador'}</Muted></View>
+    <AdminMfa key={session.userId} recent={session.recentMfa} onVerified={refreshAccess}/>
     {periodOpen&&['overview','metrics','subscriptions','storage','audit','health'].includes(section)&&permitted?<Card title="Período da consulta"><Muted>Sem filtro: últimos 30 dias. Intervalo máximo: 366 dias. Fuso dos filtros: UTC.</Muted><View style={rowStyle}>
      <View style={{flex:1,minWidth:160}}><Field label="Data inicial (DD/MM/AAAA)" value={from} onChange={setFrom}/></View><View style={{flex:1,minWidth:160}}><Field label="Data final (DD/MM/AAAA)" value={until} onChange={setUntil}/></View><Button title="Aplicar período" onPress={period}/><Button title="Limpar período" onPress={()=>{setFrom('');setUntil('');setFilters(v=>({...v,page:0,from:undefined,until:undefined}));}}/>
     </View></Card>:null}

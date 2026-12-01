@@ -27,7 +27,9 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
  const bundle=fs.readFileSync(path.join(exported,'_expo/static/js/web',bundleName),'utf8'),project=bundle.match(/https:\/\/([a-z0-9-]+)\.supabase\.co/);assert.ok(project);
  // The pre-existing public legal contact can equal the bootstrap email. Authorization
  // must not use that address; the admin-specific source/transport suite checks this.
- let queue=Promise.resolve(),mutations=0,mfaReady=false;const challenges=new Map();
+ let queue=Promise.resolve(),mutations=0,mfaReady=false;const removedFactors=[];
+ // QR code como o Supabase devolve: SVG sem codificar, com "#" nas cores. Metade preta, para conferir se aparece mesmo.
+ const QR='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#ffffff"/><rect width="100" height="200" fill="#000000"/></svg>';const challenges=new Map();
  await f.db.exec('reset role');await f.db.query("update auth.mfa_factors set status='unverified' where user_id=$1",[f.ids.owner]);
  const enqueue=task=>{const current=queue.then(task);queue=current.catch(()=>{});return current};
  const server=http.createServer(async(req,res)=>{try{
@@ -37,13 +39,14 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
    const chunks=[];for await(const c of req)chunks.push(c);const args=JSON.parse(Buffer.concat(chunks).toString()||'{}');
    if(u.pathname.endsWith('/challenge')){const id=crypto.randomUUID();challenges.set(id,Date.now()+60000);json({id,type:'totp',expires_at:Math.floor(Date.now()/1000)+60});return;}
    if(u.pathname.endsWith('/verify')){
-    if((challenges.get(args.challenge_id)??0)<Date.now()||!TOTP.verify(args.code)){challenges.delete(args.challenge_id);json({msg:'SYNTHETIC invalid TOTP',code:'mfa_verification_failed'},400);return;}
+    if((challenges.get(args.challenge_id)??0)<Date.now()||!TOTP.verify(args.code)){challenges.delete(args.challenge_id);json({code:422,error_code:'mfa_verification_failed',msg:'SYNTHETIC invalid TOTP'},422);return;}
     challenges.delete(args.challenge_id);await enqueue(async()=>{await f.db.exec('reset role');await f.db.query("update auth.mfa_factors set status='verified' where user_id=$1",[uid]);});mfaReady=true;
     const user={id:uid,aud:'authenticated',role:'authenticated',email:f.ownerEmail,email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{},created_at:new Date().toISOString(),factors:[{id:uid,factor_type:'totp',status:'verified'}]};
     const token=[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:uid,session_id:uid,aal:'aal2',exp:Math.floor(Date.now()/1000)+86400})).toString('base64url'),'fixture-signature'].join('.');
     json({access_token:token,refresh_token:'fixture-only',token_type:'bearer',expires_in:86400,user});return;
    }
-   json({id:uid,type:'totp',totp:{secret:TOTP.secret,uri:'otpauth://totp/ALDUS_SYNTHETIC?secret='+TOTP.secret,qr_code:'<svg/>'}});return;
+   if(req.method==='DELETE'){const removed=u.pathname.split('/').pop();assert.notEqual(removed,uid,'A working factor is never removed');removedFactors.push(removed);json({id:removed});return;}
+   json({id:uid,type:'totp',totp:{secret:TOTP.secret,uri:'otpauth://totp/ALDUS_SYNTHETIC?secret='+TOTP.secret,qr_code:QR}});return;
   }
   if(u.pathname.startsWith('/fixture/rpc/')){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const args=JSON.parse(Buffer.concat(chunks).toString()||'{}');
@@ -86,11 +89,11 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
    document.addEventListener('DOMContentLoaded',()=>{const banner=document.createElement('div');banner.textContent='HOMOLOGAÇÃO LOCAL — DADOS SINTÉTICOS — AUTH/STORAGE CONTROLADOS';banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#663c00;color:white;font:12px sans-serif;padding:5px;pointer-events:none';document.body.appendChild(banner);});
    setInterval(()=>{const b=[...document.querySelectorAll('[role="button"]')].find(e=>['Continuar','Entendi'].includes((e.getAttribute('aria-label')||e.textContent||'').trim()));if(b)b.click();},120);
    const ids=${JSON.stringify(f.ids)},identity=localStorage.getItem('fixture-admin-identity')||'owner',uid=ids[identity];
-   const user={id:uid,aud:'authenticated',role:'authenticated',email:identity+'@example.invalid',email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{},created_at:new Date().toISOString(),factors:identity==='owner'&&!localStorage.getItem('fixture-totp-done')?[]:[{id:uid,factor_type:'totp',status:'verified',friendly_name:'SYNTHETIC'}]};
+   const user={id:uid,aud:'authenticated',role:'authenticated',email:identity+'@example.invalid',email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{},created_at:new Date().toISOString(),factors:identity==='owner'&&!localStorage.getItem('fixture-totp-done')?[{id:'99999999-9999-4999-8999-999999999999',factor_type:'totp',status:'unverified',friendly_name:'Aldus Admin inacabada'}]:[{id:uid,factor_type:'totp',status:'verified',friendly_name:'SYNTHETIC'}]};
    const token=[btoa(JSON.stringify({alg:'HS256',typ:'JWT'})),btoa(JSON.stringify({sub:uid,aal:'aal2',exp:Math.floor(Date.now()/1000)+86400})),'fixture-signature'].join('.');
    localStorage.setItem('sb-${project[1]}-auth-token',JSON.stringify({access_token:token,refresh_token:'fixture-only',token_type:'bearer',expires_in:86400,expires_at:Math.floor(Date.now()/1000)+86400,user}));
    const originalFetch=window.fetch.bind(window);window.fetch=(input,options)=>{const url=typeof input==='string'?input:input.url;
-    if(url.includes('/auth/v1/factors'))return originalFetch(location.origin+'/fixture/auth/factors'+url.split('/auth/v1/factors')[1]+'?uid='+uid,options).then(response=>{if(url.endsWith('/verify')&&response.ok){localStorage.setItem('fixture-totp-done','1');user.factors=[{id:uid,factor_type:'totp',status:'verified'}];}return response;});
+    if(url.includes('/auth/v1/factors'))return originalFetch(location.origin+'/fixture/auth/factors'+url.split('/auth/v1/factors')[1]+'?uid='+uid,options).then(response=>{if(options&&options.method==='DELETE'&&response.ok)user.factors=[];if(url.endsWith('/verify')&&response.ok){localStorage.setItem('fixture-totp-done','1');user.factors=[{id:uid,factor_type:'totp',status:'verified'}];}return response;});
     if(url.includes('/auth/v1/user'))return Promise.resolve(new Response(JSON.stringify(user)));
     if(url.includes('/rest/v1/profiles'))return Promise.resolve(new Response(JSON.stringify({id:uid,username:'fixture_'+identity,display_name:'Local '+identity,role:'master',account_status:localStorage.getItem('fixture-blocked')?'disabled':'active'})));
     if(url.includes('/rest/v1/user_feature_overrides')||url.includes('/rest/v1/user_library_items'))return Promise.resolve(new Response('[]'));
@@ -112,12 +115,19 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   const navigate=async(route,identity)=>{if(identity)await client.evaluate(`localStorage.setItem('fixture-admin-identity',${JSON.stringify(identity)})`);await client.command('Page.navigate',{url:origin+route});};
   const shot=async name=>{const png=await client.command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(shots,name+'.png'),Buffer.from(png.data,'base64'));};
   const confirm=async target=>{await input('Motivo administrativo (mínimo 8 caracteres, sem dados sensíveis)','Local browser regression');await input('Digite CONFIRMAR '+target,'CONFIRMAR '+target);await click('Confirmar operação');await until('Alteração confirmada e auditada pelo servidor.');};
-  await navigate('/admin');await until('Contas com mais livros');await until('Operações críticas bloqueadas');
-  await click('Denúncias');await until('Para ler a fila, confirme o segundo fator');assert.ok(!(await text()).includes('denunciado sintético'),'Nothing reported before the second factor');await click('Usuários');
-  await click('Configurar autenticador TOTP');await until('Código TOTP de 6 dígitos');
+  await navigate('/admin');await until('Contas com mais livros');await until('A configuração anterior não foi concluída');
+  await click('Denúncias');await until('Para ler a fila, confirme o código do autenticador');assert.ok(!(await text()).includes('denunciado sintético'),'Nothing reported before the second factor');await click('Usuários');
+  assert.deepEqual(removedFactors,[]);await click('Começar de novo');await until('leia este QR code');assert.deepEqual(removedFactors,['99999999-9999-4999-8999-999999999999'],'The unfinished setup stops working first');
+  const secretShown=async()=>(await text()).replace(/\s/g,'').includes(TOTP.secret);assert.equal(await secretShown(),false,'Key hidden until asked');
+  const drawn=await client.evaluate(`(async()=>{const holder=document.querySelector('[aria-label="QR code para configurar o autenticador"]'),image=holder.querySelector('img')||holder;await image.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=20;const context=canvas.getContext('2d');context.drawImage(image,0,0,20,20);const box=holder.getBoundingClientRect();return {left:context.getImageData(4,10,1,1).data[0],right:context.getImageData(15,10,1,1).data[0],width:box.width,height:box.height,image:image.currentSrc.slice(0,26)}})()`);
+  assert.deepEqual([drawn.left,drawn.right,drawn.width,drawn.height,drawn.image],[0,255,200,200,'data:image/svg+xml;charset'],'QR code really drawn: '+JSON.stringify(drawn));await shot('authenticator-desktop');
+  for(const width of [390,320]){await client.command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:true});await until('Abrir no autenticador');await wait(500);const fits=await client.evaluate(`({overflow:document.documentElement.scrollWidth>innerWidth,small:[...document.querySelectorAll('[role="button"]')].filter(e=>/autenticador|chave|Confirmar código/.test(e.getAttribute('aria-label')||'')).map(e=>e.getBoundingClientRect()).filter(r=>r.height<44||r.right>innerWidth).length})`);assert.deepEqual(fits,{overflow:false,small:0},width+' px');await client.evaluate(`document.querySelector('[aria-label="QR code para configurar o autenticador"]').scrollIntoView({block:'center'})`);await wait(300);await shot('authenticator-'+width);}
+  await client.command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await wait(600);
+  await click('Não consigo ler: ver a chave');await until('Não mande captura desta tela');assert.equal(await secretShown(),true);await click('Esconder a chave');
+  await input('Código de 6 números',TOTP.secret);await until('Isso parece ser a chave');assert.equal(await client.evaluate(`document.querySelector('[aria-label="Código de 6 números"]').value`),'');assert.equal(await secretShown(),false);
   const invalid=[...Array(10)].map((_,i)=>String(i).padStart(6,'0')).find(code=>!TOTP.verify(code));
-  await input('Código TOTP de 6 dígitos',invalid);await click('Verificar TOTP');await until('Código não verificado');assert.equal(mfaReady,false);
-  await input('Código TOTP de 6 dígitos',TOTP.totp());await click('Verificar TOTP');await until('MFA recente confirmado pelo servidor.');assert.equal(mfaReady,true);await until('Contas com mais livros');await shot('owner-desktop');
+  await input('Código de 6 números',invalid);await click('Confirmar código');await until('Código errado ou vencido');assert.equal(mfaReady,false);
+  await input('Código de 6 números',TOTP.totp());await click('Confirmar código');await until('Código confirmado pelo servidor.');assert.equal(mfaReady,true);await until('Contas com mais livros');await shot('owner-desktop');
   assert.ok((await text()).includes('35 contas no total'));await click('Visão Geral');await until('Usuários cadastrados');
   assert.ok((await text()).includes('Aguardando integração de pagamentos'));assert.ok(!(await text()).includes('PRIVATE_CONTENT_CANARY'));
   assert.ok(await client.evaluate('!!document.querySelector(\'[data-testid="admin-sidebar"]\')'),'Desktop sidebar');

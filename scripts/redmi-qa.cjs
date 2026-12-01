@@ -119,7 +119,7 @@ async function main() {
     shell('am','start','-a','android.intent.action.VIEW','-d','aldus://admin',packageName);
     const all=await waitFor(all=>has(all,'Acesso administrativo indisponível'));
     assert.ok(!hasText(all,'Usuários cadastrados'));
-    assert.ok(!has(all,'Configurar autenticador TOTP'));
+    assert.ok(!has(all,'Configurar autenticador'));
     screenshot('admin-native-unavailable');
     tap('Voltar aos Ajustes');
     await waitFor(all=>has(all,'Conta')&&all.some(n=>n.label==='Meu Plano'));

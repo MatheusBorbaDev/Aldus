@@ -132,7 +132,7 @@ async function screen() {
   const button = label => view.root.findAllByType('Pressable').filter(n => n.props.accessibilityLabel === label).at(-1);
   const press = async label => { const b = button(label); assert.ok(b, label + '\n' + text()); assert.ok(!b.props.disabled, 'disabled ' + label); await act(async () => { b.props.onPress(); }); await flush(); };
   const reason = value => act(async () => view.root.findByType('TextInput').props.onChangeText(value));
-  await render({ enabled: false }); assert.deepEqual(calls, [], 'nothing is read without the second factor'); assert.match(text(), /segundo fator/);
+  await render({ enabled: false }); assert.deepEqual(calls, [], 'nothing is read without the second factor'); assert.match(text(), /código do autenticador/);
   await render(); assert.deepEqual(calls.at(-1), ['read', 'open', 0]); assert.match(text(), /Nenhuma denúncia aberta/);
   rows = [entry()]; await render(); for (const words of ['Título denunciado', 'Texto denunciado', '@pessoa_ficticia', 'Assédio ou ofensa', 'Detalhe', 'Tópico']) assert.ok(text().includes(words), words); assert.ok(!button('Restaurar'));
   await press('Abrir conta de @pessoa_ficticia'); assert.equal(opened, target);

@@ -44,7 +44,7 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   **Limites:** quando a última linha enche a coluna ou a página, o PDF não mostra onde o parágrafo termina, e dois podem ficar juntos; num PDF de uma página, o cabeçalho fica
   (em bloco próprio); tabelas ficam uma linha por parágrafo; fórmulas e letra capitular ainda não são tratadas (negrito e itálico: abaixo). Os PDFs sorteados são fictícios: PDFs reais,
   OCR e Android NÃO TESTADOS. Textos já preparados não mudam (versão 12 mantida).
-- **Negrito e itálico na Leitura Livre (01/12, no código; só no site).** `fontStyle` (`pdfReflowImages.ts`) usa as marcas e o nome da fonte ("MinionPro-BoldIt", CMBX10), e
+- **Negrito e itálico na Leitura Livre (01/12, no ar em `0af0fe8`; só no site; CI 46763114538, e o teste repetido no site no Chrome e no Edge).** `fontStyle` (`pdfReflowImages.ts`) usa as marcas e o nome da fonte ("MinionPro-BoldIt", CMBX10), e
   também reconhece a letra comum inclinada. O estilo fica em `styles`, à parte do texto (`styleRanges`, `pdfReflowLayout.ts`), e vira `<strong>` e `<em>`: as letras, os grifos e as
   posições não mudam; se a conta das letras não fechar, o trecho fica sem estilo. Nos títulos, só o itálico. 19/19 proteções acusadas (na 1ª rodada, 16/17 nas regras).
   **Limites:** negrito feito só com contorno e fontes sem marca nem nome reconhecível. PDFs reais e o Android, que não envia o estilo, NÃO TESTADOS.

@@ -38,7 +38,7 @@ export type ReportFailure = typeof REPORT_FAILURES[number];
 export type ReportResult = { ok: true } | { ok: false; code: ReportFailure };
 export const REPORT_FAILURE_TEXT: Record<ReportFailure, string> = {
   conflict: 'Este caso mudou enquanto você decidia. Feche, confira de novo e repita.',
-  forbidden_or_mfa: 'Sem permissão para esta decisão, ou o segundo fator venceu. Feche e confirme o acesso.',
+  forbidden_or_mfa: 'Sem permissão para esta decisão, ou o código do autenticador venceu. Feche e confirme o acesso.',
   rate_limit: 'Muitas ações em pouco tempo. Espere um minuto.',
   state: 'A publicação já está nessa situação ou foi apagada. Feche e atualize a fila.',
   invalid: 'O servidor não aceitou esta decisão. Feche e atualize a fila.',
