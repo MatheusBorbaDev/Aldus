@@ -7,7 +7,7 @@ import { ReaderPalette } from "@/src/theme/tokens";
  */
 export function ReaderFeedbackBanner({ message, transient, palette, top, onDismiss, onLayout, actionLabel = "Fechar", actionAccessibilityLabel = "Fechar aviso" }: {
   message: string; transient: boolean; palette: ReaderPalette; top: number; onDismiss: () => void; onLayout?: (event: LayoutChangeEvent) => void;
-  /** Texto do botão (ex.: "Parar" na leitura em voz alta). */ actionLabel?: string; actionAccessibilityLabel?: string;
+  /** Texto do botão (ex.: "Ver cartão" no resumo do foco). */ actionLabel?: string; actionAccessibilityLabel?: string;
 }) {
   return (
     <View

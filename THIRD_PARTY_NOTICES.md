@@ -28,7 +28,6 @@
 | expo-router | 57.0.31 | MIT | não destacado no arquivo | [origem](https://github.com/expo/expo) |
 | expo-sensors | 57.0.3 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-sharing | 57.0.26 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
-| expo-speech | 57.0.3 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-sqlite | 57.0.5 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | fast-xml-parser | 5.12.0 | MIT | Copyright (c) 2017 Amit Kumar Gupta; The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/NaturalIntelligence/fast-xml-parser) |
 | jszip | 3.10.1 | (MIT OR GPL-3.0-or-later) | Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso; The above copyright notice and this permission notice shall be included in; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER; Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/> | [origem](https://github.com/Stuk/jszip) |
@@ -975,7 +974,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT — expo@57.0.33, expo-asset@57.0.21, expo-brightness@57.0.2, expo-constants@57.0.24, expo-dev-client@57.0.21, expo-document-picker@57.0.3, expo-file-system@57.0.7, expo-font@57.0.4, expo-linear-gradient@57.0.2, expo-linking@57.0.14, expo-network@57.0.3, expo-notifications@57.0.25, expo-sensors@57.0.3, expo-sharing@57.0.26, expo-speech@57.0.3, expo-sqlite@57.0.5
+### MIT — expo@57.0.33, expo-asset@57.0.21, expo-brightness@57.0.2, expo-constants@57.0.24, expo-dev-client@57.0.21, expo-document-picker@57.0.3, expo-file-system@57.0.7, expo-font@57.0.4, expo-linear-gradient@57.0.2, expo-linking@57.0.14, expo-network@57.0.3, expo-notifications@57.0.25, expo-sensors@57.0.3, expo-sharing@57.0.26, expo-sqlite@57.0.5
 
 ```text
 --- LICENSE ---
