@@ -9,6 +9,16 @@ export function incomingFileUri(path: string | null | undefined): string | null 
   return /^content:\/\/[^\s]+$/i.test(value) && value.length <= 4096 ? value : null;
 }
 
+/** Nome informado pelo app de origem, sem pastas nem caracteres perigosos. Um nome longo é encurtado sem perder a extensão. */
+export function cleanIncomingName(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const name = (value.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069<>:"|*?]/g, "").trim();
+  if (!name || /^\.+$/.test(name)) return null;
+  if (name.length <= 160) return name;
+  const extension = /(?:\.[a-z0-9]{1,5}){1,2}$/i.exec(name)?.[0] ?? "";
+  return name.slice(0, 160 - extension.length).trim() + extension;
+}
+
 export function incomingFileName(uri: string): string {
   let last = uri.split(/[/?#]/).filter(Boolean).pop() ?? "";
   try { last = decodeURIComponent(last); } catch { /* keep raw segment */ }

@@ -66,7 +66,7 @@ const FEATURES = [
   { id: 'discover-catalog-tab', pedido: '19/11: aba Descobrir vira o catalogo (vitrine, Sortear um livro, Suas fontes); sem Gutendex/BibliON/MEC', markers: ['Sortear um livro', 'abrir seus arquivos por aqui', 'Calculado neste aparelho'] },
   { id: 'library-tab-scroll-top', pedido: '19/11: tocar na aba Biblioteca, já nela, volta ao início da lista', markers: ['library-book-list'] },
   { id: 'library-first-steps', pedido: 'Onda A5: primeiros passos', markers: ['Primeiros passos'] },
-  { id: 'library-open-with', pedido: 'Onda C3: Abrir com Aldus', markers: ['Importando para a sua Biblioteca…'], routes: ['open-file'] },
+  { id: 'library-open-with', pedido: 'Onda C3: Abrir com Aldus; 30/11: também TXT, FB2, DOCX, MOBI, AZW3 e CBZ, convertidos', markers: ['Importando para a sua Biblioteca…', 'Este arquivo não pode ser aberto pelo Aldus.'], routes: ['open-file'] },
   { id: 'import-duplicate', pedido: 'FASE 1: aviso de livro duplicado', markers: ['Este livro já está na biblioteca', 'Importar outra cópia'] },
   { id: 'import-reattach', pedido: 'Acervo etapa 2: reanexar o mesmo arquivo', markers: ['Livro restaurado'] },
   // Estudo

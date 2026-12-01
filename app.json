@@ -25,6 +25,42 @@
             {
               "scheme": "content",
               "mimeType": "application/epub+zip"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "text/plain"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/x-mobipocket-ebook"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/vnd.amazon.ebook"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/vnd.amazon.mobi8-ebook"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/x-fictionbook+xml"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/x-fictionbook"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/vnd.comicbook+zip"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/x-cbz"
             }
           ]
         }

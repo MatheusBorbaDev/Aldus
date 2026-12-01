@@ -111,3 +111,30 @@ tslib 1.x dela lê um `default` que não existe; como todos os conversores ficam
 JavaScript do Android usa a pdf-lib em CommonJS e não tem esse padrão (pacote conferido; uso no celular NÃO TESTADO). Correção em
 `metro.config.js`, só para a tslib da pdf-lib na Web. O teste de formatos usava outro empacotador e não via a falha; agora `test-web-build
 --exported` (no CI) recusa esse padrão no export, e `npm run test:csp:web` importa TXT e CBZ no app exportado.
+
+### "Abrir com Aldus" para os outros formatos (30/11/2026)
+
+**Como funciona (Android):** `IncomingFileService` pergunta ao sistema o nome e o tipo do arquivo (`describeFile` em `modules/aldus-folders`: só
+`content://`, sem ler o conteúdo). EPUB e PDF seguem direto ao importador, sem cópia extra. Os outros são copiados para o cache do app com um nome
+gerado, convertidos pelo mesmo `BookConversionService` de "Importar arquivo" e importados. As cópias são apagadas no sucesso, no erro, ao
+cancelar e na troca de conta (inclusive A → B → A); o original nunca é alterado. Sem permissão nova.
+
+**Lista única:** `OPEN_WITH_MIME_TYPES` (`bookFormats.ts`), igual no manifesto e em `app.json` (conferido por `open-with`). Ficam de fora os tipos
+genéricos (`octet-stream`, ZIP, XML e `*/*`) e os links do navegador.
+
+**Limites:**
+- Se o outro app só informar um tipo genérico, comum em MOBI, AZW3, FB2 e CBZ, o Aldus não aparece: use Biblioteca → + → Importar arquivo. O mesmo
+  vale para `.fb2.zip`.
+- O Aldus passa a aparecer para qualquer arquivo de texto simples, porque o Android não distingue um livro TXT de outros textos.
+- TXT sem extensão só é reconhecido se o outro app informar `text/plain`.
+- A conversão aceita até 150 MB. Não há aviso de livro repetido neste caminho (já era assim). Só chega ao celular num APK novo.
+
+**Validado:** `open-with` (conversor real; Android e gravação simulados), 16/16 proteções desfeitas acusadas, Kotlin compilado e manifesto
+final com 11 tipos na tela do app, nenhum genérico. **NÃO TESTADO:** celular e entrega por outros apps.
+
+**Roteiro no celular (num APK novo, com conta de teste e livros fictícios ou de domínio público):**
+1. No app Arquivos, toque em um TXT, um DOCX e, se o Aldus aparecer, em um MOBI, AZW3, FB2 e CBZ. Escolha Aldus: o nome verdadeiro aparece e o livro abre.
+2. Abra um EPUB e um PDF do mesmo jeito: nada deve mudar. Repita com um anexo do WhatsApp, do Gmail e do Drive.
+3. Abra um arquivo com DRM e um vazio: deve aparecer um aviso claro. Toque em Voltar durante a conversão: o livro não entra na Biblioteca.
+4. Saia da conta, abra um TXT com o Aldus e entre: o livro só pode aparecer na conta em que você entrou.
+5. Confira que os arquivos originais continuam no lugar e que fotos, ZIPs e links do navegador não oferecem o Aldus.

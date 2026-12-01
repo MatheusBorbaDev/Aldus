@@ -115,7 +115,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Biblioteca no PC (painel, Ctrl/Shift, soltar arquivo, barra lateral) | `comp/desktop/DesktopSidebar.tsx`, `comp/desktop/DesktopBookPanel.tsx` | `src/presentation/layout/desktopSelection.ts`, `comp/desktop/DesktopColumns.tsx` | desktop-layout, `test:desktop:web` |
 | Catálogo / aba Descobrir (vitrine, sortear, ficha, Google Books) | `src/presentation/screens/CatalogScreen.tsx`, `app/(tabs)/search.tsx`, `app/catalog.tsx` | `dom/catalog/catalogShelves.ts` (`pickSurprise`), `data/catalog/{CatalogService,catalogSources,catalogLinking}.ts`, `comp/catalog/*` | catalog, catalog-records, discover-ui |
 | Livro sem arquivo e progresso manual | `dom/catalog/recordBook.ts` | `dom/catalog/catalogLink.ts`, `comp/catalog/CatalogLinkPrompt.tsx` | catalog-records, record-books-sql |
-| Importar EPUB/PDF (arquivo, "Abrir com", duplicados) | `data/imports/LocalBookImportService.ts`, `src/presentation/hooks/useBookImport.ts` | `comp/BookImportModal.tsx`, `data/epub/*`, `data/local/PdfFileImporter.ts`, `data/imports/ImportDuplicateService.ts`, `dom/library/incomingFile.ts`, `app/open-file.tsx`, `app/+native-intent.tsx`, hash nativo `modules/aldus-file-hash` | book-import, import-duplicates, open-with, file-hash |
+| Importar EPUB/PDF (arquivo, "Abrir com", duplicados) | `data/imports/LocalBookImportService.ts`, `src/presentation/hooks/useBookImport.ts` | `comp/BookImportModal.tsx`, `data/epub/*`, `data/local/PdfFileImporter.ts`, `data/imports/ImportDuplicateService.ts`, "Abrir com": `data/imports/{IncomingFileService,incomingFiles.native}.ts` (converte; nome e tipo por `describeFile` em `modules/aldus-folders`; tipos em `OPEN_WITH_MIME_TYPES`), `dom/library/incomingFile.ts`, `app/open-file.tsx`, `app/+native-intent.tsx`, hash nativo `modules/aldus-file-hash` | book-import, import-duplicates, open-with, file-hash |
 | Outros formatos (30/11): TXT, CBZ, MOBI/AZW3 sem DRM, FB2 e DOCX, **convertidos no aparelho antes da importação** para EPUB (CBZ → PDF); servidor, Sync e leitor seguem só com EPUB e PDF | `data/formats/BookConversionService.ts` (`prepare`, chamado por `useBookImport` e `DownloadManager`) | extensões, tipos do seletor, assinaturas e avisos `dom/import/bookFormats.ts`; conversores sob demanda `data/formats/readers.ts` (`txtBook`, `fb2Book`, `docxBook`, `mobiBook` + `mobiFile`, `comicPdf`), `epubBuilder.ts` (sempre o mesmo resultado), `markup.ts` (limpeza), `bytes.ts` (codificações); arquivos `conversionFiles{,.native}.ts`; imagens no Android `modules/aldus-image`; Drive pela extensão em `GoogleDriveService` | book-formats, google-drive, `test:formats:web` (amostras em `scripts/book-format-fixtures.cjs`) |
 | Livros do aparelho (30/11, só Android): pastas, só os novos, importação em lote | `data/imports/DeviceBooksService.ts` | tela `src/presentation/screens/DeviceBooksScreen.tsx` (`app/import/device.tsx`), regras `dom/import/deviceBooks.ts`, mensagens `dom/import/importErrors.ts`, módulo só de leitura `modules/aldus-folders` + `data/imports/deviceFolders{,.native}.ts` | device-books, `test:device-books:web`; limites e roteiro em `docs/context/importacao-ocr.md` §4.1 |
 | Importar Goodreads (CSV) | `src/presentation/screens/GoodreadsImportScreen.tsx`, `app/import/goodreads.tsx` | `dom/library/goodreads{Csv,Import}.ts`, `data/catalog/goodreadsImporter.ts` | goodreads-import |
@@ -211,7 +211,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
   Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
   infinito com PNG danificado). PENDENTE: CBR (a biblioteca usa WebAssembly e o código UnRAR tem licença própria; CBR que é ZIP abre), DJVU
-  (DjVu.js é GPL v2+), "Abrir com" para os formatos novos e textos públicos que só citam EPUB e PDF (landing, legais, e-mails, guia inicial; dono
+  (DjVu.js é GPL v2+) e textos públicos que só citam EPUB e PDF (landing, legais, e-mails, guia inicial; dono
   aprova). Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
   pasta real do Drive. Como testar: Biblioteca → + → Importar arquivo com cada formato; ler, grifar, sair e voltar; importar o mesmo arquivo de novo
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
@@ -220,6 +220,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
   de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar e transferir clube.
+- **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
+  `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
   `docs/context/reader.md` (NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Firefox, Safari e conta real). Fora: lista de resultados da busca.
   Achados à parte em BUGS_ATUAIS: REFLOW 02 e GRIFO 03.
@@ -227,7 +229,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
 - **Decisões do dono (30/11, por cards):** Comunidade e textos 0.15 no site em `0952367` (CI 46508414577, 159/159). Controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
   DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
-  Tarefa 7: feita. Aprovado a seguir: "Abrir com" para os formatos novos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
+  Tarefa 7 e "Abrir com" para os formatos novos: feitos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
   e exclusão), textos dos formatos e leva 2 da beta (envio só com outro sim). Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
@@ -243,9 +245,11 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
+  apagadas e conta conferida. Kotlin e manifesto compilados; 16/16 proteções acusadas. Celular NÃO TESTADO; só num APK novo.
 - **30/11** — Segurança do site (pedido do dono): CSP calculada a cada build (scripts só do app e por hash), HSTS de 180 dias e fotos de perfil só
   do Google (o Android recebe num próximo APK); busca por segredos e bloqueio de envio ligados no GitHub. 9/9 testes de navegador e 15/15
-  proteções desfeitas acusadas. Login real, Drive real e outros navegadores NÃO TESTADOS.
+  proteções acusadas. CI verde (46531689938, 160/160); no ar em `0309438`, livros e 18 páginas abertos no site. Login e Drive reais NÃO TESTADOS.
 - **30/11** — Conversores do site corrigidos: a tslib da pdf-lib derrubava TXT, FB2, DOCX, MOBI/AZW3 e CBZ (EPUB, PDF e o pacote Android não).
   TXT e CBZ importados no app exportado; o CI agora recusa o padrão da falha. Detalhes no fim de `docs/context/importacao-ocr.md`.
 - **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
@@ -253,6 +257,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS. CI verde (run 46523018440, 160/160) e site em `39c1e47`.
 - **30/11** — Moderação da Comunidade ligada (autorizada pelo dono): migration `20261130180000` aplicada pelo conector (48/48 funções iguais antes,
   54/54 depois; acesso sem login recusado). O painel no navegador agora testa a fila sobre a migration. Sessões reais, TOTP real e celular NÃO TESTADOS.
-- **30/11** — Comunidade refeita: abas, primeiro uso, criação em três etapas, trecho com confirmação, spoilers ocultos e menu de segurança em
-  tudo. Servidor e fila do Admin prontos e desligados (migration NÃO APLICADA), testados em Postgres local; os testes acusaram uma regra frouxa
-  na migration, corrigida. 28/28 proteções acusadas; rotas reais 16/16 (conta e servidor fictícios). Contas reais, Supabase e celular NÃO TESTADOS. CI verde (run 46499147494, 159/159) e site em `3b35f38`.

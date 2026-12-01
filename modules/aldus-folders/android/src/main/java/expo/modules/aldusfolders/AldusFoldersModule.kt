@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.provider.OpenableColumns
 import expo.modules.kotlin.activityresult.AppContextActivityResultContract
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.CodedException
@@ -90,6 +91,10 @@ class AldusFoldersModule : Module() {
       }
     }
 
+    AsyncFunction("describeFile") Coroutine { uri: String ->
+      withContext(Dispatchers.IO) { describe(Uri.parse(uri)) }
+    }
+
     AsyncFunction("releaseFolder") Coroutine { uri: String ->
       withContext(Dispatchers.IO) { release(Uri.parse(uri)) }
     }
@@ -97,6 +102,24 @@ class AldusFoldersModule : Module() {
     AsyncFunction("cancelOperation") { operationId: Int ->
       cancelledOperations.add(operationId)
     }
+  }
+
+  /** Name and type of a file received from another app ("Open with"). The content is not read; only content:// is accepted. */
+  private fun describe(file: Uri): Map<String, String?> {
+    if (file.scheme != ContentResolver.SCHEME_CONTENT) throw FolderAccessException()
+    val type = try {
+      resolver.getType(file)
+    } catch (_: Exception) {
+      null
+    }
+    val name = try {
+      resolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null
+      }
+    } catch (_: Exception) {
+      null
+    }
+    return mapOf("name" to name, "type" to type)
   }
 
   private fun check(operationId: Int) {

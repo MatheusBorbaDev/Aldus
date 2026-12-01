@@ -10,6 +10,8 @@ export interface AldusFoldersModule {
   scanFolder(uri: string, suffixes: string[], operationId: number): Promise<{ files: NativeFolderFile[]; truncated: boolean; unreadable: number }>;
   /** Copia para o cache do app e devolve o SHA-256 e o tamanho lidos. O original nunca é alterado. */
   copyFile(uri: string, destination: string, operationId: number): Promise<{ hash: string; size: number }>;
+  /** Nome e tipo de um `content://` recebido de outro app ("Abrir com"). Não lê o conteúdo. Ausente em instalações antigas. */
+  describeFile?(uri: string): Promise<{ name: string | null; type: string | null }>;
   releaseFolder(uri: string): Promise<void>;
   cancelOperation(operationId: number): Promise<unknown>;
 }

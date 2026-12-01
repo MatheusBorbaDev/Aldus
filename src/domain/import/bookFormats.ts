@@ -53,6 +53,18 @@ export const PICKER_MIME_TYPES: readonly string[] = [
   "application/x-fictionbook+xml", "application/x-fictionbook", "text/xml", "application/xml",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
+/**
+ * "Abrir com Aldus" no Android: os mesmos tipos ficam no manifesto e em app.json. Só tipos específicos de livro ou documento. Ficam de fora
+ * os genéricos ("octet-stream", ZIP, XML): o Aldus apareceria para qualquer arquivo. Quando o outro app só informa um deles (comum em
+ * MOBI, FB2 e CBZ), o caminho é "Importar arquivo".
+ */
+export const OPEN_WITH_MIME_TYPES: readonly string[] = [
+  "application/pdf", "application/epub+zip", "text/plain",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/x-mobipocket-ebook", "application/vnd.amazon.ebook", "application/vnd.amazon.mobi8-ebook",
+  "application/x-fictionbook+xml", "application/x-fictionbook",
+  "application/vnd.comicbook+zip", "application/x-cbz",
+];
 /** O navegador filtra pela extensão quando não conhece o tipo. */
 export const PICKER_EXTENSIONS: readonly string[] = [".epub", ".pdf", ".txt", ".cbz", ".mobi", ".azw", ".azw3", ".prc", ".fb2", ".zip", ".docx"];
 
