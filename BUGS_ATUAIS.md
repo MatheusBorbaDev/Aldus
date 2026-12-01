@@ -1,6 +1,6 @@
 # Aldus Reader — Bugs Atuais
 
-## PDF WEB 01 e 02 — PDF no Firefox 142 e Leitura Livre no WebKit 26 (01/12/2026). Prioridade: ALTA. Status: CORRIGIDOS NO CÓDIGO (só no site)
+## PDF WEB 01 e 02 — PDF no Firefox 142 e Leitura Livre no WebKit 26 (01/12/2026). Prioridade: ALTA. Status: CORRIGIDOS E NO AR (só no site)
 
 - **Correção:** `pdfjsCompat.ts` acrescenta só o que falta (Map/WeakMap `getOrInsert*` e leitura de stream com `for await`), sem trocar recurso nativo, e carrega antes
   do pdf.js na página e no worker. Android (pdf.js 3.11.174 no WebView), CSP e carga sob demanda não mudaram.
@@ -8,6 +8,10 @@
   (retirados da página e do worker). Conta e PDFs fictícios e Supabase simulado.
 - **Testes:** `test-pdf-compat.cjs` (crítico; acusou 17/17 proteções desfeitas) e `npm run test:pdf:compat:web` (no `verify:publish`; falha sem o complemento na página
   ou no worker). A 1ª versão do segundo não percebia a falta no worker: só PDFs com recursos na página **e** no grupo de páginas passam por `Dict.merge`.
+- **No ar em `e33c02f`:** CI 46692315073 (164/164), Cloudflare concluída e o complemento presente nos arquivos da página e do worker. No site, com conta fictícia:
+  Firefox 142 10/10, Chrome 158 10/10 e WebKit 26 9/10 (PDF Original e 96/96 parágrafos nos três). Os 14 erros do WebKit são todos "access control checks", o mesmo
+  tipo visto ao trocar de página no teste anterior (parada, 0). Navegadores de teste apagados.
+- `test:csp:web` falhou uma vez ao apagar a pasta temporária do Chrome (EPERM no Windows) e passou na repetição.
 - **NÃO TESTADO:** Firefox atual, Safari real (iPhone e Mac) e PDFs reais variados.
 
 Antes da correção:

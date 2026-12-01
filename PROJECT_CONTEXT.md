@@ -228,7 +228,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
-  `docs/context/reader.md` (Firefox 142 e WebKit 26 testados em 01/12: EPUB, atalhos e roda do mouse passaram; falhas de PDF corrigidas no código, ver PDF WEB 01 e 02. NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Safari real e conta real). Fora: lista de resultados da busca.
+  `docs/context/reader.md` (Firefox 142 e WebKit 26 testados em 01/12: EPUB, atalhos e roda do mouse passaram; falhas de PDF corrigidas no site, ver PDF WEB 01 e 02. NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Safari real e conta real). Fora: lista de resultados da busca.
   Achados à parte em BUGS_ATUAIS: REFLOW 03 (corrigido no código em 01/12) e GRIFO 03.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
@@ -242,8 +242,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Bibliotecas da pasta principal atualizadas (01/12, `npm ci` autorizado pelo dono):** 774/774 versões iguais às do `package-lock.json`, e `verify:publish` completo
   nela (162/162). Depois de mudar o `package-lock.json`, rodar `npm ci` de novo antes de um APK. Se só `email-templates` falhar nesta pasta, veja se a troca de
   branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
-- **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido no código, só no site. NÃO TESTADO: Firefox atual e Safari real.
-- Bugs ativos e bloqueios externos (PDF WEB 01 e 02, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
+- **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido e no ar em `e33c02f`, só no site. NÃO TESTADO: Firefox atual e Safari real.
+- Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
 
@@ -255,8 +255,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **01/12** — PDF WEB 01 e 02 corrigidos no código, só no site: `pdfjsCompat.ts` carrega antes do pdf.js, na página e no worker. Capa, PDF Original e
+- **01/12** — PDF WEB 01 e 02 corrigidos, só no site: `pdfjsCompat.ts` carrega antes do pdf.js, na página e no worker. Capa, PDF Original e
   Leitura Livre no Firefox 142, WebKit 26 e Chrome (96/96 parágrafos). 17/17 proteções acusadas; teste de navegador novo no `verify:publish`. Android não mudou.
+  No ar em `e33c02f`: CI 46692315073 (164/164); no site, Firefox e Chrome 10/10 e WebKit 9/10 (só pedidos cancelados na troca de página).
 - **01/12** — Testes no site em Firefox 142 (8/10) e WebKit 26 (9/10), sem mudar o app: PDF não abre no Firefox, e a Leitura Livre falha no WebKit
   (PDF WEB 01 e 02, com causas confirmadas). Navegadores de teste baixados com autorização e apagados. Celular e contas reais aguardam o dono.
 - **01/12** — REFLOW 03: a Leitura Livre não junta mais palavras de uma letra das frases ("a e e a", "livro o"); títulos espaçados continuam juntos. Textos
