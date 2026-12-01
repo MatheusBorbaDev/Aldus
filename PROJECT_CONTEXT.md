@@ -224,7 +224,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leitura em conjunto (30/11, tarefa 8 de 8):** teste com duas contas artificiais, só num servidor local, aprovado duas vezes seguidas e incluído em
   `verify:publish` e no CI. Permissão para mostrar o trecho e saída de quem criou o clube: prontas e DESLIGADAS; **`20261201120000` NÃO APLICADA** (FALTA: o dono
   autorizar a migration e aprovar os textos; ordem, limites e roteiro em `docs/context/community-estudo.md` §13.5). NÃO TESTADO: Supabase e contas reais, celular.
-  Publicação autorizada pelo dono em 01/12, depois de ele liberar a permissão `workflow` do GitHub (exigida para mudar `validate.yml`).
+  Publicação autorizada pelo dono em 01/12, depois de ele liberar a permissão `workflow` do GitHub (exigida para mudar `validate.yml`). Código no ar em `f1f9d14`, ainda DESLIGADO: CI 46645107088 verde (162/162 e as duas contas no GitHub, duas vezes).
 - **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
@@ -258,6 +258,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ficha da Play). Web Analytics da Cloudflare desligado a pedido do dono: estava ligado desde 25/11, e o texto da beta dizia que não havia coleta.
 - **30/11** — Leitura em conjunto (tarefa 8): duas contas artificiais e o Admin em navegadores separados, num servidor local, com o roteiro inteiro aprovado
   duas vezes seguidas e tudo apagado; 25/25 proteções acusadas. Permissão de progresso e saída de quem criou o clube DESLIGADAS; `20261201120000` NÃO APLICADA.
+  No ar em `f1f9d14` (01/12), CI 46645107088 verde, 162/162.
 - **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
   apagadas e conta conferida; Kotlin, manifesto e 16/16 proteções. Celular NÃO TESTADO; só num APK novo. No ar em `39ea612`; o CI 46544268639
   deu 159/160 porque `reading-diary` falhava perto da meia-noite (erro do teste, corrigido em `4733ef1`; CI verde 46546017999, 160/160).
