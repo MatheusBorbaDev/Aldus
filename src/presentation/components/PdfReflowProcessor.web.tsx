@@ -9,6 +9,7 @@ import { assessTextExtractionQuality, isClearlyCorruptedTextExtraction, CORRUPT_
 import { createPdfOcrPlanAsync, createReflowDerivation } from "@/src/data/local/pdfOcrPolicy";
 import { PdfReflowProgress, PdfReflowProcessorProps, reflowProgressLabel } from "@/src/presentation/components/PdfReflowProcessorProps";
 import { createReflowOperation } from "./reflowOperation";
+import { getPdfImageObject, pagesForWebOcrPlan, PdfImageObject, pdfImageBounds, pdfImageToDataUri, REFLOW_IMAGE_BUDGET, removeRepeatedImages, withoutTextBackgrounds } from "./pdfReflowImages";
 import { appThemeTokens } from "@/src/theme/tokens";
 
 interface PdfTextItem {
@@ -66,6 +67,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     void opened
       .then(async (pdf) => {
         const pages: PdfReflowPageData[] = [];
+        const store: ImageStore = { left: REFLOW_IMAGE_BUDGET, shared: new Map() };
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
           if (!operation.active) return;
           const page = await pdf.getPage(pageNumber);
@@ -93,7 +95,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
           if (quality.totalChars === 0 && isPdfReflowDiagnosticsEnabled()) {
             console.warn("[PDF Reflow] página sem texto extraído", { pageNumber, totalPages: pdf.numPages });
           }
-          const images = await extractPageImages(page, operatorList.fnArray, operatorList.argsArray, viewport.width, viewport.height);
+          const images = await extractPageImages(page, operatorList.fnArray, operatorList.argsArray, textItems, viewport.width, viewport.height, store);
           pages.push({ pageNumber, pageWidth: viewport.width, pageHeight: viewport.height, textItems, images });
           if (pages.length === REFLOW_PREVIEW_PAGES && callbacks.current.onPreview) {
             void buildPdfReflowPreviewAsync(pages, operation.signal)
@@ -105,13 +107,14 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
         }
         if (operation.active) {
           update({ stage: "validating", currentPage: pdf.numPages, totalPages: pdf.numPages });
-          const ocrPlan = await createPdfOcrPlanAsync(pages, operation.signal);
+          const ocrPlan = await createPdfOcrPlanAsync(pagesForWebOcrPlan(pages), operation.signal);
           if (ocrPlan.state === "OCR_REQUIRED") {
             setOcrRequiredPages(ocrPlan.pageNumbers.length);
             update({ stage: "awaiting-ocr", currentPage: 0, totalPages: ocrPlan.pageNumbers.length });
             release();
             return;
           }
+          removeRepeatedImages(pages);
           update({ stage: "building", currentPage: pdf.numPages, totalPages: pdf.numPages });
           const document = await buildPdfReflowDocumentAsync(pages, pdf.numPages, operation.signal, createReflowDerivation(pdf.numPages, []));
           pages.length = 0;
@@ -176,16 +179,21 @@ function isTextItem(item: unknown): item is PdfTextItem {
   return typeof candidate.str === "string" && candidate.str.length > 0 && Array.isArray(candidate.transform) && typeof candidate.width === "number";
 }
 
+/** Espaço que resta para imagens e as que se repetem entre páginas, já convertidas. */
+interface ImageStore { left: number; shared: Map<string, string> }
+
 async function extractPageImages(
   page: PDFPageProxy,
   operators: number[],
   argumentsList: unknown[][],
+  textItems: PdfReflowPageData["textItems"],
   pageWidth: number,
-  pageHeight: number
+  pageHeight: number,
+  store: ImageStore
 ): Promise<PdfReflowImage[]> {
-  const { OPS } = loadedPdfJs();
+  const { OPS, ImageKind } = loadedPdfJs();
   const imageOperators = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintXObject]);
-  const candidates: Array<{ source: unknown; bounds: ReturnType<typeof getImageBounds> }> = [];
+  const candidates: Array<{ source: unknown; bounds: ReturnType<typeof pdfImageBounds> }> = [];
   let transform = [1, 0, 0, 1, 0, 0];
   const stack: number[][] = [];
 
@@ -197,136 +205,43 @@ async function extractPageImages(
       transform = [...transform];
     } else if (operator === OPS.restore) {
       transform = stack.pop() ?? transform;
+    } else if (operator === OPS.paintFormXObjectBegin) {
+      // Bloco com posição própria, comum em PDFs de editoras: sem ela, a imagem de dentro sairia do lugar ou sumiria.
+      stack.push(transform);
+      const matrix = args[0] as ArrayLike<number> | null | undefined;
+      if (matrix?.length === 6) transform = multiplyTransform(transform, Array.from(matrix));
+    } else if (operator === OPS.paintFormXObjectEnd) {
+      transform = stack.pop() ?? transform;
     } else if (operator === OPS.transform && args.length >= 6) {
       transform = multiplyTransform(transform, args.slice(0, 6).map(Number));
     } else if (imageOperators.has(operator)) {
-      const bounds = getImageBounds(transform, pageWidth, pageHeight);
+      const bounds = pdfImageBounds(transform, page.view, pageHeight);
       if (bounds.width < 28 || bounds.height < 28) continue;
-      candidates.push({ source: typeof args[0] === "string" ? getImageObject(page, args[0]) : args[0], bounds });
+      candidates.push({ source: args[0], bounds });
     }
   }
 
-  const images = await Promise.all(candidates.map(async (candidate) => {
-    const source = candidate.source instanceof Promise ? await candidate.source : candidate.source;
-    if (!source || typeof source !== "object") return null;
-      const src = imageObjectToDataUri(source as ImageSource);
-      return src ? { src, ...candidate.bounds } : null;
+  const visible = withoutTextBackgrounds(candidates, textItems, pageWidth, pageHeight);
+  const images = await Promise.all(visible.map(async ({ source, bounds }) => {
+    if (store.left <= 0) return null;
+    const id = typeof source === "string" ? source : null;
+    const known = id ? store.shared.get(id) : undefined;
+    if (known) return { src: known, ...bounds };
+    const image = id ? await getPdfImageObject(page, id) : source;
+    if (!image || typeof image !== "object" || store.left <= 0) return null;
+    const src = pdfImageToDataUri(image as PdfImageObject, ImageKind);
+    if (!src) return null;
+    store.left -= src.length;
+    if (id?.startsWith("g_")) store.shared.set(id, src);
+    return { src, ...bounds };
   }));
   return images.filter((image): image is PdfReflowImage => image !== null);
-}
-
-interface ImageSource {
-  width: number;
-  height: number;
-  kind?: number;
-  data?: Uint8ClampedArray | Uint8Array;
-  src?: CanvasImageSource;
-}
-
-function getImageObject(page: PDFPageProxy, id: string): Promise<unknown> {
-  return new Promise((resolve) => {
-    let completed = false;
-    let timeout: number;
-    const finish = (value: unknown) => {
-      if (completed) return;
-      completed = true;
-      window.clearTimeout(timeout);
-      resolve(value);
-    };
-    timeout = window.setTimeout(() => {
-      try {
-        const value = page.commonObjs.get(id, finish);
-        if (value) finish(value);
-        else finish(undefined);
-      } catch {
-        finish(undefined);
-      }
-    }, 1500);
-    try {
-      const value = page.objs.get(id, finish);
-      if (value) finish(value);
-    } catch {
-      try {
-        const value = page.commonObjs.get(id, finish);
-        if (value) finish(value);
-        else finish(undefined);
-      } catch {
-        finish(undefined);
-      }
-    }
-  });
 }
 
 function multiplyTransform(first: number[], second: number[]): number[] {
   const [a, b, c, d, e, f] = first;
   const [g, h, i, j, k, l] = second;
   return [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
-}
-
-function getImageBounds(transform: number[], pageWidth: number, pageHeight: number) {
-  const [a, b, c, d, e, f] = transform;
-  const points = [[e, f], [a + e, b + f], [c + e, d + f], [a + c + e, b + d + f]];
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
-  const x = Math.max(0, Math.min(pageWidth, Math.min(...xs)));
-  const right = Math.max(0, Math.min(pageWidth, Math.max(...xs)));
-  const top = Math.max(0, Math.min(pageHeight, pageHeight - Math.max(...ys)));
-  const bottom = Math.max(0, Math.min(pageHeight, pageHeight - Math.min(...ys)));
-  return { x, y: top, width: Math.max(0, right - x), height: Math.max(0, bottom - top) };
-}
-
-function imageObjectToDataUri(image: ImageSource): string | undefined {
-  const { width, height, data, kind } = image;
-  if (!width || !height) return undefined;
-  const targetScale = Math.min(1, 1400 / Math.max(width, height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(width * targetScale));
-  canvas.height = Math.max(1, Math.round(height * targetScale));
-  const context = canvas.getContext("2d");
-  if (!context) return undefined;
-
-  if (data) {
-    const { ImageKind } = loadedPdfJs();
-    const rgba = context.createImageData(width, height);
-    if (kind === ImageKind.RGBA_32BPP || data.length >= width * height * 4) {
-      rgba.data.set(data.subarray(0, width * height * 4));
-    } else if (kind === ImageKind.RGB_24BPP || data.length >= width * height * 3) {
-      for (let source = 0, target = 0; source < width * height * 3; source += 3, target += 4) {
-        rgba.data[target] = data[source];
-        rgba.data[target + 1] = data[source + 1];
-        rgba.data[target + 2] = data[source + 2];
-        rgba.data[target + 3] = 255;
-      }
-    } else if (kind === ImageKind.GRAYSCALE_1BPP) {
-      for (let pixel = 0; pixel < width * height; pixel += 1) {
-        const value = data[pixel >> 3] & (1 << (7 - (pixel & 7))) ? 0 : 255;
-        const target = pixel * 4;
-        rgba.data[target] = value;
-        rgba.data[target + 1] = value;
-        rgba.data[target + 2] = value;
-        rgba.data[target + 3] = 255;
-      }
-    } else {
-      return undefined;
-    }
-    const sourceCanvas = document.createElement("canvas");
-    sourceCanvas.width = width;
-    sourceCanvas.height = height;
-    sourceCanvas.getContext("2d")?.putImageData(rgba, 0, 0);
-    context.fillStyle = "#FFFFFF";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
-    sourceCanvas.width = 0;
-    sourceCanvas.height = 0;
-  } else if (image.src) {
-    context.drawImage(image.src, 0, 0, canvas.width, canvas.height);
-  } else {
-    return undefined;
-  }
-  const dataUri = canvas.toDataURL("image/jpeg", 0.82);
-  canvas.width = 0;
-  canvas.height = 0;
-  return dataUri;
 }
 
 const styles = StyleSheet.create({

@@ -1,4 +1,4 @@
-// PDF WEB 01 e 02 (01/12/2026): PDF Original, Leitura Livre e capa no site exportado (`npm run export:web`), com conta e PDFs fictícios e o
+// PDF WEB 01, 02 e 03 (01/12/2026): PDF Original, Leitura Livre (texto e imagens) e capa no site exportado (`npm run export:web`), com conta e PDFs fictícios e o
 // Supabase simulado; nada sai do computador. Sem argumento, usa o Chrome SEM os recursos que faltam no Firefox 142 e no WebKit 26, retirados da
 // página e do worker. `--native` usa o navegador como ele é, e `--browser firefox|webkit` usa os do Playwright (PLAYWRIGHT_BROWSERS_PATH), com
 // perfil normal: no modo temporário, o WebKit não guarda arquivos. Não comprova Safari real, iPhone, login ou Drive.
@@ -16,6 +16,25 @@ async function sharedPdf(options) {
   pdf.catalog.Pages().set(PDFName.of('Resources'), pdf.context.obj({ Font: { Compartilhada: font.ref } }));
   for (const page of pdf.getPages()) assert.ok(page.node.get(PDFName.of('Resources')), 'a página também tem os seus');
   return Buffer.from(await pdf.save());
+}
+
+/** Uma cor por imagem: capa (JPEG, página inteira, sem texto), ilustração com fundo transparente, imagem dentro de um bloco com posição própria
+ *  e página girada devem aparecer, nesta ordem. O logotipo de todas as páginas e a foto atrás do texto (digitalizada) não. */
+const IMAGES = { capa: [200, 30, 30], ilustracao: [30, 150, 30], bloco: [30, 30, 200], girada: [200, 160, 30] };
+async function imagesPdf(jpeg) {
+  const { PDFDocument, StandardFonts, degrees } = require('pdf-lib'), { PNG } = require('pngjs'), pdf = await PDFDocument.create(), font = await pdf.embedFont(StandardFonts.TimesRoman); let count = 0;
+  const png = async (color, hole = false) => { const image = new PNG({ width: 120, height: 80 }); for (let i = 0; i < image.data.length; i += 4) image.data.set([...color, hole && (i / 4) % 120 < 60 ? 0 : 255], i); return PNG.sync.write(image); };
+  const text = (page, top, blocks) => { let y = top; for (let block = 0; block < blocks; block++) { let line = ''; for (const word of [...paragraph(++count, 60).split(' '), null]) { if (word !== null && font.widthOfTextAtSize(`${line} ${word}`, 12) < 455) { line = line ? `${line} ${word}` : word; continue; } page.drawText(line, { x: 70, y, size: 12, font }); y -= 17; line = word ?? ''; } y -= 14; } };
+  pdf.addPage([595, 842]).drawImage(await pdf.embedJpg(Uint8Array.from(jpeg)), { x: 0, y: 0, width: 595, height: 842 });
+  const logo = await pdf.embedPng(await png([120, 120, 120])), add = () => { const page = pdf.addPage([595, 842]); page.drawImage(logo, { x: 450, y: 790, width: 60, height: 40 }); return page; };
+  let page = add(); text(page, 760, 2); page.drawImage(await pdf.embedPng(await png(IMAGES.ilustracao, true)), { x: 70, y: 380, width: 180, height: 120 }); text(page, 340, 1);
+  const inner = await PDFDocument.create(), small = inner.addPage([20, 20]); small.drawImage(await inner.embedPng(await png(IMAGES.bloco)), { x: 0, y: 0, width: 20, height: 20 });
+  // A escala (8x) e a altura estão na matriz do próprio bloco: sem ela, a imagem teria 20 pontos e sumiria. O logotipo vem depois: precisa voltar ao lugar.
+  const block = await pdf.embedPage((await PDFDocument.load(await inner.save())).getPage(0), undefined, [8, 0, 0, 8, 0, 340]); page = pdf.addPage([595, 842]); text(page, 760, 2);
+  page.drawPage(block, { x: 70, y: 0, xScale: 1, yScale: 1 }); page.drawImage(logo, { x: 450, y: 790, width: 60, height: 40 });
+  page = add(); page.drawImage(await pdf.embedPng(await png([250, 240, 225])), { x: 0, y: 0, width: 595, height: 842 }); text(page, 760, 4);
+  page = add(); text(page, 760, 1); page.drawImage(await pdf.embedPng(await png(IMAGES.girada)), { x: 70, y: 600, width: 180, height: 60 }); page.setRotation(degrees(90));
+  return { bytes: Buffer.from(await pdf.save()), paragraphs: count };
 }
 
 (async () => {
@@ -81,10 +100,23 @@ async function sharedPdf(options) {
     for (let n = 1; n <= 96; n++) assert.ok(text.includes(paragraph(n, 85)), `parágrafo ${n} na Leitura Livre`);
     await page.screenshot({ path: path.join(shots, `${engine}-leitura-livre.png`) });
 
+    // Imagens da Leitura Livre: as quatro esperadas, na ordem e com a cor certa (e fundo branco onde a ilustração é transparente).
+    const draw = await context.newPage(); await draw.setViewportSize({ width: 300, height: 420 }); await draw.setContent(`<body style="margin:0;background:rgb(${IMAGES.capa})">`); const pictures = await imagesPdf(await draw.screenshot({ type: 'jpeg', quality: 95 })); await draw.close();
+    const third = await add('imagens.pdf', pictures.bytes); await choose(third.id, 'Leitura Livre'); await until(() => frame()?.evaluate(() => document.querySelectorAll('.epub-chapter p').length > 0), 'Leitura Livre com imagens', 30000);
+    await until(() => frame()?.evaluate(() => document.querySelectorAll('.epub-chapter img').length > 0), 'imagens na Leitura Livre', 20000); await page.waitForTimeout(500);
+    const seen = await frame().evaluate(async () => { const out = []; for (const image of document.querySelectorAll('.epub-chapter img')) { await image.decode(); const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const context = canvas.getContext('2d'); context.drawImage(image, 0, 0); const at = part => [...context.getImageData(Math.floor(canvas.width * part), Math.floor(canvas.height / 2), 1, 1).data].slice(0, 3), box = image.getBoundingClientRect(); out.push({ left: at(0.25), right: at(0.75), shown: box.width > 20 && box.height > 20, after: [...document.querySelectorAll('.epub-chapter p')].filter(p => p.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).length }); } return out; });
+    const near = (a, b) => a.every((value, n) => Math.abs(value - b[n]) <= 12);
+    assert.equal(seen.length, 4, 'só as quatro imagens esperadas: ' + JSON.stringify(seen)); assert.ok(seen.every(image => image.shown), 'as imagens aparecem na tela');
+    Object.entries(IMAGES).forEach(([name, color], n) => assert.ok(near(seen[n].right, color), `${name}: ${seen[n].right}`)); assert.ok(near(seen[1].left, [255, 255, 255]), 'fundo branco na parte transparente: ' + seen[1].left);
+    assert.equal(seen[0].after, 0, 'a capa vem antes do texto'); assert.ok(seen[1].after > 0 && seen[2].after > seen[1].after, 'a ilustração e o bloco ficam no meio do texto: ' + seen.map(image => image.after));
+    const words = (await frame().evaluate(() => [...document.querySelectorAll('.epub-chapter p')].map(item => item.textContent).join(' '))).replace(/\s+/g, ' ');
+    for (let n = 1; n <= pictures.paragraphs; n++) assert.ok(words.includes(paragraph(n, 60)), `parágrafo ${n} do PDF com imagens`);
+    await page.screenshot({ path: path.join(shots, `${engine}-imagens.png`) });
+
     assert.ok(workerServed > 0, 'o pdf.js rodou no worker');
     // O WebKit chama de erro um pedido cancelado ao trocar de página; com a página parada não há nenhum (conferido em 01/12/2026).
     const real = errors.filter(error => !(engine === 'webkit' && /due to access control checks/.test(error))); assert.deepEqual(real, [], 'nenhum erro de página nem bloqueio da CSP');
-    console.log(`PASS PDF in ${engine}${old ? ' WITHOUT Map.getOrInsertComputed and stream iteration (page and worker)' : ''}: covers, PDF Original and Leitura Livre (96/96 paragraphs), worker used, no page error. Outside requests answered locally: ${[...new Set(outside)].join(', ') || 'none'}.`);
+    console.log(`PASS PDF in ${engine}${old ? ' WITHOUT Map.getOrInsertComputed and stream iteration (page and worker)' : ''}: covers, PDF Original, Leitura Livre (96/96 paragraphs) and its images (cover, transparent picture, form block and rotated page shown; repeated logo and scan behind the text left out), worker used, no page error. Outside requests answered locally: ${[...new Set(outside)].join(', ') || 'none'}.`);
   } finally {
     await context?.close().catch(() => {}); server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
     if (path.basename(profile).startsWith('aldus-pdf-compat-')) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 });
