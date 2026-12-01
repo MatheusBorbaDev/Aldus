@@ -229,7 +229,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
   `docs/context/reader.md` (NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Firefox, Safari e conta real). Fora: lista de resultados da busca.
-  Achados à parte em BUGS_ATUAIS: REFLOW 02 e GRIFO 03.
+  Achados à parte em BUGS_ATUAIS: REFLOW 03 e GRIFO 03.
 - **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
 - **Decisões do dono (30/11, por cards):** Comunidade e textos 0.15 no site em `0952367` (CI 46508414577, 159/159). Controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
@@ -239,7 +239,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ferramentas de montagem; sem trocar o expo-router; Android só num APK novo). O `npm audit` pode mudar sem mudança no código. Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
-- Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01): ver BUGS_ATUAIS.md.
+- **Antes do próximo APK ou de `verify:publish` na pasta principal: `npm ci`** (com autorização do dono). As bibliotecas instaladas nela são anteriores às
+  correções de 01/12, e um APK gerado assim levaria a versão antiga; site, CI e cópias limpas usam as certas (BUG 13).
+- Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
 
@@ -251,6 +253,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Registros corrigidos: BUG 11 aplicado no servidor (leitura autorizada: 4/4 funções e 5/5 regras iguais), 12 e 13, segurança de 15/11 e REFLOW 03
+  (antes, código repetido). A pasta principal precisa de `npm ci` antes do próximo APK. Conta desativada real NÃO TESTADA.
 - **01/12** — Guia de boas-vindas cita os formatos convertidos (frase aprovada pelo dono; mesmo id, sem reaparecer). No Android, só num APK novo.
 - **01/12** — Leitura em conjunto LIGADA (autorizada pelo dono): `20261201120000` aplicada pelo conector (70/70 funções iguais antes, 72/72 depois; nenhum
   clube existente; acesso sem login recusado) e textos 0.17. Duas contas artificiais, com a chave ligada, duas vezes. Contas reais e celular NÃO TESTADOS.
@@ -260,6 +264,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   `354629c` (CI 46634268305, 161/161; nenhum script de estatísticas em 8 páginas).
 - **01/12** — Textos 0.16 aprovados pelo dono: Termos (pausa, banimento e exclusão de contas) e formatos convertidos (landing, legais, beta, e-mails e
   ficha da Play). Web Analytics da Cloudflare desligado a pedido do dono: estava ligado desde 25/11, e o texto da beta dizia que não havia coleta.
-- **30/11** — Leitura em conjunto (tarefa 8): duas contas artificiais e o Admin em navegadores separados, num servidor local, com o roteiro inteiro aprovado
-  duas vezes seguidas e tudo apagado; 25/25 proteções acusadas. Permissão de progresso e saída de quem criou o clube DESLIGADAS; `20261201120000` NÃO APLICADA.
-  No ar em `f1f9d14` (01/12), CI 46645107088 verde, 162/162.

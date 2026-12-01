@@ -49,7 +49,7 @@
   usou o pdf.js 3.11 no WebView do mesmo aparelho e terminou. Relato de **usuários externos** (sem acesso ao aparelho nem ao logcat):
   falta saber a build instalada, o modelo, a versão do Android e a do Android System WebView. Preparar a Leitura Livre de PDF longo é
   lento (ver BUG 06); a importação de PDF longo também foi relatada como lenta, sem medição.
-- **REFLOW 02 — Leitura Livre junta palavras curtas** (visto em 30/11/2026, antes e depois da tarefa 7). Num PDF fictício (pdf-lib, Times 12), "dormia
+- **REFLOW 03 — Leitura Livre junta palavras curtas** (visto em 30/11/2026, antes e depois da tarefa 7; até 01/12 usava por engano o código REFLOW 02). Num PDF fictício (pdf-lib, Times 12), "dormia
   a e e a lugar" virou "dormiaaeea lugar". Reprodução: `makePdf` em `scripts/reader-pc-harness.cjs`, parágrafo 7. Causa e efeito em PDFs reais:
   NÃO INVESTIGADOS. Status: ABERTO.
 - **GRIFO 03 — "Tirar a última" não encurta trecho com blocos colados** (visto em 30/11/2026). Se o arquivo não tem espaço entre o título e o parágrafo
@@ -117,14 +117,15 @@ WebViews, Auth/deep links e sonda REST anônima no Supabase. Nada validado em ap
 - **Servidor (sonda anônima, 15/11):** todas as tabelas privadas, RPCs e escrita direta respondem 401/404; só `community_profiles` e
   `community_activities` respondem 200 com lista vazia; Storage não lista buckets nem objetos; cadastro por e-mail exige confirmação.
 - **Pendentes, dependem do dono (não alterados):**
-  1. `npm audit --omit=dev`: 3 altos (`expo-router` → `query-string` → `decode-uri-component`, negação de serviço ao decodificar URL;
+  1. **CORRIGIDO EM PARTE (01/12):** 0 críticos e altos e 3 moderados; ver BUG 13. Registro de 15/11: `npm audit --omit=dev`: 3 altos (`expo-router` → `query-string` → `decode-uri-component`, negação de serviço ao decodificar URL;
      correção só no Expo SDK 58, versão maior) e 5 moderados em ferramentas de build (`glob`, `minimatch`, `sucrase`, `postcss-selector-parser`).
   2. ~~`android:allowBackup="true"`~~ **CORRIGIDO NO CÓDIGO (`127b7db`, decisão do dono em 16/11):** backup na nuvem e transferência
      entre aparelhos desligados (`allowBackup`/`fullBackupContent` false e `data_extraction_rules.xml` para o SDK 31+). Quem trocar de
      celular não leva dados locais; o que precisa passar vai pela sincronização da conta. NÃO TESTADO no aparelho.
   3. `android/app/debug.keystore` (senha pública) versionado e usado nos APKs de ensaio: quem tiver o repositório consegue assinar uma
      atualização aceita pelo app de ensaio instalado. Mitigação real é distribuir só com a chave privada do Beta.
-  4. CSP para o app Web inteiro não foi criada (Supabase, Google e CDN de cMaps precisariam ser listados e testados num preview).
+  4. **CORRIGIDO (30/11, no ar):** CSP em todo o site, calculada a cada build, e HSTS (`0309438`; `test-csp-web`, inclusive no site publicado). Login e Drive
+     reais com a CSP: NÃO TESTADOS. Registro de 15/11: a CSP do app Web inteiro ainda não existia.
 - **Ambiente:** `test:legal:browser` BLOQUEADO neste PC: espera um Chrome de pré-visualização na porta 9333, ocupada pelo HopToDesk.
 
 ## 09/11/2026 — Achados da revisão de qualidade (Etapa A) e Onda 0
@@ -652,7 +653,10 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
 
 ## BUG 11 — Conta desativada ainda pode usar o contrato remoto da Library
 
-- Prioridade: ALTA. Status: IMPLEMENTADO / DEPLOY INCREMENTAL PENDENTE.
+- Prioridade: ALTA. Status: **PROTEÇÃO APLICADA E CONFERIDA NO SERVIDOR (01/12/2026)**; conta desativada real NÃO TESTADA.
+- 01/12/2026, consulta só de leitura autorizada pelo dono: `library_active_account_fences` está no ledger (`20261016203037`); 4/4 funções e 5/5 regras
+  restritivas iguais às do projeto, já com as migrations posteriores. RLS ligada, depósito privado, escrita direta negada e esquema interno sem acesso.
+  `test-integrated-security` PASS. Nenhum dado de usuário foi lido. O título e o registro abaixo descrevem o problema antes da correção.
 - Causa CONFIRMADA no PostgreSQL local: library_apply original valida auth.uid mas não
   account_status; RLS/Storage próprios também não exigem perfil ativo. Remoto não explorado.
 - Correção: migration 20261015160539_library_active_account_fences.sql move implementação
@@ -662,17 +666,18 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
   grant anon por si só não é vazamento confirmado.
 - Testes: node scripts/test-integrated-security.cjs PASS em PostgreSQL/PGlite real;
   reproduz baseline, preserva linhas, bloqueia disabled/A-B/anon e autopromoção/overrides.
-- Pendente: inventário admin do projeto cmivracxuihtmsbmtuec, comparação de definições e
-  implantação somente da migration NOVA, seguida de HTTP A/B/disabled/anon e Storage.
+- Pendente: com contas de teste do dono, pausar uma conta e conferir, pelo app, que a Library e os arquivos são recusados e voltam quando ela é reativada.
+  (Feito em 01/12: comparação das definições e confirmação da migration.)
 - Não regredir: recibos/CAS/idempotência, livros locais offline e dados de produção.
 
-## BUG 12 — Configuração e snapshot Sources persistidos ainda são do dispositivo
+## BUG 12 — Fontes por conta: corrigido no código; Android pendente (antes: configuração e snapshot do dispositivo)
 
 - Prioridade: ALTA. Status: **RESOLVIDO NO CÓDIGO** (conferido em 16/11/2026); Android NÃO TESTADO.
 - 16/11/2026: o registro abaixo estava desatualizado. `10d6d24` (16/10) deu `ownerId` a cada fonte em `UserSourceRepository`: só aparecem
   as fontes da conta atual; as antigas (sem dono) ficam fora até a pessoa vinculá-las por ato explícito (`adoptLegacy`, tela Fontes), sem
   inferir dono nem apagar catálogos. `node scripts/test-source-ownership.cjs` PASS (adoção explícita, isolamento A/B/sair, A → B → A tardio).
-  Falta: conferir no aparelho com fontes criadas antes da correção.
+  Falta: conferir no aparelho com fontes criadas antes da correção. Reconferido em 01/12 (`test-source-ownership` PASS).
+- **Histórico (antes de `10d6d24` e `ownerId`; não descreve mais o código):** os itens abaixo, até "Arquivos".
 - Causa CONFIRMADA: UserSourceRepository usa chave global kindle-reader.user-sources.v1,
   e snapshots/vínculos não têm owner. Outra conta no mesmo dispositivo pode ver metadados
   locais da fonte. Não implica acesso a bytes privados Drive sem nova autorização.
@@ -683,13 +688,18 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
 - Pendente: ownership por conta e adoção explícita dos legados, sem inferir dono, ocultar
   definitivamente fontes existentes nem apagar livros/catálogos. Exige migração/UI próprias.
 - 06/11/2026: a aba Descobrir passou a filtrar fontes por conta também nos chips de busca (antes listava fontes ativas
-  de outras contas do aparelho); `test-discover-ui.cjs`. Persistência continua DEVICE: o item segue aberto.
+  de outras contas do aparelho); `test-discover-ui.cjs`. Na época, o item seguia aberto.
 - Arquivos: UserSourceRepository, sourceStore, repositories de SourceCatalog e driveDependencies.
 - Não regredir: raiz, árvore, snapshots offline e biblioteca pessoal; não atribuir legado automaticamente.
 
 ## BUG 13 — Avisos de dependências sem atualização compatível validada
 
-- Prioridade: ALTA. Status: PARCIAL / ABERTO.
+- Prioridade: MÉDIA (era ALTA). Status: **PARCIAL: 0 críticos, 0 altos e 3 moderados (01/12/2026)**; Android NÃO TESTADO.
+- **01/12/2026 (no site; Android só num APK novo):** `cross-spawn` 7.1.2 (crítico), atualizações compatíveis (`glob`, `sucrase`, `postcss-selector-parser`) e
+  `decode-uri-component` 0.5.1 com adaptação do Metro, sem trocar o `expo-router` (`test-route-query`, `test-csp-web`). Restam `expo`, `@expo/fingerprint` e
+  `minimatch`: a mesma cadeia de uma ferramenta de build; o `npm audit` sugere voltar ao Expo 52 (não fazer). Isto substitui, abaixo, "só no SDK 58".
+- **Neste PC (01/12):** `node_modules` da pasta principal ainda tem as versões antigas (`decode-uri-component` 0.2.2), e `test-route-query` falha nela; em
+  cópia limpa e no CI, passa. **Antes do próximo APK ou de `verify:publish` nesta pasta, rodar `npm ci`** (com autorização do dono).
 - Evidência: npm audit --omit=dev de 15/10 13:17 BRT: 70 registros propagados,
   0 críticos/58 altos/12 moderados, com causas em braces, decode-uri-component,
   node-forge, postcss-selector-parser e uuid. Versão em advisories não prova explorabilidade.
