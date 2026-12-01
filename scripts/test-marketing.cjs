@@ -16,7 +16,7 @@ for(const decor of ['al-press-dark','al-press-plate','al-press-edge','al-press-s
 assert.match(markup,/<button type="button" class="al-press-skip">Pular abertura<\/button>/);assert.match(markup,/class="al-press-replay">.*Ver a abertura<\/button>/);
 assert.equal((markup.match(/id="al-medal"/g)||[]).length,1,'Medal vectors are defined once');assert.ok((markup.match(/href="#al-medal"/g)||[]).length>=4,'Medal in header, book, final call and footer');
 assert.equal(load('src/marketing/aldusProfilePath.ts').aldusProfilePath,fs.readFileSync('assets/brand/aldus-perfil-path.txt','utf8').trim(),'Same profile vector as the brand');
-assert.match(markup,/class="al-ribbon" aria-label="EPUB \+ PDF, leitura local/,'Moving ribbon has one readable label');
+assert.match(markup,/class="al-ribbon" aria-label="EPUB, PDF e mais, leitura local/,'Moving ribbon has one readable label');
 assert.match(markup,/data-read-text[^>]*>Uma experiência que acompanha o livro inteiro: o que você lê, <span class="al-read-mark" data-read-mark="true">o que marca<\/span> e o que quer guardar\./);
 assert.ok((markup.match(/<article style="--al-i:\d"/g)||[]).length>=6,'Stacked resource cards carry their order');
 const css=initial.match(/<style>([\s\S]*?)<\/style>/)[1];

@@ -22,13 +22,13 @@ Play Console. Itens marcados com **CONFERIR** dependem de decisão do dono ou de
 
 **Descrição curta** (até 80 caracteres):
 
-> Leia seus EPUB e PDF, grife, anote e estude, no celular e no computador.
+> Leia EPUB, PDF e mais, grife, anote e estude, no celular e no computador.
 
 **Descrição completa** (até 4.000 caracteres):
 
 > O Aldus Reader é um lugar calmo para ler os livros que você já tem.
 >
-> Abra seus EPUB e PDF, ajuste letra, margens e tema do jeito que seus olhos preferem, e continue de onde parou em qualquer aparelho:
+> Abra EPUB e PDF, importe outros formatos compatíveis sem proteção (DRM), ajuste letra, margens e tema do jeito que seus olhos preferem, e continue de onde parou em qualquer aparelho:
 > a biblioteca, o progresso, os grifos e as notas acompanham a sua conta entre o celular e o computador.
 >
 > LEIA DO SEU JEITO
@@ -46,6 +46,7 @@ Play Console. Itens marcados com **CONFERIR** dependem de decisão do dono ou de
 >
 > SEUS ARQUIVOS, SOB SEU CONTROLE
 > • Importe do aparelho ou de uma pasta do Google Drive compartilhada por link. O Aldus não acessa a sua conta Google.
+> • MOBI, AZW3, FB2, DOCX, TXT e CBZ são convertidos no aparelho para EPUB ou PDF; a aparência pode mudar.
 > • Funciona sem internet para os livros já baixados.
 > • Sem anúncios.
 >

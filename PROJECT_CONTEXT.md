@@ -177,7 +177,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leituras de vestibular:** no ar (Fuvest 2026–29, Unicamp 2027–29, UFRGS 2027, UFPR 2027, fontes oficiais). PENDENTE: UEL
   inativa (lista oficial só em PDF que não abriu; dono confere e publica pelo Admin, depois `active=true`); UFPR sem `watch_url`; robô
   não obteve resposta da página da UFRGS na 1ª leitura (rever em alguns dias); NÃO TESTADO logado no app nem no Android (precisa APK).
-- **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); PENDENTE leva 2 e 3 (listas a criar a partir do Forms), um dia de intervalo, conferindo Spam/Postmaster. 30/11: leva 2 BLOQUEADA até o dono entrar na Brevo e no Postmaster (a conta aberta no Chrome não tem o domínio); nada enviado.
+- **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); PENDENTE leva 2 e 3 (listas a criar a partir do Forms), um dia de intervalo, conferindo Spam/Postmaster. 01/12: leva 1 com 10/10 entregues, 3 aberturas e 1 clique (podem incluir acessos automáticos), 0 devoluções; Postmaster: spam 0%, DKIM e DMARC 100% (dias com dados). Leva 2: rascunho #3 com o texto novo e SEM destinatários; 10 contatos conferidos, NÃO importados. Importar e enviar dependem de outro sim.
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
   (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) conta completa no Android Developer Console
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
@@ -187,7 +187,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem.
   `test-admin-client` PASSOU (30/11): primeiro com o dono, depois no `test:critical` completo (152/152, clone limpo) e no CI. NÃO TESTADO: sessão real com
   código de segurança, ações e exclusão reais, e o token real na função (`verify_jwt`; se recusar, nada é excluído). Limite: conta excluída
-  libera o e-mail para novo cadastro. Termos: a seção "Encerramento" não cobre pausa, banimento e exclusão pela equipe (texto ao dono antes).
+  libera o e-mail para novo cadastro. Termos 0.16 (01/12), aprovados pelo dono: pausa, banimento e exclusão; quem está bloqueado pede a exclusão por `suporte@`, e o dono precisa responder. Revisão jurídica pendente.
 - **Definir e traduzir (30/11, tarefa 1 de 8), no site e no APK v20:** Definir abre o Wikcionário; Traduzir abre o Google Tradutor no site e
   usa o ML Kit no Android (pt/en/es; baixa ~30 MB por idioma só após confirmar, inglês já vem; depois funciona offline). `PROCESS_TEXT` não aceita
   idioma de destino, por isso não foi usado. Só o texto selecionado sai do app (até 4 palavras para definir, 300 caracteres para traduzir); o
@@ -211,8 +211,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
   Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
   infinito com PNG danificado). PENDENTE: CBR (a biblioteca usa WebAssembly e o código UnRAR tem licença própria; CBR que é ZIP abre), DJVU
-  (DjVu.js é GPL v2+) e textos públicos que só citam EPUB e PDF (landing, legais, e-mails, guia inicial; dono
-  aprova). Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
+  (DjVu.js é GPL v2+). Textos públicos sobre formatos aprovados e atualizados em 01/12 (landing, legais 0.16, beta, modelos de e-mail e ficha da Play); FALTA, com
+  autorização, colar o convite no painel do Supabase. Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
   pasta real do Drive. Como testar: Biblioteca → + → Importar arquivo com cada formato; ler, grifar, sair e voltar; importar o mesmo arquivo de novo
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). Já anotado: refazer "Segurança das operações"
@@ -229,8 +229,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
 - **Decisões do dono (30/11, por cards):** Comunidade e textos 0.15 no site em `0952367` (CI 46508414577, 159/159). Controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
   DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
-  Tarefa 7 e "Abrir com" para os formatos novos: feitos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
-  e exclusão), textos dos formatos e leva 2 da beta (envio só com outro sim). Em aberto: página de instruções e convite do beta; conta Android de
+  Tarefa 7 e "Abrir com" para os formatos novos: feitos (CBR e DJVU ficam de fora). Em 01/12: Termos e textos dos formatos
+  aprovados; leva 2 só preparada (envio com outro sim); Web Analytics da Cloudflare desligado; alertas das bibliotecas: corrigir numa branch, sem publicar. Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
 - Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01): ver BUGS_ATUAIS.md.
@@ -245,6 +245,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Textos 0.16 aprovados pelo dono: Termos (pausa, banimento e exclusão de contas) e formatos convertidos (landing, legais, beta, e-mails e
+  ficha da Play). Web Analytics da Cloudflare desligado a pedido do dono: estava ligado desde 25/11, e o texto da beta dizia que não havia coleta.
 - **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
   apagadas e conta conferida; Kotlin, manifesto e 16/16 proteções. Celular NÃO TESTADO; só num APK novo. No ar em `39ea612`; o CI 46544268639
   deu 159/160 porque `reading-diary` falhava perto da meia-noite (erro do teste, corrigido com relógio fixo).
@@ -256,5 +258,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
   lateral, foco visível e PDF Original inteiro ou em dupla. Documento do Android idêntico byte a byte; 15/15 testes de navegador e 22/22 proteções.
   BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS. CI verde (run 46523018440, 160/160) e site em `39c1e47`.
-- **30/11** — Moderação da Comunidade ligada (autorizada pelo dono): migration `20261130180000` aplicada pelo conector (48/48 funções iguais antes,
-  54/54 depois; acesso sem login recusado). O painel no navegador agora testa a fila sobre a migration. Sessões reais, TOTP real e celular NÃO TESTADOS.
