@@ -243,7 +243,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   nela (162/162). Depois de mudar o `package-lock.json`, rodar `npm ci` de novo antes de um APK. Se só `email-templates` falhar nesta pasta, veja se a troca de
   branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
 - **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido e no ar em `e33c02f`, só no site. NÃO TESTADO: Firefox atual e Safari real.
-- Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
+- **Leitura Livre com PDFs variados (01/12, teste no Chrome e no Edge):** imagens somem no site (PDF WEB 03), colunas misturadas (REFLOW 04), parágrafos juntos (05), aviso de
+  OCR em PDF curto (06) e avisos de PDF com senha ou danificado (PDF WEB 04). Nada alterado; FALTA o dono escolher o que corrigir (03 é só do site; 04 a 06 também mexem no Android).
+- Bugs ativos e bloqueios externos (PDF WEB 03 e 04, REFLOW 04 a 06, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
 
@@ -255,6 +257,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Verificações sem celular nem contas, sem mudar o app: 26/26 testes de navegador, textos legais em outra porta e 16 arquivos fictícios no Chrome e no Edge.
+  Cinco falhas novas em BUGS_ATUAIS (PDF WEB 03 e 04, REFLOW 04 a 06) e GRIFO 03 reproduzido. Firefox, WebKit, celular e contas reais fora desta rodada.
 - **01/12** — PDF WEB 01 e 02 corrigidos, só no site: `pdfjsCompat.ts` carrega antes do pdf.js, na página e no worker. Capa, PDF Original e
   Leitura Livre no Firefox 142, WebKit 26 e Chrome (96/96 parágrafos). 17/17 proteções acusadas; teste de navegador novo no `verify:publish`. Android não mudou.
   No ar em `e33c02f`: CI 46692315073 (164/164); no site, Firefox e Chrome 10/10 e WebKit 9/10 (só pedidos cancelados na troca de página).
@@ -265,5 +269,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   No ar em `ea7246d`: CI 46676369410 (163/163); no site, 96/96 parágrafos do PDF fictício iguais.
 - **01/12** — Textos legais 0.18: "Privacidade e Dados" diz que as regras da biblioteca privada estão aplicadas no servidor (conferido no BUG 11) e que
   faltam testes com contas reais. Frase aprovada pelo dono; revisão jurídica pendente. No Android, só num APK novo.
-- **01/12** — Registros corrigidos: BUG 11 aplicado no servidor (leitura autorizada: 4/4 funções e 5/5 regras iguais), 12 e 13, segurança de 15/11 e REFLOW 03
-  (antes, código repetido). Bibliotecas da pasta principal reinstaladas (`npm ci`; 774/774; `verify:publish` 162/162). Conta desativada real NÃO TESTADA.

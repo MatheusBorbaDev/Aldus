@@ -1,5 +1,28 @@
 # Aldus Reader — Bugs Atuais
 
+## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: ABERTOS, nada alterado no app
+
+Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictícios e o Supabase simulado, no Chrome 158 e no Edge 158 (mesmos resultados).
+- **PDF WEB 03 — As imagens testadas somem da Leitura Livre no site (prioridade ALTA).** PNG, JPEG e imagem impressa pelo Chrome: 0 na Leitura Livre. No teste direto do
+  pdf.js 6.3.289, os três casos vieram com `data` nulo e a imagem em `bitmap` (`ImageBitmap`, ou `VideoFrame` no JPEG). `imageObjectToDataUri`
+  (`PdfReflowProcessor.web.tsx`) só lê `data` e `src`. No PDF Original, só as primeiras páginas foram vistas; as imagens ficam em outras. Firefox, WebKit e Android
+  (pdf.js 3.11.174, que também só lê `data`): NÃO TESTADOS. Textos já preparados no aparelho só ganhariam as imagens se fossem refeitos (decisão do dono).
+- **REFLOW 04 — Duas colunas saem misturadas, linha por linha (ALTA).** 0/24 parágrafos corretos. Nenhuma regra de colunas foi encontrada em `PdfReflowDocumentBuilder.ts`
+  (comum ao Android; lá, INFERIDO). Nesse PDF (Chrome, letra 9), "liv ro" e "v ento" já saem partidos do pdf.js, antes do código do Aldus; em PDFs reais, NÃO TESTADO.
+- **REFLOW 05 — Parágrafos ficam juntos (MÉDIA).** O texto fica completo, mas `shouldStartParagraph` só separa com recuo (depois de um fim de frase) ou espaço
+  acima de 2,2× a letra; entre páginas, só com recuo. No PDF impresso com espaço entre parágrafos, 13 parágrafos e a tabela viraram 2 parágrafos (os 2 títulos continuam
+  separados). Num diálogo com recuo, as 4 falas e o texto seguinte viraram 1. No PDF de 400 páginas, 399 parágrafos tinham dois juntos.
+- **REFLOW 06 — PDF curto com texto recebe aviso de OCR (MÉDIA).** Menos de 500 caracteres (ou 20 por página) vira `image-based`, mesmo quando o plano de OCR diz
+  `TEXT_VALID`; em português também. O aviso usa "Reflow", e não "Leitura Livre".
+- **PDF WEB 04 — PDF com senha ou danificado (BAIXA).** A Leitura Livre mostra texto em inglês ("No password given", "Invalid PDF structure."). No PDF Original, o aviso fica
+  no canto superior esquerdo, com uma caixa branca vazia no meio. O app não pede a senha.
+- **Passaram:** PDFs girados 90° e 180°, com formulário, com página em branco, com a tabela interna clássica e só com restrições (sem senha) mantiveram o texto procurado.
+  O digitalizado avisou sobre OCR; um arquivo falso foi recusado em português; no chinês, o PDF Original foi desenhado (cMaps 3.11.174 no visualizador e 6.3.289 na Leitura
+  Livre, sem erro). 400 páginas: primeiro texto em 2,7 s (pode ser a prévia) e os 5 trechos conferidos presentes.
+- **Erros do teste, já corrigidos:** os 32 s por PDF eram um clique automático esperando 30 s (no PDF curto, o texto aparece em 0,3 s), e a primeira medição de imagens travou
+  ao gerar o JPEG. O arquivo falso contava como falha, mas a recusa é o certo.
+- **Também em 01/12:** os 26 testes de navegador passaram. `test:legal:browser` passou com o Chrome em outra porta (`LEGAL_PREVIEW_CDP_URL` e `LEGAL_PREVIEW_ORIGIN`), sem mexer no HopToDesk.
+
 ## PDF WEB 01 e 02 — PDF no Firefox 142 e Leitura Livre no WebKit 26 (01/12/2026). Prioridade: ALTA. Status: CORRIGIDOS E NO AR (só no site)
 
 - **Correção:** `pdfjsCompat.ts` acrescenta só o que falta (Map/WeakMap `getOrInsert*` e leitura de stream com `for await`), sem trocar recurso nativo, e carrega antes
@@ -93,7 +116,7 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
   vogais (não juntadas) e duas palavras espaçadas em maiúsculas (coladas, como antes). Um grifo ou posição no trecho corrigido pode não ser encontrado (deve haver aviso).
 - **GRIFO 03 — "Tirar a última" não encurta trecho com blocos colados** (visto em 30/11/2026). Se o arquivo não tem espaço entre o título e o parágrafo
   ("1Parágrafo"), `shrinkEnd` (`studyAdjust`, comum ao Android) trata tudo como uma palavra. No PC, Shift + ← já respeita o bloco; o botão continua
-  igual, porque a tarefa 7 não podia mudar o Android. Status: ABERTO, prioridade baixa.
+  igual, porque a tarefa 7 não podia mudar o Android. Status: ABERTO, prioridade baixa. **Reproduzido em 01/12** com a regra real: "1Parágrafo" não encurta; "1 Parágrafo" vira "1".
 - **CARGA 01 — Assinatura SHA-256 do arquivo calculada em JavaScript no Android** (achado ao investigar "tudo demora muito").
   `ImportDuplicateService.hash` (antes de importar), `SupabaseBookFileDriver.hash` (envio e conferência do Sync) e
   `PrivateBookFileService.localFingerprint` (assinatura da Leitura Livre enquanto o livro não foi enviado) leem o arquivo em base64 em
