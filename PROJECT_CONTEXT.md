@@ -225,7 +225,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   `verify:publish` e no CI. Permissão para mostrar o trecho e saída de quem criou o clube: prontas e DESLIGADAS; **`20261201120000` NÃO APLICADA** (FALTA: o dono
   autorizar a migration e aprovar os textos; ordem, limites e roteiro em `docs/context/community-estudo.md` §13.5). NÃO TESTADO: Supabase e contas reais, celular.
   **Push BLOQUEADO (30/11):** o GitHub recusou `bb6ecb2` porque o login do `gh` não tem a permissão `workflow`, exigida para mudar
-  `validate.yml`. O dono precisa rodar `gh auth refresh -h github.com -s workflow`; até lá, o código e o passo do CI ficam só neste PC. Não contornar.
+  `validate.yml`. Em 01/12 o dono rodou `gh auth refresh`, mas o Terminal do app procura o login em outra pasta; com o endereço certo, ainda falta aprovar. Até lá, o código e o passo do CI ficam só neste PC. Não contornar.
 - **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
@@ -253,7 +253,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **01/12** — Bibliotecas: `cross-spawn` 7.1.2 (alerta crítico publicado em 01/12, que reprovava o CI), atualizações compatíveis e `decode-uri-component` 0.5.1 com
-  adaptação do Metro no site e no Android (forçar só a versão quebrava a leitura dos endereços). Celular NÃO TESTADO.
+  adaptação do Metro no site e no Android (forçar só a versão quebrava a leitura dos endereços). Celular NÃO TESTADO. Com os textos 0.16, no ar em
+  `354629c` (CI 46634268305, 161/161; nenhum script de estatísticas em 8 páginas).
 - **01/12** — Textos 0.16 aprovados pelo dono: Termos (pausa, banimento e exclusão de contas) e formatos convertidos (landing, legais, beta, e-mails e
   ficha da Play). Web Analytics da Cloudflare desligado a pedido do dono: estava ligado desde 25/11, e o texto da beta dizia que não havia coleta.
 - **30/11** — Leitura em conjunto (tarefa 8): duas contas artificiais e o Admin em navegadores separados, num servidor local, com o roteiro inteiro aprovado
