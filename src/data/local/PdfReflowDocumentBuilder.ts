@@ -11,17 +11,7 @@ import {
 import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { validateReflowPagesSteps } from "./pdfReflowQuality";
 import { runCooperatively } from "@/src/core/utils/cooperativeWork";
-
-interface VisualLine {
-  pageNumber: number;
-  pageHeight: number;
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  fontSize: number;
-  pageLeft: number;
-}
+import { bodyFont, findPageFurniture, HyphenWords, MARGIN, median, placeImages, readPageLines, startsParagraph, VisualLine } from "./pdfReflowLayout";
 
 interface FlowParagraph {
   /**
@@ -30,10 +20,8 @@ interface FlowParagraph {
    */
   parts: string[];
   pageNumber: number;
-  x: number;
-  y: number;
-  fontSize: number;
-  pageLeft: number;
+  last: VisualLine;
+  count: number;
 }
 
 export function buildPdfReflowDocument(
@@ -55,84 +43,119 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
   const extractionQuality = yield* validateReflowPagesSteps(pages, pageCount);
   const chapters: PdfReflowChapter[] = [{ id: "chapter-0", title: "Início", blocks: [] }];
   const pageLines: Array<{ page: PdfReflowPageData; lines: VisualLine[] }> = [];
-  for (const page of pages) { pageLines.push({ page, lines: groupTextItems(page) }); yield; }
-  const repeatedHeaders = findRepeatedPageFurniture(pageLines);
+  const columns: number[] = [];
+  for (const page of pages) { pageLines.push({ page, lines: readPageLines(page, reconstructLine, columns) }); yield; }
+  const furniture = findPageFurniture(pageLines);
+  const words = new HyphenWords();
+  for (const { lines } of pageLines) { for (const line of lines) words.add(line.text); yield; }
+  const documentFont = bodyFont(pageLines.flatMap(({ lines }) => lines.filter((line) => !line.note)));
   const toc: PdfReflowTocEntry[] = [];
   const textPages = new Set<number>();
   const imagePages = new Set<number>();
   let characterCount = 0;
   let tocMode = false;
+  let tocTitle: PdfReflowBlock | null = null;
   let paragraph: FlowParagraph | null = null;
 
+  let note: FlowParagraph | null = null;
+  // Notas e imagens que apareceram no meio de uma frase esperam o parágrafo terminar, para não cortá-lo.
+  const waiting: PdfReflowBlock[] = [];
+  const blockOf = (flow: FlowParagraph): PdfReflowBlock | null => {
+    const text = normalizeText(flow.parts.join(""));
+    if (!text) return null;
+    characterCount += text.length;
+    textPages.add(flow.pageNumber);
+    return { type: "paragraph", text, pageNumber: flow.pageNumber };
+  };
+  const flushNote = () => {
+    const block = note && blockOf(note);
+    if (block) waiting.push(block);
+    note = null;
+  };
   const flushParagraph = () => {
-    if (!paragraph) return;
-    const text = normalizeText(paragraph.parts.join(""));
-    if (text) {
-      characterCount += text.length;
-      chapters[chapters.length - 1].blocks.push({
-        type: "paragraph",
-        text,
-        pageNumber: paragraph.pageNumber,
-      });
-      textPages.add(paragraph.pageNumber);
-    }
+    flushNote();
+    const block = paragraph && blockOf(paragraph);
+    const { blocks } = chapters[chapters.length - 1];
+    if (block) blocks.push(block);
+    blocks.push(...waiting.splice(0));
     paragraph = null;
+  };
+  const isOpen = () => paragraph !== null && !/[.!?…:;]["”’»')\]]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*$/u.test(paragraphEnd(paragraph.parts).trim());
+  const endToc = () => {
+    // Nenhuma linha do sumário foi reconhecida: o título dele volta a ser texto comum.
+    if (tocTitle) { flushParagraph(); chapters[chapters.length - 1].blocks.push(tocTitle); characterCount += tocTitle.text?.length ?? 0; textPages.add(tocTitle.pageNumber); }
+    tocTitle = null;
+    tocMode = false;
   };
 
   for (const { page, lines } of pageLines) {
     yield;
-    const bodyFontSize = median(lines.filter((line) => line.text.length > 35).map((line) => line.fontSize));
-    const dropCapImages = new Set(
-      page.images.filter((image) => isDropCapImage(image, page, lines))
-    );
-    const events: Array<{ kind: "line"; line: VisualLine } | { kind: "image"; image: PdfReflowImage }> = [
-      ...lines.map((line) => ({ kind: "line" as const, line })),
-      ...page.images.map((image) => ({ kind: "image" as const, image })),
-    ].sort((first, second) => eventY(first) - eventY(second));
+    const visible = lines.filter((line) => !furniture.has(line));
+    const pageText = visible.reduce((total, line) => total + line.text.length, 0);
+    const bodyFontSize = pageText >= 200 ? bodyFont(visible.filter((line) => !line.note)) : documentFont;
+    const dropCapImages = new Set(page.images.filter((image) => isDropCapImage(image, page, lines)));
+    const placed = placeImages(visible, page.images);
+    const events: Array<{ kind: "line"; line: VisualLine; after?: VisualLine } | { kind: "image"; image: PdfReflowImage }> = [];
+    for (let index = 0; index <= visible.length; index += 1) {
+      while (placed.length && placed[0].before <= index) events.push({ kind: "image", image: placed.shift()!.image });
+      if (index < visible.length) events.push({ kind: "line", line: visible[index], after: visible[index + 1] });
+    }
 
     for (const event of events) {
       yield;
       if (event.kind === "image") {
-        flushParagraph();
         if (event.image.width < 24 || event.image.height < 24) continue;
-        chapters[chapters.length - 1].blocks.push({
+        const dropCap = dropCapImages.has(event.image);
+        const block: PdfReflowBlock = {
           type: "image",
           src: event.image.src,
-          alt: dropCapImages.has(event.image) ? "Letra capitular decorativa" : "Ilustração",
-          presentation: dropCapImages.has(event.image) ? "drop-cap" : undefined,
+          alt: dropCap ? "Letra capitular decorativa" : "Ilustração",
+          presentation: dropCap ? "drop-cap" : undefined,
           pageNumber: page.pageNumber,
-        });
+        };
+        if (isOpen() && !dropCap) { flushNote(); waiting.push(block); }
+        else { flushParagraph(); chapters[chapters.length - 1].blocks.push(block); }
         imagePages.add(page.pageNumber);
         continue;
       }
 
       const line = event.line;
       const text = normalizeText(line.text);
-      if (!text || isRepeatedPageFurniture(text, page.pageNumber, line.y, line.pageHeight, repeatedHeaders)) continue;
+      if (!text) continue;
+
+      if (line.note) {
+        if (note && !/^(?:\d{1,3}|[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[*†‡]+)[\s.)]/u.test(text) && !startsParagraph(note.last, line, note.count, paragraphEnd(note.parts))) continueFlow(note, line, text, words);
+        else { flushNote(); note = openFlow(line, text); }
+        continue;
+      }
 
       if (/^(?:SUM[AÁ]RIO|[ÍI]NDICE|CONTENTS|TABLE OF CONTENTS)$/i.test(text)) {
         flushParagraph();
+        endToc();
         tocMode = true;
+        tocTitle = { type: "heading", text, level: 2, pageNumber: page.pageNumber };
         continue;
       }
 
       const tocEntry = tocMode ? parseTocEntry(text) : null;
       if (tocEntry) {
         flushParagraph();
+        tocTitle = null;
         toc.push(tocEntry);
         continue;
       }
 
-      if (/^\d{1,4}$/.test(text) && (line.y < line.pageHeight * 0.1 || line.y > line.pageHeight * 0.9)) continue;
+      if (tocMode) endToc();
 
-        const chapterHeading = normalizeChapterHeading(text);
+      const current = paragraph as FlowParagraph | null;
+      const separate = (!current || startsParagraph(current.last, line, current.count, paragraphEnd(current.parts))) && (!event.after || startsParagraph(line, event.after, 1, text));
+      const chapterHeading = normalizeChapterHeading(text);
       const chapterKey = getChapterHeadingKey(chapterHeading);
-      if (chapterKey) {
-        tocMode = false;
+      if (chapterKey && isChapterHeading(chapterHeading, line, bodyFontSize, separate)) {
         const currentChapter = chapters[chapters.length - 1];
         // Running chapter labels are repeated in this PDF's page furniture. Check
         // them before flushing: they must not split a paragraph at a page edge.
-        if (getChapterHeadingKey(currentChapter.title) === chapterKey) continue;
+        if (getChapterHeadingKey(currentChapter.title) === chapterKey && isRunningLabel(line)) continue;
         flushParagraph();
         if (currentChapter.blocks.length > 0) {
           chapters.push({ id: `chapter-${chapters.length}`, title: chapterHeading, blocks: [] });
@@ -148,10 +171,6 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         continue;
       }
 
-      if (tocMode) {
-        tocMode = false;
-      }
-
       if (isLikelyHeading(line, bodyFontSize)) {
         flushParagraph();
         chapters[chapters.length - 1].blocks.push({
@@ -165,21 +184,19 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         continue;
       }
 
-      const next: FlowParagraph = { parts: [text], pageNumber: page.pageNumber, x: line.x, y: line.y, fontSize: line.fontSize, pageLeft: line.pageLeft };
-      if (!paragraph || shouldStartParagraph(paragraph, next)) {
+      if (!current || startsParagraph(current.last, line, current.count, paragraphEnd(current.parts))) {
         flushParagraph();
-        paragraph = next;
+        paragraph = openFlow(line, text);
       } else {
-        appendWrappedLine(paragraph.parts, text);
-        paragraph.pageNumber = page.pageNumber;
-        paragraph.y = line.y;
-        paragraph.pageLeft = line.pageLeft;
+        continueFlow(current, line, text, words);
       }
     }
   }
+  endToc();
   flushParagraph();
 
-  const minimumText = Math.max(500, pageCount * 20);
+  // Um bilhete de uma página também é texto; em PDFs longos, pouco texto por página continua indicando páginas digitalizadas.
+  const minimumText = Math.max(Math.min(500, pageCount * 60), pageCount * 20);
   const classification = characterCount < minimumText
     ? "image-based"
     : imagePages.size > 0
@@ -233,35 +250,26 @@ function isDropCapImage(
   });
 }
 
-function groupTextItems(page: PdfReflowPageData): VisualLine[] {
-  const items = page.textItems
-    .map((item) => ({ ...item, fontSize: Math.max(6, item.height || 12) }))
-    .sort((first, second) => second.y - first.y || first.x - second.x);
-  const lines: Array<{ y: number; items: typeof items }> = [];
+function openFlow(line: VisualLine, text: string): FlowParagraph {
+  return { parts: [text], pageNumber: line.pageNumber, last: line, count: 1 };
+}
 
-  for (const item of items) {
-    let line = lines.find((candidate) => Math.abs(candidate.y - item.y) <= Math.max(2, item.fontSize * 0.16));
-    if (!line) {
-      line = { y: item.y, items: [] };
-      lines.push(line);
-    }
-    line.items.push(item);
-  }
+function continueFlow(flow: FlowParagraph, line: VisualLine, text: string, words: HyphenWords): void {
+  appendWrappedLine(flow.parts, text, words);
+  flow.pageNumber = line.pageNumber;
+  flow.last = line;
+  flow.count += 1;
+}
 
-  const pageLeft = lines.length ? Math.min(...lines.map((line) => Math.min(...line.items.map((item) => item.x)))) : 0;
-  return lines.map((line) => {
-    const sortedItems = line.items.sort((first, second) => first.x - second.x);
-    return {
-      pageNumber: page.pageNumber,
-      pageHeight: page.pageHeight,
-      text: reconstructLine(sortedItems),
-      x: sortedItems[0]?.x ?? 0,
-      y: line.y,
-      width: sortedItems.reduce((right, item) => Math.max(right, item.x + item.width), 0) - (sortedItems[0]?.x ?? 0),
-      fontSize: median(sortedItems.map((item) => item.fontSize)),
-      pageLeft,
-    };
-  }).sort((first, second) => second.y - first.y || first.x - second.x);
+function isRunningLabel(line: VisualLine): boolean {
+  return line.y <= line.pageHeight * MARGIN || line.y >= line.pageHeight * (1 - MARGIN);
+}
+
+/** Um título de capítulo fica sozinho ou tem letra maior. "Capítulo 2 da outra história…" no meio de uma frase é texto. */
+function isChapterHeading(heading: string, line: VisualLine, bodyFontSize: number, separate: boolean): boolean {
+  const rest = heading.match(CHAPTER)?.[3].trim() ?? "";
+  if (heading.length > 100 || /(?:[,;]|[.·…]{3,}\s*\d{1,4}|\s\d{1,4})$/u.test(rest) || /^\p{Ll}/u.test(rest)) return false;
+  return separate || rest === "" || line.fontSize >= bodyFontSize * 1.1;
 }
 
 function reconstructLine(items: Array<PdfReflowTextItem & { fontSize: number }>): string {
@@ -308,17 +316,6 @@ function isTrackedGlyphLine(items: Array<PdfReflowTextItem & { fontSize: number 
   return shortFragments / letters.length >= 0.8 && largeGaps / Math.max(1, gaps.length) >= 0.6;
 }
 
-function shouldStartParagraph(previous: FlowParagraph, next: FlowParagraph): boolean {
-  if (previous.pageNumber !== next.pageNumber) {
-    const startsIndented = next.x - next.pageLeft > Math.max(18, next.fontSize * 1.1);
-    return startsIndented && /[.!?]["”’')\]]*$/u.test(paragraphEnd(previous.parts).trim());
-  }
-  const verticalGap = previous.y - next.y;
-  const lineHeight = Math.max(previous.fontSize, next.fontSize);
-  const startsIndented = next.x - next.pageLeft > Math.max(18, lineHeight * 1.1);
-  return verticalGap > lineHeight * 2.2 || (startsIndented && /[.!?]["”’')\]]*$/u.test(paragraphEnd(previous.parts).trim()));
-}
-
 /** The last characters of the paragraph, across pieces: every rule here looks only at how the text ends. */
 function paragraphEnd(parts: string[], length = 64): string {
   let end = "";
@@ -330,10 +327,10 @@ function paragraphEnd(parts: string[], length = 64): string {
  * Same result as joining the whole text with the next line (hyphenated word rejoined, soft hyphen and trailing space dropped,
  * otherwise one space), but touching only the end of the last piece: linear in the size of the book.
  */
-function appendWrappedLine(parts: string[], next: string): void {
+function appendWrappedLine(parts: string[], next: string, words: HyphenWords): void {
   const last = parts.length - 1;
   if (/[\p{L}][\-\u00ad]$/u.test(paragraphEnd(parts, 2)) && /^\p{Ll}/u.test(next)) {
-    parts[last] = parts[last].slice(0, -1);
+    if (!words.keeps(paragraphEnd(parts), next)) parts[last] = parts[last].slice(0, -1);
     parts.push(next);
     return;
   }
@@ -347,36 +344,6 @@ function isPunctuationStart(text: string): boolean {
 
 function isOpeningPunctuationEnd(text: string): boolean {
   return /[([{«“‘]$/u.test(text.trimEnd());
-}
-
-function eventY(event: { kind: "line"; line: VisualLine } | { kind: "image"; image: PdfReflowImage }): number {
-  return event.kind === "line" ? event.line.pageHeight - event.line.y : event.image.y;
-}
-
-function findRepeatedPageFurniture(pages: Array<{ page: PdfReflowPageData; lines: VisualLine[] }>): Set<string> {
-  const seen = new Map<string, Set<number>>();
-  for (const { page, lines } of pages) {
-    for (const line of lines) {
-      if (line.y > page.pageHeight * 0.12 && line.y < page.pageHeight * 0.88) continue;
-      const key = normalizeText(line.text).toLocaleLowerCase("pt-BR");
-      if (key.length < 4 || key.length > 80) continue;
-      if (!seen.has(key)) seen.set(key, new Set());
-      seen.get(key)!.add(page.pageNumber);
-    }
-  }
-  const threshold = Math.max(4, Math.ceil(pages.length * 0.12));
-  return new Set([...seen].filter(([, pageNumbers]) => pageNumbers.size >= threshold).map(([key]) => key));
-}
-
-function isRepeatedPageFurniture(
-  text: string,
-  pageNumber: number,
-  y: number,
-  pageHeight: number,
-  repeatedHeaders: Set<string>
-): boolean {
-  if (y > pageHeight * 0.12 && y < pageHeight * 0.88) return false;
-  return repeatedHeaders.has(normalizeText(text).toLocaleLowerCase("pt-BR")) || /^\d{1,4}$/.test(text);
 }
 
 function parseTocEntry(text: string): PdfReflowTocEntry | null {
@@ -402,12 +369,6 @@ function deduplicateTocEntries(entries: PdfReflowTocEntry[]): PdfReflowTocEntry[
 
 function isLikelyHeading(line: VisualLine, bodyFontSize: number): boolean {
   return line.text.trim().length >= 3 && line.text.length <= 100 && bodyFontSize > 0 && line.fontSize >= bodyFontSize * 1.35;
-}
-
-function median(values: number[]): number {
-  if (!values.length) return 0;
-  const sorted = [...values].sort((first, second) => first - second);
-  return sorted[Math.floor(sorted.length / 2)];
 }
 
 function normalizeText(value: string): string {
@@ -438,11 +399,17 @@ function compactSpacedLetters(value: string): string {
   return compact.replace(/^(CAP[IÍ]TULO|CHAPTER)(?=[IVXLCDM0-9])/i, "$1 ");
 }
 
+/** Rótulo, número e o resto da linha, que nunca é descartado. O número romano termina antes da próxima palavra ("Capítulo I Livro"). */
+const CHAPTER = /^(CAP[IÍ]TULO|Cap[ií]tulo|CHAPTER|Chapter)\s+(\d+(?!\d)|(?:[IVXLCDM]\s*)+(?!\p{L})|[ivxlcdm]+(?!\p{L}))(.*)$/u;
+
 function normalizeChapterHeading(value: string): string {
   const compact = compactSpacedLetters(normalizeText(value));
-  const match = compact.match(/^(CAP[IÍ]TULO|CHAPTER)\s+((?:[IVXLCDM]\s*)+|\d+)/i);
-  return match ? `${match[1]} ${match[2].replace(/\s+/g, "")}` : compact;
+  const match = compact.match(CHAPTER);
+  if (!match) return compact;
+  const number = match[2].replace(/\s+/g, ""), space = /\s$/u.test(match[2]) && match[3] ? " " : "";
+  return normalizeText(`${match[1]} ${number}${space}${match[3]}`);
 }
+
 export function toStoredReflowChapters(
   bookId: string,
   document: PdfReflowDocument
@@ -516,7 +483,7 @@ function* escapeHtmlSteps(value: string, attribute = false): Generator<void, str
 
 function getChapterHeadingKey(value: string): string | null {
   const normalized = normalizeChapterHeading(value);
-  const match = normalized.match(/^(CAP[IÍ]TULO|CHAPTER)\s+([IVXLCDM]+|\d+)/i);
+  const match = normalized.match(CHAPTER);
   if (!match) return null;
   const label = match[1].toLocaleUpperCase("pt-BR").replace("Í", "I");
   const ordinal = /^\d+$/.test(match[2]) ? Number(match[2]) : romanToNumber(match[2]);

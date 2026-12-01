@@ -1,0 +1,126 @@
+// Precisão da Leitura Livre (01/12/2026): PDFs criados aqui, lidos pelo pdf.js e convertidos pelo código do app, comparados bloco a bloco com o
+// resultado exato. Em todos, nenhuma letra pode sumir, a não ser cabeçalho ou número de página que o caso declara. Sem navegador e sem livro real.
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), Module = require('node:module'), ts = require('typescript');
+require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, file);
+const resolve = Module._resolveFilename; Module._resolveFilename = function (name, ...rest) { return resolve.call(this, name.startsWith('@/') ? path.resolve(__dirname, '..', name.slice(2)) : name, ...rest); };
+const { buildPdfReflowDocument } = require('../src/data/local/PdfReflowDocumentBuilder.ts'), { PDFDocument, StandardFonts } = require('pdf-lib');
+
+const WORDS = 'casa rio cartas antigas ninguém sabia quem tinha escrito naquela tarde de chuva enquanto cidade dormia menino abriu janela para ouvir vento entre árvores quintal velho caderno mapas ilhas distantes'.split(' ');
+/** Frases sempre iguais, com começo e fim reconhecíveis. */
+function prose(seed, words = 55) { let s = seed * 7919 + 13; const out = []; for (let i = 0; i < words; i++) { s = (s * 1103515245 + 12345) % 2147483648; out.push(WORDS[s % WORDS.length]); } return `Trecho ${seed} ${out.join(' ')}.`; }
+
+async function sheet() {
+  const pdf = await PDFDocument.create(), font = await pdf.embedFont(StandardFonts.TimesRoman); let page;
+  const api = {
+    pdf, font, add: (size = [595, 842]) => (page = pdf.addPage(size)),
+    put: (text, x, y, size = 12) => page.drawText(text, { x, y, size, font }),
+    /** Quebra como um editor de texto: a próxima palavra só vai para outra linha quando não cabe. Devolve as linhas. */
+    lines(text, width, size = 12, indent = 0) { const out = []; let line = ''; for (const word of text.split(' ')) { const next = line ? `${line} ${word}` : word; if (font.widthOfTextAtSize(next, size) > width - (out.length ? 0 : indent)) { out.push(line); line = word; } else line = next; } out.push(line); return out; },
+    /** Escreve as linhas; justificadas, palavra por palavra, menos a última. */
+    flow(lines, { x = 70, y, width = 455, size = 12, leading = 16, indent = 0, justify = false, last = true }) {
+      lines.forEach((line, n) => { const left = x + (n === 0 ? indent : 0); if (justify && (n < lines.length - 1 || !last)) { const words = line.split(' '), free = width - (left - x) - words.reduce((sum, word) => sum + font.widthOfTextAtSize(word, size), 0), gap = free / Math.max(1, words.length - 1); let at = left; for (const word of words) { api.put(word, at, y, size); at += font.widthOfTextAtSize(word, size) + gap; } } else api.put(line, left, y, size); y -= leading; });
+      return y;
+    },
+  };
+  return api;
+}
+async function extract(pdf) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'), task = pdfjs.getDocument({ data: new Uint8Array(await pdf.save()), verbosity: 0 }), doc = await task.promise, pages = [];
+  for (let n = 1; n <= doc.numPages; n++) { const page = await doc.getPage(n), view = page.getViewport({ scale: 1 }), text = await page.getTextContent(); pages.push({ pageNumber: n, pageWidth: view.width, pageHeight: view.height, images: [], textItems: text.items.filter(item => typeof item.str === 'string' && item.str.length && item.transform).map(item => ({ text: item.str, direction: item.dir, x: item.transform[4], y: item.transform[5], width: item.width, height: item.height, fontName: item.fontName, hasEOL: item.hasEOL })) }); }
+  await task.destroy(); return pages;
+}
+const SUPER = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+const letters = text => { const count = new Map(); for (const raw of text.normalize('NFC')) { const char = SUPER[raw] ?? raw; if (/[\p{L}\p{N}]/u.test(char)) count.set(char, (count.get(char) ?? 0) + 1); } return count; };
+
+/** Cada caso monta o PDF e devolve os blocos exatos; `furniture` é o que deve sair (cabeçalho, número de página). */
+const CASES = {
+  async 'parágrafos com espaço entre eles'(s) { s.add(); let y = 760; const all = [1, 2, 3, 4].map(n => prose(n)); for (const text of all) y = s.flow(s.lines(text, 455), { y }) - 8; return { blocks: all }; },
+  async 'parágrafos com recuo, justificados'(s) { s.add(); let y = 760; const all = [1, 2, 3, 4].map(n => prose(n)); for (const text of all) y = s.flow(s.lines(text, 455, 12, 20), { y, indent: 20, justify: true }); return { blocks: all }; },
+  async 'parágrafos sem recuo nem espaço'(s) { s.add(); let y = 760; const all = [1, 2, 3, 4].map(n => prose(n, 50 + n)); for (const text of all) y = s.flow(s.lines(text, 455), { y, justify: true }); return { blocks: all }; },
+  async 'diálogo com travessão'(s) { s.add(); let y = 760; const all = [prose(1), '— Você vem? — perguntou ela.', '— Vou — disse ele. — Às três.', '— Então até lá!', prose(2)]; for (const text of all) y = s.flow(s.lines(text, 455, 12, 18), { y, indent: 18 }); return { blocks: all }; },
+  async 'parágrafo que continua na outra página'(s) { const one = prose(1, 120), lines = s.lines(one, 455, 12, 20), half = 5, two = prose(2); s.add(); s.flow(lines.slice(0, half), { y: 200, indent: 20, justify: true, last: false }); s.add(); const y = s.flow(lines.slice(half), { y: 760, justify: true }); s.flow(s.lines(two, 455, 12, 20), { y, indent: 20, justify: true }); return { blocks: [one, two] }; },
+  async 'parágrafo novo no começo da outra página'(s) { const all = [prose(1), prose(2)]; s.add(); s.flow(s.lines(all[0], 455), { y: 200, justify: true }); s.add(); s.flow(s.lines(all[1], 455), { y: 760, justify: true }); return { blocks: all }; },
+  async 'duas colunas'(s) { s.add(); const all = [1, 2, 3, 4, 5, 6].map(n => prose(n, 60)); for (const [column, x] of [[0, 50], [1, 310]]) { let y = 760; for (const text of all.slice(column * 3, column * 3 + 3)) y = s.flow(s.lines(text, 235), { x, y, width: 235, justify: true }) - 8; } return { blocks: all }; },
+  async 'duas colunas com linhas em alturas diferentes'(s) { s.add(); const all = [1, 2, 3, 4].map(n => prose(n, 70)); for (const [column, x] of [[0, 50], [1, 310]]) { let y = 760 - column * 5; for (const text of all.slice(column * 2, column * 2 + 2)) y = s.flow(s.lines(text, 235, 12, 14), { x, y, width: 235, indent: 14, justify: true }); } return { blocks: all }; },
+  async 'título largo, duas colunas e resumo largo'(s) { s.add(); s.put('Um título que ocupa a página inteira', 90, 780, 20); const intro = prose(9, 50), all = [1, 2, 3, 4].map(n => prose(n, 60)), end = prose(8, 50); let top = s.flow(s.lines(intro, 495), { x: 50, y: 740, width: 495, justify: true }) - 14, low = top; for (const [column, x] of [[0, 50], [1, 310]]) { let y = top; for (const text of all.slice(column * 2, column * 2 + 2)) y = s.flow(s.lines(text, 235), { x, y, width: 235, justify: true }) - 8; low = Math.min(low, y); } s.flow(s.lines(end, 495), { x: 50, y: low - 12, width: 495, justify: true }); return { blocks: ['Um título que ocupa a página inteira', intro, ...all, end] }; },
+  async 'três colunas'(s) { s.add([842, 595]); const all = [1, 2, 3].map(n => prose(n, 72)); all.forEach((text, n) => s.flow(s.lines(text, 220, 11), { x: 50 + n * 255, y: 540, width: 220, size: 11, leading: 15, justify: true })); return { blocks: all }; },
+  async 'última página com uma linha na segunda coluna'(s) { const all = [1, 2, 3, 4].map(n => prose(n, 56)), rest = prose(5, 30); s.add(); for (const [column, x] of [[0, 50], [1, 310]]) { let y = 760; for (const text of all.slice(column * 2, column * 2 + 2)) y = s.flow(s.lines(text, 235), { x, y, width: 235, justify: true }) - 8; } const lines = s.lines(rest, 235); s.add(); s.flow(lines.slice(0, -1), { x: 50, y: 760, width: 235, justify: true, last: false }); s.flow(lines.slice(-1), { x: 310, y: 760 }); return { blocks: [...all, rest] }; },
+  async 'terceira coluna com duas linhas'(s) { s.add([842, 595]); const one = prose(1, 70), two = prose(2, 71), three = 'Trecho 3, com poucas palavras, que termina aqui na segunda linha.'; [one, two, three].forEach((text, n) => s.flow(s.lines(text, 220, 11), { x: 50 + n * 255, y: 540, width: 220, size: 11, leading: 15, justify: true })); return { blocks: [one, two, three] }; },
+  async 'frase que passa de uma coluna para a outra'(s) { s.add(); const one = prose(1, 110), lines = s.lines(one, 235), half = Math.floor(lines.length / 2); s.flow(lines.slice(0, half), { x: 50, y: 400, width: 235, justify: true, last: false }); s.flow(lines.slice(half), { x: 310, y: 400, width: 235, justify: true }); return { blocks: [one] }; },
+  async 'tabela simples fica por linha'(s) { s.add(); let y = s.flow(s.lines(prose(1), 455), { y: 760 }) - 14; const rows = [['Cidade', 'Ano', 'Livros'], ['Curitiba', '1893', '120'], ['Recife', '1901', '87'], ['Belém', '1910', '64']]; for (const row of rows) { row.forEach((cell, n) => s.put(cell, 70 + n * 150, y)); y -= 18; } const after = prose(2); s.flow(s.lines(after, 455), { y: y - 12 }); return { blocks: [prose(1), ...rows.map(row => row.join(' ')), after] }; },
+  async 'número de nota e nota no rodapé'(s) {
+    const one = prose(1, 100), lines = s.lines(one, 455), half = 4, note = '1 Nota do editor sobre a carta antiga encontrada no quintal.'; s.add(); s.flow(lines.slice(0, half), { y: 180, justify: true, last: false });
+    s.put(note, 70, 60, 9); s.add(); const y = s.flow(lines.slice(half), { y: 760, justify: true }); const two = 'Uma frase curta com nota'; s.put(two, 70, y - 10); const right = 70 + s.font.widthOfTextAtSize(two, 12); s.put('2', right + 0.5, y - 5, 7); s.put(', e depois ela continua até o fim.', right + 5, y - 10); s.put('2 Outra nota, agora da segunda página.', 70, 60, 9);
+    return { blocks: [one, note, `${two}², e depois ela continua até o fim.`, '2 Outra nota, agora da segunda página.'] };
+  },
+  async 'cabeçalhos e números de página'(s) { const all = []; for (let n = 1; n <= 8; n++) { s.add(); s.put(n % 2 ? `O livro fictício ${n + 10}` : `${n + 10} Autora Fictícia`, 70, 805, 9); s.put(String(n + 10), 290, 30, 10); const text = prose(n); all.push(text); s.flow(s.lines(text, 455), { y: 750 }); } return { blocks: all, furniture: Array.from({ length: 8 }, (_, i) => `${(i + 1) % 2 ? 'O livro fictício' : 'Autora Fictícia'} ${i + 11} ${i + 11}`).join(' ') }; },
+  async 'cabeçalho que muda a cada capítulo'(s) { const all = []; let furniture = ''; for (let n = 1; n <= 60; n++) { s.add(); const head = `Parte ${'abcdefghij'[Math.floor((n - 1) / 6)]} da viagem`; s.put(head, 70, 805, 9); furniture += head; all.push(prose(n, 30)); s.flow(s.lines(prose(n, 30), 455), { y: 750 }); } return { blocks: all, furniture }; },
+  async 'número que faz parte do texto, no topo e no rodapé'(s) { s.add(); s.put('1893', 70, 800); let y = s.flow(s.lines(prose(1), 455), { y: 770 }); s.put('250', 70, 50); s.add(); s.flow(s.lines(prose(2), 455), { y: 770 }); void y; return { blocks: ['1893', prose(1), '250', prose(2)] }; },
+  async 'título igual ao cabeçalho não se perde'(s) { const all = ['Memórias da chuva']; s.add(); s.put('Memórias da chuva', 70, 770, 22); for (let n = 1; n <= 6; n++) { if (n > 1) { s.add(); s.put('Memórias da chuva', 70, 805, 9); } all.push(prose(n)); s.flow(s.lines(prose(n), 455), { y: 730 }); } return { blocks: all, furniture: 'Memórias da chuva'.repeat(5) }; },
+  async 'capítulo com título na mesma linha'(s) { s.add(); s.put('Capítulo 1 A chegada', 70, 770, 18); let y = s.flow(s.lines(prose(1), 455), { y: 735 }) - 30; s.put('Capítulo 2: O vento', 70, y, 18); s.flow(s.lines(prose(2), 455), { y: y - 30 }); return { blocks: ['Capítulo 1 A chegada', prose(1), 'Capítulo 2: O vento', prose(2)], chapters: ['Capítulo 1 A chegada', 'Capítulo 2: O vento'] }; },
+  async 'frase que fala de um capítulo'(s) { s.add(); s.put('CAPÍTULO 1', 70, 770, 12); const one = [...s.lines(prose(1, 40), 455).slice(0, 2), 'capítulo 1 desta história, como ninguém sabia, e também no', 'Capítulo 2 da outra história que o menino escreveu antes.']; s.flow(one, { y: 735 }); return { blocks: ['CAPÍTULO 1', one.join(' ')], chapters: ['CAPÍTULO 1'] }; },
+  async 'sumário sem capítulos numerados'(s) { s.add(); s.put('SUMÁRIO', 70, 770); s.put('A chegada ........ 9', 70, 735); s.put('O vento ........ 31', 70, 715); s.put('A despedida ........ 58', 70, 695); s.flow(s.lines(prose(1), 455), { y: 640 }); return { blocks: ['SUMÁRIO', 'A chegada ........ 9', 'O vento ........ 31', 'A despedida ........ 58', prose(1)] }; },
+  async 'hífen no fim da linha'(s) { s.add(); const text = ['O menino levou o guarda-chuva verde para a rua e voltou com outro guarda-', 'chuva, mas o vento levou os dois para longe daquela cidade de cartas anti-', 'gas que ninguém abria.']; s.flow(text, { y: 760 }); return { blocks: ['O menino levou o guarda-chuva verde para a rua e voltou com outro guarda-chuva, mas o vento levou os dois para longe daquela cidade de cartas antigas que ninguém abria.'], hyphens: true }; },
+  async 'listas'(s) { s.add(); const all = ['O menino guardou três coisas:', '1. um caderno velho com as cartas de toda a família e mais alguns papéis que ninguém queria ler naquela casa;', '2. um mapa das ilhas;', '3. uma janela antiga.', prose(1)]; let y = 760; all.forEach((text, n) => { const item = n > 0 && n < 4, lines = s.lines(text, item ? 425 : 455); lines.forEach((line, k) => { s.put(line, item ? (k ? 100 : 86) : 70, y); y -= 16; }); }); return { blocks: all }; },
+  async 'poema'(s) { s.add(); const all = ['O vento veio', 'Pela janela aberta', 'E levou as cartas', 'Da casa antiga']; all.forEach((line, n) => s.put(line, 70, 760 - n * 16)); s.flow(s.lines(prose(1), 455), { y: 660 }); return { blocks: [...all, prose(1)] }; },
+  async 'PDF curto'(s) { s.add(); const text = 'Este bilhete tem só uma frase, e ela precisa aparecer inteira na Leitura Livre.'; s.flow(s.lines(text, 455), { y: 760 }); return { blocks: [text], readable: true }; },
+};
+
+/** PDFs sorteados (sementes fixas): colunas, letra, entrelinha, recuo ou espaço, justificado ou não, com ou sem cabeçalho. */
+async function drawn(seed) {
+  let value = (seed + 1000) * 48271 % 2147483647; const r = () => (value = value * 48271 % 2147483647) / 2147483647, pick = list => list[Math.floor(r() * list.length)];
+  const pdf = await PDFDocument.create(), font = await pdf.embedFont(pick([StandardFonts.TimesRoman, StandardFonts.Helvetica, StandardFonts.TimesRomanItalic])); let page;
+  const put = (text, x, y, size) => page.drawText(text, { x, y, size, font }), cols = pick([1, 1, 1, 2, 2, 3]);
+  const [w, h] = pick(cols === 3 ? [[842, 595]] : [[595, 842], [612, 792], [420, 595]].slice(0, cols === 2 ? 2 : 3)), size = cols > 1 ? pick([9, 10, 11]) : pick([10, 11, 12, 13]);
+  const leading = size * pick([1.15, 1.25, 1.4, 1.6]), justify = r() < 0.6, style = pick(['recuo', 'espaço', 'ambos']), indent = style === 'espaço' ? 0 : pick([12, 18, 24]), space = style === 'recuo' ? 0 : leading * pick([0.5, 0.8, 1]);
+  const margin = pick([40, 56, 72]), gutter = pick([16, 22, 30]), width = (w - 2 * margin - gutter * (cols - 1)) / cols, head = r() < 0.5, blocks = []; let col = cols, y = 0, pages = 0;
+  for (let n = 0, count = 10 + Math.floor(r() * 14); n < count; n++) {
+    const text = prose(seed * 50 + n, 8 + Math.floor(r() * 110)), out = []; blocks.push(text); let line = '';
+    for (const word of text.split(' ')) { const next = line ? `${line} ${word}` : word; if (font.widthOfTextAtSize(next, size) > width - (out.length ? 0 : indent)) { out.push(line); line = word; } else line = next; } out.push(line);
+    out.forEach((text, k) => {
+      if (y < 70) { col += 1; y = h - 80; }
+      if (col >= cols) { page = pdf.addPage([w, h]); pages += 1; col = 0; y = h - 80; if (head) { put(`Livro sorteado ${pages + 4}`, margin, h - 30, 8); put(String(pages + 4), w / 2, 24, 8); } }
+      const x = margin + col * (width + gutter) + (k ? 0 : indent);
+      if (justify && k < out.length - 1) { const words = text.split(' '), free = width - (k ? 0 : indent) - words.reduce((sum, word) => sum + font.widthOfTextAtSize(word, size), 0), gap = free / Math.max(1, words.length - 1); let at = x; for (const word of words) { put(word, at, y, size); at += font.widthOfTextAtSize(word, size) + gap; } } else put(text, x, y, size);
+      y -= leading;
+    });
+    y -= space;
+  }
+  return { pdf, blocks, label: `semente ${seed}: ${cols} col, ${style}, letra ${size}`, header: head ? Array.from({ length: pages }, (_, i) => `Livro sorteado ${i + 5}`) : [] };
+}
+/** Ordem, texto completo e cortes. Numa página só, o cabeçalho fica: não há como saber que é cabeçalho, e na dúvida nada é apagado. */
+async function checkDrawn(seeds) {
+  const clean = text => text.normalize('NFC').replace(/[^\p{L}\p{N}]/gu, ''), failed = []; let cuts = 0, right = 0;
+  for (const seed of seeds) {
+    const { pdf, blocks, label, header } = await drawn(seed), pages = await extract(pdf), want = blocks.map(clean);
+    const got = buildPdfReflowDocument(pages, pages.length).chapters.flatMap(chapter => chapter.blocks).map(block => clean(block.text ?? '')), text = got.join('');
+    if (pages.length === 1 && header.length) { if (got.filter(block => block !== clean(header[0]) && block !== '5').join('') !== want.join('')) failed.push(label + ': texto ou ordem, com o cabeçalho e o número em blocos próprios'); continue; }
+    if (text !== want.join('')) { failed.push(label + ': texto ou ordem'); continue; }
+    const ends = list => { let at = 0; return new Set(list.map(block => (at += block.length))); }, expected = ends(want), mine = ends(got);
+    if ([...mine].some(end => !expected.has(end))) failed.push(label + ': parágrafo cortado no meio');
+    cuts += expected.size; right += [...expected].filter(end => mine.has(end)).length;
+  }
+  return { failed, cuts, right };
+}
+
+module.exports = { CASES, sheet, extract, prose, drawn, checkDrawn };
+if (require.main === module) (async () => {
+  const failed = [], only = process.argv[2];
+  for (const [name, make] of Object.entries(CASES)) {
+    if (only && !name.includes(only)) continue;
+    const s = await sheet(), expected = await make(s), pages = await extract(s.pdf), result = buildPdfReflowDocument(pages, pages.length);
+    const blocks = result.chapters.flatMap(chapter => chapter.blocks).filter(block => block.type !== 'image').map(block => block.text), problems = [];
+    const source = letters(pages.flatMap(page => page.textItems.map(item => item.text)).join(' ')), out = letters(blocks.join(' ') + ' ' + result.toc.map(entry => `${entry.title} ${entry.pageNumber}`).join(' ')), skip = letters(expected.furniture ?? '');
+    for (const [char, total] of source) { const lost = total - (skip.get(char) ?? 0) - (out.get(char) ?? 0); if (lost !== 0) { problems.push(`letras: "${char}" ${lost > 0 ? `sumiu ${lost}x` : `sobrou ${-lost}x`}`); break; } }
+    const at = expected.blocks.findIndex((text, n) => text !== blocks[n]);
+    if (at >= 0 || blocks.length !== expected.blocks.length) problems.push(`blocos ${blocks.length}/${expected.blocks.length}; no ${at + 1}º, veio ${JSON.stringify((blocks[at] ?? '(nada)').slice(0, 90))}, esperado ${JSON.stringify((expected.blocks[at] ?? '(nada)').slice(0, 90))}`);
+    if (expected.chapters) { const titles = result.chapters.map(chapter => chapter.title); if (JSON.stringify(titles) !== JSON.stringify(expected.chapters)) problems.push('capítulos: ' + JSON.stringify(titles)); }
+    if (expected.readable && result.classification === 'image-based') problems.push('tratado como PDF sem texto');
+    if (problems.length) failed.push(`${name}: ${problems.join(' | ')}`);
+    if (process.argv.includes('--list')) console.log(problems.length ? 'FALHA' : 'ok   ', name, problems.length ? '| ' + problems.join(' | ') : '');
+  }
+  assert.deepEqual(failed, []);
+  // Estas sementes não serviram para criar as regras. A separação pode faltar só onde o PDF não a mostra (linha cheia no fim da coluna ou da página).
+  const random = await checkDrawn(Array.from({ length: 60 }, (_, i) => 700001 + i)); assert.deepEqual(random.failed, []); assert.ok(random.right >= random.cuts * 0.99, `${random.right}/${random.cuts} parágrafos separados`);
+  console.log(`PASS Leitura Livre precision: ${Object.keys(CASES).length} PDFs built here, read by pdf.js and converted block by block to the exact expected text, with no letter lost (columns, paragraphs, notes, headers, chapters, hyphens, lists, tables, verses and short files); 60 random PDFs complete and in order, no paragraph cut in the middle, ${random.right}/${random.cuts} paragraph ends found.`);
+})().catch(error => { console.error(error); process.exitCode = 1; });

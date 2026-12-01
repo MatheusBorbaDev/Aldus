@@ -1,6 +1,6 @@
 # Aldus Reader — Bugs Atuais
 
-## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); os outros ABERTOS
+## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS NO CÓDIGO; PDF WEB 04 ABERTO
 
 Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictícios e o Supabase simulado, no Chrome 158 e no Edge 158 (mesmos resultados).
 - **PDF WEB 03 — As imagens testadas somem da Leitura Livre no site (prioridade ALTA).** PNG, JPEG e imagem impressa pelo Chrome: 0 na Leitura Livre. No teste direto do
@@ -24,6 +24,15 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   separados). Num diálogo com recuo, as 4 falas e o texto seguinte viraram 1. No PDF de 400 páginas, 399 parágrafos tinham dois juntos.
 - **REFLOW 06 — PDF curto com texto recebe aviso de OCR (MÉDIA).** Menos de 500 caracteres (ou 20 por página) vira `image-based`, mesmo quando o plano de OCR diz
   `TEXT_VALID`; em português também. O aviso usa "Reflow", e não "Leitura Livre".
+- **REFLOW 04 a 06 e textos perdidos — CORRIGIDOS NO CÓDIGO em 01/12 (`pdfReflowLayout.ts`, comum ao Android; lá, só num APK novo).** O dono pediu para revisar a conversão.
+  Antes, 2 de 24 PDFs com resultado conhecido saíam exatos. A revisão achou também: "Capítulo 1 A chegada" virava "Capítulo 1"; uma frase com "Capítulo 2…" no começo da linha
+  era cortada ou apagada; número do texto na margem, título igual ao cabeçalho e "SUMÁRIO" sumiam; cabeçalho com número ou de poucas páginas entrava no texto; número de nota e
+  nota de rodapé cortavam a frase; "guarda-" + "chuva" virava "guardachuva". Regra nova: **na dúvida, o texto fica.**
+  **VALIDADO neste PC:** `test-pdf-reflow-precision` (crítico): 26/26 exatos, sem letra perdida; e 3.000 PDFs sorteados, fora dos usados para criar as regras: 0 com texto
+  perdido, fora de ordem ou cortado no meio, e 47.794/47.870 separações de parágrafo (99,8%). Na comparação com o código antigo, 45/200 saíam completos e na ordem.
+  **Limites:** quando a última linha enche a coluna ou a página, o PDF não mostra onde o parágrafo termina, e dois podem ficar juntos; num PDF de uma página, o cabeçalho fica
+  (em bloco próprio); tabelas ficam uma linha por parágrafo; itálico, negrito, fórmulas e letra capitular ainda não são tratados. Os PDFs sorteados são fictícios: PDFs reais,
+  OCR e Android NÃO TESTADOS. Textos já preparados não mudam (versão 12 mantida).
 - **PDF WEB 04 — PDF com senha ou danificado (BAIXA).** A Leitura Livre mostra texto em inglês ("No password given", "Invalid PDF structure."). No PDF Original, o aviso fica
   no canto superior esquerdo, com uma caixa branca vazia no meio. O app não pede a senha.
 - **Passaram:** PDFs girados 90° e 180°, com formulário, com página em branco, com a tabela interna clássica e só com restrições (sem senha) mantiveram o texto procurado.
