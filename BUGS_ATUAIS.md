@@ -1,13 +1,13 @@
 # Aldus Reader — Bugs Atuais
 
-## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO NO CÓDIGO (só no site); os outros ABERTOS
+## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); os outros ABERTOS
 
 Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictícios e o Supabase simulado, no Chrome 158 e no Edge 158 (mesmos resultados).
 - **PDF WEB 03 — As imagens testadas somem da Leitura Livre no site (prioridade ALTA).** PNG, JPEG e imagem impressa pelo Chrome: 0 na Leitura Livre. No teste direto do
   pdf.js 6.3.289, os três casos vieram com `data` nulo e a imagem em `bitmap` (`ImageBitmap`, ou `VideoFrame` no JPEG). `imageObjectToDataUri`
   (`PdfReflowProcessor.web.tsx`) só lê `data` e `src`. No PDF Original, só as primeiras páginas foram vistas; as imagens ficam em outras. Firefox, WebKit e Android
   (pdf.js 3.11.174, que também só lê `data`): NÃO TESTADOS. Textos já preparados no aparelho só ganhariam as imagens se fossem refeitos (decisão do dono).
-  **01/12 — CORRIGIDO NO CÓDIGO, só no site (`pdfReflowImages.ts`).** `bitmap` passa a ser lido, com fundo branco; uma imagem com problema não impede a leitura. Também:
+  **01/12 — CORRIGIDO E NO AR em `df15eed`, só no site (`pdfReflowImages.ts`): CI 46721071509 (165/165) e Cloudflare concluída; no site publicado, o mesmo teste passou no Chrome e no Edge.** `bitmap` passa a ser lido, com fundo branco; uma imagem com problema não impede a leitura. Também:
   (1) a imagem repetida entre páginas era procurada na lista errada do pdf.js (1,5 s por página, sem nunca chegar); um PDF de 100 páginas com logotipo ficou pronto em
   0,7 s; (2) imagens em blocos com posição própria (Form XObject) e em páginas giradas; (3) a foto atrás do texto da página (digitalizada com texto) não aparece; (4) imagem
   no mesmo lugar em 3 páginas ou mais (logotipo) também não; (5) no site, as imagens não decidem mais o aviso de OCR: uma capa de página inteira faria o livro parar de
