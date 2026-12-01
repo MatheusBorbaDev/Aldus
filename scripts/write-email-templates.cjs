@@ -79,7 +79,7 @@ const TEMPLATES = {
     why: `Se você não pediu essa troca, ignore este e-mail e considere mudar sua senha.` }) },
   invite: { subject: 'Você foi convidado para o Aldus', html: layout({
     preheader: 'Um convite para ler com o Aldus.', title: 'Você foi convidado',
-    intro: 'Você recebeu um convite para usar o Aldus Reader, um leitor de EPUB e PDF para ler, grifar e estudar seus livros.',
+    intro: 'Você recebeu um convite para usar o Aldus Reader, um leitor de livros digitais para ler, grifar e estudar.',
     action: { url: '{{ .ConfirmationURL }}', label: 'Aceitar convite' },
     why: `Convite enviado para {{ .Email }}. ${ignore}` }) },
   reauthentication: { subject: 'Seu código de confirmação do Aldus', html: layout({

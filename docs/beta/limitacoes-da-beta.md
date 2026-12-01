@@ -21,7 +21,9 @@ que esperar e nos contar o que encontrar.
 
 ## Seus livros
 
-- O Aldus abre **EPUB e PDF que você já tem**: do seu aparelho, do seu Google Drive ou de catálogos de domínio público.
+- O Aldus abre **livros que você já tem**: do seu aparelho, do seu Google Drive, de bibliotecas que você cadastrar ou do acervo de domínio
+  público que vem com o app. Os formatos aceitos podem variar conforme a origem.
+- Pelo botão Importar arquivo, você pode adicionar EPUB, PDF, MOBI, AZW3, FB2, DOCX, TXT ou CBZ, sem proteção (DRM). EPUB e PDF são lidos diretamente. Os outros são convertidos para EPUB ou PDF no seu aparelho, e a aparência pode ficar mais simples que a original. A conversão aceita arquivos de até 150 MB no Android e 300 MB no site; alguns livros muito grandes podem não converter. CBR e DJVU não são aceitos.
 - **Catálogo:** em Biblioteca → Adicionar → Buscar qualquer livro, você navega por categorias, vê sugestões “Para você”
   calculadas no seu aparelho e guarda livros na sua estante mesmo sem o arquivo (livro físico, de outra loja ou audiolivro), em
   todos os seus aparelhos. As informações vêm do Open Library: edições brasileiras recentes podem faltar ou vir incompletas, e

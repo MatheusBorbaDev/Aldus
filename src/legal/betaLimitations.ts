@@ -16,7 +16,8 @@ export const betaLimitationsDocument: LegalDocument = {
       "Alguns recursos dependem do sistema do aparelho e podem se comportar de forma diferente de um modelo para outro.",
     ] },
     { heading: "Seus livros", bullets: [
-      "O Aldus abre EPUB e PDF que você já tem: do seu aparelho, do seu Google Drive, de bibliotecas que você cadastrar ou do acervo de domínio público que vem com o app.",
+      "O Aldus abre livros que você já tem: do seu aparelho, do seu Google Drive, de bibliotecas que você cadastrar ou do acervo de domínio público que vem com o app. Os formatos aceitos podem variar conforme a origem.",
+      "Pelo botão Importar arquivo, você pode adicionar EPUB, PDF, MOBI, AZW3, FB2, DOCX, TXT ou CBZ, sem proteção (DRM). EPUB e PDF são lidos diretamente. Os outros são convertidos para EPUB ou PDF no seu aparelho, e a aparência pode ficar mais simples que a original. A conversão aceita arquivos de até 150 MB no Android e 300 MB no site; alguns livros muito grandes podem não converter. CBR e DJVU não são aceitos.",
       "Catálogo: na aba Descobrir você busca qualquer livro, navega por categorias, sorteia uma indicação, vê sugestões “Para você” calculadas no seu aparelho e guarda livros na estante mesmo sem o arquivo (físico, de outra loja ou audiolivro), em todos os seus aparelhos. As informações vêm do Google Books e do Open Library; alguns livros podem vir incompletos ou sem capa, e aí o Aldus desenha uma capa própria.",
       "Livros com proteção de loja (DRM) podem não abrir. É o caso da maioria dos livros comprados para Kindle e de algumas lojas de e-book. Isso não é um defeito que vamos corrigir: o Aldus não remove proteções.",
       "O Aldus não vende, não empresta e não envia arquivos de livros a outras pessoas. O que você compartilha são trechos em imagem, com limite de tamanho.",

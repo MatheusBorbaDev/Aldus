@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 87 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 161 suítes.
+  Lista de entrega: 87 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 162 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -103,7 +103,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Duas páginas, folha centralizada e painéis laterais no PC | `EpubReaderDocument.ts` (`reader-spread`, `updateTypography`) | `src/presentation/layout/{formFactor,desktopSheet,desktopReaderFrame}.ts`; escolha "Páginas na tela" em `ReaderSettingsPanel.tsx` (`desktopPages` no `ReaderSettingsContext`); moldura de celular do leitor (fora do PC) em `app/_layout.tsx` (`usePhoneFrame`) | desktop-layout, `test:desktop:web` |
 | Ler em voz alta | `src/presentation/hooks/useReadAloud.ts` | `dom/reader/speechText.ts` | read-aloud |
 | Brilho e motion cues | `src/presentation/hooks/useNativeReaderBrightness.ts`, `comp/MotionCues{Control,Overlay}.tsx` | `src/presentation/stores/motionCuesStore.ts` | native-brightness, motion-cues |
-| **Proteções do site** (30/11): CSP e HSTS; fotos de perfil só do Google | `scripts/content-security-policy.cjs`, aplicada por `write-cloudflare-assets.cjs`; HSTS em `vercel.json`; `dom/auth/avatar.ts` | regras em `.agents/skills/aldus-web-delivery/SKILL.md` | platform-security, web-build, `test:csp:web` (`--live <site> <projeto>` confere o site no ar sem conta real) |
+| **Proteções do site** (30/11): CSP e HSTS; fotos de perfil só do Google | `scripts/content-security-policy.cjs`, aplicada por `write-cloudflare-assets.cjs`; HSTS em `vercel.json`; `dom/auth/avatar.ts`; leitura dos endereços com a `decode-uri-component` corrigida (`metro.config.js` e `src/shims/decodeUriComponent.js`) | regras em `.agents/skills/aldus-web-delivery/SKILL.md` | platform-security, route-query, web-build, `test:csp:web` (`--live <site> <projeto>` confere o site no ar sem conta real) |
 | HTML do livro (segurança, imagens) | `dom/reader/sanitizeBookHtml.ts`, `comp/ChapterRenderer.tsx` | | book-html-security |
 
 ### Biblioteca, catálogo e importação
@@ -178,7 +178,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leituras de vestibular:** no ar (Fuvest 2026–29, Unicamp 2027–29, UFRGS 2027, UFPR 2027, fontes oficiais). PENDENTE: UEL
   inativa (lista oficial só em PDF que não abriu; dono confere e publica pelo Admin, depois `active=true`); UFPR sem `watch_url`; robô
   não obteve resposta da página da UFRGS na 1ª leitura (rever em alguns dias); NÃO TESTADO logado no app nem no Android (precisa APK).
-- **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); PENDENTE leva 2 e 3 (listas a criar a partir do Forms), um dia de intervalo, conferindo Spam/Postmaster. 30/11: leva 2 BLOQUEADA até o dono entrar na Brevo e no Postmaster (a conta aberta no Chrome não tem o domínio); nada enviado.
+- **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); Um dia de intervalo entre levas, conferindo Spam/Postmaster. 01/12: leva 1 com 10/10 entregues, 3 aberturas e 1 clique (podem incluir acessos automáticos), 0 devoluções; Postmaster: spam 0%, DKIM e DMARC 100% (dias com dados). Leva 2 ENVIADA em 01/12 às 08:11 (campanha #3, lista #7, texto novo; 10/10 enviados), autorizada pelo dono. PENDENTE: acompanhar a #3 e a leva 3 (10 pessoas, com outro sim).
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
   (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) conta completa no Android Developer Console
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
@@ -188,7 +188,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem.
   `test-admin-client` PASSOU (30/11): primeiro com o dono, depois no `test:critical` completo (152/152, clone limpo) e no CI. NÃO TESTADO: sessão real com
   código de segurança, ações e exclusão reais, e o token real na função (`verify_jwt`; se recusar, nada é excluído). Limite: conta excluída
-  libera o e-mail para novo cadastro. Termos: a seção "Encerramento" não cobre pausa, banimento e exclusão pela equipe (texto ao dono antes).
+  libera o e-mail para novo cadastro. Termos 0.16 (01/12), aprovados pelo dono: pausa, banimento e exclusão; quem está bloqueado pede a exclusão por `suporte@`, e o dono precisa responder. Revisão jurídica pendente.
 - **Definir e traduzir (30/11, tarefa 1 de 8), no site e no APK v20:** Definir abre o Wikcionário; Traduzir abre o Google Tradutor no site e
   usa o ML Kit no Android (pt/en/es; baixa ~30 MB por idioma só após confirmar, inglês já vem; depois funciona offline). `PROCESS_TEXT` não aceita
   idioma de destino, por isso não foi usado. Só o texto selecionado sai do app (até 4 palavras para definir, 300 caracteres para traduzir); o
@@ -212,8 +212,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
   Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
   infinito com PNG danificado). PENDENTE: CBR (a biblioteca usa WebAssembly e o código UnRAR tem licença própria; CBR que é ZIP abre), DJVU
-  (DjVu.js é GPL v2+) e textos públicos que só citam EPUB e PDF (landing, legais, e-mails, guia inicial; dono
-  aprova). Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
+  (DjVu.js é GPL v2+). Textos públicos sobre formatos aprovados e atualizados em 01/12 (landing, legais 0.16, beta, modelos de e-mail e ficha da Play); FALTA, com
+  autorização, colar o convite no painel do Supabase. Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
   pasta real do Drive. Como testar: Biblioteca → + → Importar arquivo com cada formato; ler, grifar, sair e voltar; importar o mesmo arquivo de novo
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). Já anotado: refazer "Segurança das operações"
@@ -235,8 +235,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
 - **Decisões do dono (30/11, por cards):** Comunidade e textos 0.15 no site em `0952367` (CI 46508414577, 159/159). Controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
   DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
-  Tarefa 7 e "Abrir com" para os formatos novos: feitos (CBR e DJVU ficam de fora). Só preparar e mostrar: Termos (pausa, banimento
-  e exclusão), textos dos formatos e leva 2 da beta (envio só com outro sim). Em aberto: página de instruções e convite do beta; conta Android de
+  Tarefa 7 e "Abrir com" para os formatos novos: feitos (CBR e DJVU ficam de fora). Em 01/12: Termos e textos dos formatos
+  aprovados; leva 2 enviada; Web Analytics da Cloudflare desligado; alertas das bibliotecas: o dono autorizou publicar as três correções (de 10 alertas para 3 moderados, de
+  ferramentas de montagem; sem trocar o expo-router; Android só num APK novo). O `npm audit` pode mudar sem mudança no código. Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
 - Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01): ver BUGS_ATUAIS.md.
@@ -251,6 +252,10 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Bibliotecas: `cross-spawn` 7.1.2 (alerta crítico publicado em 01/12, que reprovava o CI), atualizações compatíveis e `decode-uri-component` 0.5.1 com
+  adaptação do Metro no site e no Android (forçar só a versão quebrava a leitura dos endereços). Celular NÃO TESTADO.
+- **01/12** — Textos 0.16 aprovados pelo dono: Termos (pausa, banimento e exclusão de contas) e formatos convertidos (landing, legais, beta, e-mails e
+  ficha da Play). Web Analytics da Cloudflare desligado a pedido do dono: estava ligado desde 25/11, e o texto da beta dizia que não havia coleta.
 - **30/11** — Leitura em conjunto (tarefa 8): duas contas artificiais e o Admin em navegadores separados, num servidor local, com o roteiro inteiro aprovado
   duas vezes seguidas e tudo apagado; 25/25 proteções acusadas. Permissão de progresso e saída de quem criou o clube DESLIGADAS; `20261201120000` NÃO APLICADA.
 - **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
@@ -259,8 +264,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Segurança do site (pedido do dono): CSP calculada a cada build (scripts só do app e por hash), HSTS de 180 dias e fotos de perfil só
   do Google (o Android recebe num próximo APK); busca por segredos e bloqueio de envio ligados no GitHub. 9/9 testes de navegador e 15/15
   proteções acusadas. CI verde (46531689938, 160/160); no ar em `0309438`, livros e 18 páginas abertos no site. Login e Drive reais NÃO TESTADOS.
-- **30/11** — Conversores do site corrigidos: a tslib da pdf-lib derrubava TXT, FB2, DOCX, MOBI/AZW3 e CBZ (EPUB, PDF e o pacote Android não).
-  TXT e CBZ importados no app exportado; o CI agora recusa o padrão da falha. Detalhes no fim de `docs/context/importacao-ocr.md`.
-- **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
-  lateral, foco visível e PDF Original inteiro ou em dupla. Documento do Android idêntico byte a byte; 15/15 testes de navegador e 22/22 proteções.
-  BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS. CI verde (run 46523018440, 160/160) e site em `39c1e47`.
