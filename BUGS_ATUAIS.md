@@ -51,7 +51,13 @@
   lento (ver BUG 06); a importação de PDF longo também foi relatada como lenta, sem medição.
 - **REFLOW 03 — Leitura Livre junta palavras curtas** (visto em 30/11/2026, antes e depois da tarefa 7; até 01/12 usava por engano o código REFLOW 02). Num PDF fictício (pdf-lib, Times 12), "dormia
   a e e a lugar" virou "dormiaaeea lugar". Reprodução: `makePdf` em `scripts/reader-pc-harness.cjs`, parágrafo 7. Causa e efeito em PDFs reais:
-  NÃO INVESTIGADOS. Status: ABERTO.
+  NÃO INVESTIGADOS (registro de 30/11).
+  **01/12 — CORRIGIDO NO CÓDIGO; Android, OCR e PDFs reais variados NÃO TESTADOS.** Causa CONFIRMADA: `compactSpacedLetters` (`PdfReflowDocumentBuilder.ts`, comum ao
+  site e ao Android) confundia palavras de uma letra ("a e e a") com um título espaçado e ainda colava outras no mesmo pedaço ("livro o" → "livroo"). O pdf.js entregava os
+  espaços. Efeito: 1 parágrafo em ~317 mil palavras das 6 obras do app (*Dom Casmurro*, linhas simuladas). Agora a sequência precisa de consoante; no meio de frase, só
+  maiúsculas contam; e só as letras dela são juntadas. `test-reflow-words` (falha na versão anterior; 15/15 proteções acusadas; PDFs de verdade). Versão 12 mantida por decisão
+  do dono: textos já preparados continuam iguais até serem refeitos. Limites: listas ("A B C D" → "ABCD"), frases quase só de letras ("de A a Z"), palavras espaçadas só de
+  vogais (não juntadas) e duas palavras espaçadas em maiúsculas (coladas, como antes). Um grifo ou posição no trecho corrigido pode não ser encontrado (deve haver aviso).
 - **GRIFO 03 — "Tirar a última" não encurta trecho com blocos colados** (visto em 30/11/2026). Se o arquivo não tem espaço entre o título e o parágrafo
   ("1Parágrafo"), `shrinkEnd` (`studyAdjust`, comum ao Android) trata tudo como uma palavra. No PC, Shift + ← já respeita o bloco; o botão continua
   igual, porque a tarefa 7 não podia mudar o Android. Status: ABERTO, prioridade baixa.

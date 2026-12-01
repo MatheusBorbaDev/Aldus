@@ -414,43 +414,27 @@ function normalizeText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+/** Junta só palavras com letras espaçadas ("C A P Í T U L O"), nunca as palavras de uma letra de uma frase ("a e e a"; REFLOW 03, 01/12/2026). */
 function compactSpacedLetters(value: string): string {
   const tokens = value.trim().split(/\s+/u);
-  let longestSingleLetterRun = 0;
-  let currentSingleLetterRun = 0;
-  let joinsRunToUppercase = false;
-  for (let index = 0; index < tokens.length; index += 1) {
-    if (/^\p{L}$/u.test(tokens[index])) {
-      currentSingleLetterRun += 1;
-      longestSingleLetterRun = Math.max(longestSingleLetterRun, currentSingleLetterRun);
-      continue;
+  const single = (token: string | undefined) => /^\p{L}$/u.test(token ?? ""), upper = (token: string | undefined) => /^\p{Lu}$/u.test(token ?? "");
+  const mostlyLetters = tokens.filter(single).length >= tokens.length * 0.6;
+  const joined = new Set<number>();
+  for (let start = 0; start < tokens.length;) {
+    if (!single(tokens[start])) { start += 1; continue; }
+    let end = start + 1;
+    // "P R E F Á C I O a edição": depois de duas maiúsculas, uma minúscula começa outra palavra.
+    while (single(tokens[end]) && !(end - start >= 2 && upper(tokens[end - 1]) && upper(tokens[end - 2]) && !upper(tokens[end]))) end += 1;
+    const run = tokens.slice(start, end), capital = run.length >= 3 && /^\p{Lu}\p{L}{2,}$/u.test(tokens[end] ?? "");
+    // Uma palavra espaçada tem consoante; "a e e a" são palavras. No meio de uma frase, só maiúsculas contam.
+    if ((run.length >= 4 || capital) && run.some((letter) => /[^\P{L}aeiouyàáâãäèéêëìíîïòóôõöùúûüýÿ]/iu.test(letter)) && (mostlyLetters || run.every(upper))) {
+      for (let index = start + 1; index < end; index += 1) if (!(/\p{Ll}$/u.test(tokens[index - 1]) && upper(tokens[index]))) joined.add(index);
+      if (capital) joined.add(end);
+      if (start > 0 && upper(run[0]) && /^\p{Lu}{2,3}$/u.test(tokens[start - 1])) joined.add(start);
     }
-    if (
-      currentSingleLetterRun >= 3 &&
-      /^\p{Lu}\p{L}{2,}$/u.test(tokens[index])
-    ) joinsRunToUppercase = true;
-    currentSingleLetterRun = 0;
+    start = end;
   }
-  const isTrackedText = longestSingleLetterRun >= 4 || joinsRunToUppercase;
-  const compact = isTrackedText
-    ? tokens.reduce((output, token, index) => {
-        if (!index) return token;
-        const previous = tokens[index - 1];
-        const previousIsLetter = /^\p{L}$/u.test(previous);
-        const currentIsLetter = /^\p{L}$/u.test(token);
-        const continuesTrackedWord =
-          currentIsLetter ||
-          (/^\p{Lu}\p{L}{2,}$/u.test(token) &&
-            tokens.slice(Math.max(0, index - 3), index).every((part) => /^\p{L}$/u.test(part)));
-        const joinsAsGlyphs = previousIsLetter && currentIsLetter;
-        const camelCaseWordBoundary = /\p{Ll}$/u.test(previous) && /^\p{Lu}/u.test(token);
-        const separator =
-          joinsAsGlyphs
-            ? camelCaseWordBoundary ? " " : ""
-            : continuesTrackedWord ? "" : " ";
-        return `${output}${separator}${token}`;
-      }, "")
-    : value;
+  const compact = joined.size ? tokens.reduce((output, token, index) => output + (index && !joined.has(index) ? " " : "") + token, "") : value;
   return compact.replace(/^(CAP[IÍ]TULO|CHAPTER)(?=[IVXLCDM0-9])/i, "$1 ");
 }
 
