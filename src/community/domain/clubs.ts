@@ -11,10 +11,11 @@ export type ClubRole = "owner" | "member";
 export type ContentKind = "club_comment" | "thread" | "post" | "club";
 export interface PublicName { userId: string; username: string; displayName: string | null }
 export interface ClubSummary { id: string; name: string; bookTitle: string; role: ClubRole; reachedMilestone: number; milestoneCount: number }
-export interface ClubMember extends PublicName { role: ClubRole; reachedMilestone: number }
+/** `sharedMilestone`: o trecho que a pessoa permitiu mostrar; `null` sem permissão (ou num servidor sem essa opção). */
+export interface ClubMember extends PublicName { role: ClubRole; reachedMilestone: number; sharedMilestone: number | null }
 export interface ClubDetail {
   club: { id: string; name: string; description: string; bookTitle: string; milestones: string[]; ownerId: string; inviteCode: string | null };
-  me: { role: ClubRole; reachedMilestone: number };
+  me: { role: ClubRole; reachedMilestone: number; sharesMilestone: boolean };
   members: ClubMember[];
 }
 export interface ClubComment { id: string; milestone: number; body: string; createdAt: number; author: PublicName; mine: boolean }
@@ -52,8 +53,11 @@ export function parseClubDetail(value: unknown): ClubDetail {
   const inviteCode = club.invite_code == null ? null : typeof club.invite_code === "string" && /^[A-Z0-9]{10}$/.test(club.invite_code) ? club.invite_code : fail();
   const detail: ClubDetail = {
     club: { id: uuid(club.id), name: text(club.name, 80, 2), description: text(club.description, 600), bookTitle: text(club.book_title, 200, 1), milestones, ownerId: uuid(club.owner_id), inviteCode },
-    me: { role: role(me.role), reachedMilestone: integer(me.reached_milestone, milestones.length) },
-    members: rows(root.members).map(item => { const row = object(item); return { ...parsePublicName(row), role: role(row.role), reachedMilestone: integer(row.reached_milestone, milestones.length) }; }),
+    me: { role: role(me.role), reachedMilestone: integer(me.reached_milestone, milestones.length), sharesMilestone: me.shares_milestone === true },
+    members: rows(root.members).map(item => {
+      const row = object(item), reachedMilestone = integer(row.reached_milestone, milestones.length);
+      return { ...parsePublicName(row), role: role(row.role), reachedMilestone, sharedMilestone: row.shares_milestone === true ? reachedMilestone : null };
+    }),
   };
   if (detail.me.role === "owner" && detail.club.inviteCode === null) fail();
   return detail;
@@ -101,6 +105,8 @@ export interface CommunityClubsGateway {
   listMyClubs(): Promise<ClubSummary[]>;
   clubDetail(clubId: string): Promise<ClubDetail>;
   setClubMilestone(clubId: string, milestone: number): Promise<void>;
+  /** Só com a migração da leitura em conjunto aplicada (`serverFeatures.ts`). */
+  setMilestoneSharing(clubId: string, share: boolean): Promise<void>;
   addClubComment(clubId: string, milestone: number, body: string): Promise<string>;
   listClubComments(clubId: string): Promise<ClubComment[]>;
   removeClubComment(commentId: string): Promise<void>;

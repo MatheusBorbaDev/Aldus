@@ -24,7 +24,8 @@ saída da execução atual. Não invente nomes de comandos.
 ## Gates e escolha de cenários
 
 Para mudanças funcionais, rode `npm run typecheck`, `npm run test:critical`,
-`npm run export:web` e `git diff --check`. Execute sequencialmente tarefas que escrevem
+`npm run export:web` e `git diff --check`. Antes de publicar, `npm run verify:publish` roda todos eles e o teste com
+duas contas (`npm run setup:test-tools` instala o que falta). Execute sequencialmente tarefas que escrevem
 em `dist`/fixtures/perfis comuns. Testes por domínio complementam a matriz geral:
 
 | Mudança | Comandos adicionais pertinentes |
@@ -36,7 +37,7 @@ em `dist`/fixtures/perfis comuns. Testes por domínio complementam a matriz gera
 | Biblioteca/organização em lote | `npm run test:library:bulk`; `npm run test:library:bulk:web`; `npm run test:library:web` |
 | Conta/Sync/arquivos/progresso | `npm run test:library:account`; `npm run test:library:sync`; `npm run test:library:files`; `npm run test:library:reading`; `npm run test:library:restart` |
 | Importação/Drive/Sources | `npm run test:import`; `npm run test:drive`; `npm run test:source-catalog`; `npm run test:source-library:browser` |
-| Auth/Community | Suítes `test-auth-*.cjs` e `test-community-*.cjs` selecionadas na matriz crítica |
+| Auth/Community | Suítes `test-auth-*.cjs` e `test-community-*.cjs` selecionadas na matriz crítica; clubes e fóruns: `npm run test:reading-together:web` |
 | SaaS/Admin | `npm run test:saas`; `npm run test:saas:quotas`; `npm run test:admin`; browser `test:saas:web`/`test:admin:web` |
 | Landing/legal | `npm run test:marketing`; `npm run test:marketing:web`; `npm run test:legal`; `npm run legal:notices:check` |
 | Instruções/skills e seus utilitários | `node scripts/validate-ai-instructions.cjs`; preflight em texto/JSON; `git diff --check` |

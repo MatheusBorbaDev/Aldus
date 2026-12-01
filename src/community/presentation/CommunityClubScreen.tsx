@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { copyInvite, shareInvite } from "../adapters/invite";
 import { CLUB_DRM_NOTICE, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
 import { milestoneChange, milestoneName, postDate, readableMilestones } from "../domain/reading";
-import { COMMUNITY_MODERATION_ENABLED } from "../domain/serverFeatures";
+import { COMMUNITY_MODERATION_ENABLED, COMMUNITY_READING_TOGETHER_ENABLED } from "../domain/serverFeatures";
 import { HeroAction } from "./CommunityClubsScreen";
 import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
 import { Action, Card, Choice, CommunityGate, CommunityPage, Copy, Dialog, Field, Notice, styles, Tabs } from "./components";
@@ -16,7 +16,7 @@ const AREAS: Array<{ id: Area; label: string }> = [{ id: "talk", label: "Convers
 
 /**
  * Um clube (redesign de 30/11/2026): o livro e o trecho atual no topo; depois Conversa, Membros e Sobre. A conversa começa no trecho
- * atual, e o servidor só envia o que vem até ele. A lista de membros não mostra até onde cada um leu.
+ * atual, e o servidor só envia o que vem até ele. A lista de membros só mostra o trecho de quem permitiu (leitura em conjunto).
  */
 export function CommunityClubScreen() {
   useCommunityFocus();
@@ -47,6 +47,8 @@ export function CommunityClubScreen() {
   const current = state?.gateway === social && state.clubId === clubId ? state : null;
   const detail = current?.detail, reached = detail?.me.reachedMilestone ?? 0, owner = detail?.me.role === "owner";
   const milestones = detail?.club.milestones ?? [], here = `/community/club/${clubId}`;
+  // Quem cuida do clube pode sair quando há outra pessoa para assumir; o servidor confere de novo.
+  const canLeave = !owner || (COMMUNITY_READING_TOGETHER_ENABLED && (detail?.members.length ?? 0) > 1);
   const close = () => setDialog(null);
   const done = (message: string) => { setNotice(message); void load(); };
   const invite = detail ? `Entre no clube "${detail.club.name}" no Aldus com o código ${detail.club.inviteCode}. ${CLUB_DRM_NOTICE}` : "";
@@ -87,9 +89,13 @@ export function CommunityClubScreen() {
           {reached > 0 && reached < milestones.length ? <Copy secondary>As conversas dos próximos trechos aparecem quando você chegar neles.</Copy> : null}
         </> : null}
 
+        {area === "members" && COMMUNITY_READING_TOGETHER_ENABLED ? <SharingSwitch key={`${clubId}:${myId}`} value={detail.me.sharesMilestone}
+          onChange={async share => { await social!.setMilestoneSharing(clubId, share); done(share ? "Os membros agora veem em que trecho você está." : "Os membros não veem mais em que trecho você está."); }} /> : null}
         {area === "members" ? detail.members.map(member => <Card key={member.userId}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 0 }}><Copy>{publicLabel(member)}</Copy>{member.role === "owner" ? <Copy secondary>Criou o clube</Copy> : null}</View>
+            <View style={{ flex: 1, minWidth: 0 }}><Copy>{publicLabel(member)}</Copy>{member.role === "owner" ? <Copy secondary>{COMMUNITY_READING_TOGETHER_ENABLED ? "Cuida do clube" : "Criou o clube"}</Copy> : null}
+              {COMMUNITY_READING_TOGETHER_ENABLED && member.userId !== myId && member.sharedMilestone !== null
+                ? <Copy secondary>{member.sharedMilestone ? `Está em: ${milestoneName(milestones, member.sharedMilestone, reached)}` : "Ainda não começou"}</Copy> : null}</View>
             {member.userId === myId ? null : <SafetyMenu author={member} mine={false} from={here} onDone={done} block={() => social!.block(member.userId)}
               reportPerson={(reason, details) => social!.report(member.userId, reason, details)}
               extra={owner && member.role !== "owner" ? [{ key: "kick", label: `Remover @${member.username} do clube`, icon: "person-remove-outline", onPress: () => setDialog({ remove: member.userId, username: member.username }) }] : []} />}
@@ -99,7 +105,8 @@ export function CommunityClubScreen() {
         {area === "about" ? <>
           {detail.club.description ? <Card title="Como combinamos a leitura"><Copy>{detail.club.description}</Copy></Card> : null}
           <Card title="Como funciona">
-            <Copy>Cada conversa aparece só para quem chegou ao trecho dela. Ninguém vê até onde você leu nesta versão; versões antigas do app ainda mostram.</Copy>
+            <Copy>{COMMUNITY_READING_TOGETHER_ENABLED ? "Cada conversa aparece só para quem chegou ao trecho dela. Os membros só veem em que trecho você está se você permitir, em Membros."
+              : "Cada conversa aparece só para quem chegou ao trecho dela. Ninguém vê até onde você leu nesta versão; versões antigas do app ainda mostram."}</Copy>
             <Copy secondary>{CLUB_DRM_NOTICE}</Copy>
           </Card>
           {owner ? <Card title="Convite">
@@ -112,7 +119,8 @@ export function CommunityClubScreen() {
             </View>
           </Card> : null}
           {COMMUNITY_MODERATION_ENABLED && !owner ? <Action label="Denunciar este clube" icon="flag-outline" onPress={() => setDialog("report")} /> : null}
-          <Action label={owner ? "Excluir o clube" : "Sair do clube"} icon={owner ? "trash-outline" : "exit-outline"} onPress={() => setDialog(owner ? "delete" : "leave")} />
+          {canLeave ? <Action label="Sair do clube" icon="exit-outline" onPress={() => setDialog("leave")} /> : null}
+          {owner ? <Action label="Excluir o clube" icon="trash-outline" onPress={() => setDialog("delete")} /> : null}
         </> : null}
 
         {dialog === "milestone" ? <MilestoneDialog milestones={milestones} reached={reached} onClose={close} onSave={async next => {
@@ -123,7 +131,7 @@ export function CommunityClubScreen() {
         }} /> : null}
         {dialog === "invite" ? <ConfirmDialog title="Gerar outro código?" text="O código atual deixa de valer, e quem ainda não entrou vai precisar do novo. Os membros continuam no clube." confirm="Gerar outro código" onClose={close}
           onConfirm={async () => { await social!.regenerateInvite(clubId); done("Novo código gerado. O anterior não vale mais."); }} /> : null}
-        {dialog === "leave" ? <ConfirmDialog title="Sair do clube?" text="Seu trecho marcado é apagado. Seus comentários continuam no clube. Para voltar, você vai precisar de um convite." confirm="Sair do clube" danger onClose={close}
+        {dialog === "leave" ? <ConfirmDialog title="Sair do clube?" text={`${owner ? "O clube continua, e o membro ativo mais antigo passa a cuidar dele. " : ""}Seu trecho marcado é apagado. Seus comentários continuam no clube. Para voltar, você vai precisar de um convite.`} confirm="Sair do clube" danger onClose={close}
           onConfirm={async () => { await social!.leaveClub(clubId); router.dismissTo("/community" as Href); }} /> : null}
         {dialog === "delete" ? <ConfirmDialog title="Excluir o clube?" text="O clube, os comentários e a participação de todos são apagados. Não dá para desfazer." confirm="Excluir o clube" danger onClose={close}
           onConfirm={async () => { await social!.deleteClub(clubId); router.dismissTo("/community" as Href); }} /> : null}
@@ -133,6 +141,25 @@ export function CommunityClubScreen() {
       </>}
     </CommunityGate>
   </CommunityPage>;
+}
+
+/** Permissão para mostrar o próprio trecho aos membros. Começa desligada e só muda depois que o servidor confirma. */
+function SharingSwitch({ value, onChange }: { value: boolean; onChange(share: boolean): Promise<void> }) {
+  const { palette } = useAppTheme();
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const change = async (share: boolean) => {
+    setBusy(true); setError(null);
+    try { await onChange(share); } catch (failure) { if (live.current) setError(socialMessage(failure)); } finally { if (live.current) setBusy(false); }
+  };
+  return <Card>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
+      <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: palette.text, fontSize: 15, fontWeight: "600" }}>Mostrar meu trecho aos membros</Text>
+        <Copy secondary>Vale só para este clube. Você pode desligar quando quiser.</Copy></View>
+      <Switch accessibilityLabel="Mostrar meu trecho aos membros" value={value} disabled={busy} onValueChange={share => void change(share)} />
+    </View>
+    <Notice text={error} />
+  </Card>;
 }
 
 function Conversation({ title, open, onToggle, children }: PropsWithChildren<{ title: string; open: boolean; onToggle(): void }>) {

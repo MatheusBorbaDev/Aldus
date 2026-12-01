@@ -9,7 +9,7 @@ import {
   normalizeInviteCode, parseClubComment, parseClubDetail, parseClubPreview, parseClubSummary, parseThreadDetail, parseThreadSummary,
 } from "../domain/clubs";
 
-import { COMMUNITY_MODERATION_ENABLED } from "../domain/serverFeatures";
+import { COMMUNITY_MODERATION_ENABLED, COMMUNITY_READING_TOGETHER_ENABLED } from "../domain/serverFeatures";
 
 type RemoteError = { code?: string | null; message?: string | null } | null;
 type RemoteResult = { data: unknown; error: RemoteError };
@@ -150,6 +150,10 @@ export class SupabaseCommunityGateway implements CommunitySocialGateway, Communi
   async setClubMilestone(clubId: string, milestone: number): Promise<void> {
     if (!Number.isInteger(milestone) || milestone < 0 || milestone > 12) throw new SocialError("text");
     await this.rpc("community_set_club_milestone", { p_club: this.id(clubId), p_milestone: milestone });
+  }
+  async setMilestoneSharing(clubId: string, share: boolean): Promise<void> {
+    if (!COMMUNITY_READING_TOGETHER_ENABLED) throw new SocialError("unavailable");
+    await this.rpc("community_set_milestone_sharing", { p_club: this.id(clubId), p_share: share });
   }
   async addClubComment(clubId: string, milestone: number, body: string): Promise<string> {
     const text = body.trim();

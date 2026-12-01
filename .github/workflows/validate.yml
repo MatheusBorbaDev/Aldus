@@ -32,11 +32,14 @@ jobs:
           npm install --prefix .expo/library-db-test --no-save --package-lock=false --ignore-scripts @electric-sql/pglite@0.5.8
           npm install --prefix .expo/flashcard-db-test --no-save --package-lock=false --ignore-scripts @electric-sql/pglite@0.5.8 fake-indexeddb@6.2.5
           npm install --prefix .expo/layout-test --no-save --package-lock=false --ignore-scripts yoga-layout@3.2.1
+          npm install --prefix .expo/playwright-test --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
       - run: npm run typecheck
       - run: npx --yes deno@2.9.6 check supabase/functions/username-login/index.ts
       - run: npm run test:critical
       - run: npm run export:web
       - run: node scripts/test-web-build.cjs --exported
+      - name: Two artificial accounts read together (local database, installed Chrome)
+        run: npm run test:reading-together:web
       - run: git diff --check
       - name: Dependency critical gate (other advisories remain visible)
         run: npm audit --omit=dev --audit-level=critical

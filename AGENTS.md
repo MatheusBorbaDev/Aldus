@@ -118,7 +118,8 @@ dependa de memória pessoal, plugin específico ou caminhos da instalação dest
 ## Validação e conclusão
 
 Mudanças funcionais exigem os testes pertinentes e os gates gerais `npm run typecheck`,
-`npm run test:critical`, `npm run export:web` e `git diff --check`. Consulte a skill de
+`npm run test:critical`, `npm run export:web` e `git diff --check`. **Antes de qualquer push em `main`**, que publica
+o site sem esperar o CI, rode `npm run verify:publish`: inclui esses e o teste com duas contas. Consulte a skill de
 validação para ambiente, comandos por área e limites. Não execute instalação ou build
 pesados apenas para revisar documentação.
 

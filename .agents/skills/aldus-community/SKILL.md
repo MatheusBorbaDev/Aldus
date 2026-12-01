@@ -23,7 +23,7 @@ de leitura e repositório usados atualmente; não suponha backend remoto só por
   pontos outra vez; releitura exige identidade de evento, não UUID criado pela UI.
 - Perfil privado por padrão. FOLLOWERS falha fechado sem relação verificada. PUBLIC local
   é prévia, não rede publicada. Respeite spoilers e revelação voluntária no contrato existente.
-- Sem contagens, ranking ou trecho de outros leitores na tela. Spoiler oculto por padrão; denunciar e bloquear em
+- Sem contagens ou ranking. O trecho de outra pessoa só aparece se ela permitiu, e quem garante isso é o servidor. Spoiler oculto por padrão; denunciar e bloquear em
   toda mensagem, membro e perfil (`SafetyMenu`), sem depender de perfil publicado; remover pede confirmação.
 - Recurso que depende de migration não aplicada fica atrás de `domain/serverFeatures.ts`, desligado.
 - Empty states não são usuários/posts/clubes reais. Não fabrique conteúdo ou abra a próxima
@@ -37,6 +37,6 @@ autorização antes de mutação. Migration criada/testada localmente não autor
 
 Valide as suítes `test-community-domain.cjs`, `test-community-data.cjs`,
 `test-community-provider.cjs`, `test-community-ui.cjs`, `test-community-schema.cjs`,
-`test-community-moderation.cjs` e, nas telas, `npm run test:community:web`, incluídas na matriz crítica. Acrescente cenário observável de conta A/B,
+`test-community-moderation.cjs`, `test-reading-together.cjs` e, nas telas, `npm run test:community:web` e `npm run test:reading-together:web`, incluídas na matriz crítica. Acrescente cenário observável de conta A/B,
 ausência de métricas e privacidade para o comportamento alterado. Diferencie persistência
 local, UI controlada e publicação/autorização gerenciada nas evidências.

@@ -210,3 +210,43 @@ página apaga rascunhos; sem aviso de mensagem nova. Os testes não comprovam co
 12. Servidor ligado desde 30/11: denuncie um comentário, um clube e um perfil. No Admin, confirme o TOTP e abra Denúncias:
     aparece só o item denunciado, sem quem denunciou. Oculte, restaure e encerre. Denuncie de novo: o caso reabre. Pause e reative a conta de
     teste: as mensagens somem e voltam, menos as ocultas pela moderação. Confira a Auditoria e as ações de conta de sempre.
+
+### 13.5 Leitura em conjunto com duas contas (30/11/2026, tarefa 8 de 8)
+
+**Teste:** `npm run test:reading-together:web`, depois do export e de `npm run setup:test-tools`. Usa Playwright (`playwright-core`, Apache-2.0, isolado em
+`.expo`) com o Chrome instalado. A, B e Admin usam ao mesmo tempo navegadores separados e o formulário de login real. Faz duas rodadas seguidas
+e para na primeira falha. Capturas em `.expo/reading-together-web`. Faz parte de `npm run verify:publish` e do CI.
+- **Servidor local** (`scripts/reading-together-local.cjs`): PostgreSQL em memória (PGlite) com as migrations reais. Auth e REST são **simulados**, porque
+  não há Docker nem Supabase local neste PC. O script não aceita endereço nem chave, e qualquer pedido para fora do computador reprova o teste.
+- **Contas:** `leitor.a@teste.local` e `leitor.b@teste.local`, com senha aleatória só na memória. São criadas a cada rodada e apagadas no fim, mesmo
+  quando o teste falha; depois, todas as colunas de todas as tabelas são conferidas. Nunca usa contas reais nem o projeto remoto.
+- **Livro:** *Cinco Minutos* (José de Alencar, domínio público), que já vem no app. Cada pessoa lê a própria cópia no leitor real até o Capítulo II.
+- **Roteiro:** A cria o clube com livro e trechos e passa o código; B vê o convite e entra; as duas leem e marcam o trecho; o progresso só
+  aparece com permissão; B comenta no trecho seguinte e abre um tópico com spoiler, ocultos até A escolher ver; A responde e B recebe ao reabrir;
+  B denuncia, e o Admin vê o comentário e o motivo, nunca quem denunciou; A sai e B continua com a conversa. Antes, confere o export como vai ao ar
+  num servidor sem a migration.
+
+**O que faltava:** (1) o servidor envia o trecho de todos os membros, a tela o esconde e não havia opção de permitir; (2) quem criou o clube não
+podia sair, só excluir tudo.
+
+**Migration `20261201120000_community_reading_together.sql`: NÃO APLICADA. Chave `COMMUNITY_READING_TOGETHER_ENABLED`: DESLIGADA.** O teste liga a chave
+só na cópia que serve.
+- **Progresso:** permissão por pessoa e por clube, desligada por padrão. Sem ela, o servidor envia 0 no lugar do trecho. O nome de um trecho que
+  quem olha ainda não alcançou continua oculto. Versões antigas do app mostram "não começou" para quem não permitiu.
+- **Saída:** o membro ativo mais antigo assume (contas pausadas não). Sem outro membro ativo, a saída é recusada; um clube ocultado pela moderação não
+  passa adiante. Comentários e código do convite continuam iguais. `created_by` guarda quem criou: na fila de denúncias, é essa pessoa, e não
+  quem cuida do clube agora, que aparece como autora do nome e da descrição. Sem a conta dela, o autor fica vazio.
+- **Ordem, se o dono autorizar:** (1) aprovar também os textos: a Política diz que a exclusão da conta apaga "os clubes criados por você", mas passarão a
+  ser os clubes de que a pessoa cuida, e o progresso permitido será visto por outros membros; (2) conferir as funções no servidor e aplicar só
+  esta migration pelo conector (nunca `db push`); (3) conferir permissões e a recusa sem login; (4) ligar a chave, rodar
+  `npm run verify:publish` e publicar com os textos; (5) testar com contas de teste. Aplicar a migration já muda o servidor para todas as versões do
+  app, mesmo com a chave desligada: o trecho deixa de ser enviado e uma chamada direta já permite a saída.
+
+**Limites:** o marco é marcado à mão (o leitor não avisa o clube); não há aviso de mensagem nova (aparece ao reabrir ou voltar à página);
+o convite é um código, não um convite direto; o livro é escolhido ao criar o clube e não muda. Quem sai não pode escolher quem assume.
+
+**NÃO TESTADO:** Auth, API, RLS e TOTP reais; Sync do livro; internet instável; Firefox, Safari, leitor de tela e celular real.
+
+**Roteiro manual (duas contas de teste do dono):** no site e no celular, siga os passos 1 a 10 e 12 da §13.4. Depois de ligar a função (no celular,
+num APK novo): Membros → sem permissão, ninguém vê o trecho; ligue em B e confira em A; desligue. Com A e B no clube, A: Sobre → Sair do clube. B precisa
+continuar com a conversa e ver "Cuida do clube". Use apenas livros e textos fictícios ou de domínio público e exclua as contas no fim.

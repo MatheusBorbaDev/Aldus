@@ -6,6 +6,7 @@ const sets=[
  ['flashcard-db-test','@electric-sql/pglite@0.5.8','fake-indexeddb@6.2.5'],
  ['layout-test','yoga-layout@3.2.1'],
  ['reader-matrix-tools','esbuild@0.28.2'],
+ ['playwright-test','playwright-core@1.56.1'],
 ];
 for(const [folder,...packages] of sets){
  const args=['install','--prefix','.expo/'+folder,'--no-save','--package-lock=false','--ignore-scripts',...packages];
