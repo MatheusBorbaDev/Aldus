@@ -63,6 +63,8 @@ assert.equal(rated[1], 'T,A,,,4,,,,,read,"Bom, ""muito"".",');
 assert.equal(rated[2], `U,B,,,,,,,,read,'=1+1,`, 'invalid rating left empty; formula neutralized in the review');
 
 (async () => {
+  // Relógio fixo: perto da meia-noite, "30 minutos atrás" é ontem (o CI falhou assim em 30/11/2026, às 00:23 UTC).
+  const realNow = Date.now; let clock = at(2026, 11, 30, 12); Date.now = () => clock;
   // Tela: minutos seguem "Ocultar porcentagem e páginas"; exportação só com dados da conta.
   let hide = false; const shared = [];
   const deps = { libraryOrganization: { list: async () => ({ b1: { collections: ['Clássicos'], readingStatus: 'completed' } }) }, appDependencies: {
@@ -89,7 +91,8 @@ assert.equal(rated[2], `U,B,,,,,,,,read,'=1+1,`, 'invalid rating left empty; for
   let tree; const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   const render = async () => { if (tree) await act(async () => tree.unmount()); await act(async () => { tree = create(React.createElement(ReadingDiaryScreen)); }); await flush(); };
   const text = () => tree.root.findAllByType('Text').map(n => [n.props.children].flat().join('')).join('\n');
-  await render();
+  clock = at(2026, 11, 30, 0) + 60_000 * 23; await render(); assert.match(text(), /Ontem · 15 min/, 'a session before midnight belongs to the day before');
+  clock = at(2026, 11, 30, 12); await render();
   assert.match(text(), /Hoje · 15 min/); assert.match(text(), /Dom Casmurro · 15 min/);
   const calendar = tree.root.findByType('Calendar'); assert.equal(calendar.props.days.length, 1); assert.equal(calendar.props.books.get('b1').title, 'Dom Casmurro');
   await act(async () => calendar.props.onSelect('2000-01-01')); assert.ok(!/Dom Casmurro · 15 min/.test(text()), 'a selected day shows only its sessions');
@@ -100,7 +103,7 @@ assert.equal(rated[2], `U,B,,,,,,,,read,'=1+1,`, 'invalid rating left empty; for
   await act(async () => tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === 'Exportar CSV (Goodreads)').props.onPress()); await flush();
   assert.equal(shared.length, 1); assert.match(shared[0].message, /^Title,Author,ISBN/); assert.match(shared[0].message, /Dom Casmurro,Machado de Assis,,,,,,2026\/11\/03,Clássicos,read,,/);
   assert.match(text(), /nenhum arquivo de livro/);
-  await act(async () => tree.unmount());
+  await act(async () => tree.unmount()); Date.now = realNow;
   assert.match(fs.readFileSync('app/(tabs)/library.tsx', 'utf8'), /label: "Diário de leitura"[^\n]*router\.push\("\/diary"/);
   // O calendário desenhado: capa no dia lido, rótulo acessível com o livro, dia sem leitura desativado, navegação de mês.
   {

@@ -177,7 +177,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leituras de vestibular:** no ar (Fuvest 2026–29, Unicamp 2027–29, UFRGS 2027, UFPR 2027, fontes oficiais). PENDENTE: UEL
   inativa (lista oficial só em PDF que não abriu; dono confere e publica pelo Admin, depois `active=true`); UFPR sem `watch_url`; robô
   não obteve resposta da página da UFRGS na 1ª leitura (rever em alguns dias); NÃO TESTADO logado no app nem no Android (precisa APK).
-- **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); PENDENTE leva 2 e 3 (listas a criar a partir do Forms), um dia de intervalo, conferindo Spam/Postmaster.
+- **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); PENDENTE leva 2 e 3 (listas a criar a partir do Forms), um dia de intervalo, conferindo Spam/Postmaster. 30/11: leva 2 BLOQUEADA até o dono entrar na Brevo e no Postmaster (a conta aberta no Chrome não tem o domínio); nada enviado.
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
   (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) conta completa no Android Developer Console
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
@@ -246,7 +246,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
-  apagadas e conta conferida. Kotlin e manifesto compilados; 16/16 proteções acusadas. Celular NÃO TESTADO; só num APK novo.
+  apagadas e conta conferida; Kotlin, manifesto e 16/16 proteções. Celular NÃO TESTADO; só num APK novo. No ar em `39ea612`; o CI 46544268639
+  deu 159/160 porque `reading-diary` falhava perto da meia-noite (erro do teste, corrigido com relógio fixo).
 - **30/11** — Segurança do site (pedido do dono): CSP calculada a cada build (scripts só do app e por hash), HSTS de 180 dias e fotos de perfil só
   do Google (o Android recebe num próximo APK); busca por segredos e bloqueio de envio ligados no GitHub. 9/9 testes de navegador e 15/15
   proteções acusadas. CI verde (46531689938, 160/160); no ar em `0309438`, livros e 18 páginas abertos no site. Login e Drive reais NÃO TESTADOS.
