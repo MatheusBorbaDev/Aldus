@@ -246,7 +246,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leitura Livre (01/12), revisão pedida pelo dono (rápida, sem perder imagens e o mais precisa possível):** texto (REFLOW 04 a 06) e imagens (PDF WEB 03, segunda parte)
   corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. Negrito e itálico: no código, só no site. FALTA: fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
   PDFs reais, OCR, Android, Firefox e Safari. Refazer os PDFs já preparados: decisão em aberto (o dono cancelou "manter como estão"). Versão 12 mantida.
-- Bugs ativos e bloqueios externos (PDF WEB 04, LEITOR 01, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
+- Bugs ativos e bloqueios externos (PDF WEB 04, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
 
@@ -258,6 +258,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Negrito e itálico na Leitura Livre, só no site (`fontStyle`, `styleRanges`), sem mudar nenhuma letra; 19/19 proteções acusadas. LEITOR 01 não era falha: o
+  teste de duas páginas usava um critério errado e foi corrigido. Sessões separadas, por pedido do dono: "Leitura em voz alta" e "IA do Aldus" (em branches próprios).
 - **01/12** — Leitura Livre revisada a pedido do dono. Texto: de 2/24 para 28/28 PDFs exatos, *Memórias póstumas* sem perder letra, e 3.000 sorteados sem perda, troca de ordem ou corte (`pdfReflowLayout.ts`).
   Imagens, só no site: nenhuma sai por espaço; gráficos, tabelas, páginas viradas e figuras de digitalizadas (`pdfReflowFigures.ts`). 58/58 proteções acusadas.
   No ar em `0adfbee`: CI 46751689440 (166/166); teste repetido no site, no Chrome e no Edge. Avisos das bibliotecas: 6, um alto (`ws`), sem mudança no projeto.
@@ -269,5 +271,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **01/12** — PDF WEB 01 e 02 corrigidos, só no site: `pdfjsCompat.ts` carrega antes do pdf.js, na página e no worker. Capa, PDF Original e
   Leitura Livre no Firefox 142, WebKit 26 e Chrome (96/96 parágrafos). 17/17 proteções acusadas; teste de navegador novo no `verify:publish`. Android não mudou.
   No ar em `e33c02f`: CI 46692315073 (164/164); no site, Firefox e Chrome 10/10 e WebKit 9/10 (só pedidos cancelados na troca de página).
-- **01/12** — Testes no site em Firefox 142 (8/10) e WebKit 26 (9/10), sem mudar o app: PDF não abre no Firefox, e a Leitura Livre falha no WebKit
-  (PDF WEB 01 e 02, com causas confirmadas). Navegadores de teste baixados com autorização e apagados. Celular e contas reais aguardam o dono.

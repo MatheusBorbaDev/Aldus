@@ -96,11 +96,12 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
   indica atualização sem trocar versão principal; para `minimatch` e as que dependem dele, indica trocar a do Expo (não usar `npm audit fix --force`). O `ws` vem das ferramentas de
   montagem e também por baixo do React Native; efeito no app Android NÃO VERIFICADO. Corrigir depende do dono.
 
-## LEITOR 01 — Sair de duas páginas depois de mudar de capítulo pode voltar uma página (01/12/2026). Prioridade: MÉDIA. Status: ABERTO, antigo
+## LEITOR 01 — "Sair de duas páginas volta uma página" (01/12/2026). Status: FECHADO, NÃO ERA FALHA
 
-- No PC, com duas páginas, avançar para outro capítulo e depois mudar para uma página pode mostrar a página anterior. VERIFICADO com *Memórias póstumas* na Leitura Livre:
-  25 de 59 pares com a conversão antiga e 19 de 59 com a nova. No EPUB testado, 0 de 59, mas nenhum par começou exatamente num capítulo. Causa NÃO INVESTIGADA (posição de leitura,
-  `EpubReaderDocument.ts`). `test-reader-browser` escolhe um trecho dentro de um capítulo; as verificações não mudaram.
+- O registro estava errado. A comparação olhava só o capítulo no topo da página, e uma página pode ter o fim de um capítulo e o começo do outro. Com o critério certo (o trecho
+  guardado está na página mostrada), 109 de 109 pares passaram na Leitura Livre (39 com dois capítulos na página) e 109 de 109 num EPUB. O leitor não mudou.
+- `test-reader-browser` agora usa esse critério e volta a incluir trocas de capítulo (15 pares; na Leitura Livre, 9 trocas e 2 páginas com dois capítulos). Três erros de posição
+  colocados de propósito foram acusados (pelas primeiras conferências do teste).
 - `test:reader:pdf:web` às vezes falha ao comparar a imagem da página do PDF Original (5 de 6 numa série); o visualizador não mudou. Causa NÃO INVESTIGADA.
 
 ## INSTALAÇÃO 01 — APK baixado do GitHub pelo navegador: "pacote parece ser inválido" (19/11/2026)

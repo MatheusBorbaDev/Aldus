@@ -164,24 +164,31 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   // PC (23/11/2026): two pages side by side. Turning it on and off keeps the trecho on screen, both halves of the screen show
   // text, "next" moves one pair, and the page count is the count of pairs. Desktop-sized window, then back to the phone size.
   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});await new Promise(r=>setTimeout(r,700));
-  // O trecho e a dupla seguinte ficam no mesmo capítulo. Na troca de capítulo há uma falha antiga, aberta em BUGS_ATUAIS (LEITOR 01).
-  const spreadAt=first=>evaluate(`(async()=>{const FIRST=${first};const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page');
-   const capture=id=>{window.readerStudy({type:'studyCapture',id});const a=messages.filter(m=>m.type==='study'&&m.id===id).at(-1).anchor;return {c:a.chapterId,s:a.start};};
+  const spread=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page');
+   const capture=id=>{window.readerStudy({type:'studyCapture',id});const a=messages.filter(m=>m.type==='study'&&m.id===id).at(-1).anchor;return place(a);};
+   const place=a=>({c:a.chapterId,s:a.start,i:[...document.querySelectorAll('.epub-chapter')].findIndex(section=>section.dataset.chapterId===a.chapterId)});
    const settle=async options=>{const start=messages.length;window.updateTypography(options);let frames=0;while(!messages.slice(start).some(m=>m.type==='page'&&m.origin==='SETTINGS_LAYOUT')){if(++frames>600)throw Error('spread layout not acknowledged');await new Promise(r=>requestAnimationFrame(r));}await sleep(150);};
    const halves=()=>{const v=document.getElementById('reader-viewport').getBoundingClientRect(),y=v.top+v.height/2,hit=x=>{const r=document.caretRangeFromPoint(x,y);return !!(r&&r.startContainer.nodeType===3&&r.startContainer.parentElement.closest('.epub-chapter')&&r.startContainer.textContent.trim());};return [hit(v.left+v.width*0.25),hit(v.left+v.width*0.75)];};
-   if(FIRST===10)await settle(${JSON.stringify(options)});window.goToPage(FIRST);await sleep(400);const t0=pages().at(-1).totalPages,a0=capture(70);
+   await settle(${JSON.stringify(options)});window.goToPage(10);await sleep(400);const t0=pages().at(-1).totalPages,a0=capture(70);
    await settle(${JSON.stringify({...options,spread:true})});const on=document.documentElement.classList.contains('reader-spread'),t1=pages().at(-1).totalPages,a1=capture(71),h1=halves();
-   window.navigatePage(1);await sleep(500);const a2=capture(72),p2=pages().at(-1).pageNumber;
-   await settle(${JSON.stringify({...options,spread:false})});const off=!document.documentElement.classList.contains('reader-spread'),t3=pages().at(-1).totalPages,a3=capture(73);
-   return {t0,a0,on,t1,a1,h1,a2,p2,off,t3,a3,overflow:document.documentElement.scrollWidth>innerWidth};})()`);
-  let spread;for(const first of [10,13,16,19,22,25,28,31]){spread=await spreadAt(first);if(spread.a0.c===spread.a1.c&&spread.a1.c===spread.a2.c)break;}
+   window.navigatePage(1);await sleep(500);const a2=capture(72),p2=pages().at(-1).pageNumber,k2=place(pages().at(-1).readingAnchor);
+   await settle(${JSON.stringify({...options,spread:false})});const off=!document.documentElement.classList.contains('reader-spread'),t3=pages().at(-1).totalPages,a3=capture(73),p3=pages().at(-1).pageNumber;window.goToPage(p3+1);await sleep(300);const a4=capture(74);window.goToPage(p3);await sleep(300);
+   // Várias duplas seguidas, com trocas de capítulo: ao sair de duas páginas, o trecho guardado fica na página mostrada (uma página pode ter dois capítulos).
+   const turns=[];let id=200;for(let pair=2;pair<=16;pair++){await settle(${JSON.stringify({...options,spread:true})});if(pair+1>pages().at(-1).totalPages){await settle(${JSON.stringify({...options,spread:false})});break;}
+    window.goToPage(pair);await sleep(120);const from=capture(++id);window.navigatePage(1);await sleep(450);const kept=place(pages().at(-1).readingAnchor);
+    await settle(${JSON.stringify({...options,spread:false})});const top=capture(++id),shown=pages().at(-1).pageNumber,last=shown>=pages().at(-1).totalPages;window.goToPage(shown+1);await sleep(120);turns.push({pair,from,kept,top,next:last?null:capture(++id)});}
+   window.goToPage(p3);await sleep(300);
+   return {t0,a0,on,t1,a1,h1,a2,k2,p2,off,t3,a3,a4,turns,overflow:document.documentElement.scrollWidth>innerWidth};})()`);
   assert.equal(spread.on,true);assert.equal(spread.off,true);
-  const within=(a,from,to)=>a.c===from.c&&a.c===to.c&&from.s<=a.s&&a.s<to.s;
-  assert.ok(within(spread.a0,spread.a1,spread.a2),'two pages keep the trecho on screen (inside the pair shown): '+JSON.stringify(spread));
+  // Ordem no livro: capítulo e depois posição. Uma dupla ou página pode começar num capítulo e terminar em outro.
+  const notAfter=(x,y)=>x.i<y.i||(x.i===y.i&&x.s<=y.s),within=(a,from,to)=>notAfter(from,a)&&(!to||!notAfter(to,a));
+  assert.ok(within(spread.a0,spread.a1,spread.a2),'two pages keep the trecho on screen (inside the pair shown): '+JSON.stringify({...spread,turns:undefined}));
   assert.deepEqual(spread.h1,[true,true],'text on the left and on the right page');
   assert.ok(spread.t1<spread.t0&&spread.t1>=Math.floor(spread.t0/2),'the count becomes pairs (chapters start on a new column): '+JSON.stringify([spread.t0,spread.t1]));
   assert.ok(spread.a2.c!==spread.a1.c||spread.a2.s>spread.a1.s,'next moves forward one pair');
-  assert.ok(spread.a3.c===spread.a2.c&&spread.a3.s<=spread.a2.s&&spread.a2.s-spread.a3.s<spread.a2.s-spread.a1.s,'back to one page shows the page that holds the trecho: '+JSON.stringify(spread));assert.ok(Math.abs(spread.t3-spread.t0)<=1,'single-page count returns');
+  assert.ok(within(spread.k2,spread.a3,spread.a4),'back to one page shows the page that holds the trecho: '+JSON.stringify({k2:spread.k2,a3:spread.a3,a4:spread.a4}));
+  assert.deepEqual(spread.turns.filter(turn=>!within(turn.kept,turn.top,turn.next)),[],'every pair: the kept trecho is on the page shown');assert.ok(spread.turns.length>=5,String(spread.turns.length));
+  if(process.argv.includes('--reflow'))assert.ok(spread.turns.some(turn=>turn.from.c!==turn.kept.c)&&spread.turns.some(turn=>turn.top.c!==turn.kept.c),'includes chapter changes and a page with two chapters');assert.ok(Math.abs(spread.t3-spread.t0)<=1,'single-page count returns');
   assert.equal(spread.overflow,false);
   fs.mkdirSync('.expo/desktop-shell-web',{recursive:true});fs.writeFileSync(path.join('.expo/desktop-shell-web','reader-spread-1280.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await evaluate(`window.updateTypography(${JSON.stringify({...options,spread:true})})`);await new Promise(r=>setTimeout(r,900));
@@ -206,7 +213,7 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   assert.ok(r2.c===r0.c&&Math.abs(r2.s-r0.s)<200,'back to the first width: the same top again: '+JSON.stringify({r0:r0.s,r2:r2.s}));
   console.log('PASS width change keeps the trecho (1280 → 600 → 1280)',JSON.stringify({r0:[r0.s,r0.page],r1:[r1.s,r1.page],at1,r2:[r2.s,r2.page]}));
   await send('Emulation.setDeviceMetricsOverride',{width:420,height:780,deviceScaleFactor:1,mobile:true});await new Promise(r=>setTimeout(r,700));
-  console.log('PASS two pages side by side on the actual document (1280 px): same trecho on and off, text on both halves, next = one pair, pages counted as pairs',JSON.stringify(spread));
+  console.log('PASS two pages side by side on the actual document (1280 px): same trecho on and off, text on both halves, next = one pair, pages counted as pairs',JSON.stringify({...spread,turns:`${spread.turns.length} pairs, ${spread.turns.filter(turn=>turn.from.c!==turn.kept.c).length} chapter changes, ${spread.turns.filter(turn=>turn.top.c!==turn.kept.c).length} pages with two chapters, trecho kept in all`}));
   // Page turn (phase D, 16/11/2026): none is immediate, flip rotates the viewport and confirms the page only at the end, rapid
   // taps add up in every mode, reduce motion (app flag or system media) forces none, and nothing is left rotated afterwards.
   // The system preference is emulated explicitly: this PC has Windows animations off, which Chrome reports as reduce.
