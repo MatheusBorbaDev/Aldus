@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 86 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 160 suítes.
+  Lista de entrega: 86 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 161 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -103,7 +103,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Duas páginas, folha centralizada e painéis laterais no PC | `EpubReaderDocument.ts` (`reader-spread`, `updateTypography`) | `src/presentation/layout/{formFactor,desktopSheet,desktopReaderFrame}.ts`; escolha "Páginas na tela" em `ReaderSettingsPanel.tsx` (`desktopPages` no `ReaderSettingsContext`); moldura de celular do leitor (fora do PC) em `app/_layout.tsx` (`usePhoneFrame`) | desktop-layout, `test:desktop:web` |
 | Ler em voz alta | `src/presentation/hooks/useReadAloud.ts` | `dom/reader/speechText.ts` | read-aloud |
 | Brilho e motion cues | `src/presentation/hooks/useNativeReaderBrightness.ts`, `comp/MotionCues{Control,Overlay}.tsx` | `src/presentation/stores/motionCuesStore.ts` | native-brightness, motion-cues |
-| **Proteções do site** (30/11): CSP e HSTS; fotos de perfil só do Google | `scripts/content-security-policy.cjs`, aplicada por `write-cloudflare-assets.cjs`; HSTS em `vercel.json`; `dom/auth/avatar.ts` | regras em `.agents/skills/aldus-web-delivery/SKILL.md` | platform-security, web-build, `test:csp:web` (`--live <site> <projeto>` confere o site no ar sem conta real) |
+| **Proteções do site** (30/11): CSP e HSTS; fotos de perfil só do Google | `scripts/content-security-policy.cjs`, aplicada por `write-cloudflare-assets.cjs`; HSTS em `vercel.json`; `dom/auth/avatar.ts`; leitura dos endereços com a `decode-uri-component` corrigida (`metro.config.js` e `src/shims/decodeUriComponent.js`) | regras em `.agents/skills/aldus-web-delivery/SKILL.md` | platform-security, route-query, web-build, `test:csp:web` (`--live <site> <projeto>` confere o site no ar sem conta real) |
 | HTML do livro (segurança, imagens) | `dom/reader/sanitizeBookHtml.ts`, `comp/ChapterRenderer.tsx` | | book-html-security |
 
 ### Biblioteca, catálogo e importação
@@ -230,7 +230,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Decisões do dono (30/11, por cards):** Comunidade e textos 0.15 no site em `0952367` (CI 46508414577, 159/159). Controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
   DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
   Tarefa 7 e "Abrir com" para os formatos novos: feitos (CBR e DJVU ficam de fora). Em 01/12: Termos e textos dos formatos
-  aprovados; leva 2 só preparada (envio com outro sim); Web Analytics da Cloudflare desligado; alertas das bibliotecas: corrigir numa branch, sem publicar. Em aberto: página de instruções e convite do beta; conta Android de
+  aprovados; leva 2 só preparada (envio com outro sim); Web Analytics da Cloudflare desligado; alertas das bibliotecas: o dono autorizou publicar as três correções (de 10 alertas para 3 moderados, de
+  ferramentas de montagem; sem trocar o expo-router; Android só num APK novo). O `npm audit` pode mudar sem mudança no código. Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
 - Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01): ver BUGS_ATUAIS.md.
@@ -245,6 +246,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Bibliotecas: `cross-spawn` 7.1.2 (alerta crítico publicado em 01/12, que reprovava o CI), atualizações compatíveis e `decode-uri-component` 0.5.1 com
+  adaptação do Metro no site e no Android (forçar só a versão quebrava a leitura dos endereços). Celular NÃO TESTADO.
 - **01/12** — Textos 0.16 aprovados pelo dono: Termos (pausa, banimento e exclusão de contas) e formatos convertidos (landing, legais, beta, e-mails e
   ficha da Play). Web Analytics da Cloudflare desligado a pedido do dono: estava ligado desde 25/11, e o texto da beta dizia que não havia coleta.
 - **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
@@ -255,6 +258,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   proteções acusadas. CI verde (46531689938, 160/160); no ar em `0309438`, livros e 18 páginas abertos no site. Login e Drive reais NÃO TESTADOS.
 - **30/11** — Conversores do site corrigidos: a tslib da pdf-lib derrubava TXT, FB2, DOCX, MOBI/AZW3 e CBZ (EPUB, PDF e o pacote Android não).
   TXT e CBZ importados no app exportado; o CI agora recusa o padrão da falha. Detalhes no fim de `docs/context/importacao-ocr.md`.
-- **30/11** — Leitor no PC: linha de até ~77 letras, contraste cheio, atalhos com ajuda, mouse e roda, grifo pelo mouse e pelo teclado, painel
-  lateral, foco visível e PDF Original inteiro ou em dupla. Documento do Android idêntico byte a byte; 15/15 testes de navegador e 22/22 proteções.
-  BUG 06 não reproduzido no site (500 páginas em 2,6 s). Mouse e trackpad físicos, leitor de tela e conta real NÃO TESTADOS. CI verde (run 46523018440, 160/160) e site em `39c1e47`.
