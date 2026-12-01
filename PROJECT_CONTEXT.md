@@ -246,7 +246,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. FALTA: itálico, negrito, fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
   PDFs reais, OCR, Android, Firefox e Safari. Refazer os PDFs já preparados: decisão em aberto (o dono cancelou "manter como estão"). Versão 12 mantida.
 - **Leitura em voz alta REMOVIDA (01/12, pedido do dono):** só no código; site e APK NÃO. Saíram o botão, o aviso, o teste e o `expo-speech`. O `package-lock.json` mudou: a pasta
-  principal precisa de `npm ci` depois da junção. FALTA: publicar, com o OK do dono; no Android, só num APK novo. A ficha da Play (rascunho) ainda cita a função: texto novo à espera do OK do dono.
+  principal precisa de `npm ci` depois da junção. FALTA: publicar, com o OK do dono; no Android, só num APK novo. A ficha da Play (rascunho) não cita mais a função (frase aprovada pelo dono).
 - Bugs ativos e bloqueios externos (PDF WEB 04, LEITOR 01, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)

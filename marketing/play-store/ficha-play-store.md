@@ -34,7 +34,7 @@ Play Console. Itens marcados com **CONFERIR** dependem de decisão do dono ou de
 > LEIA DO SEU JEITO
 > • EPUB com páginas, rolagem contínua ou animação de folhear.
 > • PDF no formato original ou em Leitura Livre, com o texto refluído para a tela do celular.
-> • Temas claro, escuro e sépia, textura de papel, fonte de alta legibilidade e ouvir em voz alta.
+> • Temas claro, escuro e sépia, textura de papel e fonte de alta legibilidade.
 >
 > GRIFE, ANOTE E COMPARTILHE
 > • Grife com um toque longo, ajuste o trecho e guarde notas.
