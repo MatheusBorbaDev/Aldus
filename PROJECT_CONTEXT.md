@@ -239,8 +239,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ferramentas de montagem; sem trocar o expo-router; Android só num APK novo). O `npm audit` pode mudar sem mudança no código. Em aberto: página de instruções e convite do beta; conta Android de
   distribuição limitada.
 - **Planejado, sem pedido:** encaixe lateral que estreita a página no PC (exige redimensionar preservando a posição); catálogo A4/B3/D.
-- **Antes do próximo APK ou de `verify:publish` na pasta principal: `npm ci`** (com autorização do dono). As bibliotecas instaladas nela são anteriores às
-  correções de 01/12, e um APK gerado assim levaria a versão antiga; site, CI e cópias limpas usam as certas (BUG 13).
+- **Bibliotecas da pasta principal atualizadas (01/12, `npm ci` autorizado pelo dono):** 774/774 versões iguais às do `package-lock.json`, e `verify:publish` completo
+  nela (162/162). Depois de mudar o `package-lock.json`, rodar `npm ci` de novo antes de um APK. Se só `email-templates` falhar nesta pasta, veja se a troca de
+  branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
 - Bugs ativos e bloqueios externos (BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
 ## 8. Regras de proteção (resumo; completo em AGENTS.md)
@@ -256,7 +257,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **01/12** — Textos legais 0.18: "Privacidade e Dados" diz que as regras da biblioteca privada estão aplicadas no servidor (conferido no BUG 11) e que
   faltam testes com contas reais. Frase aprovada pelo dono; revisão jurídica pendente. No Android, só num APK novo.
 - **01/12** — Registros corrigidos: BUG 11 aplicado no servidor (leitura autorizada: 4/4 funções e 5/5 regras iguais), 12 e 13, segurança de 15/11 e REFLOW 03
-  (antes, código repetido). A pasta principal precisa de `npm ci` antes do próximo APK. Conta desativada real NÃO TESTADA.
+  (antes, código repetido). Bibliotecas da pasta principal reinstaladas (`npm ci`; 774/774; `verify:publish` 162/162). Conta desativada real NÃO TESTADA.
 - **01/12** — Guia de boas-vindas cita os formatos convertidos (frase aprovada pelo dono; mesmo id, sem reaparecer). No Android, só num APK novo.
 - **01/12** — Leitura em conjunto LIGADA (autorizada pelo dono): `20261201120000` aplicada pelo conector (70/70 funções iguais antes, 72/72 depois; nenhum
   clube existente; acesso sem login recusado) e textos 0.17. Duas contas artificiais, com a chave ligada, duas vezes. Contas reais e celular NÃO TESTADOS.

@@ -698,8 +698,8 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
 - **01/12/2026 (no site; Android só num APK novo):** `cross-spawn` 7.1.2 (crítico), atualizações compatíveis (`glob`, `sucrase`, `postcss-selector-parser`) e
   `decode-uri-component` 0.5.1 com adaptação do Metro, sem trocar o `expo-router` (`test-route-query`, `test-csp-web`). Restam `expo`, `@expo/fingerprint` e
   `minimatch`: a mesma cadeia de uma ferramenta de build; o `npm audit` sugere voltar ao Expo 52 (não fazer). Isto substitui, abaixo, "só no SDK 58".
-- **Neste PC (01/12):** `node_modules` da pasta principal ainda tem as versões antigas (`decode-uri-component` 0.2.2), e `test-route-query` falha nela; em
-  cópia limpa e no CI, passa. **Antes do próximo APK ou de `verify:publish` nesta pasta, rodar `npm ci`** (com autorização do dono).
+- **Neste PC (01/12, RESOLVIDO):** a pasta principal tinha as versões antigas; o dono autorizou `npm ci`, as 774 versões agora são as do `package-lock.json`,
+  e `test-route-query` e `verify:publish` passam nela. Nenhum APK foi gerado.
 - Evidência: npm audit --omit=dev de 15/10 13:17 BRT: 70 registros propagados,
   0 críticos/58 altos/12 moderados, com causas em braces, decode-uri-component,
   node-forge, postcss-selector-parser e uuid. Versão em advisories não prova explorabilidade.
