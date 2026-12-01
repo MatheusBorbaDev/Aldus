@@ -229,24 +229,23 @@ e para na primeira falha. Capturas em `.expo/reading-together-web`. Faz parte de
 **O que faltava:** (1) o servidor envia o trecho de todos os membros, a tela o esconde e não havia opção de permitir; (2) quem criou o clube não
 podia sair, só excluir tudo.
 
-**Migration `20261201120000_community_reading_together.sql`: NÃO APLICADA. Chave `COMMUNITY_READING_TOGETHER_ENABLED`: DESLIGADA.** O teste liga a chave
-só na cópia que serve.
+**Migration `20261201120000_community_reading_together.sql`: APLICADA em 01/12/2026, com autorização do dono (ledger `20261201130533`). Chave
+`COMMUNITY_READING_TOGETHER_ENABLED`: LIGADA, com os textos 0.17.** O cabeçalho do arquivo ainda diz "NÃO APLICADA" porque ele fica igual ao que foi
+aplicado (mesmo MD5). Antes, 70/70 funções iguais às do projeto e nenhum clube, membro ou comentário; depois, 72/72, com colunas, gatilho, RLS e
+permissões conferidos. Sem login: cinco funções e duas tabelas recusadas (401; a do gatilho nem é exposta, 404). Nenhuma conta real foi usada.
 - **Progresso:** permissão por pessoa e por clube, desligada por padrão. Sem ela, o servidor envia 0 no lugar do trecho. O nome de um trecho que
   quem olha ainda não alcançou continua oculto. Versões antigas do app mostram "não começou" para quem não permitiu.
 - **Saída:** o membro ativo mais antigo assume (contas pausadas não). Sem outro membro ativo, a saída é recusada; um clube ocultado pela moderação não
   passa adiante. Comentários e código do convite continuam iguais. `created_by` guarda quem criou: na fila de denúncias, é essa pessoa, e não
   quem cuida do clube agora, que aparece como autora do nome e da descrição. Sem a conta dela, o autor fica vazio.
-- **Ordem, se o dono autorizar:** (1) aprovar também os textos: a Política diz que a exclusão da conta apaga "os clubes criados por você", mas passarão a
-  ser os clubes de que a pessoa cuida, e o progresso permitido será visto por outros membros; (2) conferir as funções no servidor e aplicar só
-  esta migration pelo conector (nunca `db push`); (3) conferir permissões e a recusa sem login; (4) ligar a chave, rodar
-  `npm run verify:publish` e publicar com os textos; (5) testar com contas de teste. Aplicar a migration já muda o servidor para todas as versões do
-  app, mesmo com a chave desligada: o trecho deixa de ser enviado e uma chamada direta já permite a saída.
+- **Ordem seguida:** textos aprovados, migration conferida e aplicada, recusa sem login conferida; depois, textos e chave publicados juntos. Desligar a chave
+  só esconde a interface; desfazer no servidor exige outra migration. A regra do progresso vale para todas as versões do app.
 
 **Limites:** o marco é marcado à mão (o leitor não avisa o clube); não há aviso de mensagem nova (aparece ao reabrir ou voltar à página);
 o convite é um código, não um convite direto; o livro é escolhido ao criar o clube e não muda. Quem sai não pode escolher quem assume.
 
 **NÃO TESTADO:** Auth, API, RLS e TOTP reais; Sync do livro; internet instável; Firefox, Safari, leitor de tela e celular real.
 
-**Roteiro manual (duas contas de teste do dono):** no site e no celular, siga os passos 1 a 10 e 12 da §13.4. Depois de ligar a função (no celular,
+**Roteiro manual (duas contas de teste do dono):** no site e no celular, siga os passos 1 a 10 e 12 da §13.4. No site (no celular, só
 num APK novo): Membros → sem permissão, ninguém vê o trecho; ligue em B e confira em A; desligue. Com A e B no clube, A: Sobre → Sair do clube. B precisa
 continuar com a conversa e ver "Cuida do clube". Use apenas livros e textos fictícios ou de domínio público e exclua as contas no fim.

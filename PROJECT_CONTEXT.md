@@ -51,7 +51,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
   fora do ledger); `username-login` publicada com Upstash. Em 30/11, pelo conector Supabase: `20261129120000/120100` (no ledger com o nome do arquivo e a versão
-  do dia da aplicação; não usar `db push`) e `20261130180000` (ledger `20261130202233`), mais a função `account-admin-delete` (`verify_jwt=true`). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
+  do dia da aplicação; não usar `db push`) e `20261130180000` (ledger `20261130202233`); em 01/12, `20261201120000` (ledger `20261201130533`), mais a função `account-admin-delete` (`verify_jwt=true`). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
 
 ## 4. Arquitetura e invariantes
 
@@ -137,7 +137,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Navegação, abas, design system | `app/(tabs)/_layout.tsx`, `src/ui/*` (`Screen` com `StatusBarScrim`) | `src/theme/{tokens,appUi}.ts`, `comp/{AppUi,SettingsLayout,TopHeader}.tsx` | ui-primitives, app-design; `docs/context/design-system.md` |
 | Flashcards, Estudo, Batalha | `app/(tabs)/study.tsx`, `src/presentation/screens/FlashcardStudyScreen.tsx` | `dom/study/*`, `comp/flashcards/*`, `data/local/Flashcard*`, `data/remote/FlashcardBattleRepository.ts`, `app/battle.tsx`, `app/decks`, `app/study`, lembrete `src/presentation/services/reviewReminder.ts` | flashcards, flashcard-*; skill study-flashcards |
 | Leituras de vestibular (25/11) | tela `app/vestibular.tsx` (entrada em `app/(tabs)/study.tsx`, aba Estudo visível para todos); obra aberta no lugar: `comp/study/VestibularBookPanel.tsx` (primeiro a mesma obra já na Biblioteca da conta, depois domínio público via Gutendex + fontes da conta com "Baixar e adicionar", por fim a ficha do catálogo) | `dom/study/vestibularReadings.ts`, `data/study/{VestibularReadingsService,vestibularDependencies}.ts`, Admin `src/admin/presentation/AdminVestibular.tsx` (seção "Leituras de vestibular", só OWNER), `supabase/migrations/20261125120000_vestibular_readings.sql` (listas, sugestões, RPCs do Admin), `20261125120100_vestibular_watch.sql` (robô pg_net/pg_cron); APLICADAS 25/11 + carga `supabase/seed/vestibular-lists-2026-11-25.json` (`scripts/write-vestibular-seed.cjs`) | vestibular-readings, vestibular-schema, vestibular-ui, vestibular-admin, vestibular-download |
-| Comunidade (perfil, pessoas, clubes, fóruns) | `src/community/presentation/*` (abas e janelas em `components.tsx`, denunciar/bloquear/remover em `SafetyMenu.tsx`), rotas só em `app/(tabs)/community/*` | `src/community/{domain,application,data}/*` (trechos e spoilers `domain/reading.ts`, chaves `domain/serverFeatures.ts`), convite `adapters/invite{,.native}.ts`, migrations `*community*` (a `20261130180000`, com a fila `src/admin/presentation/AdminReports.tsx`, está aplicada desde 30/11; a `20261201120000`, da leitura em conjunto, NÃO) | community-*, `test:community:web`; **duas contas:** reading-together, `test:reading-together:web` (servidor local e contas em `scripts/reading-together-local.cjs`); `docs/context/community-estudo.md` (telas, servidor e roteiro em §13.4; leitura em conjunto em §13.5) |
+| Comunidade (perfil, pessoas, clubes, fóruns) | `src/community/presentation/*` (abas e janelas em `components.tsx`, denunciar/bloquear/remover em `SafetyMenu.tsx`), rotas só em `app/(tabs)/community/*` | `src/community/{domain,application,data}/*` (trechos e spoilers `domain/reading.ts`, chaves `domain/serverFeatures.ts`), convite `adapters/invite{,.native}.ts`, migrations `*community*` (a `20261130180000`, com a fila `src/admin/presentation/AdminReports.tsx`, está aplicada desde 30/11; a `20261201120000`, da leitura em conjunto, desde 01/12) | community-*, `test:community:web`; **duas contas:** reading-together, `test:reading-together:web` (servidor local e contas em `scripts/reading-together-local.cjs`); `docs/context/community-estudo.md` (telas, servidor e roteiro em §13.4; leitura em conjunto em §13.5) |
 | Contas no Admin (29/11): painel, visão 360, pausar/banir/excluir, aviso da conta bloqueada | `src/admin/domain/accounts.ts`, `src/admin/presentation/{AdminAccounts,AdminAccount360,AccountActionDialog,panels}.tsx` | `src/admin/data/AdminRepository.ts`, `comp/BlockedAccount.tsx` (aberto por `AccountEntry`), `domain/auth/accountRestriction.ts`; servidor: `supabase/migrations/20261129120{000_account_moderation,100_account_pause_expiry}.sql` e `supabase/functions/account-admin-delete` | account-moderation, account-panel, `test:admin:web` |
 | Planos/cotas e Admin | `src/domain/saas/*`, `app/plan/*`, `src/admin/**`, `app/admin/index.tsx` | `data/saas/SupabaseAccountPlanRepository.ts` | saas-*, admin-* |
 | Textos legais | `src/legal/legalContent.ts`, `app/legal/*` | `src/legal/{legalConfig,thirdPartyNotices.generated}.ts`, `comp/legal/LegalDocumentScreen.tsx` | legal (mostrar texto ao dono antes) |
@@ -220,11 +220,11 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (`AdminMfa.tsx`): linguagem simples, QR code e explicação. Uma chave apareceu numa captura, mas o dono não a usou (30/11): nada a trocar; gerar outra ao configurar.
 - **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
-  de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar e transferir clube.
-- **Leitura em conjunto (30/11, tarefa 8 de 8):** teste com duas contas artificiais, só num servidor local, aprovado duas vezes seguidas e incluído em
-  `verify:publish` e no CI. Permissão para mostrar o trecho e saída de quem criou o clube: prontas e DESLIGADAS; **`20261201120000` NÃO APLICADA** (textos 0.17 aprovados
-  pelo dono em 01/12; textos e chave ligada só na branch `leitura-conjunta-ligada`, que NÃO pode ser publicada antes da migration; FALTA: o dono autorizar a migration; ordem, limites e roteiro em `docs/context/community-estudo.md` §13.5). NÃO TESTADO: Supabase e contas reais, celular.
-  Publicação autorizada pelo dono em 01/12, depois de ele liberar a permissão `workflow` do GitHub (exigida para mudar `validate.yml`). Código no ar em `f1f9d14`, ainda DESLIGADO: CI 46645107088 verde (162/162 e as duas contas no GitHub, duas vezes).
+  de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar clube.
+- **Leitura em conjunto (tarefa 8 de 8), LIGADA em 01/12; APK NÃO:** progresso no clube só com permissão e saída de quem cuida do clube (o membro ativo mais antigo
+  assume, sem aviso). `20261201120000` aplicada e conferida, com autorização do dono, e textos 0.17 aprovados por ele (revisão jurídica pendente). Teste com duas
+  contas artificiais, num servidor local, em `verify:publish` e no CI. FALTA (dono): roteiro da §13.5 de `docs/context/community-estudo.md` com contas de teste.
+  NÃO TESTADO: contas e sessões reais e celular. Apps antigos (v21) mostram "não começou" para quem não permitiu.
 - **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
@@ -251,6 +251,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Leitura em conjunto LIGADA (autorizada pelo dono): `20261201120000` aplicada pelo conector (70/70 funções iguais antes, 72/72 depois; nenhum
+  clube existente; acesso sem login recusado) e textos 0.17. Duas contas artificiais, com a chave ligada, duas vezes. Contas reais e celular NÃO TESTADOS.
 - **01/12** — Bibliotecas: `cross-spawn` 7.1.2 (alerta crítico publicado em 01/12, que reprovava o CI), atualizações compatíveis e `decode-uri-component` 0.5.1 com
   adaptação do Metro no site e no Android (forçar só a versão quebrava a leitura dos endereços). Celular NÃO TESTADO. Com os textos 0.16, no ar em
   `354629c` (CI 46634268305, 161/161; nenhum script de estatísticas em 8 páginas).
@@ -262,6 +264,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
   apagadas e conta conferida; Kotlin, manifesto e 16/16 proteções. Celular NÃO TESTADO; só num APK novo. No ar em `39ea612`; o CI 46544268639
   deu 159/160 porque `reading-diary` falhava perto da meia-noite (erro do teste, corrigido em `4733ef1`; CI verde 46546017999, 160/160).
-- **30/11** — Segurança do site (pedido do dono): CSP calculada a cada build (scripts só do app e por hash), HSTS de 180 dias e fotos de perfil só
-  do Google (o Android recebe num próximo APK); busca por segredos e bloqueio de envio ligados no GitHub. 9/9 testes de navegador e 15/15
-  proteções acusadas. CI verde (46531689938, 160/160); no ar em `0309438`, livros e 18 páginas abertos no site. Login e Drive reais NÃO TESTADOS.

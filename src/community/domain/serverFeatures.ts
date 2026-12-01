@@ -7,7 +7,7 @@ export const COMMUNITY_MODERATION_ENABLED = true;
 
 /**
  * Mostrar o próprio trecho só com permissão e deixar quem criou o clube sair sem apagá-lo. Dependem da migração
- * `20261201120000_community_reading_together.sql`: só publique ligado depois de ela ser autorizada, aplicada e conferida no servidor.
+ * `20261201120000_community_reading_together.sql`, autorizada pelo dono, aplicada e conferida no servidor em 01/12/2026.
  * Trocar ":on" por ":off" esconde a interface, mas não desfaz a migração.
  * O texto é único de propósito: o teste com duas contas usa o mesmo export que vai ao ar e só troca este valor.
  */
