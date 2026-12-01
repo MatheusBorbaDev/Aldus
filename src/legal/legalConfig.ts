@@ -1,4 +1,4 @@
-export const LEGAL_DOCUMENT_VERSION = "0.17";
+export const LEGAL_DOCUMENT_VERSION = "0.18";
 export const LEGAL_EFFECTIVE_DATE = "1 de dezembro de 2026";
 export const LEGAL_REVIEW_STATUS = "Implementação jurídica inicial — revisão profissional pendente";
 

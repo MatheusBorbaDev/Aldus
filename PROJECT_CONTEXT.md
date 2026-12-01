@@ -253,6 +253,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Textos legais 0.18: "Privacidade e Dados" diz que as regras da biblioteca privada estão aplicadas no servidor (conferido no BUG 11) e que
+  faltam testes com contas reais. Frase aprovada pelo dono; revisão jurídica pendente. No Android, só num APK novo.
 - **01/12** — Registros corrigidos: BUG 11 aplicado no servidor (leitura autorizada: 4/4 funções e 5/5 regras iguais), 12 e 13, segurança de 15/11 e REFLOW 03
   (antes, código repetido). A pasta principal precisa de `npm ci` antes do próximo APK. Conta desativada real NÃO TESTADA.
 - **01/12** — Guia de boas-vindas cita os formatos convertidos (frase aprovada pelo dono; mesmo id, sem reaparecer). No Android, só num APK novo.
@@ -262,5 +264,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **01/12** — Bibliotecas: `cross-spawn` 7.1.2 (alerta crítico publicado em 01/12, que reprovava o CI), atualizações compatíveis e `decode-uri-component` 0.5.1 com
   adaptação do Metro no site e no Android (forçar só a versão quebrava a leitura dos endereços). Celular NÃO TESTADO. Com os textos 0.16, no ar em
   `354629c` (CI 46634268305, 161/161; nenhum script de estatísticas em 8 páginas).
-- **01/12** — Textos 0.16 aprovados pelo dono: Termos (pausa, banimento e exclusão de contas) e formatos convertidos (landing, legais, beta, e-mails e
-  ficha da Play). Web Analytics da Cloudflare desligado a pedido do dono: estava ligado desde 25/11, e o texto da beta dizia que não havia coleta.
