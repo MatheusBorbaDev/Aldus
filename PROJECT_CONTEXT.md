@@ -212,7 +212,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   pdf-lib, MIT; o leitor de MOBI/AZW3 é próprio). O arquivo original não é guardado: a conta recebe o EPUB ou PDF convertido. DRM recusado com aviso.
   Limite da conversão: 150 MB no Android, 300 MB no site. CBZ: só progresso, marcador e zoom; **nunca usar `embedPng` do pdf-lib** (laço
   infinito com PNG danificado). PENDENTE: CBR (a biblioteca usa WebAssembly e o código UnRAR tem licença própria; CBR que é ZIP abre), DJVU
-  (DjVu.js é GPL v2+). Textos públicos sobre formatos aprovados e atualizados em 01/12 (landing, legais 0.16, beta, modelos de e-mail e ficha da Play); FALTA, com
+  (DjVu.js é GPL v2+). Textos públicos sobre formatos aprovados e atualizados em 01/12 (landing, legais 0.16, beta, modelos de e-mail, ficha da Play e guia de boas-vindas, com o mesmo id; no Android, o guia só num APK novo); FALTA, com
   autorização, colar o convite no painel do Supabase. Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
   pasta real do Drive. Como testar: Biblioteca → + → Importar arquivo com cada formato; ler, grifar, sair e voltar; importar o mesmo arquivo de novo
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
@@ -251,6 +251,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **01/12** — Guia de boas-vindas cita os formatos convertidos (frase aprovada pelo dono; mesmo id, sem reaparecer). No Android, só num APK novo.
 - **01/12** — Leitura em conjunto LIGADA (autorizada pelo dono): `20261201120000` aplicada pelo conector (70/70 funções iguais antes, 72/72 depois; nenhum
   clube existente; acesso sem login recusado) e textos 0.17. Duas contas artificiais, com a chave ligada, duas vezes. Contas reais e celular NÃO TESTADOS.
   No ar em `89edb82`: CI 46654154247 verde (162/162) e textos 0.17 lidos no site e no `www`.
@@ -262,6 +263,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **30/11** — Leitura em conjunto (tarefa 8): duas contas artificiais e o Admin em navegadores separados, num servidor local, com o roteiro inteiro aprovado
   duas vezes seguidas e tudo apagado; 25/25 proteções acusadas. Permissão de progresso e saída de quem criou o clube DESLIGADAS; `20261201120000` NÃO APLICADA.
   No ar em `f1f9d14` (01/12), CI 46645107088 verde, 162/162.
-- **30/11** — "Abrir com Aldus" também converte TXT, FB2, DOCX, MOBI, AZW3 e CBZ: 11 tipos específicos, nome e tipo reais pelo Android, cópias sempre
-  apagadas e conta conferida; Kotlin, manifesto e 16/16 proteções. Celular NÃO TESTADO; só num APK novo. No ar em `39ea612`; o CI 46544268639
-  deu 159/160 porque `reading-diary` falhava perto da meia-noite (erro do teste, corrigido em `4733ef1`; CI verde 46546017999, 160/160).

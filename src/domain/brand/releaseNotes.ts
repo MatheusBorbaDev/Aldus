@@ -14,7 +14,7 @@ export const RELEASE_NOTES: ReleaseNotes = {
   title: "Boas-vindas ao Aldus",
   heading: "COMO O ALDUS FUNCIONA",
   items: [
-    "Seus livros: o Aldus abre EPUB e PDF que você já tem, do aparelho, do Google Drive ou do acervo de domínio público que vem com o app. Tudo fica na Biblioteca.",
+    "Seus livros: o Aldus abre EPUB e PDF e converte outros formatos compatíveis, sem proteção (DRM), no seu aparelho. Tudo fica na Biblioteca.",
     "Ler: toque nas laterais da página para avançar ou voltar e no meio para mostrar os controles. Em Aparência você escolhe letra, tema, margens e se prefere virar páginas ou rolar.",
     "Grifar: segure o dedo sobre uma palavra e arraste até o fim do trecho. Depois escolha a cor, escreva uma nota ou crie um card.",
     "PDF: o Original mostra a página como foi impressa; a Leitura Livre transforma o PDF em texto corrido, para ajustar a letra como num EPUB.",

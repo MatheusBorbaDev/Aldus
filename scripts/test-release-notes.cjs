@@ -22,6 +22,8 @@ const text = node => typeof node === 'string' ? node : (node.children ?? []).map
 const flush = () => act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); });
 
 (async () => {
+  // Frase aprovada pelo dono em 01/12/2026; o mesmo id não mostra o aviso de novo a quem já viu.
+  assert.equal(RELEASE_NOTES.items[0], 'Seus livros: o Aldus abre EPUB e PDF e converte outros formatos compatíveis, sem proteção (DRM), no seu aparelho. Tudo fica na Biblioteca.'); assert.equal(RELEASE_NOTES.id, '2026-11-25.1');
   assert.equal(shouldShowReleaseNotes(null, false), true); assert.equal(shouldShowReleaseNotes(RELEASE_NOTES.id, false), false); assert.equal(shouldShowReleaseNotes(null, true), false);
   let tree; const mount = async () => { if (tree) await act(async () => tree.unmount()); await act(async () => { tree = create(React.createElement(ReleaseNotesModal)); }); await flush(); };
   const press = async label => { const b = tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === label); assert.ok(b, 'missing ' + label); await act(async () => b.props.onPress()); await flush(); };
