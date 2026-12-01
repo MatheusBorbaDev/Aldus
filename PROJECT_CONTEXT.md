@@ -218,7 +218,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). **Código do autenticador (TOTP), 01/12:** o dono pediu para remover por não
   conseguir validar; a captura indicava a chave colada no campo do código (INFERIDO), e ele escolheu manter a proteção e facilitar. QR code do próprio Supabase (sem biblioteca nem
-  serviço novo), chave escondida, campo só de números e recomeço que apaga só as configurações pela metade. **As regras do servidor não mudaram.** FALTA (dono): tocar em "Começar de
+  serviço novo), chave escondida, campo só de números e recomeço que apaga só as configurações pela metade. No ar em `a97f5d6`. **As regras do servidor não mudaram.** FALTA (dono): tocar em "Começar de
   novo" (a chave da captura, se ainda pendente, deixa de valer) e confirmar um código real. NÃO TESTADO: conta, sessão e aplicativo reais, e Android. Autenticador perdido: só no
   painel do Supabase.
 - **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
@@ -249,7 +249,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Leitura Livre (01/12), revisão pedida pelo dono (rápida, sem perder imagens e o mais precisa possível):** texto (REFLOW 04 a 06) e imagens (PDF WEB 03, segunda parte)
   corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. Negrito e itálico: no ar em `0af0fe8`, só no site. FALTA: fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
   PDFs reais, OCR, Android, Firefox e Safari. Refazer os PDFs já preparados: decisão em aberto (o dono cancelou "manter como estão"). Versão 12 mantida.
-- **Leitura em voz alta REMOVIDA (01/12, pedido do dono):** saíram o botão, o aviso, o teste e o `expo-speech`; a publicação no site foi autorizada pelo dono. No Android, só
+- **Leitura em voz alta REMOVIDA (01/12, pedido do dono):** saíram o botão, o aviso, o teste e o `expo-speech`; no ar em `8d7de96` (conferido no site), com autorização do dono. No Android, só
   num APK novo (o v21 ainda tem a função). A ficha da Play (rascunho) não cita mais a função (frase aprovada pelo dono).
 - Bugs ativos e bloqueios externos (PDF WEB 04, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 
@@ -263,7 +263,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **01/12** — Código do autenticador do Admin refeito com QR code, no código (`AdminMfa.tsx`, `authenticator.ts`), sem mudar as regras do servidor; 34/34 proteções acusadas e
+- **01/12** — Código do autenticador do Admin refeito com QR code, no ar em `a97f5d6` (CI 46771281142, 166/166; textos conferidos no site; `AdminMfa.tsx`, `authenticator.ts`), sem mudar as regras do servidor; 34/34 proteções acusadas e
   teste no navegador (390 e 320 px). Antes: negrito e itálico no ar em `0af0fe8` (CI 46763114538) e leitura em voz alta removida em `8d7de96` (CI 46767359926), conferidos no site.
 - **01/12** — Leitura em voz alta removida a pedido do dono: `useReadAloud.ts`, `speechText.ts`, botão em Conforto, aviso no leitor, teste e `expo-speech`.
   `chapterLanguage` continua no documento do livro; posição e documento não mudaram. Junção e publicação no site autorizadas pelo dono; APK NÃO; celular NÃO TESTADO.
