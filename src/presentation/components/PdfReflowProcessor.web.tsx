@@ -9,7 +9,7 @@ import { assessTextExtractionQuality, isClearlyCorruptedTextExtraction, CORRUPT_
 import { createPdfOcrPlanAsync, createReflowDerivation } from "@/src/data/local/pdfOcrPolicy";
 import { PdfReflowProgress, PdfReflowProcessorProps, reflowProgressLabel } from "@/src/presentation/components/PdfReflowProcessorProps";
 import { createReflowOperation } from "./reflowOperation";
-import { createPictureStore, extractPagePictures, finishPictures, keepFirstRepeated, pagesForWebOcrPlan, placeText, readingRotation } from "./pdfReflowImages";
+import { createPictureStore, extractPagePictures, finishPictures, FontStyle, keepFirstRepeated, pagesForWebOcrPlan, placeText, readFontStyles, readingRotation } from "./pdfReflowImages";
 import { appThemeTokens } from "@/src/theme/tokens";
 
 interface PdfTextItem {
@@ -68,6 +68,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
       .then(async (pdf) => {
         const pages: PdfReflowPageData[] = [];
         const store = createPictureStore();
+        const fonts = new Map<string, FontStyle>();
         // O worker lê a próxima página enquanto esta é processada aqui.
         const load = async (pageNumber: number) => {
           const page = await pdf.getPage(pageNumber);
@@ -86,7 +87,9 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
           const rawItems = textContent.items.filter(isTextItem);
           // Uma página virada é lida no sentido do texto, e as imagens acompanham.
           const viewport = page.getViewport({ scale: 1, rotation: readingRotation(rawItems, page.rotate) });
-          const textItems = placeText(rawItems, viewport);
+          await readFontStyles(page, rawItems, fonts);
+          if (!operation.active) return;
+          const textItems = placeText(rawItems, viewport, fonts);
           const quality = assessTextExtractionQuality(textItems);
           if (quality.totalChars > 0 && isClearlyCorruptedTextExtraction(quality)) {
             if (isPdfReflowDiagnosticsEnabled()) {

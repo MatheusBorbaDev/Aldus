@@ -210,11 +210,34 @@ export function readingRotation(items: Array<Pick<RawTextItem, "str" | "transfor
   return best ? best[0] : ((pageRotation % 360) + 360) % 360;
 }
 
-/** Texto com a posição no sentido de leitura; `y` é contado da base, como o montador espera. */
-export function placeText(items: RawTextItem[], viewport: Pick<PageViewport, "transform" | "height">): PdfReflowTextItem[] {
+export interface FontStyle { bold: boolean; italic: boolean }
+
+/** Estilo pelo nome e pelas marcas da fonte. Inclui as abreviações de editoras ("MinionPro-BoldIt") e as fontes do LaTeX (CMBX10, CMTI10). */
+export function fontStyle(font: { name?: string; bold?: boolean; black?: boolean; italic?: boolean } | null | undefined): FontStyle {
+  const name = (font?.name ?? "").replace(/^[A-Z]{6}\+/, "");
+  return {
+    bold: !!font?.bold || !!font?.black || /bold|heavy|[-, ]black|^(?:CM|SF)(?:BX|SSBX)|-(?:Bd|Blk)(?:It)?$/i.test(name),
+    italic: !!font?.italic || /italic|oblique|^(?:CM|SF)(?:TI|SL|MI|BXTI|SSI)|-(?:\p{L}*)It$/iu.test(name),
+  };
+}
+
+/** Estilos das fontes desta página. A fonte chega pela lista comum do pdf.js, às vezes só depois dos comandos da página. */
+export async function readFontStyles(page: { objs: ObjectStore; commonObjs: ObjectStore }, items: Array<Pick<RawTextItem, "fontName">>, known: Map<string, FontStyle>): Promise<void> {
+  const missing = [...new Set(items.map(item => item.fontName))].filter(name => name && !known.has(name));
+  await Promise.all(missing.map(async name => { known.set(name, fontStyle(await getPdfImageObject(page, name) as Parameters<typeof fontStyle>[0])); }));
+}
+
+/** Itálico feito só inclinando a letra comum: os dois eixos dela deixam de formar um ângulo reto. */
+function isSlanted([a, b, c, d]: number[]): boolean {
+  const size = Math.hypot(a, b) * Math.hypot(c, d);
+  return size > 0 && (a * c + b * d) / size > 0.15;
+}
+
+/** Texto com o estilo e a posição no sentido de leitura; `y` é contado da base, como o montador espera. */
+export function placeText(items: RawTextItem[], viewport: Pick<PageViewport, "transform" | "height">, fonts: Map<string, FontStyle> = new Map()): PdfReflowTextItem[] {
   return items.map(item => {
-    const place = multiply(viewport.transform, item.transform);
-    return { text: item.str, direction: item.dir, x: place[4], y: viewport.height - place[5], width: item.width, height: item.height, fontName: item.fontName, hasEOL: item.hasEOL };
+    const place = multiply(viewport.transform, item.transform), style = fonts.get(item.fontName);
+    return { ...(style?.bold ? { bold: true } : {}), ...(style?.italic || isSlanted(item.transform) ? { italic: true } : {}), text: item.str, direction: item.dir, x: place[4], y: viewport.height - place[5], width: item.width, height: item.height, fontName: item.fontName, hasEOL: item.hasEOL };
   });
 }
 

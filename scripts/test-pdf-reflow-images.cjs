@@ -40,6 +40,15 @@ const box = (x, y, width, height) => ({ x, y, width, height });
   assert.equal(I.readingRotation([item('virado', [0, -12, 12, 0, 0, 0])], 0), 270); assert.equal(I.readingRotation([item('  ', [0, 12, -12, 0, 0, 0])], 180), 180); assert.equal(I.readingRotation([], -90), 270);
   assert.deepEqual((([first]) => [first.text, first.x, first.y])(I.placeText([item('x', [12, 0, 0, 12, 1070, 1700])], { transform: [1, 0, 0, -1, -1000, 1800], height: 800 })), ['x', 70, 700], 'página que não começa no zero');
 
+  // Negrito e itálico pelas marcas, pelo nome da fonte ou pela letra inclinada. Cada fonte é pedida uma vez só.
+  const look = font => { const { bold, italic } = I.fontStyle(font); return (bold ? 'b' : '') + (italic ? 'i' : ''); };
+  for (const [name, expected] of Object.entries({ 'ABCDEF+Georgia-Bold': 'b', 'Times-BoldItalic': 'bi', 'Helvetica-Oblique': 'i', 'MinionPro-It': 'i', 'MinionPro-BoldIt': 'bi', 'ArnoPro-SemiboldIt': 'bi', 'QRSTUV+CMBX10': 'b', CMTI10: 'i', CMSL12: 'i', SFBX1095: 'b', 'Frutiger-Blk': 'b', 'Roboto Black': 'b', 'Times-Roman': '', Blackadder: '', 'Garamond-Italian': '', CMR10: '', 'Kit-Regular': '', Summit: '' })) assert.equal(look({ name }), expected, name);
+  assert.deepEqual([look({ name: 'F1', bold: true }), look({ name: 'F1', black: true }), look({ name: 'F1', italic: true }), look({}), look(undefined)], ['b', 'b', 'i', '', '']);
+  let asked = 0; const fontPage = { objs: { get() { throw Error('lista errada'); } }, commonObjs: { get(id, callback) { asked++; setTimeout(() => callback(id === 'g_f2' ? { name: 'X-Bold' } : null), 5); } } }, fonts = new Map();
+  for (let n = 0; n < 2; n++) await I.readFontStyles(fontPage, [{ fontName: 'g_f1' }, { fontName: 'g_f2' }, { fontName: 'g_f2' }], fonts); assert.equal(asked, 2); assert.deepEqual(fonts.get('g_f2'), { bold: true, italic: false }); assert.deepEqual(fonts.get('g_f1'), { bold: false, italic: false });
+  const flat = { transform: [1, 0, 0, -1, 0, 800], height: 800 }, styleOf = (transform, fontName = 'g_f1') => { const [{ bold, italic }] = I.placeText([{ ...item('x', transform), fontName }], flat, fonts); return [bold, italic]; };
+  assert.deepEqual([styleOf([12, 0, 0, 12, 0, 0]), styleOf([12, 0, 0, 12, 0, 0], 'g_f2'), styleOf([12, 0, 3.2, 12, 0, 0]), styleOf([0, 12, -12, 3.2, 0, 0]), styleOf([0, 12, -12, 0, 0, 0])], [[undefined, undefined], [true, undefined], [undefined, true], [undefined, true], [undefined, undefined]]);
+
   // Comandos do pdf.js: posição nos blocos, rotação, texto invisível, caminhos só de recorte e imagens repetidas ou em grupo.
   const { OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const read = (...steps) => F.readDrawings(steps.map(([op]) => { assert.ok(OPS[op], op); return OPS[op]; }), steps.map(([, args]) => args ?? null), OPS, VIEW, PAGE);

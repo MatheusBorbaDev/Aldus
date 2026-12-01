@@ -7,11 +7,12 @@ import {
   PdfReflowPageData,
   PdfReflowTextItem,
   PdfReflowTocEntry,
+  PdfTextStyle,
 } from "@/src/domain/types/pdfReader";
 import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { validateReflowPagesSteps } from "./pdfReflowQuality";
 import { runCooperatively } from "@/src/core/utils/cooperativeWork";
-import { bodyFont, findPageFurniture, HyphenWords, MARGIN, median, placeImages, readPageLines, startsParagraph, VisualLine } from "./pdfReflowLayout";
+import { bodyFont, findPageFurniture, HyphenWords, inkLength, MARGIN, median, placeImages, readPageLines, startsParagraph, styleRanges, VisualLine } from "./pdfReflowLayout";
 
 interface FlowParagraph {
   /**
@@ -22,6 +23,8 @@ interface FlowParagraph {
   pageNumber: number;
   last: VisualLine;
   count: number;
+  /** Estilos de cada linha e quantas letras dela ficaram (o hífen da quebra pode sair). */
+  styles: Array<{ codes: string; length: number }>;
 }
 
 export function buildPdfReflowDocument(
@@ -67,7 +70,8 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
     if (!text) return null;
     characterCount += text.length;
     textPages.add(flow.pageNumber);
-    return { type: "paragraph", text, pageNumber: flow.pageNumber };
+    const styles = flow.styles.some((line) => line.codes) ? styleRanges(text, flow.styles.map((line) => (line.codes || "0".repeat(line.length)).slice(0, line.length)).join("")) : undefined;
+    return { type: "paragraph", text, ...(styles ? { styles } : {}), pageNumber: flow.pageNumber };
   };
   const flushNote = () => {
     const block = note && blockOf(note);
@@ -136,7 +140,7 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         flushParagraph();
         endToc();
         tocMode = true;
-        tocTitle = { type: "heading", text, level: 2, pageNumber: page.pageNumber };
+        tocTitle = { type: "heading", text, ...headingStyles(text, line), level: 2, pageNumber: page.pageNumber };
         continue;
       }
 
@@ -152,6 +156,8 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         const title: { line: VisualLine; block: PdfReflowBlock } = openTitle;
         openTitle = null;
         if (isUpper(text) && !CHAPTER.test(text) && title.line.region === line.region && !startsParagraph(title.line, line, 1, title.block.text!)) {
+          const offset = title.block.text!.length + 1, more = headingStyles(text, line).styles?.map((range) => ({ ...range, start: range.start + offset, end: range.end + offset }));
+          if (more) title.block.styles = [...(title.block.styles ?? []), ...more];
           title.block.text = `${title.block.text} ${text}`;
           chapters[chapters.length - 1].title = title.block.text;
           openTitle = { line, block: title.block };
@@ -178,7 +184,7 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         } else {
           currentChapter.title = chapterHeading;
         }
-        const block: PdfReflowBlock = { type: "heading", text: chapterHeading, level: 1, pageNumber: page.pageNumber };
+        const block: PdfReflowBlock = { type: "heading", text: chapterHeading, ...headingStyles(chapterHeading, line), level: 1, pageNumber: page.pageNumber };
         chapters[chapters.length - 1].blocks.push(block);
         if (isUpper(chapterHeading)) openTitle = { line, block };
         continue;
@@ -189,6 +195,7 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         chapters[chapters.length - 1].blocks.push({
           type: "heading",
           text,
+          ...headingStyles(text, line),
           level: line.fontSize >= bodyFontSize * 1.5 ? 1 : 2,
           pageNumber: page.pageNumber,
         });
@@ -264,11 +271,18 @@ function isDropCapImage(
 }
 
 function openFlow(line: VisualLine, text: string): FlowParagraph {
-  return { parts: [text], pageNumber: line.pageNumber, last: line, count: 1 };
+  return { parts: [text], pageNumber: line.pageNumber, last: line, count: 1, styles: [{ codes: line.styles, length: inkLength(text) }] };
+}
+
+/** O título já aparece em negrito; só o itálico acrescenta algo. */
+function headingStyles(text: string, line: VisualLine): { styles?: PdfTextStyle[] } {
+  const styles = styleRanges(text, line.styles, 2);
+  return styles ? { styles } : {};
 }
 
 function continueFlow(flow: FlowParagraph, line: VisualLine, text: string, words: HyphenWords): void {
-  appendWrappedLine(flow.parts, text, words);
+  if (appendWrappedLine(flow.parts, text, words)) flow.styles[flow.styles.length - 1].length -= 1;
+  flow.styles.push({ codes: line.styles, length: inkLength(text) });
   flow.pageNumber = line.pageNumber;
   flow.last = line;
   flow.count += 1;
@@ -342,17 +356,20 @@ function paragraphEnd(parts: string[], length = 64): string {
 
 /**
  * Same result as joining the whole text with the next line (hyphenated word rejoined, soft hyphen and trailing space dropped,
- * otherwise one space), but touching only the end of the last piece: linear in the size of the book.
+ * otherwise one space), but touching only the end of the last piece: linear in the size of the book. True when a hyphen was dropped.
  */
-function appendWrappedLine(parts: string[], next: string, words: HyphenWords): void {
+function appendWrappedLine(parts: string[], next: string, words: HyphenWords): boolean {
   const last = parts.length - 1;
   if (/[\p{L}][\-\u00ad]$/u.test(paragraphEnd(parts, 2)) && /^\p{Ll}/u.test(next)) {
-    if (!words.keeps(paragraphEnd(parts), next)) parts[last] = parts[last].slice(0, -1);
+    const dropped = !words.keeps(paragraphEnd(parts), next);
+    if (dropped) parts[last] = parts[last].slice(0, -1);
     parts.push(next);
-    return;
+    return dropped;
   }
+  const soft = parts[last].endsWith("\u00ad");
   parts[last] = parts[last].replace(/[\u00ad]$/u, "").trimEnd();
   parts.push(` ${next.trimStart()}`);
+  return soft;
 }
 
 function isPunctuationStart(text: string): boolean {
@@ -463,10 +480,10 @@ function* storedChapterSteps(bookId: string, document: PdfReflowDocument): Gener
         fragments.push(`<figure${className}><img data-pdf-reflow-image="true" src="${src}" alt="${alt}"${style} /></figure>`);
       } else if (block.type === "heading") {
         const level = Math.min(3, Math.max(1, block.level ?? 2));
-        const text = yield* escapeHtmlSteps(block.text ?? "");
+        const text = yield* styledHtmlSteps(block);
         fragments.push(`<h${level}>${text}</h${level}>`);
       } else {
-        const text = yield* escapeHtmlSteps(block.text ?? "");
+        const text = yield* styledHtmlSteps(block);
         fragments.push(`<p>${text}</p>`);
       }
     }
@@ -484,6 +501,21 @@ function* storedChapterSteps(bookId: string, document: PdfReflowDocument): Gener
     });
   }
   return chapters;
+}
+
+/** Texto do bloco com `<strong>` e `<em>`. As letras são as mesmas, na mesma ordem: grifos e posições não mudam. */
+function* styledHtmlSteps(block: PdfReflowBlock): Generator<void, string> {
+  const text = block.text ?? "", parts: string[] = [];
+  let from = 0;
+  for (const { start, end, bold, italic } of block.styles ?? []) {
+    // Um trecho fora do lugar (registro danificado) é ignorado; o texto continua inteiro.
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < from || end <= start || end > text.length) continue;
+    parts.push(yield* escapeHtmlSteps(text.slice(from, start)), bold ? "<strong>" : "", italic ? "<em>" : "");
+    parts.push(yield* escapeHtmlSteps(text.slice(start, end)), italic ? "</em>" : "", bold ? "</strong>" : "");
+    from = end;
+  }
+  parts.push(yield* escapeHtmlSteps(text.slice(from)));
+  return parts.join("");
 }
 
 function escapeHtml(value: string): string {

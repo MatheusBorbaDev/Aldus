@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), Module = require('node:module'), ts = require('typescript');
 require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, file);
 const resolve = Module._resolveFilename; Module._resolveFilename = function (name, ...rest) { return resolve.call(this, name.startsWith('@/') ? path.resolve(__dirname, '..', name.slice(2)) : name, ...rest); };
-const { buildPdfReflowDocument } = require('../src/data/local/PdfReflowDocumentBuilder.ts'), { PDFDocument, StandardFonts } = require('pdf-lib');
+const { buildPdfReflowDocument, toStoredReflowChapters } = require('../src/data/local/PdfReflowDocumentBuilder.ts'), { PDFDocument, StandardFonts } = require('pdf-lib');
 
 const WORDS = 'casa rio cartas antigas ninguém sabia quem tinha escrito naquela tarde de chuva enquanto cidade dormia menino abriu janela para ouvir vento entre árvores quintal velho caderno mapas ilhas distantes'.split(' ');
 /** Frases sempre iguais, com começo e fim reconhecíveis. */
@@ -125,6 +125,24 @@ if (require.main === module) (async () => {
   assert.deepEqual(failed, []);
   // Estas sementes não serviram para criar as regras. A separação pode faltar só onde o PDF não a mostra (linha cheia no fim da coluna ou da página).
   const random = await checkDrawn([...Array.from({ length: 60 }, (_, i) => 700001 + i), 300048, 300076, 300234]); assert.deepEqual(random.failed, []); assert.ok(random.right >= random.cuts * 0.99, `${random.right}/${random.cuts} parágrafos separados`);
+  // Negrito e itálico: o estilo acompanha a letra certa depois de juntar linhas, tirar o hífen e arrumar espaços, e o texto não muda.
+  const at = (text, x, y, more = {}) => ({ text, direction: 'ltr', x, y, width: text.length * 5, height: 12, fontName: 'f', hasEOL: false, ...more }), B = { bold: true }, T = { italic: true };
+  const styled = items => buildPdfReflowDocument([{ pageNumber: 1, pageWidth: 595, pageHeight: 842, images: [], textItems: items }], 1), marks = block => (block.styles ?? []).map(({ start, end, bold, italic }) => [block.text.slice(start, end), bold ? 'b' : '', italic ? 'i' : ''].join('|'));
+  const filler = [0, 1, 2].map(n => at('outra linha comum de um livro que enche a largura toda da página em que está', 70, 500 - n * 16));
+  let doc = styled([at('O menino leu ', 70, 600), at('Dom', 135, 600, T), at(' ', 150, 600), at('Casmurro', 155, 600, T), at(' e achou a palavra muito impor', 195, 600), at('-', 345, 600), at('tante', 70, 584, B), at(' naquela tarde, ', 95, 584), at('com', 175, 584, { ...B, ...T }), at(' todos.', 190, 584), ...filler]);
+  let [first] = doc.chapters[0].blocks; assert.equal(first.text, 'O menino leu Dom Casmurro e achou a palavra muito importante naquela tarde, com todos.'); assert.deepEqual(marks(first), ['Dom Casmurro||i', 'tante|b|', 'com|b|i']);
+  doc = styled([at('A carta era <velha> & ', 70, 600), at('antiga, anti\u00ad', 180, 600, T), at('quíssima', 70, 584, T), at(' mesmo.', 110, 584), ...filler]); [first] = doc.chapters[0].blocks;
+  assert.deepEqual(marks(first), [first.text.slice(22, first.text.indexOf(' mesmo')) + '||i'], 'o estilo continua na linha de baixo');
+  const html = toStoredReflowChapters('livro', doc)[0].html; assert.ok(html.includes('A carta era &lt;velha&gt; &amp; <em>antiga, anti'), html.slice(0, 200)); assert.equal(html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim(), doc.chapters[0].blocks.map(block => block.text).join('\n'), 'as mesmas letras, na mesma ordem');
+  doc = styled([at('outra palavra de um livro que enche quase toda a largura da página ', 70, 600), at('muito­', 405, 600, { ...T, width: 45 }), at('Dom', 70, 584, B), at(' Pedro leu.', 88, 584), ...filler]); assert.deepEqual(marks(doc.chapters[0].blocks[0]), ['muito||i', 'Dom|b|'], 'hífen invisível antes de maiúscula');
+  doc = styled([at('A C A S A', 70, 700, { ...B, height: 20 }), at('Um título com ', 70, 650, { ...B, height: 20, width: 100 }), at('itálico', 172, 650, { ...B, ...T, height: 20, width: 50 }), ...filler]); const headings = doc.chapters[0].blocks.filter(block => block.type === 'heading');
+  assert.deepEqual(headings.map(marks), [[], ['itálico||i']], 'no título, só o itálico');
+  doc = styled([at('CAPÍTULO I / NINGUÉM SABIA QUEM TINHA ESCRITO AQUELAS CARTAS DE ', 70, 700, { width: 440 }), at('DOM', 70, 684, T), at(' PEDRO', 85, 684), ...filler]); assert.deepEqual(doc.chapters[0].blocks[0].styles.map(({ start, end }) => doc.chapters[0].blocks[0].text.slice(start, end)), ['DOM'], 'título em duas linhas: ' + doc.chapters[0].title);
+  doc = styled([at('Texto com nota', 70, 600), at('1', 140.5, 605, { ...B, height: 7, width: 3 }), at(' e continuação.', 144, 600), ...filler]); assert.deepEqual(marks(doc.chapters[0].blocks[0]), ['¹|b|'], 'número de nota');
+  assert.equal(styled(filler).chapters[0].blocks.some(block => 'styles' in block), false, 'sem estilo, o registro não muda');
+  for (const styles of [[{ start: -1, end: 4, bold: true }], [{ start: 3, end: 900, bold: true }], [{ start: 4, end: 2, italic: true }], [{ start: 0.5, end: 2, bold: true }]]) assert.equal(toStoredReflowChapters('x', { chapters: [{ title: 't', blocks: [{ type: 'paragraph', text: 'Texto inteiro', styles, pageNumber: 1 }] }], toc: [] })[0].html, '<body><article><p>Texto inteiro</p></article></body>', 'estilo danificado nunca apaga texto');
+  assert.ok(toStoredReflowChapters('x', { chapters: [{ title: 't', blocks: [{ type: 'paragraph', text: 'abcdef', styles: [{ start: 0, end: 4, bold: true }, { start: 2, end: 6, italic: true }, { start: 4, end: 6, bold: true, italic: true }], pageNumber: 1 }] }], toc: [] })[0].html.includes('<p><strong>abcd</strong><strong><em>ef</em></strong></p>'), 'trechos que se cruzam não repetem letra');
+
   // Livro de verdade, em domínio público, que vem com o app: nenhuma letra some, e todo capítulo continua com o título completo.
   const book = await extractBytes(fs.readFileSync('assets/Livros/memórias postumas.pdf')), result = buildPdfReflowDocument(book, book.length), titles = result.chapters.map(chapter => chapter.title);
   const source = letters(book.flatMap(page => page.textItems.map(item => item.text)).join(' ')), kept = letters(result.chapters.flatMap(chapter => chapter.blocks.map(block => block.text ?? '')).join(' '));

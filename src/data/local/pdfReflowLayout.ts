@@ -2,7 +2,7 @@
  * Leitura da página de um PDF para a Leitura Livre, comum ao site e ao Android: colunas, linhas, números elevados, notas de rodapé, cabeçalhos
  * repetidos e fim de parágrafo. Regra principal: na dúvida, o texto fica. Conferido bloco a bloco em `scripts/test-pdf-reflow-precision.cjs`.
  */
-import type { PdfReflowImage, PdfReflowPageData, PdfReflowTextItem } from "@/src/domain/types/pdfReader";
+import type { PdfReflowImage, PdfReflowPageData, PdfReflowTextItem, PdfTextStyle } from "@/src/domain/types/pdfReader";
 
 export type LayoutItem = PdfReflowTextItem & { fontSize: number };
 
@@ -24,6 +24,8 @@ export interface VisualLine {
   /** Linha com espaços bem largos entre as partes, como a de uma tabela. */
   tabular: boolean;
   note: boolean;
+  /** Estilo de cada letra, sem contar espaços: 0 comum, 1 negrito, 2 itálico, 3 os dois. Vazio quando a linha não tem nenhum. */
+  styles: string;
 }
 
 const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
@@ -126,6 +128,32 @@ function attachRaised(rows: LayoutItem[][]): LayoutItem[][] {
   return kept.map((row, at) => [...row, ...(moved.get(at) ?? [])].sort((a, b) => a.x - b.x)).filter(row => row.some(item => item.text.trim()));
 }
 
+/** Quantidade de letras e sinais, sem os espaços: só eles guardam o estilo, porque a montagem só muda espaços. */
+export const inkLength = (text: string): number => text.replace(/\s/gu, "").length;
+
+function styleCodes(row: LayoutItem[], text: string): string {
+  if (!row.some(item => item.bold || item.italic)) return "";
+  const codes = row.map(item => String((item.bold ? 1 : 0) + (item.italic ? 2 : 0)).repeat(inkLength(item.text))).join("");
+  // Se a conta não fechar, o texto fica sem estilo: nunca com o estilo na letra errada.
+  return codes.length === inkLength(text) && /[1-3]/.test(codes) ? codes : "";
+}
+
+/** Trechos com estilo. O espaço entre duas letras do mesmo estilo também faz parte. `keep` limita os estilos: 2 deixa só o itálico. */
+export function styleRanges(text: string, codes: string, keep = 3): PdfTextStyle[] | undefined {
+  if (!codes || codes.length !== inkLength(text)) return undefined;
+  const ranges: PdfTextStyle[] = [];
+  let ink = 0, style = 0, start = 0, end = 0;
+  const close = () => { if (style) ranges.push({ start, end, ...(style & 1 ? { bold: true } : {}), ...(style & 2 ? { italic: true } : {}) }); };
+  for (let at = 0; at < text.length; at += 1) {
+    if (/\s/u.test(text[at])) continue;
+    const next = Number(codes[ink++]) & keep;
+    if (next !== style) { close(); style = next; start = at; }
+    end = at + 1;
+  }
+  close();
+  return ranges.length ? ranges : undefined;
+}
+
 /** Linhas da página, na ordem de leitura. `columns` passa de uma página para a outra. */
 export function readPageLines(page: PdfReflowPageData, reconstruct: (items: LayoutItem[]) => string, columns: number[] = []): VisualLine[] {
   const items: LayoutItem[] = page.textItems.map(item => ({ ...item, fontSize: Math.max(6, item.height || 12) }));
@@ -135,7 +163,7 @@ export function readPageLines(page: PdfReflowPageData, reconstruct: (items: Layo
       const filled = row.filter(item => item.text.trim()), text = reconstruct(row), fontSize = median(filled.map(item => item.fontSize)), x = filled[0].x;
       const width = Math.max(...filled.map(right)) - x, word = text.trim().split(/\s/u)[0] ?? "";
       const tabular = filled.some((item, at) => at > 0 && item.x - right(filled[at - 1]) > fontSize * 2);
-      return { pageNumber: page.pageNumber, pageHeight: page.pageHeight, text, x, y: median(filled.map(item => item.y)), width, fontSize, pageLeft: 0, region, firstWord: width * Math.min(1, word.length / Math.max(1, text.trim().length)), tabular, note: false };
+      return { pageNumber: page.pageNumber, pageHeight: page.pageHeight, text, x, y: median(filled.map(item => item.y)), width, fontSize, pageLeft: 0, region, firstWord: width * Math.min(1, word.length / Math.max(1, text.trim().length)), tabular, note: false, styles: styleCodes(row, text) };
     });
     const size = bodyFont(built), body = built.filter(line => Math.abs(line.fontSize - size) <= size * 0.1 && line.text.trim().length > 1);
     const edges = body.map(line => line.x + line.width).sort((a, b) => b - a), lefts = body.map(line => line.x).sort((a, b) => a - b);

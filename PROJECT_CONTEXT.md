@@ -244,7 +244,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
 - **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido e no ar em `e33c02f`, só no site. NÃO TESTADO: Firefox atual e Safari real.
 - **Leitura Livre (01/12), revisão pedida pelo dono (rápida, sem perder imagens e o mais precisa possível):** texto (REFLOW 04 a 06) e imagens (PDF WEB 03, segunda parte)
-  corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. FALTA: itálico, negrito, fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
+  corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. Negrito e itálico: no código, só no site. FALTA: fórmulas, letra capitular, tabelas como tabela e PDF WEB 04; testar
   PDFs reais, OCR, Android, Firefox e Safari. Refazer os PDFs já preparados: decisão em aberto (o dono cancelou "manter como estão"). Versão 12 mantida.
 - Bugs ativos e bloqueios externos (PDF WEB 04, LEITOR 01, BUG 02, 03, 06, 08, 13, INSTALAÇÃO 01, GRIFO 01, GRIFO 03, REFLOW 03; falta testar com conta real: BUG 11): ver BUGS_ATUAIS.md.
 

@@ -16,7 +16,13 @@ export interface PdfReflowTextItem {
   height: number;
   fontName: string;
   hasEOL: boolean;
+  /** Estilo da fonte, quando a extração informa (por enquanto, só o site). */
+  bold?: boolean;
+  italic?: boolean;
 }
+
+/** Trecho em negrito ou itálico, por posição no texto do bloco. O texto em si nunca muda. */
+export interface PdfTextStyle { start: number; end: number; bold?: boolean; italic?: boolean }
 
 export interface PdfReflowImage {
   src: string;
@@ -31,6 +37,7 @@ export interface PdfReflowImage {
 export interface PdfReflowBlock {
   type: "heading" | "paragraph" | "image";
   text?: string;
+  styles?: PdfTextStyle[];
   level?: number;
   src?: string;
   alt?: string;
