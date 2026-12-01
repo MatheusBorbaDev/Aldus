@@ -256,6 +256,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **01/12** — REFLOW 03: a Leitura Livre não junta mais palavras de uma letra das frases ("a e e a", "livro o"); títulos espaçados continuam juntos. Textos
   já preparados mantidos (versão 12, decisão do dono). 15/15 proteções acusadas e PDFs de verdade; Android, OCR e PDFs reais variados NÃO TESTADOS.
+  No ar em `ea7246d`: CI 46676369410 (163/163); no site, 96/96 parágrafos do PDF fictício iguais.
 - **01/12** — Textos legais 0.18: "Privacidade e Dados" diz que as regras da biblioteca privada estão aplicadas no servidor (conferido no BUG 11) e que
   faltam testes com contas reais. Frase aprovada pelo dono; revisão jurídica pendente. No Android, só num APK novo.
 - **01/12** — Registros corrigidos: BUG 11 aplicado no servidor (leitura autorizada: 4/4 funções e 5/5 regras iguais), 12 e 13, segurança de 15/11 e REFLOW 03
