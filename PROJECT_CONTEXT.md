@@ -222,8 +222,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
   de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar e transferir clube.
 - **Leitura em conjunto (30/11, tarefa 8 de 8):** teste com duas contas artificiais, só num servidor local, aprovado duas vezes seguidas e incluído em
-  `verify:publish` e no CI. Permissão para mostrar o trecho e saída de quem criou o clube: prontas e DESLIGADAS; **`20261201120000` NÃO APLICADA** (FALTA: o dono
-  autorizar a migration e aprovar os textos; ordem, limites e roteiro em `docs/context/community-estudo.md` §13.5). NÃO TESTADO: Supabase e contas reais, celular.
+  `verify:publish` e no CI. Permissão para mostrar o trecho e saída de quem criou o clube: prontas e DESLIGADAS; **`20261201120000` NÃO APLICADA** (textos 0.17 aprovados
+  pelo dono em 01/12; textos e chave ligada só na branch `leitura-conjunta-ligada`, que NÃO pode ser publicada antes da migration; FALTA: o dono autorizar a migration; ordem, limites e roteiro em `docs/context/community-estudo.md` §13.5). NÃO TESTADO: Supabase e contas reais, celular.
   Publicação autorizada pelo dono em 01/12, depois de ele liberar a permissão `workflow` do GitHub (exigida para mudar `validate.yml`). Código no ar em `f1f9d14`, ainda DESLIGADO: CI 46645107088 verde (162/162 e as duas contas no GitHub, duas vezes).
 - **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.

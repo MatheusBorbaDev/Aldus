@@ -7,8 +7,9 @@ export const COMMUNITY_MODERATION_ENABLED = true;
 
 /**
  * Mostrar o próprio trecho só com permissão e deixar quem criou o clube sair sem apagá-lo. Dependem da migração
- * `20261201120000_community_reading_together.sql`, NÃO APLICADA: ficam desligados até o dono autorizar. Para ligar, troque ":off" por ":on".
+ * `20261201120000_community_reading_together.sql`: só publique ligado depois de ela ser autorizada, aplicada e conferida no servidor.
+ * Trocar ":on" por ":off" esconde a interface, mas não desfaz a migração.
  * O texto é único de propósito: o teste com duas contas usa o mesmo export que vai ao ar e só troca este valor.
  */
-const READING_TOGETHER: string = "community-reading-together:off";
+const READING_TOGETHER: string = "community-reading-together:on";
 export const COMMUNITY_READING_TOGETHER_ENABLED = READING_TOGETHER.endsWith(":on");

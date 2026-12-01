@@ -1,8 +1,8 @@
 // Leitura em conjunto com duas contas (30/11/2026, tarefa 8): o site exportado (`npm run export:web`) em navegadores separados ao mesmo tempo
 // (Playwright), uma pessoa em cada um, mais o Admin. Servidor LOCAL (`reading-together-local.cjs`): PostgreSQL em memória com as migrations
 // reais; Auth e REST simulados. Nada sai do computador. Cada rodada cria as contas, faz o roteiro inteiro e apaga tudo; são duas seguidas.
-// A migration nova ainda não foi aplicada: o teste liga a chave `community-reading-together` só na cópia que ele serve. Primeiro confere o
-// export como vai ao ar (chave como está) num servidor sem a migration. Não comprova contas, Auth, RLS gerenciada, celular ou aviso em tempo real.
+// Com a chave `community-reading-together` desligada, o teste a liga só na cópia que serve, e antes confere o export como está num servidor
+// sem a migration. Com ela ligada, usa o export exatamente como vai ao ar. Não comprova contas, Auth, RLS gerenciada, celular ou aviso em tempo real.
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
 const { chromium } = require('../.expo/playwright-test/node_modules/playwright-core');
 const { browserPath } = require('./browser-path.cjs');

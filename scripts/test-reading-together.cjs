@@ -2,7 +2,7 @@
 // PostgreSQL local (PGlite), com duas contas artificiais apagadas no fim. Também a tela e o gateway, com a chave desligada e ligada.
 // Nunca fala com o Supabase; não comprova Auth, PostgREST, RLS gerenciada nem a aplicação da migration.
 const assert = require('node:assert/strict'), fs = require('node:fs');
-const { localServer, READING_TOGETHER } = require('./reading-together-local.cjs');
+const { localServer } = require('./reading-together-local.cjs');
 
 async function server() {
   const s = await localServer({ readingTogether: false }), { raw, as, db, ids, id } = s;
@@ -82,13 +82,15 @@ async function server() {
   await db.close();
 }
 
-/** A tela do clube e o gateway com a chave desligada (como vai ao ar) e ligada. */
+/** A tela do clube e o gateway com a chave desligada e ligada (como vai ao ar). */
 async function screen() {
   const React = require('../.expo/auth-test-tools/node_modules/react'), { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer'); global.IS_REACT_ACT_ENVIRONMENT = true;
   const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-00000000000b', CLUB = '10000000-0000-4000-8000-000000000001';
   const plain = require('./community-test-loader.cjs')();
-  assert.equal(plain('src/community/domain/serverFeatures').COMMUNITY_READING_TOGETHER_ENABLED, false, 'desligada até a migration ser autorizada e aplicada');
-  assert.match(fs.readFileSync(`supabase/migrations/${READING_TOGETHER}.sql`, 'utf8'), /NÃO APLICADA/);
+  assert.equal(plain('src/community/domain/serverFeatures').COMMUNITY_READING_TOGETHER_ENABLED, true, 'ligada junto com os textos que explicam a função');
+  const legal = fs.readFileSync('src/legal/legalContent.ts', 'utf8');
+  for (const text of ['só aparece para os outros membros se você permitir', 'os clubes dos quais você cuida no momento da exclusão', 'O membro ativo que está no clube há mais tempo passa a cuidar dele']) assert.ok(legal.includes(text), 'a função ligada precisa do texto: ' + text);
+  assert.ok(!legal.includes('incluindo os clubes criados por você'), 'o texto antigo da exclusão não vale com a função ligada');
   const clubs = plain('src/community/domain/clubs'), row = (me, members) => ({ club: { id: CLUB, name: 'Clube', description: '', book_title: 'Livro', milestones: ['Um', 'Dois', 'SEGREDO'], owner_id: A, invite_code: 'ABCDE12345' }, me, members });
   const person = (user_id, username, extra) => ({ user_id, username, display_name: null, role: 'member', reached_milestone: 0, ...extra });
   const today = clubs.parseClubDetail(row({ role: 'owner', reached_milestone: 1 }, [person(B, 'bob', { reached_milestone: 2 })]));
@@ -139,5 +141,5 @@ async function screen() {
   const before = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts['verify:publish'], ci = fs.readFileSync('.github/workflows/validate.yml', 'utf8');
   for (const steps of [before, ci]) assert.ok(steps.indexOf('export:web') > 0 && steps.indexOf('npm run test:reading-together:web') > steps.indexOf('export:web'));
   await server(); await screen();
-  console.log('PASS reading together (OFF until the migration is applied): progress is sent only with each person\'s permission, per club; when the person in charge leaves, the oldest active member takes over and the conversation stays; the report queue keeps who wrote the club; two artificial accounts created and removed with nothing left. Local PGlite only.');
+  console.log('PASS reading together (ON, with its texts): progress is sent only with each person\'s permission, per club; when the person in charge leaves, the oldest active member takes over and the conversation stays; the report queue keeps who wrote the club; two artificial accounts created and removed with nothing left. Local PGlite only.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
