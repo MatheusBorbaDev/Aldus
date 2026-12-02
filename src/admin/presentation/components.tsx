@@ -31,11 +31,11 @@ export function ConfirmChange({change,onClose,onSaved,onDenied}:{change:PendingC
   const result=await adminRepository.change(requestId,change.target,change.revision,change.command,reason,confirmation,new AbortController().signal);
   if(result.ok){onSaved();onClose();}
   else if(result.code==='conflict')setError('O recurso mudou. Feche, atualize os dados e revise a ação.');
-  else if(result.code==='forbidden_or_mfa'){setError('Permissão revogada ou código do autenticador vencido. Feche e confirme um código novo.');onDenied();}
+  else if(result.code==='forbidden_or_mfa'){setError('Permissão revogada ou confirmação vencida. Feche e atualize a página.');onDenied();}
   else setError(result.code==='rate_limit'?'Limite de operações atingido. Aguarde um minuto.':'O servidor rejeitou a configuração. Revise os campos.');
  }catch{setError('Resposta indisponível. Tentar novamente usa o mesmo identificador e evita duplicar a ação.');}finally{setBusy(false);}}
  return <Modal visible transparent animationType="fade" onRequestClose={()=>{if(!busy)onClose();}}><View style={styles.scrim}><ScrollView keyboardShouldPersistTaps="handled" accessibilityViewIsModal style={[styles.dialog,{backgroundColor:palette.surface,borderColor:palette.border,maxHeight:'90%'}]}>
-  <Text style={[styles.heading,{color:palette.text}]}>{change.title}</Text><Label>{change.description}</Label><Muted>Recurso: {change.target}. A ação será auditada e exige um código do autenticador confirmado nos últimos 10 minutos.</Muted>
+  <Text style={[styles.heading,{color:palette.text}]}>{change.title}</Text><Label>{change.description}</Label><Muted>Recurso: {change.target}. A ação será auditada.</Muted>
   <Field label="Motivo administrativo (mínimo 8 caracteres, sem dados sensíveis)" value={reason} onChange={v=>{setReason(v);setRequestId(newLibraryId());}}/>
   <Field label={`Digite CONFIRMAR ${change.target}`} value={confirmation} onChange={setConfirmation}/>
   {!!error&&<Label>{error}</Label>}<View style={rowStyle}><Button title={busy?'Salvando…':'Confirmar operação'} disabled={busy||reason.trim().length<8||confirmation!==`CONFIRMAR ${change.target}`} onPress={()=>void submit()}/><Button title="Cancelar" disabled={busy} onPress={onClose}/></View>

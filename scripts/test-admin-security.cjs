@@ -89,6 +89,14 @@ const assert=require('node:assert/strict');const {fixture,ownerEmail}=require('.
  await as('owner');assert.equal((await db.query('select * from public.user_library_items')).rows.length,0,'OWNER gets no cross-user library grant');
  assert.equal((await db.query('select * from storage.objects')).rows.length,0,'OWNER gets no cross-user file grant');
  assert.ok(!JSON.stringify(await read('user',{id:ids.user})).includes('PRIVATE_CONTENT_CANARY'));
+ // 02/12: o dono tirou o código do autenticador por enquanto. Sem código, o Admin altera; quem não é do Admin continua barrado.
+ await as('owner',false);assert.equal((await change('account_status','user',0,{status:'disabled'})).code,'forbidden_or_mfa','Before: no code, no change');
+ await db.exec('reset role');await db.exec(require('node:fs').readFileSync('supabase/migrations/20261202180000_admin_without_authenticator.sql','utf8'));
+ await as('owner',false);assert.equal((await session()).recentMfa,true);assert.equal((await change('account_status','user',0,{status:'disabled'})).code,'conflict','After: no code needed, the revision is still checked');
+ await as('user',false);await assert.rejects(session,/denied/,'Without the code, a non-admin is still denied');
+ await db.exec('reset role');await db.query("update public.profiles set account_status='disabled' where id=$1",[ids.owner]);
+ await as('owner',false);await assert.rejects(session,/denied/,'Without the code, a disabled OWNER is still denied');
+ await db.exec('reset role');await db.query("update public.profiles set account_status='active' where id=$1",[ids.owner]);
  await db.exec('reset role');await db.query('update auth.sessions set not_after=now()-interval \'1 minute\' where user_id=$1',[ids.owner]);
  await as('owner');await assert.rejects(session,/denied/);
  await db.exec('reset role');await db.query('delete from auth.sessions where user_id=$1',[ids.owner]);

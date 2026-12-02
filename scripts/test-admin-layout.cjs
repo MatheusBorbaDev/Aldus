@@ -8,7 +8,7 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
  '@/src/domain/entities/libraryId':{newLibraryId:()=> 'synthetic-request'},
  './useAdminAccess':{useAdminAccess:()=>({session,refresh,loading:false})},
  '../data/AdminRepository':{AdminError:class extends Error{},adminRepository:{read:async()=>({rows:[]}),accounts:async()=>{throw Error('controlled')}}},
- './AdminMfa':{AdminMfa:()=>null},'./AdminWebStyles':{AdminWebStyles:()=>null},'./AdminMetrics':{AdminMetrics:()=>null},
+ './AdminMfa':{AdminMfa:()=>React.createElement('Text',null,'CARTAO_DO_CODIGO')},'./AdminWebStyles':{AdminWebStyles:()=>null},'./AdminMetrics':{AdminMetrics:()=>null},
 });
 (async()=>{let view;const text=()=>view.root.findAllByType('Text').map(n=>n.children.filter(v=>typeof v==='string').join('')).join('\n');
  const render=async el=>act(async()=>{if(view)view.unmount();view=create(el);});
@@ -25,11 +25,11 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
   await click('Histórico de revisões');await click('Restaurar revisão 0');assert.equal(changes.at(-1).command.action,'setting_rollback');assert.equal(changes.at(-1).revision,2);
   await click('Detalhes avançados');assert.match(text(),/Identificador: app.notice/);
   await render(React.createElement(AdminConfiguration,{data,enabled:false,ask:()=>assert.fail('MFA bypass')}));await click('Aviso do aplicativo · Aviso sintético');await act(async()=>view.root.findByType('TextInput').props.onChangeText('Blocked'));assert(button('Revisar alteração').props.disabled);
-  const Admin=load('src/admin/presentation/AdminScreen.tsx').default;await render(React.createElement(Admin));
+  const Admin=load('src/admin/presentation/AdminScreen.tsx').default;await render(React.createElement(Admin));assert(!text().includes('CARTAO_DO_CODIGO'),'Server releases changes: no code card');
   for(const label of ['Visão Geral','Métricas','Usuários','Assinaturas','Planos e Preços','Armazenamento','Saúde do Sistema','Configurações','Administradores','Auditoria'])assert(button(label),label);
   await click('Recolher menu');assert(button('Usuários'));await click('Expandir menu');
   width=390;await render(React.createElement(Admin));assert(!button('Usuários'));await click('Abrir navegação');assert(button('Usuários'));await click('Configurações');assert(!button('Usuários'));
-  session={userId:'synthetic-admin',role:'ADMIN',permissions:['metrics.read'],recentMfa:false};width=1440;await render(React.createElement(Admin));assert(button('Métricas'));assert(!button('Configurações'));assert(!button('Administradores'));
+  session={userId:'synthetic-admin',role:'ADMIN',permissions:['metrics.read'],recentMfa:false};width=1440;await render(React.createElement(Admin));assert(text().includes('CARTAO_DO_CODIGO'),'Server asks for the code: card returns');assert(button('Métricas'));assert(!button('Configurações'));assert(!button('Administradores'));
  }finally{if(view)await act(async()=>view.unmount());}
  console.log('PASS Admin grouped desktop/mobile navigation, all ten sections, delegated access, selected-only settings editor, collapsed history/details, unchanged revision commands and MFA-disabled save. Controlled UI; remote authorization not inferred.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

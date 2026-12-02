@@ -254,6 +254,11 @@ Alterações exigem JWT aal2 validado pelo gateway, sessão aal2 ligada a fator 
 verificado e AMR TOTP assinado há no máximo 10 minutos. Sem essas provas, bloqueia.
 Frontend tem enrollment/challenge TOTP pelo SDK existente; o segredo do próprio enrollment
 fica apenas no estado transitório. MFA real do projeto ainda precisa de validação remota.
+**02/12/2026, pedido do dono ("tira por enquanto, mais pra frente vemos"):** a migration
+`20261202180000_admin_without_authenticator.sql` faz `recent_mfa()` devolver `true`; as alterações não
+pedem mais o código. Sessão, e-mail, perfil ativo, associação, permissão, auditoria, limites e revisão
+continuam conferidos. O quadro do código só aparece se o servidor voltar a pedir (`recentMfa=false`).
+Para voltar: recriar a função com o corpo de `20261015194604_aldus_admin.sql`.
 
 Todas as alterações exigem motivo e confirmação textual do recurso no modal e no servidor.
 Revisão esperada impede lost update; lock transacional serializa mudanças/último OWNER.

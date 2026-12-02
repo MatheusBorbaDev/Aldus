@@ -130,7 +130,7 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   const invalid=[...Array(10)].map((_,i)=>String(i).padStart(6,'0')).find(code=>!TOTP.verify(code));
   await input('Código de 6 números',invalid);await click('Confirmar código');await until('Código errado ou vencido');assert.equal(mfaReady,false);
   // Pedido de 02/12: a chave colada confirma sem o aplicativo; o código sai dela no navegador e o servidor confere como sempre.
-  await input('Código de 6 números',TOTP.secret.toLowerCase().match(/.{1,4}/g).join(' '));await until('Chave colada');await click('Confirmar com a chave');await until('Código confirmado pelo servidor.');assert.equal(await secretShown(),false);assert.equal(mfaReady,true);await until('Contas com mais livros');await shot('owner-desktop');
+  await input('Código de 6 números',TOTP.secret.toLowerCase().match(/.{1,4}/g).join(' '));await until('Chave colada');await click('Confirmar com a chave');await until('Alterações liberadas');assert.equal(await secretShown(),false);assert.equal(mfaReady,true);await until('Contas com mais livros');await shot('owner-desktop');
   assert.ok((await text()).includes('35 contas no total'));await click('Visão Geral');await until('Usuários cadastrados');
   assert.ok((await text()).includes('Aguardando integração de pagamentos'));assert.ok(!(await text()).includes('PRIVATE_CONTENT_CANARY'));
   assert.ok(await client.evaluate('!!document.querySelector(\'[data-testid="admin-sidebar"]\')'),'Desktop sidebar');
