@@ -138,7 +138,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Leituras de vestibular (25/11) | tela `app/vestibular.tsx` (entrada em `app/(tabs)/study.tsx`, aba Estudo visível para todos); obra aberta no lugar: `comp/study/VestibularBookPanel.tsx` (primeiro a mesma obra já na Biblioteca da conta, depois domínio público via Gutendex + fontes da conta com "Baixar e adicionar", por fim a ficha do catálogo) | `dom/study/vestibularReadings.ts`, `data/study/{VestibularReadingsService,vestibularDependencies}.ts`, Admin `src/admin/presentation/AdminVestibular.tsx` (seção "Leituras de vestibular", só OWNER), `supabase/migrations/20261125120000_vestibular_readings.sql` (listas, sugestões, RPCs do Admin), `20261125120100_vestibular_watch.sql` (robô pg_net/pg_cron); APLICADAS 25/11 + carga `supabase/seed/vestibular-lists-2026-11-25.json` (`scripts/write-vestibular-seed.cjs`) | vestibular-readings, vestibular-schema, vestibular-ui, vestibular-admin, vestibular-download |
 | Comunidade (perfil, pessoas, clubes, fóruns) | `src/community/presentation/*` (abas e janelas em `components.tsx`, denunciar/bloquear/remover em `SafetyMenu.tsx`), rotas só em `app/(tabs)/community/*` | `src/community/{domain,application,data}/*` (trechos e spoilers `domain/reading.ts`, chaves `domain/serverFeatures.ts`), convite `adapters/invite{,.native}.ts`, migrations `*community*` (a `20261130180000`, com a fila `src/admin/presentation/AdminReports.tsx`, está aplicada desde 30/11; a `20261201120000`, da leitura em conjunto, desde 01/12) | community-*, `test:community:web`; **duas contas:** reading-together, `test:reading-together:web` (servidor local e contas em `scripts/reading-together-local.cjs`); `docs/context/community-estudo.md` (telas, servidor e roteiro em §13.4; leitura em conjunto em §13.5) |
 | Contas no Admin (29/11): painel, visão 360, pausar/banir/excluir, aviso da conta bloqueada | `src/admin/domain/accounts.ts`, `src/admin/presentation/{AdminAccounts,AdminAccount360,AccountActionDialog,panels}.tsx` | `src/admin/data/AdminRepository.ts`, `comp/BlockedAccount.tsx` (aberto por `AccountEntry`), `domain/auth/accountRestriction.ts`; servidor: `supabase/migrations/20261129120{000_account_moderation,100_account_pause_expiry}.sql` e `supabase/functions/account-admin-delete` | account-moderation, account-panel, `test:admin:web` |
-| Código do autenticador do Admin (TOTP, 01/12): QR code, chave e recomeço | `src/admin/presentation/AdminMfa.tsx` | `src/admin/domain/authenticator.ts`; a exigência fica no servidor (`recent_mfa`) | admin-authenticator, `test:admin:web` |
+| Código do autenticador do Admin (TOTP, 01/12): QR code, chave e recomeço; chave colada vira o código (02/12) | `src/admin/presentation/AdminMfa.tsx` | `src/admin/domain/authenticator.ts`, `src/admin/domain/totp.ts` (RFC 6238, JS puro); a exigência fica no servidor (`recent_mfa`) | admin-authenticator, `test:admin:web` |
 | Planos/cotas e Admin | `src/domain/saas/*`, `app/plan/*`, `src/admin/**`, `app/admin/index.tsx` | `data/saas/SupabaseAccountPlanRepository.ts` | saas-*, admin-* |
 | Textos legais | `src/legal/legalContent.ts`, `app/legal/*` | `src/legal/{legalConfig,thirdPartyNotices.generated}.ts`, `comp/legal/LegalDocumentScreen.tsx` | legal (mostrar texto ao dono antes) |
 
@@ -220,7 +220,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   conseguir validar; a captura indicava a chave colada no campo do código (INFERIDO), e ele escolheu manter a proteção e facilitar. QR code do próprio Supabase (sem biblioteca nem
   serviço novo), chave escondida, campo só de números e recomeço que apaga só as configurações pela metade. No ar em `a97f5d6`. **As regras do servidor não mudaram.** FALTA (dono): tocar em "Começar de
   novo" (a chave da captura, se ainda pendente, deixa de valer) e confirmar um código real. NÃO TESTADO: conta, sessão e aplicativo reais, e Android. Autenticador perdido: só no
-  painel do Supabase.
+  painel do Supabase. **02/12, pedido do dono ("colar quando precisar"):** colar a chave longa no campo; o código sai dela no aparelho (`totp.ts`), a chave não aparece, não é
+  guardada e é apagada antes da resposta. Na prática vira uma senha fixa do Admin: guardar em gerenciador de senhas e não usar a chave da captura. Servidor sem mudança.
 - **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
   de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar clube.
@@ -263,6 +264,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **02/12** — Chave colada no autenticador do Admin, a pedido do dono: o código sai da chave no aparelho (`totp.ts`, valores do RFC 6238 e HMAC do Node), sem guardar nem
+  mostrar a chave; teste no navegador confirma com a chave no servidor de teste. 17/17 proteções acusadas. Regras do servidor sem mudança. Tema azul ainda espera o texto 0.19.
 - **01/12** — Código do autenticador do Admin refeito com QR code, no ar em `a97f5d6` (CI 46771281142, 166/166; textos conferidos no site; `AdminMfa.tsx`, `authenticator.ts`), sem mudar as regras do servidor; 34/34 proteções acusadas e
   teste no navegador (390 e 320 px). Antes: negrito e itálico no ar em `0af0fe8` (CI 46763114538) e leitura em voz alta removida em `8d7de96` (CI 46767359926), conferidos no site.
 - **01/12** — Leitura em voz alta removida a pedido do dono: `useReadAloud.ts`, `speechText.ts`, botão em Conforto, aviso no leitor, teste e `expo-speech`.
@@ -272,6 +275,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **01/12** — Leitura Livre revisada a pedido do dono. Texto: de 2/24 para 28/28 PDFs exatos, *Memórias póstumas* sem perder letra, e 3.000 sorteados sem perda, troca de ordem ou corte (`pdfReflowLayout.ts`).
   Imagens, só no site: nenhuma sai por espaço; gráficos, tabelas, páginas viradas e figuras de digitalizadas (`pdfReflowFigures.ts`). 58/58 proteções acusadas.
   No ar em `0adfbee`: CI 46751689440 (166/166); teste repetido no site, no Chrome e no Edge. Avisos das bibliotecas: 6, um alto (`ws`), sem mudança no projeto.
-- **01/12** — PDF WEB 03 corrigido, só no site: imagens na Leitura Livre (`pdfReflowImages.ts`), sem logotipos repetidos nem fotos atrás do texto, sem
-  espera de 1,5 s por página e sem capa pedindo OCR; limite por livro. Chrome e Edge; 29/29 proteções acusadas. Textos já preparados não mudam.
-  No ar em `df15eed`: CI 46721071509 (165/165); teste repetido no site publicado, no Chrome e no Edge.

@@ -1,4 +1,4 @@
-// Código do autenticador do Admin (01/12/2026): regras e tela reais, com o Supabase simulado. Nenhuma chave é verdadeira.
+// Código do autenticador do Admin (01/12/2026; chave colada em 02/12): regras e tela reais, com o Supabase simulado. Nenhuma chave é verdadeira.
 // O navegador, com banco local, fica em `npm run test:admin:web`. Não prova conta, sessão nem aplicativo autenticador reais.
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const React = require('../.expo/auth-test-tools/node_modules/react'), { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
@@ -21,7 +21,7 @@ const overrides = { react: React, 'react/jsx-runtime': require('../.expo/auth-te
   '@expo/vector-icons': { Ionicons: () => null }, '@expo/vector-icons/Ionicons': () => null,
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) }, '@/src/data/remote/supabase': supabaseModule };
 const load = makeLoader(new Proxy(overrides, { getOwnPropertyDescriptor: (target, name) => Object.getOwnPropertyDescriptor(target, name) ?? (/AdminRepository|libraryId|formatBytes|Dialog|Modal/.test(String(name)) ? { configurable: true, enumerable: true, value: {} } : undefined), get: (target, name) => (Object.hasOwn(target, name) ? target[name] : new Proxy({}, { get: () => () => null })) }));
-const D = load('src/admin/domain/authenticator.ts'), { AdminMfa } = load('src/admin/presentation/AdminMfa.tsx');
+const D = load('src/admin/domain/authenticator.ts'), T = load('src/admin/domain/totp.ts'), { AdminMfa } = load('src/admin/presentation/AdminMfa.tsx');
 
 const flush = () => act(async () => { for (let n = 0; n < 8; n++) await Promise.resolve(); });
 const text = () => view.root.findAllByType('Text').map(node => node.children.filter(child => typeof child === 'string').join('')).join('\n');
@@ -33,6 +33,18 @@ const names = () => calls.map(([name]) => name).join();
 const active = { id: 'ativo', factor_type: 'totp', status: 'verified', friendly_name: 'Aldus Admin antigo' }, half = id => ({ id, factor_type: 'totp', status: 'unverified', friendly_name: 'Aldus Admin ' + id });
 
 (async () => {
+  // O código calculado da chave é o do RFC 6238 (valores oficiais, 8 números) e o de 6 números dos autenticadores.
+  const RFC = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+  for (const [time, code] of [[59, '94287082'], [1111111109, '07081804'], [1111111111, '14050471'], [1234567890, '89005924'], [2000000000, '69279037'], [20000000000, '65353130']]) assert.equal(T.codeFromKey(RFC, time * 1000, 8), code, String(time));
+  assert.equal(T.codeFromKey(RFC, 59000), '287082'); assert.equal(T.codeFromKey(RFC, 29999), T.codeFromKey(RFC, 0)); assert.notEqual(T.codeFromKey(RFC, 30000), T.codeFromKey(RFC, 29999));
+  assert.equal(T.codeFromKey('gezd gnbv-gy3t qojq gezd gnbv gy3t qojq==', 59000), '287082', 'espaços, hífens e minúsculas');
+  for (const value of ['', '123456', 'GEZDGNBVGY3TQOJ', 'GEZDGNBVGY3TQOJ1GEZD', 'GEZDGNBVGY3TQOJ8', 'ÇEZDGNBVGY3TQOJQ', 'A'.repeat(129)]) assert.equal(T.codeFromKey(value), null, value);
+  // Chave longa (mais de 64 bytes) passa pelo resumo do HMAC, como manda a regra.
+  assert.match(T.codeFromKey('A'.repeat(128), 0), /^\d{6}$/); assert.notEqual(T.codeFromKey('A'.repeat(128), 0), T.codeFromKey('A'.repeat(104), 0));
+  // Conferido com o HMAC do Node em chaves e horas variadas, inclusive um contador maior que 32 bits.
+  const crypto = require('node:crypto'), base32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const reference = (key, time) => { let bits = ''; for (const c of key) bits += base32.indexOf(c).toString(2).padStart(5, '0'); const secret = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2))); const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(time / 30000))); const hash = crypto.createHmac('sha1', secret).update(counter).digest(), o = hash[19] & 15; return String((hash.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
+  for (const [key, time] of [[KEY, Date.now()], [RFC, 0], ['A'.repeat(128), 1e12], [base32.repeat(3), 2 ** 33 * 30000 + 12345], [RFC, 2 ** 40 * 30000]]) assert.equal(T.codeFromKey(key, time), reference(key, time),`${key.slice(0, 6)} ${time}`);
   // Regras: só números e espaços viram código. Um texto com letras é a chave, e dela não sai nenhum número.
   for (const [value, code] of [['123456', '123456'], ['123 456', '123456'], [' 12-34 ', '1234'], ['1234567890', '123456'], ['', '']]) assert.deepEqual(D.readCode(value), { code, isKey: false }, value);
   for (const value of [KEY, 'abc', '12345a', 'chave 2 3 4 5 6 7']) assert.deepEqual(D.readCode(value), { code: '', isKey: true }, value);
@@ -52,27 +64,37 @@ const active = { id: 'ativo', factor_type: 'totp', status: 'verified', friendly_
   const picture = view.root.findByType('Image'); assert.ok(picture.props.source.uri.startsWith('data:image/svg+xml;charset=utf-8,')); assert.equal(picture.props.accessibilityLabel, 'QR code para configurar o autenticador'); assert.equal(picture.parent.props.style.backgroundColor, '#FFFFFF');
   assert.ok(!text().replace(/\s/g, '').includes(KEY), 'a chave começa escondida'); assert.equal(button('Abrir no autenticador'), undefined, 'no PC, o QR code basta');
   assert.deepEqual([field().inputMode, field().autoComplete, field().secureTextEntry], ['numeric', 'one-time-code', false]);
-  await press('Não consigo ler: ver a chave'); assert.ok(text().includes(D.groupKey(KEY))); assert.match(text(), /Não mande captura/); await press('Esconder a chave'); assert.ok(!text().includes(D.groupKey(KEY)));
+  await press('Não consigo ler: ver a chave'); assert.ok(text().includes(D.groupKey(KEY))); assert.match(text(), /não mande captura/); await press('Esconder a chave'); assert.ok(!text().includes(D.groupKey(KEY)));
 
-  // O erro da captura: colar a chave no campo. A tela explica, e o botão continua desativado.
-  await type(KEY); assert.equal(field().value, ''); assert.match(text(), /Isso parece ser a chave/); assert.ok(button('Confirmar código').props.disabled); await act(async () => field().onSubmitEditing()); await flush(); assert.ok(!names().includes('verify'));
-  await type('123 4567'); assert.equal(field().value, '123456'); assert.ok(!/parece ser a chave/.test(text()));
+  // Texto que não é código nem chave: a tela explica, e nada é enviado.
+  await type('abc'); assert.equal(field().value, ''); assert.match(text(), /nem uma chave do autenticador/); assert.ok(button('Confirmar código').props.disabled); assert.equal(button('Confirmar com a chave'), undefined); await act(async () => field().onSubmitEditing()); await flush(); assert.ok(!names().includes('verify'));
+  // Chave colada (pedido de 02/12): não aparece no campo nem na tela, vira o código de agora e some antes da resposta, mesmo errada.
+  await type(KEY.toLowerCase().match(/.{1,4}/g).join(' ')); assert.equal(field().value, ''); assert.ok(!text().replace(/\s/g, '').toUpperCase().includes(KEY)); assert.match(text(), /Chave colada/); assert.ok(!/nem uma chave/.test(text()));
+  await press('Apagar a chave'); assert.equal(button('Confirmar com a chave'), undefined); assert.ok(!names().includes('verify'));
+  await type(KEY); replies.verify = () => ({ data: null, error: { code: 'mfa_verification_failed', status: 422 } });
+  let before = T.codeFromKey(KEY); await press('Confirmar com a chave'); let after = T.codeFromKey(KEY);
+  assert.equal(calls.at(-1)[1].factorId, 'novo'); assert.ok([before, after].includes(calls.at(-1)[1].code), 'o código sai da chave'); assert.match(text(), /errado ou vencido/); assert.equal(button('Confirmar com a chave'), undefined, 'a chave errada também é apagada'); assert.equal(verified, 0);
+  await type('123 4567'); assert.equal(field().value, '123456'); assert.ok(!/nem uma chave|Chave colada/.test(text()));
   // Código errado: mensagem clara, campo vazio e nada liberado. Depois, o certo libera, e a chave some da tela.
   replies.verify = () => ({ data: null, error: { code: 'mfa_verification_failed', status: 422 } }); await press('Confirmar código'); assert.deepEqual(calls.at(-1), ['verify', { factorId: 'novo', code: '123456' }]); assert.match(text(), /errado ou vencido/); assert.deepEqual([field().value, verified], ['', 0]); assert.equal(view.root.findAllByType('Image').length, 1, 'o QR code continua');
-  await type('1'); assert.ok(!/errado ou vencido/.test(text())); replies = {}; await type('654321'); await act(async () => { field().onSubmitEditing(); }); await flush(); assert.equal(verified, 1, 'Enter também confirma'); assert.equal(view.root.findAllByType('Image').length, 0); assert.match(text(), /digite o código de 6 números do Aldus/);
+  await type('1'); assert.ok(!/errado ou vencido/.test(text())); replies = {}; await type('654321'); await act(async () => { field().onSubmitEditing(); }); await flush(); assert.equal(verified, 1, 'Enter também confirma'); assert.equal(view.root.findAllByType('Image').length, 0); assert.match(text(), /código de 6 números do Aldus/);
   replies.verify = () => { throw Error('sem internet'); }; await type('111111'); await press('Confirmar código'); assert.match(text(), /Nada foi liberado/); assert.equal(verified, 1);
 
   // Configuração pela metade: recomeçar apaga só ela, antes de criar a nova. Sem conseguir apagar, nenhuma chave nova é criada.
   await start({ list: [half('velha1'), half('velha2'), { ...half('outra'), friendly_name: 'Outro app' }] }); assert.match(text(), /não foi concluída/); assert.ok(!calls.some(([name]) => name === 'unenroll'), 'nada é apagado antes do toque'); await press('Começar de novo');
   assert.deepEqual(calls.slice(2).map(([name, args]) => [name, args.factorId]), [['unenroll', 'velha1'], ['unenroll', 'velha2'], ['enroll', undefined]]);
-  factors = [...factors, half('novo')]; await press('Gerar outra chave'); assert.deepEqual(calls.slice(-2).map(([name, args]) => [name, args.factorId]), [['unenroll', 'novo'], ['enroll', undefined]], 'a chave anterior deixa de valer');
+  factors = [...factors, half('novo')]; await type(KEY); assert.match(text(), /Chave colada/); await press('Gerar outra chave'); assert.ok(!/Chave colada/.test(text()), 'chave nova esquece a colada'); assert.deepEqual(calls.slice(-2).map(([name, args]) => [name, args.factorId]), [['unenroll', 'novo'], ['enroll', undefined]], 'a chave anterior deixa de valer');
   await start({ list: [half('velha')], reply: { unenroll: () => ({ data: null, error: { status: 500 } }) } }); await press('Começar de novo'); assert.ok(!calls.some(([name]) => name === 'enroll')); assert.match(text(), /Não foi possível criar o QR code/);
   // Um autenticador que apareceu nesse meio-tempo (em outra aba) não é trocado.
-  await start({ list: [half('velha')] }); factors = [active, half('velha')]; await press('Começar de novo'); assert.equal(names(), 'list,list'); assert.match(text(), /digite o código de 6 números do Aldus/);
+  await start({ list: [half('velha')] }); factors = [active, half('velha')]; await press('Começar de novo'); assert.equal(names(), 'list,list'); assert.match(text(), /código de 6 números do Aldus/);
 
   // Autenticador que já funciona: só pede o código, sem opção de apagar ou trocar.
   await start({ list: [half('velha'), active] }); for (const label of ['Configurar autenticador', 'Começar de novo', 'Gerar outra chave']) assert.equal(button(label), undefined, label);
   assert.match(text(), /painel do Supabase/); await type('222222'); await press('Confirmar código'); assert.deepEqual(calls.at(-1), ['verify', { factorId: 'ativo', code: '222222' }]); assert.ok(!names().includes('unenroll') && !names().includes('enroll'));
+  // A chave certa confirma sem o aplicativo; a chave sai da tela antes de o servidor responder.
+  let answer; replies.verify = () => new Promise(resolve => { answer = resolve; }); await type(KEY); before = T.codeFromKey(KEY); await press('Confirmar com a chave'); after = T.codeFromKey(KEY);
+  assert.ok([before, after].includes(calls.at(-1)[1].code)); assert.ok(!/Chave colada/.test(text()) && !button('Confirmar com a chave'), 'esquecida antes da resposta'); assert.equal(verified, 1, 'só o código de antes');
+  await act(async () => answer({ data: {}, error: null })); await flush(); assert.equal(verified, 2);
   // Lista indisponível: nada é criado às cegas, e dá para tentar de novo.
   for (const list of [() => ({ data: null, error: { status: 500 } }), () => Promise.reject(Error('sem internet'))]) { await start({ reply: { list } }); assert.match(text(), /Não foi possível conferir/); assert.equal(button('Configurar autenticador'), undefined); replies = {}; await press('Tentar de novo'); assert.ok(button('Configurar autenticador')); }
   // Dois toques seguidos criam uma chave só.
@@ -89,9 +111,9 @@ const active = { id: 'ativo', factor_type: 'totp', status: 'verified', friendly_
   for (const list of [[], [half('x')], [active]]) { await start({ list }); assert.ok(!/TOTP|MFA|segundo fator/i.test(text()), text()); }
 
   // A exigência do servidor não mudou: esta tela não altera migrations nem funções, e nada guarda ou registra a chave.
-  const sources = ['src/admin/presentation/AdminMfa.tsx', 'src/admin/domain/authenticator.ts'].map(file => fs.readFileSync(file, 'utf8')).join('\n');
+  const sources = ['src/admin/presentation/AdminMfa.tsx', 'src/admin/domain/authenticator.ts', 'src/admin/domain/totp.ts'].map(file => fs.readFileSync(file, 'utf8')).join('\n');
   assert.doesNotMatch(sources, /console\.|AsyncStorage|localStorage|sessionStorage|fetch\(|https?:\/\/(?!www\.w3)/); assert.match(fs.readFileSync('src/admin/presentation/AdminScreen.tsx', 'utf8'), /<AdminMfa key=\{session\.userId\} /);
   const sql = fs.readFileSync('supabase/migrations/20261015194604_aldus_admin.sql', 'utf8'); for (const rule of ["auth.jwt()->>'aal'='aal2'", "f.status='verified' and f.factor_type='totp'", "interval '10 minutes'"]) assert.ok(sql.includes(rule), rule);
   await act(async () => view.unmount());
-  console.log('PASS Admin authenticator: QR code encoded and shown only as an image, key hidden and never mistaken for the code, unfinished setups removed before a new key, working authenticator never replaced, clear errors, one action at a time, phone and Android paths, nothing stored or logged; server rule unchanged.');
+  console.log('PASS Admin authenticator: RFC 6238 codes from a pasted key, the key never shown, kept or logged and forgotten before the answer, QR code encoded and shown only as an image, key hidden, unfinished setups removed before a new key, working authenticator never replaced, clear errors, one action at a time, phone and Android paths, nothing stored or logged; server rule unchanged.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

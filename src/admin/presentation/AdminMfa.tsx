@@ -4,6 +4,7 @@ import { supabase } from '@/src/data/remote/supabase';
 import { Button,Card,Field,Label,Muted,rowStyle } from './components';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { activeFactor,FACTOR_NAME,groupKey,isAuthenticatorLink,isCode,qrImage,readCode,unfinishedFactors,verifyMessage } from '../domain/authenticator';
+import { codeFromKey,decodeKey } from '../domain/totp';
 
 interface Setup {id:string;key:string;image:string|null;link:string|null}
 type State='loading'|'failed'|'none'|'unfinished'|'ready';
@@ -11,11 +12,13 @@ type State='loading'|'failed'|'none'|'unfinished'|'ready';
 /**
  * Código do autenticador (TOTP). O servidor exige o código para as ações graves; esta tela só ajuda a configurar e a digitar.
  * A chave fica na memória até confirmar, recomeçar ou sair, e escondida até a pessoa pedir.
+ * Pedido do dono em 02/12/2026: em vez do código, dá para colar a chave longa; o código sai dela aqui mesmo, a chave nunca aparece no campo,
+ * não é guardada e é apagada assim que se tenta confirmar. O servidor confere o código como sempre.
  */
 export function AdminMfa({recent,onVerified}:{recent:boolean;onVerified:()=>void}){
  const {palette}=useAppTheme(),{width}=useWindowDimensions();
  const [state,setState]=useState<State>('loading'),[factor,setFactor]=useState(''),[setup,setSetup]=useState<Setup|null>(null),[showKey,setShowKey]=useState(false);
- const [code,setCode]=useState(''),[isKey,setIsKey]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [code,setCode]=useState(''),[isKey,setIsKey]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[key,setKey]=useState('');
  const alive=useRef(true),running=useRef(false);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  /** Uma ação por vez: dois toques seguidos não criam duas chaves. */
@@ -39,7 +42,7 @@ export function AdminMfa({recent,onVerified}:{recent:boolean;onVerified:()=>void
 
  const begin=()=>run(async()=>{
   if(!supabase)throw Error();
-  setSetup(null);setShowKey(false);setCode('');setIsKey(false);
+  setSetup(null);setShowKey(false);setCode('');setIsKey(false);setKey('');
   const {data:list,error:listError}=await supabase.auth.mfa.listFactors();
   if(listError||!list)throw Error();
   const active=activeFactor(list.all);
@@ -57,16 +60,24 @@ export function AdminMfa({recent,onVerified}:{recent:boolean;onVerified:()=>void
   setFactor(data.id);setShowKey(!image||Platform.OS!=='web');
  },'Não foi possível criar o QR code. Confira a internet e tente de novo.');
 
- const verify=()=>isCode(code)?run(async()=>{
+ const verify=()=>isCode(code)||key?run(async()=>{
   if(!supabase)throw Error();
-  const {error:failure}=await supabase.auth.mfa.challengeAndVerify({factorId:factor,code});
+  // A chave colada vira o código de agora e sai da memória da tela antes de ir ao servidor, dê certo ou não.
+  const pasted=key;setKey('');
+  const next=pasted?codeFromKey(pasted):code;
+  if(!next)throw Error();
+  const {error:failure}=await supabase.auth.mfa.challengeAndVerify({factorId:factor,code:next});
   if(!alive.current)return;
   setCode('');
   if(failure){setError(verifyMessage(failure));return;}
   setSetup(null);setShowKey(false);setState('ready');onVerified();
  },verifyMessage(null)):Promise.resolve();
 
- const type=(value:string)=>{const next=readCode(value);setCode(next.code);setIsKey(next.isKey);if(error)setError('');};
+ const type=(value:string)=>{
+  if(error)setError('');
+  if(decodeKey(value)){setKey(value);setCode('');setIsKey(false);return;}
+  const next=readCode(value);setCode(next.code);setIsKey(next.isKey);
+ };
  const open=(link:string)=>{setError('');void Linking.openURL(link).catch(()=>{if(alive.current){setShowKey(true);setError('Nenhum aplicativo autenticador abriu. Instale um ou digite a chave nele.');}});};
 
  if(recent)return <View style={{paddingVertical:9,paddingHorizontal:14,marginBottom:14,borderRadius:10,borderWidth:1,borderColor:palette.border,backgroundColor:palette.surface}}><Label>Código confirmado pelo servidor.</Label><Muted>As alterações ficam liberadas por até 10 minutos. Depois, é só digitar um código novo.</Muted></View>;
@@ -77,7 +88,11 @@ export function AdminMfa({recent,onVerified}:{recent:boolean;onVerified:()=>void
    <View style={{flex:1,minWidth:180}}><Field label="Código de 6 números" value={code} onChange={type} onSubmit={()=>void verify()} numeric/></View>
    <Button title="Confirmar código" disabled={busy||!isCode(code)} onPress={()=>void verify()}/>
   </View>
-  {isKey?<View accessibilityRole="alert"><Label>Isso parece ser a chave. Aqui vai só o código de 6 números que aparece no aplicativo autenticador.</Label></View>:null}
+  {key?<>
+   <Label>Chave colada. Ela não aparece na tela e não fica guardada: o Aldus calcula o código e a esquece.</Label>
+   <View style={rowStyle}><Button title="Confirmar com a chave" disabled={busy} onPress={()=>void verify()}/><Button title="Apagar a chave" disabled={busy} onPress={()=>setKey('')}/></View>
+  </>:<Muted>Ou cole aqui a chave longa do autenticador, e o Aldus calcula o código.</Muted>}
+  {isKey?<View accessibilityRole="alert"><Label>Isso não é um código de 6 números nem uma chave do autenticador. Confira se copiou a chave inteira.</Label></View>:null}
  </>;
  return <Card title="Código do autenticador">
   <Muted>Ele protege as alterações do painel, como banir ou excluir contas. Para fazê-las, confirme um código a cada 10 minutos. Ver os dados não pede o código, menos a fila de denúncias.</Muted>
@@ -97,11 +112,11 @@ export function AdminMfa({recent,onVerified}:{recent:boolean;onVerified:()=>void
     <Button title={showKey?'Esconder a chave':'Não consigo ler: ver a chave'} expanded={showKey} onPress={()=>setShowKey(value=>!value)}/>
     <Button title="Gerar outra chave" disabled={busy} onPress={()=>void begin()}/>
    </View>
-   {showKey?<><Label>{groupKey(setup.key)}</Label><Muted>Digite esta chave só no aplicativo autenticador, e não no campo abaixo. Não mande captura desta tela para ninguém.</Muted></>:null}
+   {showKey?<><Label>{groupKey(setup.key)}</Label><Muted>Guarde esta chave num gerenciador de senhas: colada no campo abaixo, ela confirma sem o aplicativo. Quem tiver a chave consegue os códigos, então não mande captura desta tela para ninguém.</Muted></>:null}
    <Label>2. Digite abaixo o código de 6 números que aparece no aplicativo. Ele muda a cada 30 segundos.</Label>
    {codeRow}
   </>:null}
-  {state==='ready'&&!setup?<><Label>Abra o aplicativo autenticador e digite o código de 6 números do Aldus.</Label>{codeRow}<Muted>Perdeu o autenticador? Por segurança, ele não pode ser trocado por aqui. A troca é feita no painel do Supabase.</Muted></>:null}
+  {state==='ready'&&!setup?<><Label>Digite o código de 6 números do Aldus que aparece no aplicativo autenticador, ou cole a chave.</Label>{codeRow}<Muted>Perdeu o autenticador? Por segurança, ele não pode ser trocado por aqui. A troca é feita no painel do Supabase.</Muted></>:null}
   {error?<View accessibilityRole="alert"><Label>{error}</Label></View>:null}
  </Card>;
 }
