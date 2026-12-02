@@ -81,6 +81,9 @@ export const appThemeTokens: Record<"light" | "dark", AppThemePalette> = {
  */
 export type AppPaletteName = "classic" | "petroleum" | "ink";
 
+/** Paleta de quem ainda não escolheu nenhuma (pedido do dono em 02/12/2026: azul como padrão). Quem escolheu outra continua com ela. */
+export const DEFAULT_APP_PALETTE: AppPaletteName = "ink";
+
 const modernLight = { danger: "#B42318", onDanger: "#FFFFFF", success: "#2E6B4A", overlay: "rgba(17, 22, 24, 0.55)" };
 const modernDark = { danger: "#F4A39A", success: "#8FD3A8", overlay: "rgba(8, 12, 14, 0.7)" };
 
@@ -115,7 +118,7 @@ export const appPalettes: Record<AppPaletteName, Record<"light" | "dark", AppThe
 export const appPaletteOptions: ReadonlyArray<{ value: AppPaletteName; label: string; description: string }> = [
   { value: "classic", label: "Clássico", description: "Creme e terracota, o visual original do Aldus." },
   { value: "petroleum", label: "Moderno · Petróleo", description: "Verde-azulado profundo, calmo e atual." },
-  { value: "ink", label: "Moderno · Azul-tinta", description: "Fundo frio e azul-tinta, mais nítido." },
+  { value: "ink", label: "Moderno · Azul-tinta", description: "O padrão do Aldus: fundo frio e azul-tinta, mais nítido." },
 ];
 
 export function isAppPaletteName(value: unknown): value is AppPaletteName {
