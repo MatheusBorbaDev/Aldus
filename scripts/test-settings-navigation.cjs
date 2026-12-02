@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),React=require('../.expo/auth-test-tools/node_modules/react'),{act,create}=require('../.expo/auth-test-tools/node_modules/react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT=true;
-let section='appearance',adminSession=null;const routes=[],modes=[],palettes=[];
+let section='appearance',adminSession=null,communityEnabled=true;const routes=[],modes=[],palettes=[];
 const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtime':require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
  'react-native':{View:'View',Text:'Text',ScrollView:'ScrollView',Pressable:'Pressable',TextInput:'TextInput',ActivityIndicator:'ActivityIndicator',Modal:({visible,children})=>visible?React.createElement('Modal',null,children):null,StyleSheet:{create:v=>v,hairlineWidth:1,absoluteFill:{}},Platform:{OS:'android',select:o=>o.android??o.default},useWindowDimensions:()=>({width:390,height:844})},
  '@expo/vector-icons':{Ionicons:()=>null},'@expo/vector-icons/Ionicons':()=>null,
@@ -15,6 +15,7 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
  '../components/ReaderSettingsPanel':{ReaderSettingsPanel:({visible})=>visible?React.createElement('Text',null,'Preferências abertas'):null},
  '@/src/presentation/components/MotionCuesControl':{MotionCuesControl:()=>React.createElement('Text',null,'Conforto existente')},
  '@/src/presentation/components/LibrarySyncControls':{LibrarySyncControls:()=>React.createElement('Text',null,'Controles de sincronização existentes')},
+ '../contexts/PublicSettingsContext':{usePublicSettings:()=>({settings:{communityEnabled}})},
  './useAdminAccess':{useAdminAccess:()=>({session:adminSession})},'../data/AdminRepository':{adminRepository:{appNotice:async()=>''}},
 });
 (async()=>{let view;const render=async Component=>act(async()=>{if(view)view.unmount();view=create(React.createElement(Component));});
@@ -34,6 +35,8 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
   for(const [label,route]of [['Minha conta','/account'],['Meu Plano','/plan'],['Sincronização','/preferences?section=sync'],['Tema do aplicativo','/preferences?section=appearance'],['Conforto durante a leitura','/preferences?section=comfort'],['Minhas bibliotecas','/sources'],['Comunidade literária','/community'],['Privacidade e Dados','/legal/data'],['Legal e informações','/legal']]){await click(label);assert.equal(routes.at(-1),route);}
   // 19/11 (dono): BibliON e MEC Livros saíram da Conta e da Descobrir.
   assert(!text().includes('Serviços de leitura'),'no BibliON/MEC entry in Conta');
+  // Comunidade desligada no painel (02/12): o atalho some dos Ajustes; o resto continua.
+  communityEnabled=false;await render(Settings);assert.ok(!view.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Comunidade literária'));assert.match(text(),/Minhas bibliotecas/);communityEnabled=true;await render(Settings);
   await click('Preferências do leitor');assert.match(text(),/Preferências abertas/);
   await click('Ajuda e feedback');assert.equal(routes.at(-1),'/support');
   adminSession={role:'OWNER'};await render(Settings);await click('Aldus Admin');assert.equal(routes.at(-1),'/admin');adminSession=null;

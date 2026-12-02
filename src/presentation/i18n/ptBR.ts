@@ -22,7 +22,7 @@ const terms: Record<string, string> = {
   'app.notice': 'Aviso do aplicativo', 'premium_future': 'Permissão premium futura',
   'app.public_name': 'Nome público do aplicativo', 'app.institutional_url': 'Endereço institucional',
   'app.policy_notice': 'Aviso de políticas', 'operation.maintenance_notice': 'Aviso de manutenção',
-  'operation.supported_version': 'Versão compatível', 'features.community_enabled': 'Disponibilidade da comunidade',
+  'operation.supported_version': 'Versão mínima do APK', 'features.community_enabled': 'Disponibilidade da comunidade',
   'features.battle_enabled': 'Disponibilidade das batalhas', 'features.premium_enabled': 'Recursos premium',
   'features.experimental_enabled': 'Recursos experimentais',
 };

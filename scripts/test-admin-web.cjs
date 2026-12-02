@@ -10,7 +10,7 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
  const f=await fixture({quota:true});await f.db.query('select aldus_admin_private.bootstrap_owner($1,$2)',[f.ownerEmail,f.ids.owner]);
  await f.as('owner');assert.equal((await f.change('member','admin',0,{role:'ADMIN',active:true,permissions:['users.read','metrics.read']})).ok,true);
  await f.db.exec('reset role');
- for(const file of ['20261117120000_account_deletion.sql','20261129120000_account_moderation.sql','202610130001_community_foundation.sql','20261112120000_community_social_graph.sql','20261116120000_community_clubs_forums.sql','20261130180000_community_moderation.sql'])await f.db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
+ for(const file of ['20261202120000_public_settings.sql','20261117120000_account_deletion.sql','20261129120000_account_moderation.sql','202610130001_community_foundation.sql','20261112120000_community_social_graph.sql','20261116120000_community_clubs_forums.sql','20261130180000_community_moderation.sql'])await f.db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
  // Synthetic accounts only: enough for a second page and every chart.
  for(let i=1;i<=30;i++){const uid='99999999-9999-4999-8999-'+String(i).padStart(12,'0'),n=String(i).padStart(2,'0');
   await f.db.query("insert into auth.users(id,email,email_confirmed_at,created_at,last_sign_in_at,raw_user_meta_data) values($1,$2,now(),now()-make_interval(days=>$3::int),case when $3::int%4=0 then null else now()-make_interval(days=>$3::int/3) end,$4)",[uid,'leitor'+n+'@example.invalid',5+i*9,JSON.stringify({username:'leitor_'+n,display_name:'Conta sintética '+n})]);
@@ -52,6 +52,8 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
    const chunks=[];for await(const chunk of req)chunks.push(chunk);const args=JSON.parse(Buffer.concat(chunks).toString()||'{}');
    let claims;try{claims=JSON.parse(Buffer.from((req.headers.authorization??'').split('.')[1],'base64url'))}catch{}
    const name=u.pathname.split('/').pop(),user=Object.keys(f.ids).find(key=>f.ids[key]===claims?.sub);
+   // Configurações do painel que valem no app (02/12): leitura pública, também sem conta.
+   if(name==='aldus_public_settings'){await enqueue(async()=>{await f.as(null);json((await f.db.query('select public.aldus_public_settings() as r')).rows[0].r);});return;}
    if(!user){json({},401);return;}
    await enqueue(async()=>{await f.as(user,user!=='owner'||mfaReady);try{
     let result;if(name==='aldus_admin_session')result=await f.session();
@@ -207,6 +209,17 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
   await navigate('/admin','admin');await until('Papel verificado: Administrador');await until('Contas com mais livros');assert.equal(await client.evaluate(`!!document.querySelector('[aria-label="Denúncias"]')`),false,'No queue without users.write');assert.ok(!(await text()).includes('Planos e Preços'));assert.ok(!(await text()).includes('Administradores'));await shot('delegated-admin');
   await navigate('/admin','user');await until('Acesso administrativo indisponível');assert.ok(!(await text()).includes('Contas com mais livros'));await shot('direct-route-denied');
   await navigate('/settings','user');await until('Conta e plano');await wait(500);assert.ok(!(await text()).includes('Abrir Aldus Admin'));
+  // Configurações valendo (02/12): o dono liga o aviso de manutenção e desliga a Comunidade; quem não é admin vê a faixa, sem aba nem atalho da Comunidade.
+  assert.ok((await text()).includes('Comunidade literária'),'Comunidade ligada: atalho nos Ajustes');
+  const setPublic=async(values)=>enqueue(async()=>{await f.as('owner');for(const [key,value] of Object.entries(values)){const row=(await f.read('settings')).data.rows.find(r=>r.key===key);const r=await f.change('setting',key,row.revision,{value});assert.equal(r.ok,true,key+' '+JSON.stringify(r));}});
+  await setPublic({'operation.maintenance_notice':'Manutenção de teste às 22h','features.community_enabled':false});
+  await navigate('/settings','user');await until('Manutenção de teste às 22h');await wait(500);
+  assert.ok(!(await text()).includes('Comunidade literária'),'atalho some');assert.equal(await client.evaluate(`[...document.querySelectorAll('a,[role="tab"],[role="link"],[role="button"]')].filter(e=>e.offsetParent!==null&&/^Comunidade$/.test((e.getAttribute('aria-label')||e.textContent||'').trim())).length`),0,'aba some');
+  for(const width of [390,320]){await client.command('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:true});await wait(400);assert.ok(await client.evaluate('document.documentElement.scrollWidth<=window.innerWidth+2'),'faixa cabe em '+width);}
+  await shot('public-settings-maintenance');await client.command('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+  await navigate('/community','user');await until('Comunidade desligada');
+  await setPublic({'operation.maintenance_notice':'','features.community_enabled':true});
+  await navigate('/settings','user');await until('Comunidade literária');assert.ok(!(await text()).includes('Manutenção de teste'),'aviso apagado some');
   // What a paused person sees on the site after signing in.
   await enqueue(async()=>{await f.as('owner');const revision=(await f.read('user',{id:f.ids.second})).data.revision;await f.db.exec('reset role');await f.db.query('delete from public.aldus_admin_members where user_id=$1',[f.ids.second]);await f.as('owner');
    const r=(await f.db.query('select public.aldus_account_moderate($1,$2,$3,$4,$5,$6,$7,null) as r',[crypto.randomUUID(),'pause',f.ids.second,revision,new Date(Date.now()+7*86400000).toISOString(),'Pausa de teste: volte na semana que vem.','Motivo interno PRIVADO'])).rows[0].r;assert.equal(r.ok,true);});

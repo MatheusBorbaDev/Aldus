@@ -12,6 +12,7 @@ import { ReaderSettingsProvider } from "@/src/presentation/contexts/ReaderSettin
 import { AppThemeProvider, useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { AccountThemeSync } from "@/src/presentation/components/AccountThemeSync";
 import { AuthProvider, useAuth } from "@/src/presentation/contexts/AuthContext";
+import { PublicSettingsProvider } from "@/src/presentation/contexts/PublicSettingsContext";
 import { authDiagnostic, correlatedAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { useReviewReminderNavigation } from "@/src/presentation/hooks/useReviewReminderNavigation";
 import { AppLoadingScreen } from "@/src/presentation/components/AppLoadingScreen";
@@ -53,9 +54,11 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <AuthProvider>
             <AccountThemeSync />
-            <ReaderSettingsProvider>
-              <AppShell />
-            </ReaderSettingsProvider>
+            <PublicSettingsProvider>
+              <ReaderSettingsProvider>
+                <AppShell />
+              </ReaderSettingsProvider>
+            </PublicSettingsProvider>
           </AuthProvider>
         </SafeAreaProvider>
       </AppThemeProvider>

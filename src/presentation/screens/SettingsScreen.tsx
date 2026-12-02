@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppTheme } from '../contexts/AppThemeContext';
+import { usePublicSettings } from '../contexts/PublicSettingsContext';
 import { ReaderSettingsPanel } from '../components/ReaderSettingsPanel';
 import { SettingsGroup, SettingsLayout, SettingsLink } from '../components/SettingsLayout';
 import { AdminEntry } from '@/src/admin/presentation/AdminEntry';
@@ -20,6 +21,7 @@ function initials(name: string | null | undefined): string {
 export default function SettingsScreen() {
   const { profile, user } = useAuth(), { palette } = useAppTheme();
   const [readerVisible, setReaderVisible] = useState(false), metadata = getAppMetadata();
+  const { communityEnabled } = usePublicSettings().settings;
   const go = (path: string) => router.push(path as never);
   const name = profile?.display_name || profile?.username || 'Leitor';
   return <><SettingsLayout title="Conta" back={false}>
@@ -45,7 +47,7 @@ export default function SettingsScreen() {
     <SettingsGroup title="Fontes de livros">
       <SettingsLink title="Minhas bibliotecas" description="Google Drive e bibliotecas por link" icon="albums-outline" onPress={() => go('/sources')} />
     </SettingsGroup>
-    <SettingsGroup title="Comunidade"><SettingsLink title="Comunidade literária" icon="people-outline" onPress={() => go('/community')} /></SettingsGroup>
+    {communityEnabled ? <SettingsGroup title="Comunidade"><SettingsLink title="Comunidade literária" icon="people-outline" onPress={() => go('/community')} /></SettingsGroup> : null}
     <SettingsGroup title="Privacidade e informações">
       <SettingsLink title="Ajuda e feedback" icon="chatbubble-ellipses-outline" onPress={() => go('/support')} />
       <SettingsLink title="Privacidade e Dados" description="Exportar ou apagar seus dados" icon="shield-checkmark-outline" onPress={() => go('/legal/data')} />

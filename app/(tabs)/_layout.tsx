@@ -2,8 +2,10 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useFeatureAccess } from "@/src/presentation/contexts/AuthContext";
-import { ColorValue, Platform, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ColorValue, Platform, useWindowDimensions, View } from "react-native";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
+import { PublicNotices } from "@/src/presentation/components/PublicNotices";
 import { layout, typography } from "@/src/ui";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 import { DesktopSidebar, DesktopSidebarProps } from "@/src/presentation/components/desktop/DesktopSidebar";
@@ -28,8 +30,14 @@ export default function TabsLayout() {
   const sidebar = Platform.OS === "web" && width >= layout.sidebarBreakpoint;
   const wideSidebar = sidebar && width >= 1200;
   const sidebarWidth = wideSidebar ? 220 : 96;
+  // Configurações do painel (02/12/2026): avisos no topo e Comunidade desligada para todos. Com aviso, as telas não somam de novo a margem do topo.
+  const { settings, notices } = usePublicSettings();
+  const screenInsets = notices.length ? { ...insets, top: 0 } : insets;
 
   return (
+    <View style={{ flex: 1 }}>
+    <PublicNotices top={insets.top} />
+    <SafeAreaInsetsContext.Provider value={screenInsets}>
     <Tabs
       tabBar={desktop ? props => <DesktopSidebar {...(props as unknown as DesktopSidebarProps)} /> : undefined}
       screenOptions={{
@@ -55,8 +63,10 @@ export default function TabsLayout() {
       <Tabs.Screen name="library" options={{ title: "Biblioteca", tabBarIcon: icon("library-outline", "library") }} />
       <Tabs.Screen name="search" options={{ title: "Descobrir", tabBarIcon: icon("compass-outline", "compass") }} />
       <Tabs.Screen name="study" options={{ title: "Estudo", tabBarIcon: icon("school-outline", "school") }} />
-      <Tabs.Screen name="community" options={{ title: "Comunidade", tabBarIcon: icon("people-outline", "people") }} />
+      <Tabs.Screen name="community" options={{ title: "Comunidade", tabBarIcon: icon("people-outline", "people"), href: settings.communityEnabled ? undefined : null }} />
       <Tabs.Screen name="settings" options={{ title: "Conta", tabBarIcon: icon("person-circle-outline", "person-circle") }} />
     </Tabs>
+    </SafeAreaInsetsContext.Provider>
+    </View>
   );
 }

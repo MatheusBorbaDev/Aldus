@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { ADMIN_PERMISSIONS,AdminMember,AdminPermission,AdminResults,AdminSetting } from '../domain/contracts';
 import { Button,Card,dateLabel,Field,Label,Muted,PendingChange,rowStyle } from './components';
+import { settingEffect,settingValueProblem } from '../domain/settingEffects';
 
 export function AdminConfiguration({data,enabled,ask}:{data:AdminResults['settings'];enabled:boolean;ask:(v:PendingChange)=>void}){
  const [selected,setSelected]=useState<string|null>(null);
@@ -17,9 +18,10 @@ export function AdminConfiguration({data,enabled,ask}:{data:AdminResults['settin
 }
 function Setting({setting,history,enabled,ask,onClose}:{setting:AdminSetting;history:AdminResults['settings']['history'];enabled:boolean;ask:(v:PendingChange)=>void;onClose:()=>void}){
  const [value,setValue]=useState(setting.value),[historyOpen,setHistoryOpen]=useState(false),[detailsOpen,setDetailsOpen]=useState(false);
- return <Card title={`Editar: ${termLabel(setting.key)}`}><Muted>{setting.requires_deploy?'Depende de publicação e integração; não altera o app atual automaticamente.':'Aplicado ao aviso dos Ajustes durante o uso.'}</Muted>
- {typeof value==='boolean'?<Button title={value?'Ativada':'Desativada'} onPress={()=>setValue(v=>!v)}/>:<Field label="Conteúdo da configuração" value={value} onChange={setValue} multiline/>}
- <View style={rowStyle}><Button title="Revisar alteração" disabled={!enabled||value===setting.value} onPress={()=>ask({title:'Alterar configuração',description:'Apenas a chave selecionada será alterada. Direitos básicos gratuitos e estruturas de segurança não são configuráveis aqui.',target:setting.key,revision:setting.revision,command:{action:'setting',payload:{value}}})}/><Button title="Fechar edição" onPress={onClose}/></View>
+ return <Card title={`Editar: ${termLabel(setting.key)}`}><Muted>{settingEffect(setting.key)}</Muted>
+ {typeof value==='boolean'?<Button title={value?'Ativada':'Desativada'} onPress={()=>setValue(v=>!v)}/>:<Field label="Conteúdo da configuração" value={value} onChange={setValue} multiline={setting.key!=='operation.supported_version'} numeric={setting.key==='operation.supported_version'}/>}
+ {settingValueProblem(setting.key,value)?<View accessibilityRole="alert"><Label>{settingValueProblem(setting.key,value)}</Label></View>:null}
+ <View style={rowStyle}><Button title="Revisar alteração" disabled={!enabled||value===setting.value||!!settingValueProblem(setting.key,value)} onPress={()=>ask({title:'Alterar configuração',description:'Apenas a chave selecionada será alterada. Direitos básicos gratuitos e estruturas de segurança não são configuráveis aqui.',target:setting.key,revision:setting.revision,command:{action:'setting',payload:{value:typeof value==='string'?value.trim():value}}})}/><Button title="Fechar edição" onPress={onClose}/></View>
  <Button title="Histórico de revisões" expanded={historyOpen} onPress={()=>setHistoryOpen(v=>!v)}/>
  {historyOpen?(history.length?history.map(h=><View key={h.id} style={rowStyle}><Muted>Revisão {h.revision} · {dateLabel(h.created_at)}</Muted>{h.revision!==setting.revision&&<Button title={`Restaurar revisão ${h.revision}`} disabled={!enabled} onPress={()=>ask({title:'Restaurar configuração',description:'Cria uma nova revisão com o valor histórico, preservando a trilha de auditoria.',target:setting.key,revision:setting.revision,command:{action:'setting_rollback',payload:{revision:h.revision}}})}/>}</View>):<Muted>Nenhuma revisão anterior disponível.</Muted>):null}
  <Button title="Detalhes avançados" expanded={detailsOpen} onPress={()=>setDetailsOpen(v=>!v)}/>

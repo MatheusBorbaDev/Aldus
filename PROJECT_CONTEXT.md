@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 87 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 167 suítes.
+  Lista de entrega: 88 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 168 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -139,6 +139,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Comunidade (perfil, pessoas, clubes, fóruns) | `src/community/presentation/*` (abas e janelas em `components.tsx`, denunciar/bloquear/remover em `SafetyMenu.tsx`), rotas só em `app/(tabs)/community/*` | `src/community/{domain,application,data}/*` (trechos e spoilers `domain/reading.ts`, chaves `domain/serverFeatures.ts`), convite `adapters/invite{,.native}.ts`, migrations `*community*` (a `20261130180000`, com a fila `src/admin/presentation/AdminReports.tsx`, está aplicada desde 30/11; a `20261201120000`, da leitura em conjunto, desde 01/12) | community-*, `test:community:web`; **duas contas:** reading-together, `test:reading-together:web` (servidor local e contas em `scripts/reading-together-local.cjs`); `docs/context/community-estudo.md` (telas, servidor e roteiro em §13.4; leitura em conjunto em §13.5) |
 | Contas no Admin (29/11): painel, visão 360, pausar/banir/excluir, aviso da conta bloqueada | `src/admin/domain/accounts.ts`, `src/admin/presentation/{AdminAccounts,AdminAccount360,AccountActionDialog,panels}.tsx` | `src/admin/data/AdminRepository.ts`, `comp/BlockedAccount.tsx` (aberto por `AccountEntry`), `domain/auth/accountRestriction.ts`; servidor: `supabase/migrations/20261129120{000_account_moderation,100_account_pause_expiry}.sql` e `supabase/functions/account-admin-delete` | account-moderation, account-panel, `test:admin:web` |
 | Código do autenticador do Admin (TOTP, 01/12): QR code, chave e recomeço; chave colada vira o código (02/12) | `src/admin/presentation/AdminMfa.tsx` | `src/admin/domain/authenticator.ts`, `src/admin/domain/totp.ts` (RFC 6238, JS puro); a exigência fica no servidor (`recent_mfa`) | admin-authenticator, `test:admin:web` |
+| Configurações do painel valendo no app (02/12): manutenção, versão mínima do APK, aviso de política, Comunidade ligada/desligada | `src/presentation/contexts/PublicSettingsContext.tsx`, `components/PublicNotices.tsx` (faixas em `app/(tabs)/_layout.tsx`; Comunidade desligada em `app/(tabs)/community/_layout.tsx`) | `src/domain/settings/publicSettings.ts`; servidor `aldus_public_settings` (`20261202120000_public_settings.sql`); painel `src/admin/domain/settingEffects.ts` | public-settings, `test:admin:web` |
 | Tema do aplicativo na conta (02/12) | `src/presentation/components/AccountThemeSync.tsx` (montado em `app/_layout.tsx`) | `src/domain/theme/accountTheme.ts`, `contexts/AppThemeContext.tsx` (`choice`, `applyAccountTheme`); guarda em `user_metadata.aldus_app_theme` | account-theme, preference-persistence |
 | Planos/cotas e Admin | `src/domain/saas/*`, `app/plan/*`, `src/admin/**`, `app/admin/index.tsx` | `data/saas/SupabaseAccountPlanRepository.ts` | saas-*, admin-* |
 | Textos legais | `src/legal/legalContent.ts`, `app/legal/*` | `src/legal/{legalConfig,thirdPartyNotices.generated}.ts`, `comp/legal/LegalDocumentScreen.tsx` | legal (mostrar texto ao dono antes) |
@@ -219,7 +220,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
 - **Tema na conta (02/12):** texto da Política 0.19 aprovado pelo dono em 02/12 (item novo na seção 2; seção 3: o tema do app acompanha a conta) e aplicado. NÃO TESTADO: conta e
   servidor reais, Android. Limite: outro aparelho só recebe o tema novo ao abrir a conta ou quando ela é atualizada (acesso renovado).
-- **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). **Código do autenticador (TOTP), 01/12:** o dono pediu para remover por não
+- **Admin, melhorias pedidas (30/11):** o dono não listou ajustes; em 02/12 escolheu "Configurações valendo" e autorizou a função no banco. Valem: aviso de manutenção e de política (faixas no topo das abas), versão mínima do
+  APK (número do APK, só aviso, nunca no site) e Comunidade ligada/desligada; as outras configurações dizem "Sem efeito no app". No celular, só a partir do próximo APK. Ainda em aberto: histórico do armazenamento, falhas nas Métricas, trocar o autenticador pelo Admin. **Código do autenticador (TOTP), 01/12:** o dono pediu para remover por não
   conseguir validar; a captura indicava a chave colada no campo do código (INFERIDO), e ele escolheu manter a proteção e facilitar. QR code do próprio Supabase (sem biblioteca nem
   serviço novo), chave escondida, campo só de números e recomeço que apaga só as configurações pela metade. No ar em `a97f5d6`. **As regras do servidor não mudaram.** FALTA (dono): tocar em "Começar de
   novo" (a chave da captura, se ainda pendente, deixa de valer) e confirmar um código real. NÃO TESTADO: conta, sessão e aplicativo reais, e Android. Autenticador perdido: só no
@@ -267,6 +269,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **02/12** — Configurações do painel valendo no app, a pedido do dono: `aldus_public_settings` (só 4 chaves, leitura pública), faixas, versão mínima pelo número do APK e Comunidade
+  desligável (`PublicSettingsContext`, `publicSettings.ts`). 26/26 proteções acusadas; navegador em 390/320 px. Função aplicada no banco com autorização do dono (registro `20261202144545`) e conferida.
 - **02/12** — Azul-tinta vira a paleta padrão (`DEFAULT_APP_PALETTE`). O tema escolhido passa a acompanhar a conta (`AccountThemeSync`, `user_metadata`, sem migração):
   vale a escolha mais recente, conferida no servidor antes de enviar; a de uma conta nunca vai para outra. Política 0.19 aprovada pelo dono e aplicada (`test-legal` exige o aviso).
 - **02/12** — Chave colada no autenticador do Admin, a pedido do dono: o código sai da chave no aparelho (`totp.ts`, valores do RFC 6238 e HMAC do Node), sem guardar nem
@@ -275,5 +279,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   teste no navegador (390 e 320 px). Antes: negrito e itálico no ar em `0af0fe8` (CI 46763114538) e leitura em voz alta removida em `8d7de96` (CI 46767359926), conferidos no site.
 - **01/12** — Leitura em voz alta removida a pedido do dono: `useReadAloud.ts`, `speechText.ts`, botão em Conforto, aviso no leitor, teste e `expo-speech`.
   `chapterLanguage` continua no documento do livro; posição e documento não mudaram. Junção e publicação no site autorizadas pelo dono; APK NÃO; celular NÃO TESTADO.
-- **01/12** — Negrito e itálico na Leitura Livre, só no site (`fontStyle`, `styleRanges`), sem mudar nenhuma letra; 19/19 proteções acusadas. LEITOR 01 não era falha: o
-  teste de duas páginas usava um critério errado e foi corrigido. Sessões separadas, por pedido do dono: "Leitura em voz alta" e "IA do Aldus" (em branches próprios).
