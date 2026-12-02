@@ -136,6 +136,15 @@ function mobi({ compression = 2, encoding = 65001, drm = 0, flags = 0 } = {}) {
   return palmDb([record0, ...parts, ...huff, image(40, 60, '#aa3333'), image(60, 90, '#33aa33', 'image/jpeg'), Buffer.from([0xe9, 0x8e, 0x0d, 0x0a])]);
 }
 
+/** Old MOBI with any HTML (02/12/2026: symbols, entities and old encodings). `html` is a string; 1252 writes one byte per character. */
+function mobiHtml(html, { encoding = 65001 } = {}) {
+  const cp1252 = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97, '™': 0x99, 'Œ': 0x8c, 'œ': 0x9c };
+  const bytes = text => encoding === 1252 ? Buffer.from([...text].map(c => cp1252[c] ?? c.charCodeAt(0))) : Buffer.from(text, 'utf8');
+  const text = bytes(html), parts = chunk(text).map(palmDocCompress);
+  const record0 = header({ compression: 2, textLength: text.length, textRecords: parts.length, version: 6, encoding, title: bytes(TITLE), resourceStart: 1 + parts.length, exth: [[100, bytes(AUTHOR)]] });
+  return palmDb([record0, ...parts, image(40, 60, '#aa3333')]);
+}
+
 const variable = n => { const out = [n & 127 | 128]; while ((n >>= 7)) out.unshift(n & 127); return Buffer.from(out); };
 function indx(entries, tags) {
   const tagx = Buffer.concat([Buffer.from('TAGX'), u32(12 + tags.length * 4), u32(1), ...tags.map(t => Buffer.from(t))]);
@@ -197,4 +206,4 @@ async function cbz({ webp = true } = {}) {
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 
-module.exports = { OPENING, CHAPTERS, TITLE, AUTHOR, image, plainPng, txt, wrappedTxt, fb2, fb2Zip, docx, mobi, azw3, combined, oldestMobi, cbz };
+module.exports = { OPENING, CHAPTERS, TITLE, AUTHOR, image, plainPng, txt, wrappedTxt, fb2, fb2Zip, docx, mobi, mobiHtml, azw3, combined, oldestMobi, cbz };

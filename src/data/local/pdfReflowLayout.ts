@@ -297,4 +297,10 @@ export class HyphenWords {
     if (!first || !second || this.plain.has(first.slice(0, -1) + second)) return false;
     return this.hyphenated.has(first + second) || (/[áéêíô]-$/u.test(first) && /^l[oa]s?$/u.test(second));
   }
+
+  /** O contrário, para texto digital (TXT): o hífen sai só quando o livro escreve a palavra inteira sem ele, e nunca com hífen. */
+  drops(end: string, next: string): boolean {
+    const first = (end.match(/[\p{L}-]+-$/u)?.[0] ?? "").toLocaleLowerCase("pt-BR"), second = (next.match(/^\p{L}+/u)?.[0] ?? "").toLocaleLowerCase("pt-BR");
+    return !!first && !!second && this.plain.has(first.slice(0, -1) + second) && !this.hyphenated.has(first + second);
+  }
 }

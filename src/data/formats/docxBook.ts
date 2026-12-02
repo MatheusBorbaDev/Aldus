@@ -8,6 +8,32 @@ import { attribute, childNamed, childrenNamed, elements, escapeAttribute, escape
 const OFF = /^(?:0|false|off|none)$/i;
 interface List { ordered: boolean; id: string }
 
+// Revisão de 02/12/2026 (pedido do dono: símbolos e espaços corretos). Caracteres de `w:sym`: a fonte Symbol põe letras gregas e
+// sinais de matemática no lugar das letras; a Wingdings, marcadores. Só os sinais conhecidos; um desconhecido sai, como antes.
+const SYMBOL_LETTERS = "ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ";
+const SYMBOL_EXTRA: Record<number, string> = {
+  0x22: "∀", 0x24: "∃", 0x27: "∋", 0x2a: "∗", 0x2d: "−", 0x40: "≅", 0x5c: "∴", 0x5e: "⊥", 0x7e: "∼", 0xa2: "′", 0xa3: "≤", 0xa5: "∞", 0xa7: "♣",
+  0xa8: "♦", 0xa9: "♥", 0xaa: "♠", 0xab: "↔", 0xac: "←", 0xad: "↑", 0xae: "→", 0xaf: "↓", 0xb0: "°", 0xb1: "±", 0xb2: "″", 0xb3: "≥", 0xb4: "×",
+  0xb5: "∝", 0xb6: "∂", 0xb7: "•", 0xb8: "÷", 0xb9: "≠", 0xba: "≡", 0xbb: "≈", 0xbc: "…", 0xc4: "⊗", 0xc5: "⊕", 0xc6: "∅", 0xc7: "∩", 0xc8: "∪",
+  0xc9: "⊃", 0xca: "⊇", 0xcc: "⊂", 0xcd: "⊆", 0xce: "∈", 0xcf: "∉", 0xd0: "∠", 0xd1: "∇", 0xd5: "∏", 0xd6: "√", 0xd7: "⋅", 0xd8: "¬", 0xd9: "∧",
+  0xda: "∨", 0xdb: "⇔", 0xdc: "⇐", 0xdd: "⇑", 0xde: "⇒", 0xdf: "⇓", 0xe0: "◊", 0xe5: "∑", 0xf2: "∫",
+};
+const WINGDINGS: Record<number, string> = { 0x4a: "☺", 0x4c: "☹", 0x6c: "●", 0x6e: "■", 0x71: "❑", 0x76: "❖", 0xa7: "▪", 0xd8: "➢", 0xfb: "✗", 0xfc: "✓" };
+function symbolText(font: string | undefined, value: string | undefined): string {
+  if (!value || !/^[0-9a-f]{1,4}$/i.test(value)) return "";
+  let code = Number.parseInt(value, 16);
+  if (code >= 0xf000) code -= 0xf000;
+  const name = (font ?? "").toLowerCase();
+  if (name.startsWith("symbol")) {
+    if (code >= 0x41 && code <= 0x5a) return SYMBOL_LETTERS[code - 0x41];
+    if (code >= 0x61 && code <= 0x7a) return SYMBOL_LETTERS[code - 0x61].toLowerCase().replace("ϑ", "ϕ").replace("ς", "ϖ");
+    return SYMBOL_EXTRA[code] ?? (code >= 0x20 && code < 0x7f ? String.fromCharCode(code) : "");
+  }
+  if (name.startsWith("wingdings")) return WINGDINGS[code] ?? "";
+  return code >= 0x20 && !(code >= 0x7f && code < 0xa0) ? String.fromCharCode(code) : "";
+}
+const LIST_TYPES: Record<string, string> = { lowerLetter: "a", upperLetter: "A", lowerRoman: "i", upperRoman: "I" };
+
 /**
  * DOCX → capítulos. Mantém títulos, negrito, itálico, listas, tabelas, links, imagens e notas; a aparência do Word (fontes, colunas,
  * caixas) fica de fora, porque quem manda na leitura são os ajustes do leitor. Cada título do nível mais alto começa um capítulo.
@@ -47,11 +73,14 @@ export async function docxBook(zip: JSZip, fileName: string, signal?: AbortSigna
 
   const numbering = findFirst(await read("word/numbering.xml"), "numbering");
   const abstracts = new Map(childrenNamed(numbering, "abstractNum").map(item => [attribute(item, "abstractNumId"), item]));
-  const bullets = new Set<string>();
+  const bullets = new Set<string>(), listTypes = new Map<string, string>();
   for (const item of childrenNamed(numbering, "num")) {
     const abstract = abstracts.get(attribute(childNamed(item, "abstractNumId"), "val"));
     for (const level of childrenNamed(abstract, "lvl")) {
-      if (/^(?:bullet|none)$/.test(attribute(childNamed(level, "numFmt"), "val") ?? "")) bullets.add(`${attribute(item, "numId")}:${attribute(level, "ilvl")}`);
+      const format = attribute(childNamed(level, "numFmt"), "val") ?? "", key = `${attribute(item, "numId")}:${attribute(level, "ilvl")}`;
+      if (/^(?:bullet|none)$/.test(format)) bullets.add(key);
+      // "a) b) c)" e "I. II." continuam com letras e romanos, em vez de virar 1. 2. 3.
+      if (LIST_TYPES[format]) listTypes.set(key, LIST_TYPES[format]);
     }
   }
   const links = new Map<string, { target: string; external: boolean }>();
@@ -79,12 +108,16 @@ export async function docxBook(zip: JSZip, fileName: string, signal?: AbortSigna
     const properties = childNamed(node, "rPr");
     const on = (name: string) => { const item = childNamed(properties, name); return !!item && !OFF.test(attribute(item, "val") ?? ""); };
     if (on("vanish")) return "";
+    // "Todas em maiúsculas" do Word muda só a aparência; no livro convertido, a palavra fica escrita como era vista.
+    const caps = on("caps");
     let text = elements(node).map(part => {
       const name = localName(part);
-      if (name === "t") return escapeText(textOf(part));
+      if (name === "t") return escapeText(caps ? textOf(part).toLocaleUpperCase() : textOf(part));
+      if (name === "sym") return escapeText(symbolText(attribute(part, "font"), attribute(part, "char")));
       if (name === "tab") return " ";
       if (name === "br" || name === "cr") return attribute(part, "type") === "page" ? "" : "<br/>";
-      if (name === "noBreakHyphen") return "\u2011";
+      // H\u00edfen comum: o U+2011 falta em v\u00e1rias fontes de leitura e apareceria como um quadrado.
+      if (name === "noBreakHyphen") return "-";
       if ((name === "footnoteReference" || name === "endnoteReference") && inMain) {
         const id = attribute(part, "id");
         if (!id || Number(id) < 1) return "";
@@ -125,11 +158,12 @@ export async function docxBook(zip: JSZip, fileName: string, signal?: AbortSigna
   }).join("");
 
   const counters = new Map<string, number>();
-  let chapterLevel = 1, list: List | null = null;
+  let chapterLevel = 1, list: List | null = null, sceneBreaks = false, pendingBreak = false, lastWasText = false;
   const closeList = () => { const open = list; list = null; return open ? open.ordered ? "</ol>" : "</ul>" : ""; };
   const paragraph = (node: MarkupNode): string => {
     const content = inline(node), level = paragraphLevel(node);
     if (level !== null) {
+      pendingBreak = false; lastWasText = false;
       const tag = `h${level <= chapterLevel ? 1 : Math.min(6, level - chapterLevel + 1)}`;
       return `${closeList()}<${tag}>${content}</${tag}>`;
     }
@@ -138,13 +172,21 @@ export async function docxBook(zip: JSZip, fileName: string, signal?: AbortSigna
       const key = `${numberId}:${attribute(childNamed(number, "ilvl"), "val") ?? "0"}`, ordered = !bullets.has(key);
       let prefix = "";
       if (!list || list.id !== key) {
-        prefix = closeList() + (ordered ? `<ol start="${(counters.get(key) ?? 0) + 1}">` : "<ul>");
+        const type = listTypes.get(key);
+        prefix = closeList() + (ordered ? `<ol start="${(counters.get(key) ?? 0) + 1}"${type ? ` type="${type}"` : ""}>` : "<ul>");
         list = { ordered, id: key };
       }
       counters.set(key, (counters.get(key) ?? 0) + 1);
       return `${prefix}<li>${content}</li>`;
     }
-    return content.trim() ? `${closeList()}<p>${content}</p>` : closeList();
+    if (!content.trim()) {
+      // Linha vazia entre parágrafos: é a quebra de cena do autor, salvo quando o documento põe uma depois de cada parágrafo.
+      if (sceneBreaks && lastWasText) pendingBreak = true;
+      return closeList();
+    }
+    const spacer = pendingBreak ? "<p>&#160;</p>" : "";
+    pendingBreak = false; lastWasText = true;
+    return `${closeList()}${spacer}<p>${content}</p>`;
   };
   const block = (node: MarkupNode): string => {
     const name = localName(node);
@@ -165,6 +207,9 @@ export async function docxBook(zip: JSZip, fileName: string, signal?: AbortSigna
   const all = flat(body);
   const used = all.filter(node => localName(node) === "p").map(paragraphLevel).filter((level): level is number => level !== null && level > 0);
   chapterLevel = used.length ? Math.min(...used) : 1;
+  const textParagraphs = all.filter(node => localName(node) === "p" && textOf(node).trim()).length;
+  const blankParagraphs = all.filter(node => localName(node) === "p" && !textOf(node).trim() && !findFirst([node], "drawing") && !findFirst([node], "pict")).length;
+  sceneBreaks = blankParagraphs > 0 && blankParagraphs < textParagraphs * 0.4;
   const sections: BookSection[] = [];
   let current: string[] = [];
   const flush = () => {

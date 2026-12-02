@@ -199,7 +199,81 @@ async function downloads() {
   } finally { global.fetch = realFetch; }
 }
 
+// Revisão de 02/12/2026 (pedido do dono: todos os formatos importam certo, leitura fácil, espaços e símbolos corretos).
+// A mesma frase difícil passa por cada formato e codificação; o texto que sai tem de ser igual ao que entrou.
+const SYMBOLS = 'Ação, coração, pão, avô, à, ü, Ç — “aspas” ‘simples’ «latinas» – meio… 1º 2ª 30°C § 5 © ® ™ € £ ½ ± × ÷ ≤ ≥ ≠ ∞ √ π α β γ x² H₂O → • Ñ ß Œ ø 📚 é & <tag> 100%';
+const LATIN = 'Ação, coração, pão, avô, à, ü, Ç — “aspas” ‘simples’ «latinas» – meio… 1º 2ª 30°C § 5 © ® ™ € £ ½ ± × ÷ Ñ ß Œ ø é & 100%';
+const NBSP = 'Sr. Silva e 10 km';
+const CP1252 = { '€': 0x80, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97, '™': 0x99, 'Œ': 0x8c };
+const to1252 = s => Buffer.from([...s].map(c => CP1252[c] ?? c.charCodeAt(0)));
+const xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Texto como a pessoa lê: entidades resolvidas, espaços em sequência viram um (o espaço fixo continua fixo).
+const reading = html => html.replace(/<(style|title)[\s\S]*?<\/\1>/g, '').replace(/<br\s*\/?>|<\/(?:p|h\d|li|div)>/g, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[ \t\r\n]+/g, ' ');
+const readAll = book => book.chapters.map(c => reading(c.html)).join(' ');
+const has = (text, wanted, label) => assert.ok(text.includes(wanted), `${label}: falta ${JSON.stringify(wanted)}\n${text.slice(0, 400)}`);
+
+async function typography() {
+  // TXT em todas as codificações comuns, inclusive UTF-16 sem marca.
+  const story = ['Capítulo 1', '', SYMBOLS, '', NBSP, '', '* * *', '', 'Depois da quebra de cena.'].join('\n');
+  for (const [how, data] of [['utf8', Buffer.from(story)], ['bom', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(story)])], ['utf16', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(story, 'utf16le')])], ['utf16 sem marca', Buffer.from(story, 'utf16le')]]) {
+    const text = readAll(await open('a.txt', data)); for (const wanted of [SYMBOLS, NBSP, '* * *']) has(text, wanted, 'TXT ' + how);
+  }
+  has(readAll(await open('a.txt', to1252(`Capítulo 1\n\n${LATIN}`))), LATIN, 'TXT Windows-1252');
+  // Um byte solto num UTF-8 não estraga os acentos do livro inteiro; ele mesmo é lido como Windows-1252.
+  const good = Buffer.from(`Capítulo 1\n\nCaf`), rest = Buffer.from(` solto.\n\n${SYMBOLS}\n\nSegundo parágrafo com ação.`);
+  const broken = readAll(await open('a.txt', Buffer.concat([good, Buffer.from([0xe9]), rest])));
+  for (const wanted of ['Café solto.', 'Segundo parágrafo com ação.', '“aspas”', '📚']) has(broken, wanted, 'TXT com byte solto');
+  assert.ok(!/Ã|â€|�/.test(broken), broken.slice(0, 120));
+  // Windows-1252 de verdade continua Windows-1252, mesmo com um par de letras que por acaso forma UTF-8 ("Ã©" são os bytes de "é").
+  const old = 'Coração — “ok”… Ã© ' + 'çãõ'.repeat(10);
+  assert.equal(decodeText(Uint8Array.from(to1252(old))), old, 'Windows-1252 de verdade continua Windows-1252');
+  // Largura fixa: palavra partida no fim da linha volta inteira; composta mantém o hífen; "--" vira travessão; _itálico_.
+  const lines = ['Capítulo 1', '', 'Era uma vez um homem que vivia numa casa muito antiga, cheia de corre-', 'dores escuros e de janelas que davam para um quintal sem fim -- e ali', 'ele esperava, com paciência, a chegada da primavera e das ando-', 'rinhas que voltavam todos os anos para o _mesmo_ beiral da casa velha.', '',
+    'Terceiro parágrafo que também ocupa duas linhas inteiras de texto bem', 'comprido e termina com uma palavra composta: guarda-', 'chuva, bem-te-vi e disse-', 'lhe que o traço ---- e o x--y ficavam como estavam ali no texto antigo.'];
+  const plainWrapped = readAll(await open('a.txt', Buffer.from(lines.join('\r\n'))));
+  for (const wanted of ['corre-dores escuros', 'sem fim — e ali', 'guarda-chuva, bem-te-vi e disse-lhe', 'traço ---- e o x—y']) has(plainWrapped, wanted, 'TXT largura fixa');
+  const proved = await open('a.txt', Buffer.from([...lines, '', 'Os corredores eram longos e frios, e as andorinhas voltavam sempre na mesma', 'época do ano para o beiral; a autoestima dele, ou a auto-estima, como diziam, a', 'mesma de sempre, e a sua auto-', 'estima crescia a cada primavera que passava naquela casa velha de tanto tempo.'].join('\r\n')));
+  // Escrita das duas formas no livro: o hífen fica, porque não dá para saber que ele era só da quebra.
+  for (const wanted of ['cheia de corredores escuros', 'das andorinhas que', 'guarda-chuva', 'a sua auto-estima crescia']) has(readAll(proved), wanted, 'TXT com a palavra inteira no livro');
+  assert.match(proved.chapters.map(c => c.html).join(''), /para o <em>mesmo<\/em> beiral/);
+  const italic = (await open('a.txt', Buffer.from('Capítulo 1\n\nEle leu _Dom Casmurro_, e a variável nome_do_arquivo_ e o _ solto ficaram.'))).chapters.map(c => c.html).join('');
+  assert.match(italic, /leu <em>Dom Casmurro<\/em>, e a variável nome_do_arquivo_ e o _ solto/);
+  has(readAll(await open('a.txt', Buffer.from('Capítulo 1\r\rLinha um\tcom tab.\r\rLinha dois.'))), 'Linha um com tab. Linha dois.', 'TXT do Mac antigo');
+
+  // FB2 em UTF-8 e Windows-1252, com entidades, linha vazia e subtítulo de cena.
+  const fb2 = (para, encoding = 'utf-8') => `<?xml version="1.0" encoding="${encoding}"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><book-title>T</book-title><lang>pt</lang></title-info></description><body><section><title><p>Capítulo 1</p></title>${para}<empty-line/><p>Depois.</p><subtitle>* * *</subtitle><p>Fim.</p></section></body></FictionBook>`;
+  const fb2Text = readAll(await open('a.fb2', Buffer.from(fb2(`<p>${xml(SYMBOLS)}</p><p>${NBSP}</p><p>Entidade&#160;fixa e travessão&#8212;numérico.</p>`))));
+  for (const wanted of [SYMBOLS, NBSP, 'Entidade fixa e travessão—numérico.', '* * *']) has(fb2Text, wanted, 'FB2');
+  has(readAll(await open('a.fb2', to1252(fb2(`<p>${xml(LATIN)}</p>`, 'windows-1252')))), LATIN, 'FB2 Windows-1252');
+
+  // DOCX: símbolos de fonte, tabulação, hífen opcional, maiúsculas do Word, quebra de cena e listas com letras.
+  const ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const word = async (paras, numbering = '') => { const zip = new JSZip(); zip.file('[Content_Types].xml', '<Types/>'); zip.file('word/document.xml', `<w:document ${ns}><w:body>${paras}</w:body></w:document>`);
+    zip.file('word/styles.xml', `<w:styles ${ns}><w:style w:styleId="H1"><w:name w:val="heading 1"/></w:style></w:styles>`); if (numbering) zip.file('word/numbering.xml', `<w:numbering ${ns}>${numbering}</w:numbering>`); return zip.generateAsync({ type: 'nodebuffer' }); };
+  const r = (t, props = '') => `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(t)}</w:t></w:r>`, sym = (font, char) => `<w:r><w:sym w:font="${font}" w:char="${char}"/></w:r>`;
+  const p = (inner, props = '') => `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${inner}</w:p>`, heading = p(r('Capítulo 1'), '<w:pStyle w:val="H1"/>');
+  const item = text => p(r(text), '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>');
+  const docxBook = await open('a.docx', await word(heading + p(r(SYMBOLS)) + p(r(NBSP)) + p(r('Nome:') + '<w:r><w:tab/></w:r>' + r('valor')) + p(r('ante') + '<w:r><w:softHyphen/></w:r>' + r('ontem') + r(' e bem') + '<w:r><w:noBreakHyphen/></w:r>' + r('vindo')) +
+    p(r('Gregos ') + sym('Symbol', 'F061') + sym('Symbol', 'F057') + sym('Symbol', 'F0B3') + sym('Symbol', 'F0D6') + r(', marcas ') + sym('Wingdings', 'F0FC') + sym('Wingdings', 'F0E0') + r(' e ') + sym('Times New Roman', '00A7') + r(' fim')) +
+    p(r('Antes da cena.')) + p('') + p('') + p(r('Depois da cena.')) + p(r('título em caixa alta', '<w:caps/>')) + item('Item a') + item('Item b') + p(r('Um.')) + p(r('Dois.')) + p(r('Três.')),
+    '<w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:numFmt w:val="lowerLetter"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>'));
+  const docxText = readAll(docxBook), docxHtml = docxBook.chapters.map(c => c.html).join('').replace(/[ \t\r\n]+/g, '');
+  for (const wanted of [SYMBOLS, NBSP, 'Nome: valor', 'anteontem e bem-vindo', 'Gregos αΩ≥√, marcas ✓ e § fim', 'TÍTULO EM CAIXA ALTA']) has(docxText, wanted, 'DOCX');
+  assert.match(docxHtml, /Antesdacena\.<\/p><p>(?:&#160;| )<\/p><p>Depois/, 'duas linhas vazias viram uma quebra de cena'); assert.match(docxHtml, /<olstart="1"type="a">/);
+  // Linha vazia depois de cada parágrafo é só o jeito de espaçar: nenhuma vira quebra.
+  const spaced = (await open('b.docx', await word(heading + ['Um.', 'Dois.', 'Três.', 'Quatro.'].map(x => p(r(x)) + p('')).join('')))).chapters.map(c => c.html).join('');
+  assert.doesNotMatch(spaced, /&#160;| /);
+
+  // MOBI antigo em UTF-8 e Windows-1252: entidades, espaço fixo, parágrafo sem fechar e quebra de linha.
+  const mobiPage = text => `<html><body><h2>Capítulo 1</h2><p>${text}</p><p>Sr.&nbsp;Silva e 10&#160;km</p><p>Entidades: &mdash; &ldquo;x&rdquo; &hellip; &eacute; &#8364; &#x2122;</p><p>Sem fechar<p>Outro parágrafo<br>com quebra</p></body></html>`;
+  for (const [encoding, text] of [[65001, SYMBOLS], [1252, LATIN]]) {
+    const read = readAll(await open('a.mobi', F.mobiHtml(mobiPage(xml(text)), { encoding })));
+    for (const wanted of [text, NBSP, 'Entidades: — “x” … é € ™', 'Sem fechar Outro parágrafo com quebra']) has(read, wanted, 'MOBI ' + encoding);
+  }
+}
+
 (async () => {
-  await names(); await unchanged(); await txt(); await fb2(); await docx(); await mobi(); await comic(); await refusals(); await lifecycle(); await downloads();
-  console.log('PASS book formats: TXT (encodings, wrapped lines, verses), FB2 (zip, Windows-1251, notes, links, images), DOCX (styles, lists, tables, notes, images), MOBI (three compressions, trailing data, links, images, cover), AZW3 and combined files, CBZ to PDF (order, WebP); well-formed deterministic EPUB; DRM/CBR/DJVU/.doc refusals; 168 damaged files; cancellation and cleanup; EPUB/PDF untouched; downloads.');
+  await names(); await unchanged(); await txt(); await fb2(); await docx(); await mobi(); await comic(); await refusals(); await lifecycle(); await downloads(); await typography();
+  console.log('PASS book formats: same text in and out for every format and encoding (accents, quotes, dashes, symbols, fixed spaces, stray bytes, line-end hyphens, Word symbols, caps, scene breaks, lettered lists); TXT (encodings, wrapped lines, verses), FB2 (zip, Windows-1251, notes, links, images), DOCX (styles, lists, tables, notes, images), MOBI (three compressions, trailing data, links, images, cover), AZW3 and combined files, CBZ to PDF (order, WebP); well-formed deterministic EPUB; DRM/CBR/DJVU/.doc refusals; 168 damaged files; cancellation and cleanup; EPUB/PDF untouched; downloads.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

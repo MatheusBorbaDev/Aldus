@@ -17,16 +17,44 @@ function fromUnits(length: number, unit: (index: number) => number): string {
 /** Um caractere por byte: para procurar marcas ASCII sem mudar as posições. */
 export function binaryString(bytes: Uint8Array): string { return fromUnits(bytes.length, i => bytes[i]); }
 
-function isUtf8(bytes: Uint8Array): boolean {
+/** Tamanho da sequência UTF-8 válida que começa em `i` (0 quando o byte não começa uma). */
+function utf8Length(bytes: Uint8Array, i: number): number {
+  const byte = bytes[i];
+  const extra = byte >= 0xc2 && byte <= 0xdf ? 1 : byte >= 0xe0 && byte <= 0xef ? 2 : byte >= 0xf0 && byte <= 0xf4 ? 3 : 0;
+  if (!extra || i + extra >= bytes.length) return 0;
+  for (let k = 1; k <= extra; k++) if ((bytes[i + k] & 0xc0) !== 0x80) return 0;
+  return extra + 1;
+}
+
+/** Quantas sequências UTF-8 válidas e quantos bytes altos soltos há no arquivo. */
+function utf8Shape(bytes: Uint8Array): { valid: number; invalid: number } {
+  let valid = 0, invalid = 0;
   for (let i = 0; i < bytes.length; i++) {
-    const byte = bytes[i];
-    if (byte < 0x80) continue;
-    const extra = byte >= 0xc2 && byte <= 0xdf ? 1 : byte >= 0xe0 && byte <= 0xef ? 2 : byte >= 0xf0 && byte <= 0xf4 ? 3 : 0;
-    if (!extra || i + extra >= bytes.length) return false;
-    for (let k = 1; k <= extra; k++) if ((bytes[i + k] & 0xc0) !== 0x80) return false;
-    i += extra;
+    if (bytes[i] < 0x80) continue;
+    const length = utf8Length(bytes, i);
+    if (length) { valid++; i += length - 1; } else invalid++;
   }
-  return true;
+  return { valid, invalid };
+}
+
+const cp1252Char = (byte: number) => byte >= 0x80 && byte < 0xa0 ? CP1252.charAt(byte - 0x80) : String.fromCharCode(byte);
+
+/**
+ * UTF-8 com alguns bytes soltos (arquivo editado em dois programas): as sequências válidas seguem como UTF-8 e só os bytes soltos
+ * são lidos como Windows-1252. Antes, um único byte estragado trocava todos os acentos do livro ("aÃ§Ã£o").
+ */
+function mixedUtf8(bytes: Uint8Array): string {
+  const out: string[] = [], decoder = new TextDecoder("utf-8");
+  let start = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] < 0x80) continue;
+    const length = utf8Length(bytes, i);
+    if (length) { i += length - 1; continue; }
+    out.push(decoder.decode(bytes.subarray(start, i)), cp1252Char(bytes[i]));
+    start = i + 1;
+  }
+  out.push(decoder.decode(bytes.subarray(start)));
+  return out.join("");
 }
 
 function utf16(bytes: Uint8Array, little: boolean): string {
@@ -50,7 +78,10 @@ export function decodeText(bytes: Uint8Array, declared?: string | null): string 
     const sample = Math.min(bytes.length, 2000);
     for (let i = 0; i < sample; i++) if (bytes[i] === 0) { if (i % 2) odd++; else even++; }
     if (sample > 3 && Math.max(even, odd) > sample / 5) return utf16(bytes, odd > even);
-    if (/utf-?8$/.test(label) || isUtf8(bytes)) return new TextDecoder("utf-8").decode(bytes);
+    const shape = utf8Shape(bytes);
+    if (!shape.invalid) return new TextDecoder("utf-8").decode(bytes);
+    // Declarado UTF-8, ou quase todo UTF-8: só os bytes soltos mudam. Um Windows-1252 de verdade quase não forma sequências válidas.
+    if (/utf-?8$/.test(label) || shape.valid >= shape.invalid * 4) return mixedUtf8(bytes);
   }
   return fromUnits(bytes.length, i => bytes[i] >= 0x80 && bytes[i] < 0xa0 ? CP1252.charCodeAt(bytes[i] - 0x80) : bytes[i]);
 }
