@@ -217,7 +217,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   autorização, colar o convite no painel do Supabase. Fora da conversão: fontes embutidas, áudio/vídeo, MOBI só de imagens. NÃO TESTADO: celular (memória, seletor, WebP), conta real,
   pasta real do Drive. Como testar: Biblioteca → + → Importar arquivo com cada formato; ler, grifar, sair e voltar; importar o mesmo arquivo de novo
   (aviso de duplicado); no Drive, tocar em Atualizar na fonte.
-- **Tema na conta (02/12), no código, NÃO publicado:** espera o dono aprovar o texto da Política 0.19 (o tema do app passa a ir para a conta). NÃO TESTADO: conta e
+- **Tema na conta (02/12):** texto da Política 0.19 aprovado pelo dono em 02/12 (item novo na seção 2; seção 3: o tema do app acompanha a conta) e aplicado. NÃO TESTADO: conta e
   servidor reais, Android. Limite: outro aparelho só recebe o tema novo ao abrir a conta ou quando ela é atualizada (acesso renovado).
 - **Admin, melhorias pedidas (30/11):** o painel ainda precisa de ajustes (o dono vai listar). **Código do autenticador (TOTP), 01/12:** o dono pediu para remover por não
   conseguir validar; a captura indicava a chave colada no campo do código (INFERIDO), e ele escolheu manter a proteção e facilitar. QR code do próprio Supabase (sem biblioteca nem
@@ -268,7 +268,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **02/12** — Azul-tinta vira a paleta padrão (`DEFAULT_APP_PALETTE`). O tema escolhido passa a acompanhar a conta (`AccountThemeSync`, `user_metadata`, sem migração):
-  vale a escolha mais recente, conferida no servidor antes de enviar; a de uma conta nunca vai para outra. No código, NÃO publicado: falta o dono aprovar o texto 0.19.
+  vale a escolha mais recente, conferida no servidor antes de enviar; a de uma conta nunca vai para outra. Política 0.19 aprovada pelo dono e aplicada (`test-legal` exige o aviso).
 - **02/12** — Chave colada no autenticador do Admin, a pedido do dono: o código sai da chave no aparelho (`totp.ts`, valores do RFC 6238 e HMAC do Node), sem guardar nem
   mostrar a chave; teste no navegador confirma com a chave no servidor de teste. 17/17 proteções acusadas. Regras do servidor sem mudança.
 - **01/12** — Código do autenticador do Admin refeito com QR code, no ar em `a97f5d6` (CI 46771281142, 166/166; textos conferidos no site; `AdminMfa.tsx`, `authenticator.ts`), sem mudar as regras do servidor; 34/34 proteções acusadas e
@@ -277,6 +277,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   `chapterLanguage` continua no documento do livro; posição e documento não mudaram. Junção e publicação no site autorizadas pelo dono; APK NÃO; celular NÃO TESTADO.
 - **01/12** — Negrito e itálico na Leitura Livre, só no site (`fontStyle`, `styleRanges`), sem mudar nenhuma letra; 19/19 proteções acusadas. LEITOR 01 não era falha: o
   teste de duas páginas usava um critério errado e foi corrigido. Sessões separadas, por pedido do dono: "Leitura em voz alta" e "IA do Aldus" (em branches próprios).
-- **01/12** — Leitura Livre revisada a pedido do dono. Texto: de 2/24 para 28/28 PDFs exatos, *Memórias póstumas* sem perder letra, e 3.000 sorteados sem perda, troca de ordem ou corte (`pdfReflowLayout.ts`).
-  Imagens, só no site: nenhuma sai por espaço; gráficos, tabelas, páginas viradas e figuras de digitalizadas (`pdfReflowFigures.ts`). 58/58 proteções acusadas.
-  No ar em `0adfbee`: CI 46751689440 (166/166); teste repetido no site, no Chrome e no Edge. Avisos das bibliotecas: 6, um alto (`ws`), sem mudança no projeto.

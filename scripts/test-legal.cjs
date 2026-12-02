@@ -35,6 +35,11 @@ assert.equal((content.match(/LOOKUP_DISCLOSURE/g) ?? []).length, 3, "approved lo
 assert.ok(content.includes('{ heading: "Fica no dispositivo", bullets: [') && content.split("No Android, a lista das pastas escolhidas para procurar livros e o registro dos arquivos já importados ou ocultos, separados por conta.").length === 2, "approved folder text (30/11/2026), once, exactly as approved");
 // 19/11/2026: Gutendex/Gutenberg/BibliON/MEC saíram do app; o catálogo usa Google Books e Open Library (redação aprovada pelo dono).
 assert.doesNotMatch(publicLegalText, /Gutendex|Project Gutenberg|BibliON|MEC Livros/, "fontes removidas não são mais citadas");
+// 02/12/2026 (texto 0.19 aprovado pelo dono): o tema do app vai para a conta, então a Política precisa dizer isso; a aparência do leitor continua no aparelho.
+if (read("src/presentation/components/AccountThemeSync.tsx").includes("updateUser")) {
+  for (const expected of ["Tema do aplicativo que você escolher (paleta e modo claro, escuro ou do sistema) e o horário da escolha", "aparência do leitor (letra, margens e cores da página) permanecem no dispositivo; o tema do aplicativo acompanha a conta"]) assert.ok(publicLegalText.includes(expected), `tema na conta sem aviso na Política: ${expected}`);
+  const version = read("src/legal/legalConfig.ts").match(/LEGAL_DOCUMENT_VERSION = "(\d+)\.(\d+)"/); assert.ok(version && (+version[1] > 0 || +version[2] >= 19), "texto do tema exige a versão 0.19 ou posterior");
+}
 for (const expected of ["Supabase", "Google", "Google Books", "Open Library", "o texto selecionado é enviado ao Wikcionário, da Wikimedia", "o texto selecionado é enviado ao Google Tradutor", "somente após a sua confirmação", "nunca o conteúdo nem links de download", "armazenamento local", "Lei nº 13.709/2018", "Lei nº 12.965/2014", "Lei nº 9.610/1998", "c. 1450–1515", "formato octavo", "revisão profissional pendente"]) {
   assert.match(publicLegalText, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `conteúdo esperado ausente: ${expected}`);
 }

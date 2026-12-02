@@ -67,6 +67,7 @@ export const privacyDocument: LegalDocument = {
         "Provedor de autenticação, estado da conta, função e liberações individuais de recursos.",
         "Sessão e credenciais técnicas de acesso administradas pelo SDK do Supabase e armazenadas no dispositivo. O Aldus não deve exibir nem registrar senhas ou tokens em texto aberto.",
         "No login com Google, dados de identidade disponibilizados pelo Google e necessários para concluir a autenticação.",
+        "Tema do aplicativo que você escolher (paleta e modo claro, escuro ou do sistema) e o horário da escolha, para que ele acompanhe a conta em outros aparelhos.",
       ],
       paragraphs: [
         "O Supabase processa a autenticação e o perfil remoto. O Google participa no login Google, quando escolhido, e separadamente na leitura de pastas do Drive compartilhadas por link, quando a pessoa cadastra uma. A configuração efetiva, a região de hospedagem e os contratos desses provedores devem ser confirmados pelo operador do serviço.",
@@ -77,7 +78,7 @@ export const privacyDocument: LegalDocument = {
       paragraphs: [
         "A biblioteca funciona primeiro no armazenamento local do dispositivo ou navegador. Livros importados pertencem à conta autenticada. Com conexão e serviço remoto disponível, EPUB/PDF, metadados, progresso, posições, favoritos, coleções, tags, marcadores, notas, grifos, comentários, nota e resenha pessoais, livros guardados sem arquivo (informações do catálogo) e o progresso que você informar são sincronizados automaticamente com o Supabase para uso nos seus dispositivos. Livros antigos sem conta só são vinculados por escolha explícita. Assets incluídos no app com identidade verificada não são enviados.",
         "Quando você importa MOBI, AZW3, FB2, DOCX, TXT ou CBZ, o arquivo é convertido para EPUB ou PDF no próprio aparelho. Nessa importação, o Aldus não envia o arquivo original ao Supabase; a sincronização usa o EPUB ou PDF resultante.",
-        "Os arquivos ficam em bucket privado da conta; não são publicados nem compartilhados entre usuários. Não há criptografia de ponta a ponta. Capas locais, capítulos extraídos, cache/OCR, catálogo das fontes, histórico e aparência do leitor permanecem no dispositivo. Em outro aparelho, a biblioteca recebe metadados e o arquivo é baixado e validado quando você abre o livro. Sem rede, arquivos já locais funcionam e alterações aguardam sincronização.",
+        "Os arquivos ficam em bucket privado da conta; não são publicados nem compartilhados entre usuários. Não há criptografia de ponta a ponta. Capas locais, capítulos extraídos, cache/OCR, catálogo das fontes, histórico e aparência do leitor (letra, margens e cores da página) permanecem no dispositivo; o tema do aplicativo acompanha a conta. Em outro aparelho, a biblioteca recebe metadados e o arquivo é baixado e validado quando você abre o livro. Sem rede, arquivos já locais funcionam e alterações aguardam sincronização.",
         "Quando a pessoa escolhe reconhecer o texto de um PDF no Android, as páginas necessárias são renderizadas e processadas no próprio aparelho pelo ML Kit Text Recognition com modelo latino incluído no aplicativo. O arquivo, as imagens das páginas e o texto reconhecido não são enviados pelo Aldus nem pelo ML Kit a servidores para executar o OCR.",
       ],
       bullets: [
