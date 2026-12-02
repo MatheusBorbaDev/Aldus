@@ -45,7 +45,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
-- Último APK: **v21** `ca6fca1` (versionCode 21, 30/11), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-21-ca6fca1.apk` (117.490.931 bytes, SHA-256 `61b605574f5e8e1a…`). Tarefas 1 a 4; mesmas permissões da v20; 81/81 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`, `dc23745`, autorizado pelo dono): 117 MB (v20: 219). Emulador ou Chromebook sem suporte a ARM: recolocar `x86,x86_64`.
+- Último APK: **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
   Lista de entrega: 88 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 168 suítes.
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
@@ -273,6 +273,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **02/12** — APK v22 (`474a2d4`) no Drive: 88/88, chave do dono, mesmas permissões da v21. A conferência do APK cobrava o QR code do
+  autenticador, que só existe no site (`Platform.OS === 'web'`); o marcador passou para `webMarkers`.
 - **02/12** — Conversões revisadas a pedido do dono (TXT, FB2, DOCX, MOBI): byte solto no UTF-8, hífen no fim da linha, travessão e itálico do TXT, símbolos,
   maiúsculas, quebras de cena e listas do DOCX (`bytes.ts`, `txtBook.ts`, `docxBook.ts`). Teste com a mesma frase em todos os formatos; 22/22 proteções acusadas.
 - **02/12** — Configurações do painel valendo no app, a pedido do dono: `aldus_public_settings` (só 4 chaves, leitura pública), faixas, versão mínima pelo número do APK e Comunidade
@@ -281,5 +283,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   vale a escolha mais recente, conferida no servidor antes de enviar; a de uma conta nunca vai para outra. Política 0.19 aprovada pelo dono e aplicada (`test-legal` exige o aviso).
 - **02/12** — Chave colada no autenticador do Admin, a pedido do dono: o código sai da chave no aparelho (`totp.ts`, valores do RFC 6238 e HMAC do Node), sem guardar nem
   mostrar a chave; teste no navegador confirma com a chave no servidor de teste. 17/17 proteções acusadas. Regras do servidor sem mudança.
-- **01/12** — Código do autenticador do Admin refeito com QR code, no ar em `a97f5d6` (CI 46771281142, 166/166; textos conferidos no site; `AdminMfa.tsx`, `authenticator.ts`), sem mudar as regras do servidor; 34/34 proteções acusadas e
-  teste no navegador (390 e 320 px). Antes: negrito e itálico no ar em `0af0fe8` (CI 46763114538) e leitura em voz alta removida em `8d7de96` (CI 46767359926), conferidos no site.
