@@ -263,6 +263,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **02/12** — Azul-tinta vira a paleta padrão do app (`DEFAULT_APP_PALETTE`, pedido do dono); quem escolheu outra continua com ela. A escolha já ficava salva no aparelho
+  (conferido no site: recarregar, sair e entrar); levar a escolha para a conta espera decisão do dono, porque a Política diz que a aparência fica no aparelho.
 - **01/12** — Código do autenticador do Admin refeito com QR code, no ar em `a97f5d6` (CI 46771281142, 166/166; textos conferidos no site; `AdminMfa.tsx`, `authenticator.ts`), sem mudar as regras do servidor; 34/34 proteções acusadas e
   teste no navegador (390 e 320 px). Antes: negrito e itálico no ar em `0af0fe8` (CI 46763114538) e leitura em voz alta removida em `8d7de96` (CI 46767359926), conferidos no site.
 - **01/12** — Leitura em voz alta removida a pedido do dono: `useReadAloud.ts`, `speechText.ts`, botão em Conforto, aviso no leitor, teste e `expo-speech`.
@@ -272,6 +274,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **01/12** — Leitura Livre revisada a pedido do dono. Texto: de 2/24 para 28/28 PDFs exatos, *Memórias póstumas* sem perder letra, e 3.000 sorteados sem perda, troca de ordem ou corte (`pdfReflowLayout.ts`).
   Imagens, só no site: nenhuma sai por espaço; gráficos, tabelas, páginas viradas e figuras de digitalizadas (`pdfReflowFigures.ts`). 58/58 proteções acusadas.
   No ar em `0adfbee`: CI 46751689440 (166/166); teste repetido no site, no Chrome e no Edge. Avisos das bibliotecas: 6, um alto (`ws`), sem mudança no projeto.
-- **01/12** — PDF WEB 03 corrigido, só no site: imagens na Leitura Livre (`pdfReflowImages.ts`), sem logotipos repetidos nem fotos atrás do texto, sem
-  espera de 1,5 s por página e sem capa pedindo OCR; limite por livro. Chrome e Edge; 29/29 proteções acusadas. Textos já preparados não mudam.
-  No ar em `df15eed`: CI 46721071509 (165/165); teste repetido no site publicado, no Chrome e no Edge.

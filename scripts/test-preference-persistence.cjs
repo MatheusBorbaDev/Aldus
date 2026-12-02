@@ -66,16 +66,16 @@ const load = require('./community-test-loader.cjs')({
   storage.setItem = async () => undefined;
   await act(async () => themeValue.setMode('light')); await flush();
   assert.equal(themeValue.saveError, null);
-  assert.equal(themeValue.paletteName, 'classic', 'a failed read keeps the Clássico palette');
+  assert.equal(themeValue.paletteName, 'ink', 'a failed read keeps the default Azul-tinta palette');
   assert.ok(!storage.writes.some(([key]) => key === theme.APP_PALETTE_STORAGE_KEY), 'a failed read never writes the default palette');
   await act(async () => tree.unmount());
 
-  // 3a. 25/11/2026 (owner): opens on the original Clássico light. An auto-saved "system" (old default) no longer turns a dark phone green;
+  // 3a. 25/11/2026 (owner): opens light (since 02/12/2026, on the Azul-tinta palette). An auto-saved "system" (old default) no longer turns a dark phone green;
   // "system" chosen on purpose, and explicit dark, still apply.
   for (const [stored, chosen, expected] of [[null, null, 'light'], ['system', null, 'light'], ['system', '1', 'system'], ['dark', null, 'dark']]) {
     storage.writes = []; storage.getItem = async key => key === theme.APP_THEME_CHOSEN_KEY ? chosen : key === '@kindle/appTheme' ? stored : null; storage.setItem = async () => undefined;
     tree = await mount(theme.AppThemeProvider, ProbeTheme); await flush();
-    assert.equal(themeValue.mode, expected, `${stored}/${chosen}`); assert.equal(themeValue.paletteName, 'classic');
+    assert.equal(themeValue.mode, expected, `${stored}/${chosen}`); assert.equal(themeValue.paletteName, 'ink', 'nobody chose a palette yet: Azul-tinta');
     await act(async () => tree.unmount());
   }
   storage.writes = []; storage.getItem = async () => null; tree = await mount(theme.AppThemeProvider, ProbeTheme); await flush();
@@ -103,9 +103,13 @@ const load = require('./community-test-loader.cjs')({
   await act(async () => themeValue.setPaletteName('neon')); await flush();
   assert.equal(themeValue.paletteName, 'petroleum', 'unknown palette names are ignored');
   await act(async () => tree.unmount());
+  // 02/12/2026 (dono): Azul-tinta é o padrão, mas quem escolheu o Clássico continua nele.
+  storage.writes = []; storage.getItem = async key => key === theme.APP_PALETTE_STORAGE_KEY ? 'classic' : 'light';
+  tree = await mount(theme.AppThemeProvider, ProbeTheme); await flush(); assert.equal(themeValue.paletteName, 'classic'); assert.deepEqual(themeValue.palette, appPalettes.classic.light); assert.ok(!storage.writes.some(([key]) => key === theme.APP_PALETTE_STORAGE_KEY), 'the chosen Clássico is not rewritten'); await act(async () => tree.unmount());
+  assert.equal(load('src/theme/tokens.ts').DEFAULT_APP_PALETTE, 'ink');
   storage.writes = []; storage.getItem = async key => key === theme.APP_PALETTE_STORAGE_KEY ? 'corrupted' : 'light';
   tree = await mount(theme.AppThemeProvider, ProbeTheme); await flush();
-  assert.equal(themeValue.paletteName, 'classic', 'an unreadable palette value falls back to Clássico');
+  assert.equal(themeValue.paletteName, 'ink', 'an unreadable palette value falls back to the default Azul-tinta');
   assert.ok(!storage.writes.some(([key]) => key === theme.APP_PALETTE_STORAGE_KEY), 'and is not overwritten');
   assert.equal(theme.useAppPaletteName.length, 0);
   await act(async () => tree.unmount());

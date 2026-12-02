@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useColorScheme } from "react-native";
-import { AppPaletteName, appPalettes, AppThemeMode, AppThemePalette, isAppPaletteName, resolveAppThemeName } from "@/src/theme/tokens";
+import { AppPaletteName, appPalettes, DEFAULT_APP_PALETTE, AppThemeMode, AppThemePalette, isAppPaletteName, resolveAppThemeName } from "@/src/theme/tokens";
 import { latestWriteTracker } from "@/src/core/utils/latestWrite";
 
 interface AppThemeContextValue {
@@ -9,7 +9,7 @@ interface AppThemeContextValue {
   resolvedTheme: "light" | "dark";
   palette: AppThemePalette;
   setMode: (nextMode: AppThemeMode) => Promise<void>;
-  /** Paleta do app: Clássico ou uma das Moderno. Vale para o aparelho, como o modo claro/escuro. */
+  /** Paleta do app: Clássico ou uma das Moderno (Azul-tinta é o padrão). Vale para o aparelho, como o modo claro/escuro. */
   paletteName: AppPaletteName;
   setPaletteName: (next: AppPaletteName) => void;
   /** Mensagem quando a última gravação do tema falhou; null quando salvou. */
@@ -33,7 +33,7 @@ export function AppThemeProvider({ children }: PropsWithChildren) {
   const resolvedSystemScheme = systemScheme === "light" || systemScheme === "dark" ? systemScheme : null;
   const [mode, setModeState] = useState<AppThemeMode>("light");
   const [ready, setReady] = useState(false);
-  const [paletteName, setPaletteState] = useState<AppPaletteName>("classic");
+  const [paletteName, setPaletteState] = useState<AppPaletteName>(DEFAULT_APP_PALETTE);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [paletteSaveError, setPaletteSaveError] = useState<string | null>(null);
   const trackSave = useMemo(() => latestWriteTracker(failed => setSaveError(failed ? APP_THEME_SAVE_ERROR : null)), []);
