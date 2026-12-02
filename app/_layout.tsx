@@ -10,6 +10,7 @@ import { useFonts } from "expo-font";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ReaderSettingsProvider } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { AppThemeProvider, useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { AccountThemeSync } from "@/src/presentation/components/AccountThemeSync";
 import { AuthProvider, useAuth } from "@/src/presentation/contexts/AuthContext";
 import { authDiagnostic, correlatedAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { useReviewReminderNavigation } from "@/src/presentation/hooks/useReviewReminderNavigation";
@@ -51,6 +52,7 @@ export default function RootLayout() {
       <AppThemeProvider>
         <SafeAreaProvider>
           <AuthProvider>
+            <AccountThemeSync />
             <ReaderSettingsProvider>
               <AppShell />
             </ReaderSettingsProvider>

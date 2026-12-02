@@ -91,7 +91,7 @@ const load = require('./community-test-loader.cjs')({
   assert.deepEqual(themeValue.palette, appPalettes.petroleum.dark, 'stored palette and stored dark mode combine');
   assert.ok(!storage.writes.some(([key]) => key === theme.APP_PALETTE_STORAGE_KEY), 'reading the palette does not rewrite it');
   await act(async () => themeValue.setPaletteName('ink')); await flush();
-  assert.deepEqual(storage.writes.at(-1), [theme.APP_PALETTE_STORAGE_KEY, 'ink']);
+  assert.deepEqual(storage.writes.filter(([key]) => key === theme.APP_PALETTE_STORAGE_KEY).at(-1), [theme.APP_PALETTE_STORAGE_KEY, 'ink']);
   assert.deepEqual(themeValue.palette, appPalettes.ink.dark);
   storage.setItem = async key => { if (key === theme.APP_PALETTE_STORAGE_KEY) throw Error('quota'); };
   await act(async () => themeValue.setPaletteName('classic')); await flush();
