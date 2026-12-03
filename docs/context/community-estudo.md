@@ -249,3 +249,68 @@ o convite é um código, não um convite direto; o livro é escolhido ao criar o
 **Roteiro manual (duas contas de teste do dono):** no site e no celular, siga os passos 1 a 10 e 12 da §13.4. No site (no celular, só
 num APK novo): Membros → sem permissão, ninguém vê o trecho; ligue em B e confira em A; desligue. Com A e B no clube, A: Sobre → Sair do clube. B precisa
 continuar com a conversa e ver "Cuida do clube". Use apenas livros e textos fictícios ou de domínio público e exclua as contas no fim.
+
+
+### 13.6 Módulo Escolas: professor e aluno (planejamento, 03/12/2026; nada implementado)
+
+**Pedido do dono (03/12):** uma "turma" estilo Google Classroom. O professor envia livros, vê a sala em lista e, por aluno, onde está, o
+tempo de leitura e métricas; cria decks de flashcards, distribui e promove campeonatos. Plano gratuito para escolas públicas, também como
+divulgação. Cobrança de escolas particulares e cursinhos só depois dos 50 primeiros usuários (decisão de monetização de 03/12).
+
+**Decisões do dono (cards de 03/12):**
+- **Professor:** só conta aprovada. A pessoa pede para ser professora e o dono aprova no Admin antes de criar turmas.
+- **Idade:** turmas só para alunos de 13 anos ou mais; menores de 18 confirmam que o responsável sabe.
+- **O que o professor vê de cada aluno:** onde está no livro da turma (porcentagem e capítulo), tempo de leitura nesse livro, acertos nos
+  decks e posição nos campeonatos, e **se o aluno grifou e quantas vezes, nunca qual trecho** (nem o texto das notas).
+- **Escola pública (plano grátis):** só a aprovação do dono, caso a caso, no Admin.
+- **Livros da turma:** do acervo em domínio público do Aldus (e das leituras do vestibular) ou arquivo enviado pelo professor com a
+  declaração de que tem direito de distribuí-lo à turma; o arquivo conta no espaço da turma.
+- **Campeonatos:** os dois modos. (a) por período: o professor abre com um deck e um prazo, cada aluno joga quando puder, ranking no fim;
+  (b) ao vivo em sala: todos ao mesmo tempo, o professor controla as perguntas.
+
+**O que reaproveitar (inventário de 03/12):**
+- Clubes (`20261116120000_community_clubs_forums.sql`): convite por código (`community_join_club`), papéis (`community_club_role`),
+  marcos, comentários, saída e exclusão. A turma segue o mesmo desenho de convite e papéis, mas em tabelas próprias (a turma não é pública,
+  não aparece na Comunidade e tem regras de menores).
+- Leitura junto (`20261201120000_community_reading_together.sql`): progresso de cada membro no livro do clube com permissão explícita. É a
+  base de "onde o aluno está"; na turma a permissão é condição de entrada (aceita ao entrar, explicada no convite).
+- Sessões de leitura sincronizadas (`user_reading_sessions`, desde 03/12): o tempo por livro já existe por conta; a turma só agrega o do
+  livro da turma, sem ler as sessões de outros livros.
+- Grifos (`user_library_items`, tipo de grifo): a contagem por livro sai no servidor sem expor `quote` nem nota.
+- Flashcards e Batalha (`202610090001_flashcard_battles.sql`, `flashcard_battle`): decks, itens e partidas. O campeonato por período
+  reutiliza o deck e a pontuação (`scoring_rules`); o ao vivo precisa de sala em tempo real (Realtime do Supabase), que hoje não existe.
+- Vestibular (`20261125120000_vestibular_readings.sql`): listas oficiais prontas para virar "livros da turma".
+- Planos e cotas (`src/domain/saas`): o plano "Escola pública" entra no catálogo existente (sem cobrança) e a cota de espaço da turma
+  usa a mesma conta de `storage.objects`.
+- Admin: aprovação de professor e de escola pública como novas ações auditadas (`aldus_admin_change`), como pausar/banir contas.
+
+**Papéis e permissões (proposta):**
+- **Professor aprovado:** cria turmas, convida por código, escolhe livros e decks, abre campeonatos, vê o painel da turma.
+- **Aluno:** entra por código, confirma idade (13+) e, se menor, que o responsável sabe; aceita compartilhar com o professor só os dados
+  acima, só do livro e dos decks da turma; pode sair a qualquer momento (o professor deixa de ver tudo dele, inclusive o histórico).
+- **Escola:** registro com nome, rede (pública/particular), cidade e responsável; uma escola pode ter vários professores. O plano grátis
+  vale para as turmas da escola pública aprovada.
+- **Admin (dono):** aprova professores e escolas públicas; vê só agregados (número de turmas e alunos), nunca o painel de uma turma.
+
+**Riscos e regras:**
+- **LGPD e menores:** dados de adolescentes exigem o melhor interesse e informação clara; o texto do convite, da Política e dos Termos
+  muda (versão nova, aprovação do dono e revisão jurídica antes de abrir). Nada de anúncios, ranking público ou perfil público de aluno.
+  O professor nunca vê e-mail do aluno; o aluno nunca vê dados de outro aluno fora do ranking do campeonato.
+- **NÃO INVENTAR DADOS:** o painel mostra "sem leitura medida" quando o aluno não abriu o livro no Aldus; tempo só de sessões medidas;
+  porcentagem só da posição sincronizada.
+- **Direitos autorais:** a declaração do professor fica registrada (quem, quando, arquivo); denúncia de conteúdo remove o livro da turma.
+  O arquivo nunca vai para a biblioteca pública nem para outras turmas.
+- **Custo:** arquivos da turma contam num espaço da turma (limite por plano); o Supabase gratuito tem limite de armazenamento e de
+  conexões em tempo real; o campeonato ao vivo é o item mais caro e o último da fila.
+
+**Fatias (na ordem domínio → dados → composição → tela → teste; cada uma com sua migração, aplicada só com autorização):**
+1. Pedido e aprovação de professor e de escola pública (tabelas, RPCs, ações no Admin, plano "Escola pública").
+2. Turma: criar, convidar por código, entrar com idade e consentimento, sair, excluir (RLS, sem aparecer na Comunidade).
+3. Livros da turma: do acervo e do vestibular; envio com declaração e cota da turma.
+4. Painel do professor: lista da sala e ficha do aluno (posição, tempo, grifos contados), tudo agregado no servidor.
+5. Decks da turma: o professor cria ou escolhe e distribui; o aluno estuda no Estudo de sempre.
+6. Campeonato por período (ranking no fim, reaproveitando a pontuação da Batalha).
+7. Campeonato ao vivo em sala (Realtime; teste de carga antes).
+8. Textos legais (versão nova), convite e página "Para escolas", com aprovação do dono antes de publicar.
+
+**Próximo passo:** começar pela fatia 1 quando o dono autorizar a implementação (é uma operação remota nova a cada migração).

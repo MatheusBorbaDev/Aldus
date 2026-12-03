@@ -192,7 +192,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
   livros e espaço na nuvem (hoje 100 livros/500 MB × 2.000/10 GB, Pro sem preço), estatísticas de leitura detalhadas (novo), temas e fontes extras (novo) e
   selo de apoiador na Comunidade (novo). Free: sincronização entre aparelhos, Leitura Livre, exportar grifos e notas (novo), meta anual e sequência (novo); (3) módulo Professor e
-  Aluno, a planejar à parte: turma estilo Google Classroom, professor envia livros, vê a sala em lista e, por aluno, onde está, tempo de leitura e
+  Aluno (PLANO ESCRITO em 03/12 em `docs/context/community-estudo.md` §13.6, com as decisões do dono; nada implementado): turma estilo Google Classroom, professor envia livros, vê a sala em lista e, por aluno, onde está, tempo de leitura e
   métricas; cria decks de flashcards, distribui e promove campeonatos (reaproveitar Flashcards/Batalha); **plano gratuito para escolas públicas**;
   (5) afiliados "Comprar" e alerta de promoção da lista de desejos; (6) autores independentes e editoras pequenas: válido, depois. Recusado: clubes
   premium (4). Não recomendados: anúncios e IA paga. Ler e importar continuam sempre grátis. Cobrança exige Termos/Política novos.
