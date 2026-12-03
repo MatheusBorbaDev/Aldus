@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { ActivityIndicator, StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "./pdfjsRuntime.web";
@@ -43,7 +44,10 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  // PDF WEB 04 (03/12/2026): o motivo em português (senha, danificado), centralizado e sem a página branca por trás.
+  const [failure, setFailure] = useState<string | null>(null);
+  const failed = failure !== null;
+  const setFailed = (value: unknown) => setFailure(value === false ? null : pdfFailureMessage(value === true ? null : value, "Não foi possível abrir este PDF."));
 
   useEffect(() => {
     totalPagesCallback.current = onTotalPages;
@@ -77,9 +81,9 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         setDocument(pdf);
         totalPagesCallback.current(pdf.numPages * (pageMode === "double" ? 2 : 1));
       })
-      .catch(() => {
+      .catch((reason: unknown) => {
         if (active) {
-          setFailed(true);
+          setFailed(reason ?? true);
           setLoading(false);
         }
       });
@@ -293,8 +297,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         </View>
       ) : null}
       {failed ? (
-        <View style={styles.status}>
-          <Text style={styles.message}>Não foi possível abrir este PDF.</Text>
+        <View style={[styles.status, styles.failure]} accessibilityRole="alert">
+          <Text style={[styles.message, styles.failureText]}>{failure}</Text>
         </View>
       ) : null}
     </View>
@@ -321,6 +325,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "500",
   },
+  failure: { top: 0, left: 0, right: 0, bottom: 0, justifyContent: "center", padding: 24, backgroundColor: "#F4F1EA" },
+  failureText: { fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 420, color: "#3A3A3A" },
 });
 
 // PC: barras só quando há o que rolar; `margin: auto` centraliza sem cortar o começo da página ampliada.

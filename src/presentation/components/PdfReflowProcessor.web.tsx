@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { loadedPdfJs, loadPdfJs, PdfJsModule } from "./pdfjsRuntime.web";
@@ -134,7 +135,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
         }
       })
       .catch((failure: unknown) => {
-        fail(failure instanceof Error ? failure.message : "Não foi possível extrair o conteúdo deste PDF.");
+        fail(pdfFailureMessage(failure, "Não foi possível extrair o conteúdo deste PDF."));
       });
 
     return () => {

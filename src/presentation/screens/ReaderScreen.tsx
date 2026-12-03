@@ -82,6 +82,7 @@ import {
 } from "@/src/domain/types/pdfReader";
 import { appThemeTokens, fontFamilies, pdfReaderThemes, readerChromePalette } from "@/src/theme/tokens";
 import { useReaderFontFace } from "@/src/presentation/services/readerFonts";
+import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { paperTextureCss } from "@/src/domain/reader/paperTexture";
 import { effectivePageTurn } from "@/src/domain/reader/pageTurn";
 import { useReduceMotion } from "@/src/presentation/hooks/useReduceMotion";
@@ -684,7 +685,8 @@ export function ReaderScreen({ bookId }: Props) {
 
   const handleReflowError = useCallback((message: string) => {
     reflowModeGeneration.current++;
-    returnToOriginal(`Não foi possível preparar este PDF para leitura livre. Você voltou ao PDF Original. ${message}`);
+    // PDF WEB 04 (03/12/2026): o motivo sai em português; o inglês do pdf.js (também o do Android) nunca aparece.
+    returnToOriginal(`Não foi possível preparar este PDF para leitura livre. Você voltou ao PDF Original. ${pdfFailureMessage(message, "")}`.trim());
   }, [returnToOriginal]);
 
   const handleCancelReflow = useCallback(() => {
