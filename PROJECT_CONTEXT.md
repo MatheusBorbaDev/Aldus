@@ -93,6 +93,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Tempo por página e para terminar (rodapé) | `dom/reader/readingPace.ts` | `src/presentation/hooks/useChapterTimeLeft.ts`, `comp/BottomFooter.tsx` | reading-pace |
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
+| Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search |
 | Ajustes de leitura (fonte, tema, margens, "Ocultar porcentagem") | `comp/ReaderSettingsPanel.tsx` | `src/presentation/contexts/ReaderSettingsContext.tsx`, `comp/ReaderSettingsSlider.tsx`, tema automático `dom/reader/readerThemeAuto.ts` | reader-settings, `test:reader:settings:web` |
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
@@ -175,8 +176,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Implantação dos recursos aprovados (03/12; sem cobrança):** decisões do dono A1 (recursos Pro liberados a todos no beta, marcados "Pro, grátis no beta"),
   B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e
   `READING_SESSIONS_SYNC_ENABLED` juntos), C1 (link do apoio pelo painel, botão só depois de preenchido), D1 ("Comprar" abre a busca da loja; afiliado pelo
-  painel; alerta de promoção depois). Ordem: (1) meta e sequência — no site `f27e5c8`; (2) exportar PDF/Word — no site `8d4d395` (`expo-print` novo: PDF no Android só no próximo APK); (3) paletas Vinho/Floresta/Âmbar — FEITO no
-  código; fontes extras esperam o dono autorizar baixar os arquivos de fonte; (3) temas e fontes; (4) estatísticas; (5) apoio e
+  painel; alerta de promoção depois). Ordem: (1) meta e sequência — no site `f27e5c8`; (2) exportar PDF/Word — no site `8d4d395` (`expo-print` novo: PDF no Android só no próximo APK); (3) paletas Vinho/Floresta/Âmbar — no site `b64c5d4`; fontes extras esperam o dono autorizar baixar os arquivos de fonte; (4) estatísticas — FEITO no código
+  com os dados do aparelho; sincronizar entre aparelhos espera o texto da Política (sessões e data de conclusão) e a migração; (3) temas e fontes; (4) estatísticas; (5) apoio e
   selo; (6) Comprar. Textos públicos novos (apoio, Política por afiliados e sessões) vão ao dono antes de publicar. Depois: módulo de escolas.
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
@@ -289,6 +290,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Estatísticas de leitura (`ReadingStatsScreen.tsx`, `readingStats.ts`, rota `/stats`, menu ⋯ da Biblioteca), Pro liberado no beta.
+  Só tempo medido e concluídos com data; mês sem leitura diz "sem leitura medida"; minutos ocultáveis; capturas 320/390 sem rolagem lateral.
 - **03/12** — Paletas Vinho, Floresta e Âmbar (Pro, liberadas no beta: `proFeatures.ts`, aviso "Pro, grátis no beta" em `app/preferences.tsx`).
   Contraste 4,5:1 conferido pelo `test-app-design` em claro e escuro; escolha e aviso testados em `test-settings-navigation`.
 - **03/12** — Exportar grifos e notas em Word (.docx) e PDF, grátis (`highlightDocument.ts`, `highlightDocxFile.ts`, `exportFile*.ts`, dependência `expo-print`).
@@ -297,5 +300,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   gravada ao marcar "Concluído" (`stampCompletion`), sem data não entra. 13/13 proteções acusadas; capturas 320/390 claro/escuro sem rolagem lateral.
 - **02/12** — Código do autenticador do Admin desligado a pedido do dono (`20261202180000_admin_without_authenticator.sql`: `recent_mfa()` devolve
   `true`). Quadro do código some quando o servidor libera (`AdminScreen.tsx`); textos do diálogo sem o código. Teste: sem código altera, não-admin e conta desativada barrados.
-- **02/12** — APK v22 (`474a2d4`) no Drive: 88/88, chave do dono, mesmas permissões da v21. A conferência do APK cobrava o QR code do
-  autenticador, que só existe no site (`Platform.OS === 'web'`); o marcador passou para `webMarkers`.
