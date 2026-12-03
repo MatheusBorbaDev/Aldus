@@ -97,6 +97,8 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
 
 - **03/12 — `npm audit fix` (sem `--force`), a pedido do dono ("corrigir os bugs"):** de 7 (1 alto) para 4 moderados; `ws`, `node-forge` e `fast-xml-parser` corrigidos, só versões de correção
   (Expo 57.0.33 → 57.0.34 e módulos 57.0.x). Ficam `minimatch` (exige trocar a versão do Expo) e `terser` (das ferramentas de montagem). Efeito no APK NÃO TESTADO.
+  **REVERTIDO no mesmo dia (`f955254`):** a partir dele o build da Cloudflare falhou (8ccacd3 e 6ebd113; o site ficou em a4a39a4), embora o mesmo `npm run build` passe numa
+  cópia limpa neste PC. Causa NÃO INVESTIGADA: o log está no painel da Cloudflare (sem acesso pelo navegador do app). Os 7 alertas voltam a valer até lá.
 - `npm audit --omit=dev` passou de 3 para 6 (1 baixo, 4 moderados, 1 alto: `ws`; nenhum crítico), com o mesmo `package-lock.json`. Para `ws`, `node-forge` e `terser`, o npm
   indica atualização sem trocar versão principal; para `minimatch` e as que dependem dele, indica trocar a do Expo (não usar `npm audit fix --force`). O `ws` vem das ferramentas de
   montagem e também por baixo do React Native; efeito no app Android NÃO VERIFICADO. Corrigir depende do dono.
