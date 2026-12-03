@@ -313,4 +313,6 @@ divulgação. Cobrança de escolas particulares e cursinhos só depois dos 50 pr
 7. Campeonato ao vivo em sala (Realtime; teste de carga antes).
 8. Textos legais (versão nova), convite e página "Para escolas", com aprovação do dono antes de publicar.
 
-**Próximo passo:** começar pela fatia 1 quando o dono autorizar a implementação (é uma operação remota nova a cada migração).
+**Fatia 1 — FEITA no código em 03/12** (`20261203170000_school_teachers.sql`; `src/domain/schools`, `src/data/schools`, `app/schools/teacher.tsx`, Admin → Professores;
+`test-school-teachers`). "Para professores" fica escondido (`SCHOOLS_ENABLED = false`) até o dono aprovar o texto da Política sobre os dados do pedido.
+**Próximo passo:** fatia 2 (turma, convite, idade e consentimento).

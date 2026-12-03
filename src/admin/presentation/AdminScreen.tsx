@@ -1,4 +1,5 @@
 import { useCallback,useEffect,useState } from 'react';
+import { AdminTeachers } from './AdminTeachers';
 import { router } from 'expo-router';
 import { ActivityIndicator,ScrollView,Text,useWindowDimensions,View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -31,6 +32,7 @@ const sections:{id:AdminSection;label:string;icon:React.ComponentProps<typeof Io
  {id:'members',label:'Administradores',icon:'shield-checkmark-outline',description:'Delegações e associações administrativas.'},
  {id:'audit',label:'Auditoria',icon:'list-outline',description:'Rastreabilidade das operações administrativas.'},
  {id:'health',label:'Saúde do Sistema',icon:'pulse-outline',description:'Estado observado e limites da telemetria disponível.'},
+ {id:'teachers',label:'Professores',icon:'easel-outline',description:'Pedidos de professor e plano grátis de escola pública.'},
  {id:'vestibular',label:'Leituras de vestibular',icon:'school-outline',description:'Listas dos editais, avisos do robô e sugestões.'},
  // Depende da migração da Comunidade, aplicada em 30/11/2026.
  ...(COMMUNITY_MODERATION_ENABLED?[{id:'reports' as const,label:'Denúncias',icon:'flag-outline' as const,description:'Publicações denunciadas na Comunidade.'}]:[]),
@@ -39,7 +41,7 @@ const navigationGroups: { label: string; ids: AdminSection[] }[] = [
  {label:'Painel',ids:['users','overview','metrics']},
  {label:'Comercial',ids:['subscriptions','plans']},
  {label:'Operação',ids:['storage','health']},
- {label:'Conteúdo',ids:['reports','vestibular']},
+ {label:'Conteúdo',ids:['reports','vestibular','teachers']},
  {label:'Administração',ids:['settings','members','audit']},
 ];
 export default function AdminScreen(){
@@ -67,7 +69,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
  useEffect(()=>{
   const controller=new AbortController();setData(null);setError('');setLoading(true);
   // Usuários consulta o próprio painel (resumo e lista com o mesmo filtro).
-  if(!permitted||section==='users'||section==='reports'){setLoading(false);return()=>controller.abort();}
+  if(!permitted||section==='users'||section==='reports'||section==='teachers'){setLoading(false);return()=>controller.abort();}
   void adminRepository.read(section,filters,controller.signal).then(v=>{if(!controller.signal.aborted)setData(v);}).catch(e=>{
    if(!controller.signal.aborted){setError(e instanceof Error?e.message:'Consulta indisponível.');if(e instanceof AdminError&&e.code==='denied')refreshAccess();}
   }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
@@ -107,7 +109,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
      <View style={{flex:1,minWidth:160}}><Field label="Data inicial (DD/MM/AAAA)" value={from} onChange={setFrom}/></View><View style={{flex:1,minWidth:160}}><Field label="Data final (DD/MM/AAAA)" value={until} onChange={setUntil}/></View><Button title="Aplicar período" onPress={period}/><Button title="Limpar período" onPress={()=>{setFrom('');setUntil('');setFilters(v=>({...v,page:0,from:undefined,until:undefined}));}}/>
     </View></Card>:null}
     <View style={[rowStyle,{marginBottom:14}]}><Button title="Atualizar dados" onPress={()=>setReload(v=>v+1)} icon="refresh-outline"/><Button title="Revalidar permissões" onPress={refreshAccess}/>{['overview','metrics','subscriptions','storage','audit','health'].includes(section)?<Button title={periodOpen?'Ocultar filtros de período':'Filtrar período'} expanded={periodOpen} icon="calendar-outline" onPress={()=>setPeriodOpen(v=>!v)}/>:null}{saved?<Label>Alteração confirmada e auditada pelo servidor.</Label>:null}</View>
-    {!permitted?<Card title="Acesso negado"><Muted>Nenhuma permissão delegada para esta seção.</Muted></Card>:section==='reports'?<AdminReports enabled={session.recentMfa} owner={session.role==='OWNER'} reload={reload} onDenied={refreshAccess} onOpenAccount={id=>{select('users');setSelectedUser(id);}}/>:section==='users'?<AdminAccounts session={session} ask={ask} reload={reload} onDenied={refreshAccess} selected={selectedUser} setSelected={setSelectedUser}/>:loading?<Card title="Carregando dados"><ActivityIndicator color={palette.accent}/></Card>:error?<Card title="Consulta indisponível"><Text accessibilityRole="alert" style={{color:palette.text}}>{error}</Text><Button title="Tentar consulta novamente" onPress={()=>setReload(v=>v+1)}/></Card>:data?<>
+    {!permitted?<Card title="Acesso negado"><Muted>Nenhuma permissão delegada para esta seção.</Muted></Card>:section==='teachers'?<AdminTeachers enabled={session.recentMfa} reload={reload}/>:section==='reports'?<AdminReports enabled={session.recentMfa} owner={session.role==='OWNER'} reload={reload} onDenied={refreshAccess} onOpenAccount={id=>{select('users');setSelectedUser(id);}}/>:section==='users'?<AdminAccounts session={session} ask={ask} reload={reload} onDenied={refreshAccess} selected={selectedUser} setSelected={setSelectedUser}/>:loading?<Card title="Carregando dados"><ActivityIndicator color={palette.accent}/></Card>:error?<Card title="Consulta indisponível"><Text accessibilityRole="alert" style={{color:palette.text}}>{error}</Text><Button title="Tentar consulta novamente" onPress={()=>setReload(v=>v+1)}/></Card>:data?<>
      {['overview','subscriptions','storage','metrics','health'].includes(section)?<AdminMetrics data={data as AdminResults['overview']} kind={section}/>:null}
      {section==='vestibular'?<AdminVestibular data={data as AdminResults['vestibular']} enabled={session.recentMfa} onChanged={()=>setReload(v=>v+1)}/>:null}
      {section==='plans'?<AdminCatalog data={data as AdminResults['plans']} enabled={session.recentMfa} ask={ask}/>:null}

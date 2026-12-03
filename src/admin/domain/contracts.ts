@@ -1,6 +1,6 @@
 export const ADMIN_PERMISSIONS = ['users.read','users.write','subscriptions.manage','metrics.read','audit.read'] as const;
 export type AdminPermission = typeof ADMIN_PERMISSIONS[number];
-export type AdminSection = 'overview'|'users'|'subscriptions'|'plans'|'storage'|'metrics'|'settings'|'members'|'audit'|'health'|'vestibular'|'reports';
+export type AdminSection = 'overview'|'users'|'subscriptions'|'plans'|'storage'|'metrics'|'settings'|'members'|'audit'|'health'|'vestibular'|'reports'|'teachers';
 export interface AdminSession { version:1; userId:string; role:'OWNER'|'ADMIN'; permissions:AdminPermission[]; recentMfa:boolean; source:'server_database' }
 export interface AdminUsage { books:number; storageBytes:number|null; objects:number; unknownSizeObjects:number }
 export interface AdminMetrics {
@@ -70,7 +70,7 @@ export type AdminCommand =
 export type AdminChangeResult = {ok:true;revision:number}|{ok:false;code:'conflict'|'forbidden_or_mfa'|'invalid'|'rate_limit'};
 export const SECTION_PERMISSION:Record<AdminSection,AdminPermission|'owner'>={overview:'metrics.read',users:'users.read',subscriptions:'metrics.read',plans:'owner',storage:'metrics.read',metrics:'metrics.read',settings:'owner',members:'owner',audit:'audit.read',health:'metrics.read',vestibular:'owner',
  /** Fila de denúncias da Comunidade (30/11/2026): quem já pode pausar contas. */
- reports:'users.write'};
+ reports:'users.write',teachers:'users.read'};
 export function canAdmin(session:AdminSession|null,permission:AdminPermission|'owner'):boolean {
  return !!session && (session.role==='OWNER'||(permission!=='owner'&&session.permissions.includes(permission)));
 }

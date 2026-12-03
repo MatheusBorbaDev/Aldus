@@ -7,6 +7,7 @@ import { usePublicSettings } from '../contexts/PublicSettingsContext';
 import { ReaderSettingsPanel } from '../components/ReaderSettingsPanel';
 import { SettingsGroup, SettingsLayout, SettingsLink } from '../components/SettingsLayout';
 import { AdminEntry } from '@/src/admin/presentation/AdminEntry';
+import { SCHOOLS_ENABLED } from '@/src/domain/schools/schoolsFeature';
 import { getAppMetadata } from '@/src/legal/appMetadata';
 import { AppText, ListRow, radius, space } from '@/src/ui';
 
@@ -48,6 +49,7 @@ export default function SettingsScreen() {
       <SettingsLink title="Minhas bibliotecas" description="Google Drive e bibliotecas por link" icon="albums-outline" onPress={() => go('/sources')} />
     </SettingsGroup>
     {communityEnabled ? <SettingsGroup title="Comunidade"><SettingsLink title="Comunidade literária" icon="people-outline" onPress={() => go('/community')} /></SettingsGroup> : null}
+    {SCHOOLS_ENABLED ? <SettingsGroup title="Escolas"><SettingsLink title="Para professores" description="Turmas, livros da sala e campeonatos; grátis para escolas públicas" icon="easel-outline" onPress={() => go('/schools/teacher')} /></SettingsGroup> : null}
     {/* Apoio (03/12/2026, texto aprovado pelo dono): só aparece com o link preenchido no painel. */}
     {supportUrl ? <SettingsGroup title="Apoie o Aldus"><SettingsLink title="Apoie o Aldus" description="O Aldus é independente e gratuito durante o beta. Se ele faz parte das suas leituras, você pode apoiar o projeto com qualquer valor." icon="heart-outline" onPress={() => void Linking.openURL(supportUrl).catch(() => undefined)} /></SettingsGroup> : null}
     <SettingsGroup title="Privacidade e informações">

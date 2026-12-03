@@ -8,7 +8,7 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
  '@/src/domain/entities/libraryId':{newLibraryId:()=> 'synthetic-request'},
  './useAdminAccess':{useAdminAccess:()=>({session,refresh,loading:false})},
  '../data/AdminRepository':{AdminError:class extends Error{},adminRepository:{read:async()=>({rows:[]}),accounts:async()=>{throw Error('controlled')}}},
- './AdminMfa':{AdminMfa:()=>React.createElement('Text',null,'CARTAO_DO_CODIGO')},'./AdminWebStyles':{AdminWebStyles:()=>null},'./AdminMetrics':{AdminMetrics:()=>null},
+ './AdminMfa':{AdminMfa:()=>React.createElement('Text',null,'CARTAO_DO_CODIGO')},'./AdminTeachers':{AdminTeachers:()=>null},'./AdminWebStyles':{AdminWebStyles:()=>null},'./AdminMetrics':{AdminMetrics:()=>null},
 });
 (async()=>{let view;const text=()=>view.root.findAllByType('Text').map(n=>n.children.filter(v=>typeof v==='string').join('')).join('\n');
  const render=async el=>act(async()=>{if(view)view.unmount();view=create(el);});

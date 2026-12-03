@@ -96,6 +96,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
+| Escolas, etapa 1 (03/12): pedido de professor e aprovação | `app/schools/teacher.tsx` (escondido por `SCHOOLS_ENABLED` em `dom/schools/schoolsFeature.ts`); Admin `admin/presentation/AdminTeachers.tsx` (seção `teachers`) | `dom/schools/teacherRequest.ts`, `data/schools/SchoolTeacherRepository.ts`; migration `20261203170000_school_teachers.sql`; plano em `docs/context/community-estudo.md` §13.6 | school-teachers |
 | Histórico do armazenamento no Admin (03/12) | `src/admin/presentation/AdminStorageHistory.tsx` (em `AdminMetrics.tsx`) | `admin/domain/storageHistory.ts`; RPC `aldus_admin_storage_history` e tabela `aldus_storage_daily` (`20261203150000_storage_history.sql`): retrato por dia na consulta do painel | storage-history |
 | Apoio, selo e Comprar (03/12) | botão "Apoie o Aldus" em `SettingsScreen.tsx` (só com `app.support_url`); selo em `community/presentation/CommunityReaderScreen.tsx` (`isSupporter`, RPC `community_is_supporter`); Comprar em `BookOrganizationModal.tsx` | links `dom/catalog/storeLinks.ts`; chaves novas em `dom/settings/publicSettings.ts` e `admin/domain/settingEffects.ts`; migration `20261203120000_support_and_store.sql`; Política 0.21 | support-and-store |
 | Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search |
@@ -299,6 +300,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Escolas etapa 1: pedido de professor, aprovação no Admin (motivo, revisão, auditoria; plano grátis só para escola pública). Cloudflare: o lockfile
+  do `audit fix` (npm 11) quebrava o npm 10 dela; refeito só com `ws`/`node-forge`/`fast-xml-parser`, publicado em `406db99`.
 - **03/12** — Histórico do armazenamento no Admin: retrato por dia gravado na consulta do painel (`aldus_storage_daily`, `aldus_admin_storage_history`),
   sem estimar antes nem nos dias sem consulta; testado em PGlite (`test-storage-history`). Migration APLICADA (ledger `20261203160946`) e conferida.
 - **03/12** — Bugs (pedido do dono): PDF WEB 04 (motivo em português, `pdfFailure.ts`), GRIFO 03 (`studyBreaks` no ajuste do trecho) e `npm audit fix`
@@ -307,5 +310,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Virtual, só título e autor); Política 0.21. Migration `20261203120000_support_and_store.sql` testada em PGlite (`test-support-and-store`).
 - **03/12** — Fontes extras no leitor (Atkinson, Lora, Literata, EB Garamond; OFL baixadas do Google Fonts com autorização do dono). No Chromium a
   página real recebe a fonte sem recarregar e a aplica (largura 235→251 px com a Lora); hashes do documento recalculados (só acréscimos).
-- **03/12** — Sessões de leitura sincronizadas entre aparelhos (decisão do dono): Política 0.20 (sessões e data de conclusão; a exclusão da conta
-  as apaga), migração `20261130120000` aplicada e conferida (RLS, sem acesso direto), `READING_SESSIONS_SYNC_ENABLED = true`.
