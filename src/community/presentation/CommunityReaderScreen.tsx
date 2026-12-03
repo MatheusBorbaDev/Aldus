@@ -17,7 +17,7 @@ export function CommunityReaderScreen() {
   const parent = communityParent(from, "/community/people");
   const username = normalizeUsernameQuery(typeof raw === "string" ? raw : "");
   const { social } = useCommunity();
-  const [state, setState] = useState<{ social: CommunitySocialGateway; username: string; reader: ReaderLookup | null; profile: PublishedProfile | null } | null>(null);
+  const [state, setState] = useState<{ social: CommunitySocialGateway; username: string; reader: ReaderLookup | null; profile: PublishedProfile | null; supporter: boolean } | null>(null);
   const [failure, setFailure] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const run = useRef(0);
 
@@ -28,7 +28,9 @@ export function CommunityReaderScreen() {
     try {
       const reader = await social.findReader(username);
       const profile = reader && reader.relation !== "self" ? await social.readProfile(reader.userId) : null;
-      if (run.current === current) setState({ social, username, reader, profile });
+      // O selo nunca impede o perfil de abrir: sem resposta, ele só não aparece.
+      const supporter = reader ? await social.isSupporter(reader.userId).catch(() => false) : false;
+      if (run.current === current) setState({ social, username, reader, profile, supporter });
     } catch (error) { if (run.current === current) setFailure(message(error)); }
   }, [social, username]);
   useEffect(() => { setNotice(null); }, [social, username]);
@@ -42,7 +44,7 @@ export function CommunityReaderScreen() {
     finally { setBusy(false); }
   };
   const current = state?.social === social && state.username === username ? state : null;
-  const reader = current?.reader ?? null, profile = current?.profile ?? null;
+  const reader = current?.reader ?? null, profile = current?.profile ?? null, supporter = current?.supporter === true;
   const main = reader ? relationAction(reader) : null;
 
   return <CommunityPage title={reader ? `@${reader.username}` : "Leitor"} parent={parent}><CommunityGate>
@@ -57,6 +59,7 @@ export function CommunityReaderScreen() {
             reportPerson={async (reason, details) => { await social!.report(reader.userId, reason, details); }}
             block={async () => { await social!.block(reader.userId); router.dismissTo(parent as Href); }} onDone={setNotice} /></View>
           <ProfileIdentity profile={{ displayName: profile?.displayName ?? reader.displayName ?? reader.username, username: reader.username, avatar: profile?.avatar ?? reader.avatar }} />
+          {supporter ? <Copy secondary>❦ Apoiador do Aldus</Copy> : null}
           {reader.followsMe ? <Copy secondary>Segue você.</Copy> : null}
           {profile ? <Copy>{profile.bio || "Sem bio."}</Copy> : <Copy secondary>{reader.relation === "pending" ? "Pedido enviado. O perfil completo aparece quando for aceito." : "Este perfil é só para seguidores."}</Copy>}
           {main?.action ? <Action label={main.label} variant={main.action === "follow" ? "primary" : "secondary"} disabled={busy} onPress={() => void act(async gateway => {

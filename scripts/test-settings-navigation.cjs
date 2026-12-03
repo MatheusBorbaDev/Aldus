@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict'),React=require('../.expo/auth-test-tools/node_modules/react'),{act,create}=require('../.expo/auth-test-tools/node_modules/react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT=true;
-let section='appearance',adminSession=null,communityEnabled=true;const routes=[],modes=[],palettes=[];
+let section='appearance',adminSession=null,communityEnabled=true,supportUrl=null;const openedUrls=[];const routes=[],modes=[],palettes=[];
 const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtime':require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
- 'react-native':{View:'View',Text:'Text',ScrollView:'ScrollView',Pressable:'Pressable',TextInput:'TextInput',ActivityIndicator:'ActivityIndicator',Modal:({visible,children})=>visible?React.createElement('Modal',null,children):null,StyleSheet:{create:v=>v,hairlineWidth:1,absoluteFill:{}},Platform:{OS:'android',select:o=>o.android??o.default},useWindowDimensions:()=>({width:390,height:844})},
+ 'react-native':{Linking:{openURL:async u=>{openedUrls.push(u)}},View:'View',Text:'Text',ScrollView:'ScrollView',Pressable:'Pressable',TextInput:'TextInput',ActivityIndicator:'ActivityIndicator',Modal:({visible,children})=>visible?React.createElement('Modal',null,children):null,StyleSheet:{create:v=>v,hairlineWidth:1,absoluteFill:{}},Platform:{OS:'android',select:o=>o.android??o.default},useWindowDimensions:()=>({width:390,height:844})},
  '@expo/vector-icons':{Ionicons:()=>null},'@expo/vector-icons/Ionicons':()=>null,
  'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,bottom:0})},
  'expo-router':{router:{push:p=>routes.push(p),replace:p=>routes.push(p),canGoBack:()=>false},useLocalSearchParams:()=>({section}),useFocusEffect:()=>{}},
@@ -15,7 +15,7 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
  '../components/ReaderSettingsPanel':{ReaderSettingsPanel:({visible})=>visible?React.createElement('Text',null,'Preferências abertas'):null},
  '@/src/presentation/components/MotionCuesControl':{MotionCuesControl:()=>React.createElement('Text',null,'Conforto existente')},
  '@/src/presentation/components/LibrarySyncControls':{LibrarySyncControls:()=>React.createElement('Text',null,'Controles de sincronização existentes')},
- '../contexts/PublicSettingsContext':{usePublicSettings:()=>({settings:{communityEnabled}})},
+ '../contexts/PublicSettingsContext':{usePublicSettings:()=>({settings:{communityEnabled,supportUrl}})},
  './useAdminAccess':{useAdminAccess:()=>({session:adminSession})},'../data/AdminRepository':{adminRepository:{appNotice:async()=>''}},
 });
 (async()=>{let view;const render=async Component=>act(async()=>{if(view)view.unmount();view=create(React.createElement(Component));});
@@ -37,6 +37,10 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
   assert(!text().includes('Serviços de leitura'),'no BibliON/MEC entry in Conta');
   // Comunidade desligada no painel (02/12): o atalho some dos Ajustes; o resto continua.
   communityEnabled=false;await render(Settings);assert.ok(!view.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Comunidade literária'));assert.match(text(),/Minhas bibliotecas/);communityEnabled=true;await render(Settings);
+  // Apoio (03/12/2026): sem link no painel, nada; com link, o botão com o texto aprovado abre o link.
+  assert.ok(!view.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Apoie o Aldus'),'sem link, sem botão');
+  supportUrl='https://apoia.se/aldus-ficticio';await render(Settings);assert.match(text(),/O Aldus é independente e gratuito durante o beta\. Se ele faz parte das suas leituras, você pode apoiar o projeto com qualquer valor\./);
+  await click('Apoie o Aldus');assert.deepEqual(openedUrls,['https://apoia.se/aldus-ficticio']);supportUrl=null;await render(Settings);
   await click('Preferências do leitor');assert.match(text(),/Preferências abertas/);
   await click('Ajuda e feedback');assert.equal(routes.at(-1),'/support');
   adminSession={role:'OWNER'};await render(Settings);await click('Aldus Admin');assert.equal(routes.at(-1),'/admin');adminSession=null;

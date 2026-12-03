@@ -89,6 +89,7 @@ const remoteRow = (extra = {}) => ({ user_id: A, username: 'alice', display_name
       findReader: async username => state.readers[username] ?? null,
       searchReaders: async query => { state.log.push(['search', query]); return []; },
       readProfile: async id => state.profiles[id] ?? null,
+      isSupporter: async id => { if (state.supporterFails) throw Error('offline'); return (state.supporters ?? []).includes(id); },
       follow: async id => { state.log.push(['follow', id]); state.readers.bob.relation = 'pending'; return 'pending'; },
       unfollow: async id => { state.log.push(['unfollow', id]); state.readers.bob.relation = 'none'; },
       respondFollow: async (id, accept) => { state.log.push(['respond', id, accept]); state.requests = []; if (accept) state.followers = [entry(C, 'carol', null, 'accepted')]; },
@@ -150,6 +151,10 @@ const remoteRow = (extra = {}) => ({ user_id: A, username: 'alice', display_name
   net.state.readers.bob = { ...net.state.readers.bob, relation: 'following', followsMe: true };
   net.state.profiles[B] = social.parsePublishedProfile(remoteRow({ user_id: B, username: 'bob', display_name: 'Bob', bio: 'Bio do Bob', privacy: 'FOLLOWERS' }));
   await render(Reader); assert.match(text(), /Bio do Bob/); assert.match(text(), /Segue você/); assert.match(text(), /Meta: 12 livros em 2026/); assert.ok(button('Deixar de seguir'));
+  // Selo de apoiador (03/12/2026): só quando o servidor diz sim; sem resposta, o perfil abre igual, sem o selo.
+  assert.ok(!text().includes('Apoiador do Aldus'));
+  net.state.supporters = [B]; await render(Reader); assert.match(text(), /❦ Apoiador do Aldus/);
+  net.state.supporterFails = true; await render(Reader); assert.match(text(), /Bio do Bob/); assert.ok(!text().includes('Apoiador do Aldus'), 'falha no selo não impede o perfil'); net.state.supporterFails = false; net.state.supporters = [];
   const menu = async item => { await press('Opções de @bob'); await press(item); };
   await menu('Bloquear @bob'); assert.equal(net.state.log.filter(l => l[0] === 'block').length, 0); assert.match(text(), /A pessoa não é avisada/); await press('Bloquear @bob');
   assert.deepEqual(net.state.log.at(-1), ['block', B]); assert.equal(navigations.at(-1), '/community/people');

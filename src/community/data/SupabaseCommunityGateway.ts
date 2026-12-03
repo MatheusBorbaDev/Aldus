@@ -96,6 +96,7 @@ export class SupabaseCommunityGateway implements CommunitySocialGateway, Communi
     if (profile.userId !== userId) throw new SocialError("contract");
     return profile;
   }
+  async isSupporter(userId: string): Promise<boolean> { return (await this.rpc("community_is_supporter", { p_user: this.target(userId) })) === true; }
   async follow(userId: string): Promise<FollowStatus> { return parseFollowStatus(await this.rpc("community_follow", { p_target: this.target(userId) })); }
   async unfollow(userId: string): Promise<void> { await this.rpc("community_unfollow", { p_target: this.target(userId) }); }
   async respondFollow(followerId: string, accept: boolean): Promise<void> { await this.rpc("community_respond_follow", { p_follower: this.target(followerId), p_accept: accept }); }

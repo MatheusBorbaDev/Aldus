@@ -131,6 +131,8 @@ export interface CommunitySocialGateway {
   searchReaders(query: string): Promise<ReaderCard[]>;
   /** Perfil completo de outro leitor, se as regras do servidor permitirem; senão null. */
   readProfile(userId: string): Promise<PublishedProfile | null>;
+  /** Selo de apoiador (03/12/2026): só o sim/não de quem tem o Pro dado pelo Admin e perfil visível; nunca o plano em si. */
+  isSupporter(userId: string): Promise<boolean>;
   follow(userId: string): Promise<FollowStatus>;
   unfollow(userId: string): Promise<void>;
   respondFollow(followerId: string, accept: boolean): Promise<void>;

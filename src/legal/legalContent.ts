@@ -94,6 +94,7 @@ export const privacyDocument: LegalDocument = {
       paragraphs: [
         "Ao pesquisar livros no catálogo do Aldus, só o texto buscado, o ISBN ou o nome da categoria é enviado ao Google Books e ao Open Library. Ao usar fontes cadastradas pela própria pessoa (Google Drive, JSON, OPDS ou HTML), a consulta vai diretamente a essa fonte. Cada origem recebe dados usuais de conexão, como endereço IP, data, cabeçalhos e a consulta, conforme suas próprias regras.",
         LOOKUP_DISCLOSURE,
+        "Ao tocar em Comprar, o Aldus abre a busca da loja com o título e o autor do livro; a loja recebe esses dados e os dados normais de conexão. Quando houver código de afiliado, a loja pode pagar uma comissão ao Aldus pelas compras, sem custo extra para você.",
         "Downloads são obtidos diretamente da origem indicada. O histórico de busca do Aldus permanece local.",
       ],
     },

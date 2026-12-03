@@ -49,7 +49,7 @@ const modules = {
       reportContent: call('reportContent'), report: call('report'), block: call('block', user => { s.blocked.add(user); }), unblock: call('unblock', user => { s.blocked.delete(user); }),
       listBlocked: call('listBlocked', () => [...s.blocked].map(user => ({ userId: user, username: [ana, bia, caio].find(p => p.userId === user).username, createdAt: at }))),
       ownPublication: call('ownPublication', () => null), listFollows: call('listFollows', () => []), searchReaders: call('searchReaders', () => []),
-      findReader: call('findReader', name => name === 'bia_ficticia' ? { ...bia, avatar: null, privacy: 'PUBLIC', relation: 'none', followsMe: false } : null), readProfile: call('readProfile', () => null), follow: call('follow', () => 'accepted'),
+      findReader: call('findReader', name => name === 'bia_ficticia' ? { ...bia, avatar: null, privacy: 'PUBLIC', relation: 'none', followsMe: false } : null), readProfile: call('readProfile', () => null), isSupporter: call('isSupporter', () => false), follow: call('follow', () => 'accepted'),
     };
     const profile = { ...createProfile({ userId: id(1), username: 'ana_ficticia', displayName: 'Ana (fictícia)', avatar: null }, 1), privacy: 'PUBLIC' }, snapshot = { scope: 'account', userId: id(1), books: [], history: [], readingDays: null };
     export const context = { view: { state: { ...emptyState(id(1)), profile }, snapshot, stats: calculateStats(snapshot, '2026-11-30'), progression: progression(120) }, social, service: null, loading: false, error: null, refresh: async () => {} };`,

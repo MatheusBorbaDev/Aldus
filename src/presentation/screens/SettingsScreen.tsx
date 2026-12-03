@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppTheme } from '../contexts/AppThemeContext';
 import { usePublicSettings } from '../contexts/PublicSettingsContext';
@@ -21,7 +21,7 @@ function initials(name: string | null | undefined): string {
 export default function SettingsScreen() {
   const { profile, user } = useAuth(), { palette } = useAppTheme();
   const [readerVisible, setReaderVisible] = useState(false), metadata = getAppMetadata();
-  const { communityEnabled } = usePublicSettings().settings;
+  const { communityEnabled, supportUrl } = usePublicSettings().settings;
   const go = (path: string) => router.push(path as never);
   const name = profile?.display_name || profile?.username || 'Leitor';
   return <><SettingsLayout title="Conta" back={false}>
@@ -41,13 +41,15 @@ export default function SettingsScreen() {
     </SettingsGroup>
     <SettingsGroup title="Leitura e aparência">
       <SettingsLink title="Preferências do leitor" description="Fonte, margens e tema do livro" icon="book-outline" onPress={() => setReaderVisible(true)} />
-      <SettingsLink title="Tema do aplicativo" description="Clássico ou Moderno; claro, escuro ou do sistema" icon="color-palette-outline" onPress={() => go('/preferences?section=appearance')} />
+      <SettingsLink title="Tema do aplicativo" description="Seis paletas; claro, escuro ou do sistema" icon="color-palette-outline" onPress={() => go('/preferences?section=appearance')} />
       <SettingsLink title="Conforto durante a leitura" icon="leaf-outline" onPress={() => go('/preferences?section=comfort')} />
     </SettingsGroup>
     <SettingsGroup title="Fontes de livros">
       <SettingsLink title="Minhas bibliotecas" description="Google Drive e bibliotecas por link" icon="albums-outline" onPress={() => go('/sources')} />
     </SettingsGroup>
     {communityEnabled ? <SettingsGroup title="Comunidade"><SettingsLink title="Comunidade literária" icon="people-outline" onPress={() => go('/community')} /></SettingsGroup> : null}
+    {/* Apoio (03/12/2026, texto aprovado pelo dono): só aparece com o link preenchido no painel. */}
+    {supportUrl ? <SettingsGroup title="Apoie o Aldus"><SettingsLink title="Apoie o Aldus" description="O Aldus é independente e gratuito durante o beta. Se ele faz parte das suas leituras, você pode apoiar o projeto com qualquer valor." icon="heart-outline" onPress={() => void Linking.openURL(supportUrl).catch(() => undefined)} /></SettingsGroup> : null}
     <SettingsGroup title="Privacidade e informações">
       <SettingsLink title="Ajuda e feedback" icon="chatbubble-ellipses-outline" onPress={() => go('/support')} />
       <SettingsLink title="Privacidade e Dados" description="Exportar ou apagar seus dados" icon="shield-checkmark-outline" onPress={() => go('/legal/data')} />

@@ -10,11 +10,21 @@ export interface PublicSettings {
   supportedBuild: number | null;
   policyNotice: string;
   communityEnabled: boolean;
+  /** Link do apoio (03/12/2026): só HTTPS; sem ele, o botão "Apoie o Aldus" não aparece. */
+  supportUrl: string | null;
+  /** Código de afiliado da Amazon (03/12/2026); sem ele, o "Comprar" abre a busca sem código. */
+  amazonAffiliateTag: string | null;
 }
 
-export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = { maintenanceNotice: "", supportedBuild: null, policyNotice: "", communityEnabled: true };
+export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = { maintenanceNotice: "", supportedBuild: null, policyNotice: "", communityEnabled: true, supportUrl: null, amazonAffiliateTag: null };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 2000) : "");
+
+/** Só um endereço HTTPS completo, sem espaços: qualquer outra coisa some (o botão não aparece). */
+function httpsUrl(value: string): string | null {
+  if (!/^https:\/\/[^\s]+$/.test(value)) return null;
+  try { return new URL(value).protocol === "https:" ? value : null; } catch { return null; }
+}
 
 /** Lê a resposta do servidor (ou a cópia guardada). `null` quando não é um objeto; campos estranhos viram o padrão. */
 export function readPublicSettings(raw: unknown): PublicSettings | null {
@@ -27,6 +37,8 @@ export function readPublicSettings(raw: unknown): PublicSettings | null {
     policyNotice: text(value.policyNotice),
     // Só um "false" explícito desliga: um valor estranho nunca esconde a Comunidade de todo mundo.
     communityEnabled: value.communityEnabled !== false,
+    supportUrl: httpsUrl(text(value.supportUrl)),
+    amazonAffiliateTag: /^[A-Za-z0-9][A-Za-z0-9-]{0,39}$/.test(text(value.amazonAffiliateTag)) ? text(value.amazonAffiliateTag) : null,
   };
 }
 

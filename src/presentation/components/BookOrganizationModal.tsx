@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { isRecordBook, LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { BookOrganization, readingStatuses, ReadingStatus } from "@/src/domain/types/libraryOrganization";
 import { libraryOrganization } from "@/src/presentation/services/dependencies";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
+import { storeLinks } from "@/src/domain/catalog/storeLinks";
 
 export const readingStatusLabels: Record<ReadingStatus, string> = { unread: "Não iniciado", reading: "Lendo", completed: "Concluído", interrupted: "Interrompido" };
 
@@ -37,6 +39,8 @@ export function BookOrganizationModal({ book, record, onClose, onSaved }: { book
   const [cover, setCover] = useState(record?.coverImagePath ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { settings: publicSettings } = usePublicSettings();
+  const stores = storeLinks(title.trim() || book.title, author.trim() || book.author, publicSettings.amazonAffiliateTag);
   const field = (label: string, value: string, update: (value: string) => void, placeholder?: string) => <View style={styles.field}>
     <Text style={{ color: palette.text }}>{label}</Text>
     <TextInput accessibilityLabel={label} value={value} onChangeText={update} placeholder={placeholder} placeholderTextColor={palette.secondaryText} style={[styles.input, { color: palette.text, borderColor: palette.separator }]} />
@@ -94,6 +98,13 @@ export function BookOrganizationModal({ book, record, onClose, onSaved }: { book
             <Pressable accessibilityRole="button" disabled={saving} onPress={() => { onClose(); router.push({ pathname: "/catalog", params: { link: book.id, q: title.trim() || book.title } } as never); }} style={[styles.choice, { borderColor: palette.separator, alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }]}>
               <Text style={{ color: palette.text }}>{book.catalogId ? "Trocar a ligação ao catálogo" : "Ligar ao catálogo"}</Text>
             </Pressable>
+          </View> : null}
+          {stores.length ? <View style={styles.link}>
+            <Text style={{ color: palette.text }}>Comprar</Text>
+            <View style={styles.pages}>{stores.map(store => <Pressable key={store.store} accessibilityRole="link" accessibilityLabel={`Comprar na ${store.label}`} disabled={saving}
+              onPress={() => void Linking.openURL(store.url).catch(() => setError("Não foi possível abrir a loja."))} style={[styles.choice, { borderColor: palette.separator }]}>
+              <Text style={{ color: palette.text }}>{store.label}</Text></Pressable>)}</View>
+            <Text style={{ color: palette.secondaryText }}>Abre a busca da loja com o título e o autor. A loja pode pagar uma comissão ao Aldus, sem custo extra para você.</Text>
           </View> : null}
           <Text style={{ color: palette.secondaryText }}>Alterar o estado não modifica sua posição, arquivo ou anotações. Coleções e tags organizam os livros sem criar cópias.</Text>
           {error ? <Text accessibilityRole="alert" style={{ color: palette.accent }}>{error}</Text> : null}

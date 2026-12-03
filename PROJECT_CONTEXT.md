@@ -95,6 +95,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
+| Apoio, selo e Comprar (03/12) | botão "Apoie o Aldus" em `SettingsScreen.tsx` (só com `app.support_url`); selo em `community/presentation/CommunityReaderScreen.tsx` (`isSupporter`, RPC `community_is_supporter`); Comprar em `BookOrganizationModal.tsx` | links `dom/catalog/storeLinks.ts`; chaves novas em `dom/settings/publicSettings.ts` e `admin/domain/settingEffects.ts`; migration `20261203120000_support_and_store.sql`; Política 0.21 | support-and-store |
 | Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search |
 | Ajustes de leitura (fonte, tema, margens, "Ocultar porcentagem") | `comp/ReaderSettingsPanel.tsx` | `src/presentation/contexts/ReaderSettingsContext.tsx`, `comp/ReaderSettingsSlider.tsx`, tema automático `dom/reader/readerThemeAuto.ts` | reader-settings, `test:reader:settings:web` |
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
@@ -179,8 +180,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   `READING_SESSIONS_SYNC_ENABLED` juntos), C1 (link do apoio pelo painel, botão só depois de preenchido), D1 ("Comprar" abre a busca da loja; afiliado pelo
   painel; alerta de promoção depois). Ordem: (1) meta e sequência — no site `f27e5c8`; (2) exportar PDF/Word — no site `8d4d395` (`expo-print` novo: PDF no Android só no próximo APK); (3) paletas Vinho/Floresta/Âmbar — no site `b64c5d4`; fontes extras esperam o dono autorizar baixar os arquivos de fonte; (4) estatísticas — no site `9ab08bc`; sessões
   sincronizadas entre aparelhos desde 03/12 (Política 0.20); fontes: as quatro (Atkinson, Lora, Literata, EB Garamond) FEITAS no código, também no PDF
-  Reflow (APK cresce ~4 MB; no Android NÃO TESTADO); apoio: texto e selo
-  aprovados; Comprar: Amazon e Estante Virtual, texto da Política aprovado (entra numa versão nova junto com o botão); (3) temas e fontes; (4) estatísticas; (5) apoio e
+  Reflow (APK cresce ~4 MB; no Android NÃO TESTADO); apoio e selo; Comprar
+  (Amazon e Estante Virtual, Política 0.21) — FEITOS no código com a migration `20261203120000`. FALTA (dono): colar o link do apoio e o código de afiliado no painel. (3) temas e fontes; (4) estatísticas; (5) apoio e
   selo; (6) Comprar. Textos públicos novos (apoio, Política por afiliados e sessões) vão ao dono antes de publicar. Depois: módulo de escolas.
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
@@ -293,6 +294,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Apoio (link pelo painel), selo de apoiador (só sim/não, Pro ativo e perfil visível) e Comprar (Amazon com código do painel e Estante
+  Virtual, só título e autor); Política 0.21. Migration `20261203120000_support_and_store.sql` testada em PGlite (`test-support-and-store`).
 - **03/12** — Fontes extras no leitor (Atkinson, Lora, Literata, EB Garamond; OFL baixadas do Google Fonts com autorização do dono). No Chromium a
   página real recebe a fonte sem recarregar e a aplica (largura 235→251 px com a Lora); hashes do documento recalculados (só acréscimos).
 - **03/12** — Sessões de leitura sincronizadas entre aparelhos (decisão do dono): Política 0.20 (sessões e data de conclusão; a exclusão da conta
@@ -301,5 +304,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Só tempo medido e concluídos com data; mês sem leitura diz "sem leitura medida"; minutos ocultáveis; capturas 320/390 sem rolagem lateral.
 - **03/12** — Paletas Vinho, Floresta e Âmbar (Pro, liberadas no beta: `proFeatures.ts`, aviso "Pro, grátis no beta" em `app/preferences.tsx`).
   Contraste 4,5:1 conferido pelo `test-app-design` em claro e escuro; escolha e aviso testados em `test-settings-navigation`.
-- **03/12** — Exportar grifos e notas em Word (.docx) e PDF, grátis (`highlightDocument.ts`, `highlightDocxFile.ts`, `exportFile*.ts`, dependência `expo-print`).
-  Mesmo conteúdo do Markdown; XML validado e relido pelo zip; PDF no navegador pela impressão. 16/16 proteções; download real de .docx no Chromium.

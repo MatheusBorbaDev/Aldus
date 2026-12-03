@@ -6,12 +6,14 @@ const { act, create } = require('../.expo/auth-test-tools/node_modules/react-tes
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const saved = [], routes = [];
 const h = React.createElement;
+const opened = [];
 const load = require('./community-test-loader.cjs')({
   react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-  'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', TextInput: 'TextInput', Switch: 'Switch', Modal: ({ children }) => h('Modal', null, children), StyleSheet: { create: x => x } },
+  'react-native': { Linking: { openURL: async url => { opened.push(url); } }, View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', TextInput: 'TextInput', Switch: 'Switch', Modal: ({ children }) => h('Modal', null, children), StyleSheet: { create: x => x } },
   'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
   'expo-router': { router: { push: target => routes.push(target) } },
   '@/src/presentation/services/dependencies': { libraryOrganization: { save: async value => { saved.push(value); } } },
+  '@/src/presentation/contexts/PublicSettingsContext': { usePublicSettings: () => ({ settings: { amazonAffiliateTag: globalThis.__amazonTag ?? null } }) },
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { panel: '#fff', text: '#111', secondaryText: '#666', accent: '#a54', separator: '#ddd' } }) },
 });
 const { BookOrganizationModal } = load('src/presentation/components/BookOrganizationModal.tsx');
@@ -56,6 +58,14 @@ const record = { bookId: 'b1', favorite: false, collections: ['Clássicos'], tag
   // A book without a file has no "Ligar ao catálogo" (it already came from the catalog).
   await act(async () => { tree = create(h(BookOrganizationModal, { book: { ...book, id: 'record-x', kind: 'record' }, record: undefined, onClose: () => {}, onSaved: async () => {} })); });
   assert.equal(tree.root.findAll(node => node.type === 'Pressable' && textOf(node).includes('Ligar ao catálogo')).length, 0);
+  // Comprar (03/12/2026): Amazon (com o código do painel) e Estante Virtual, só com título e autor; também para livro sem arquivo.
+  const buy = label => tree.root.findAll(node => node.type === 'Pressable' && node.props.accessibilityLabel === label)[0];
+  await act(async () => { await buy('Comprar na Amazon').props.onPress(); await buy('Comprar na Estante Virtual (usados)').props.onPress(); });
+  assert.equal(opened[0], 'https://www.amazon.com.br/s?k=Dom+Casmurro+Machado+de+Assis&i=stripbooks'); assert.equal(opened[1], 'https://www.estantevirtual.com.br/busca?q=Dom+Casmurro+Machado+de+Assis');
+  await act(async () => tree.unmount()); globalThis.__amazonTag = 'aldus-20';
+  await act(async () => { tree = create(h(BookOrganizationModal, { book, record: undefined, onClose: () => {}, onSaved: async () => {} })); });
+  await act(async () => { await buy('Comprar na Amazon').props.onPress(); }); assert.match(opened.at(-1), /&tag=aldus-20$/, 'o código do painel entra na busca');
+  assert.match(textOf(tree.root), /A loja pode pagar uma comissão ao Aldus, sem custo extra para você/); globalThis.__amazonTag = null;
   await act(async () => tree.unmount());
 
   // Manual progress for a book without a file: total suggested by the catalog, page above total refused, cleared when emptied.
