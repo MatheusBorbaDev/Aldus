@@ -314,5 +314,5 @@ divulgação. Cobrança de escolas particulares e cursinhos só depois dos 50 pr
 8. Textos legais (versão nova), convite e página "Para escolas", com aprovação do dono antes de publicar.
 
 **Fatia 1 — FEITA no código em 03/12** (`20261203170000_school_teachers.sql`; `src/domain/schools`, `src/data/schools`, `app/schools/teacher.tsx`, Admin → Professores;
-`test-school-teachers`). "Para professores" fica escondido (`SCHOOLS_ENABLED = false`) até o dono aprovar o texto da Política sobre os dados do pedido.
+`test-school-teachers`). Migration aplicada (ledger `20261203164635`). Política 0.22 aprovada pelo dono em 03/12: "Para professores" ligado em Conta (`SCHOOLS_ENABLED = true`).
 **Próximo passo:** fatia 2 (turma, convite, idade e consentimento).

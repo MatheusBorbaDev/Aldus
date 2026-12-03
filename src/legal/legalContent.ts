@@ -68,6 +68,7 @@ export const privacyDocument: LegalDocument = {
         "Sessão e credenciais técnicas de acesso administradas pelo SDK do Supabase e armazenadas no dispositivo. O Aldus não deve exibir nem registrar senhas ou tokens em texto aberto.",
         "No login com Google, dados de identidade disponibilizados pelo Google e necessários para concluir a autenticação.",
         "Tema do aplicativo que você escolher (paleta e modo claro, escuro ou do sistema) e o horário da escolha, para que ele acompanhe a conta em outros aparelhos.",
+        "Se você pedir para ser professor no Aldus, o nome completo, a escola, a rede (pública ou particular), a cidade, o estado e a mensagem que você escrever ficam guardados no Supabase para a equipe do Aldus avaliar o pedido. Eles não aparecem para outras pessoas e saem do servidor quando a conta é excluída.",
       ],
       paragraphs: [
         "O Supabase processa a autenticação e o perfil remoto. O Google participa no login Google, quando escolhido, e separadamente na leitura de pastas do Drive compartilhadas por link, quando a pessoa cadastra uma. A configuração efetiva, a região de hospedagem e os contratos desses provedores devem ser confirmados pelo operador do serviço.",

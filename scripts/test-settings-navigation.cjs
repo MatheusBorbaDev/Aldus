@@ -41,6 +41,8 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
   assert.ok(!view.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Apoie o Aldus'),'sem link, sem botão');
   supportUrl='https://apoia.se/aldus-ficticio';await render(Settings);assert.match(text(),/O Aldus é independente e gratuito durante o beta\. Se ele faz parte das suas leituras, você pode apoiar o projeto com qualquer valor\./);
   await click('Apoie o Aldus');assert.deepEqual(openedUrls,['https://apoia.se/aldus-ficticio']);supportUrl=null;await render(Settings);
+  // Escolas (03/12/2026, Política 0.22): "Para professores" leva ao pedido.
+  await click('Para professores');assert.equal(routes.at(-1),'/schools/teacher');
   await click('Preferências do leitor');assert.match(text(),/Preferências abertas/);
   await click('Ajuda e feedback');assert.equal(routes.at(-1),'/support');
   adminSession={role:'OWNER'};await render(Settings);await click('Aldus Admin');assert.equal(routes.at(-1),'/admin');adminSession=null;
