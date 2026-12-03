@@ -181,9 +181,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   painel; alerta de promoção depois). Ordem: (1) meta e sequência — no site `f27e5c8`; (2) exportar PDF/Word — no site `8d4d395` (`expo-print` novo: PDF no Android só no próximo APK); (3) paletas Vinho/Floresta/Âmbar — no site `b64c5d4`; fontes extras esperam o dono autorizar baixar os arquivos de fonte; (4) estatísticas — no site `9ab08bc`; sessões
   sincronizadas entre aparelhos desde 03/12 (Política 0.20); fontes: as quatro (Atkinson, Lora, Literata, EB Garamond) FEITAS no código, também no PDF
   Reflow (APK cresce ~4 MB; no Android NÃO TESTADO); apoio e selo; Comprar
-  (Amazon e Estante Virtual, Política 0.21) — no site `c9612f3`. Migration `20261203120000` NÃO APLICADA: a
-  checagem de segurança do Claude Code barrou o apply_migration; falta o dono permitir. Até lá o botão de apoio e o selo ficam ocultos e o Comprar abre
-  sem código de afiliado. Depois: colar o link do apoio e o código de afiliado no painel. (3) temas e fontes; (4) estatísticas; (5) apoio e
+  (Amazon e Estante Virtual, Política 0.21) — no site `c9612f3`. Migration `20261203120000` APLICADA (ledger
+  `20261203131625`, com a permissão do dono) e conferida: leitura pública com as duas chaves vazias, selo executável sem conta, validação fechada.
+  FALTA (dono): colar o link do apoio e o código de afiliado no painel. NÃO TESTADO com conta real. (3) temas e fontes; (4) estatísticas; (5) apoio e
   selo; (6) Comprar. Textos públicos novos (apoio, Política por afiliados e sessões) vão ao dono antes de publicar. Depois: módulo de escolas.
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais

@@ -1,4 +1,5 @@
 -- Apoio, selo de apoiador e botão "Comprar" (decisões e autorização do dono, 03/12/2026: C1, D1 e o card de 03/12).
+-- APLICADA em 03/12/2026 (ledger 20261203131625).
 -- Duas configurações novas no painel, que valem no app sem publicar: o link do apoio (o botão só aparece com ele preenchido) e o código
 -- de afiliado da Amazon (vazio: o "Comprar" abre a busca sem código). E uma função só de leitura para o selo: diz se uma pessoa com
 -- perfil visível na Comunidade tem o plano Pro ativo (dado pelo Admin). Nenhuma tabela nova; nada de ninguém é gravado.
