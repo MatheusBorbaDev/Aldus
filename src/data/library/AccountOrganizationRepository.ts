@@ -1,4 +1,4 @@
-import { BookOrganization, LibraryOrganizationRepository, OrganizationRecords } from "@/src/domain/types/libraryOrganization";
+import { BookOrganization, LibraryOrganizationRepository, OrganizationRecords, stampCompletion } from "@/src/domain/types/libraryOrganization";
 import { AccountBookRepository } from "./AccountBookRepository";
 export class AccountOrganizationRepository implements LibraryOrganizationRepository {
   constructor(private readonly storage: LibraryOrganizationRepository, private books: AccountBookRepository) {}
@@ -11,7 +11,8 @@ export class AccountOrganizationRepository implements LibraryOrganizationReposit
   async save(record: BookOrganization) {
     const run = this.books.scope.capture();
     if (!await this.books.findById(record.bookId)) throw new Error("Livro não disponível nesta conta.");
-    run.check(); await this.storage.save(record); run.check();
+    const previous = (await this.storage.list())[record.bookId];
+    run.check(); await this.storage.save(stampCompletion(record, previous, Date.now())); run.check();
   }
   async saveMany(records: BookOrganization[], beforeCommit?: (current: OrganizationRecords) => void) {
     const run = this.books.scope.capture();
@@ -23,7 +24,10 @@ export class AccountOrganizationRepository implements LibraryOrganizationReposit
     const ids = new Set((await this.books.listActive()).map(book => book.id));
     check();
     if (records.some(record => !ids.has(record.bookId))) throw new Error("A seleção contém livros fora desta conta.");
-    await this.storage.saveMany(records, check);
+    // Data de conclusão: a mesma regra de save(), um instante para o lote.
+    const current = await this.storage.list(), now = Date.now();
+    check();
+    await this.storage.saveMany(records.map(record => stampCompletion(record, current[record.bookId], now)), check);
     run.check();
   }
   async merge(records: OrganizationRecords, conflicts: "keep-local" | "use-imported") {

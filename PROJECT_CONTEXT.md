@@ -92,6 +92,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Cartão de foco / marcos de leitura | `comp/reader/FocusCardModal.tsx`, `comp/reader/ReadingMilestonesModal.tsx` | `dom/reader/focusCard.ts`, `dom/reader/readingMilestones.ts`, `data/local/ReadingMilestoneStore.ts` | focus-card, reading-milestones |
 | Tempo por página e para terminar (rodapé) | `dom/reader/readingPace.ts` | `src/presentation/hooks/useChapterTimeLeft.ts`, `comp/BottomFooter.tsx` | reading-pace |
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
+| Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search |
 | Ajustes de leitura (fonte, tema, margens, "Ocultar porcentagem") | `comp/ReaderSettingsPanel.tsx` | `src/presentation/contexts/ReaderSettingsContext.tsx`, `comp/ReaderSettingsSlider.tsx`, tema automático `dom/reader/readerThemeAuto.ts` | reader-settings, `test:reader:settings:web` |
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
@@ -171,6 +172,11 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
 
+- **Implantação dos recursos aprovados (03/12; sem cobrança):** decisões do dono A1 (recursos Pro liberados a todos no beta, marcados "Pro, grátis no beta"),
+  B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e
+  `READING_SESSIONS_SYNC_ENABLED` juntos), C1 (link do apoio pelo painel, botão só depois de preenchido), D1 ("Comprar" abre a busca da loja; afiliado pelo
+  painel; alerta de promoção depois). Ordem: (1) meta e sequência — FEITO no código; (2) exportar PDF/Word; (3) temas e fontes; (4) estatísticas; (5) apoio e
+  selo; (6) Comprar. Textos públicos novos (apoio, Política por afiliados e sessões) vão ao dono antes de publicar. Depois: módulo de escolas.
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
   livros e espaço na nuvem (hoje 100 livros/500 MB × 2.000/10 GB, Pro sem preço), estatísticas de leitura detalhadas (novo), temas e fontes extras (novo) e
@@ -282,6 +288,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Meta do ano e sequência de dias no Diário, grátis (`ReadingGoalCard.tsx`, `readingGoal.ts`, `ReadingGoalStore.ts`); data de conclusão
+  gravada ao marcar "Concluído" (`stampCompletion`), sem data não entra. 13/13 proteções acusadas; capturas 320/390 claro/escuro sem rolagem lateral.
 - **02/12** — Código do autenticador do Admin desligado a pedido do dono (`20261202180000_admin_without_authenticator.sql`: `recent_mfa()` devolve
   `true`). Quadro do código some quando o servidor libera (`AdminScreen.tsx`); textos do diálogo sem o código. Teste: sem código altera, não-admin e conta desativada barrados.
 - **02/12** — APK v22 (`474a2d4`) no Drive: 88/88, chave do dono, mesmas permissões da v21. A conferência do APK cobrava o QR code do
@@ -290,5 +298,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   maiúsculas, quebras de cena e listas do DOCX (`bytes.ts`, `txtBook.ts`, `docxBook.ts`). Teste com a mesma frase em todos os formatos; 22/22 proteções acusadas.
 - **02/12** — Configurações do painel valendo no app, a pedido do dono: `aldus_public_settings` (só 4 chaves, leitura pública), faixas, versão mínima pelo número do APK e Comunidade
   desligável (`PublicSettingsContext`, `publicSettings.ts`). 26/26 proteções acusadas; navegador em 390/320 px. Função aplicada no banco com autorização do dono (registro `20261202144545`) e conferida.
-- **02/12** — Azul-tinta vira a paleta padrão (`DEFAULT_APP_PALETTE`). O tema escolhido passa a acompanhar a conta (`AccountThemeSync`, `user_metadata`, sem migração):
-  vale a escolha mais recente, conferida no servidor antes de enviar; a de uma conta nunca vai para outra. Política 0.19 aprovada pelo dono e aplicada (`test-legal` exige o aviso).

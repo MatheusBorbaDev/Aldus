@@ -24,6 +24,8 @@ export interface BookOrganization {
    * total 100). Só o que ela digitou; nada é estimado.
    */
   manualProgress?: ManualProgress;
+  /** Quando a pessoa marcou "Concluído" (03/12/2026), para a meta do ano. Sai ao trocar o estado; nunca é estimado. */
+  completedAt?: number;
   updatedAt: number;
   revision: number;
 }
@@ -77,6 +79,7 @@ export function parseOrganizationRecord(value: unknown): BookOrganization {
   if (item.wantToRead !== undefined && typeof item.wantToRead !== "boolean") throw new Error("Quero ler inválido.");
   if (item.rating !== undefined && item.rating !== null && (!Number.isInteger(item.rating) || (item.rating as number) < 1 || (item.rating as number) > 5)) throw new Error("A nota deve ser de 1 a 5.");
   if (item.review !== undefined && item.review !== null && (typeof item.review !== "string" || item.review.length > 20000)) throw new Error("A resenha passa de 20 mil caracteres.");
+  if (item.completedAt !== undefined && item.completedAt !== null && (!Number.isSafeInteger(item.completedAt) || (item.completedAt as number) <= 0)) throw new Error("Data de conclusão inválida.");
   const review = typeof item.review === "string" ? item.review.trim() : "";
   const manualProgress = parseManualProgress(item.manualProgress);
   const cover = item.coverImagePath;
@@ -86,7 +89,19 @@ export function parseOrganizationRecord(value: unknown): BookOrganization {
     collections: list("collections"), tags: list("tags"), series: str("series")!, volume: item.volume as number | null,
     readingStatus: item.readingStatus as ReadingStatus | null, ...(item.wantToRead === true ? { wantToRead: true } : {}),
     ...(typeof item.rating === "number" ? { rating: item.rating } : {}), ...(review ? { review } : {}), ...(manualProgress ? { manualProgress } : {}),
+    ...(typeof item.completedAt === "number" && item.readingStatus === "completed" ? { completedAt: item.completedAt } : {}),
     updatedAt: item.updatedAt as number, revision: item.revision as number };
+}
+
+/**
+ * Data de conclusão (03/12/2026): grava agora quando o estado passa a "Concluído"; mantém a anterior enquanto continuar
+ * concluído (registro antigo sem data continua sem data); some quando o estado muda.
+ */
+export function stampCompletion(next: BookOrganization, previous: BookOrganization | undefined, now: number): BookOrganization {
+  const { completedAt: _drop, ...rest } = next;
+  if (next.readingStatus !== "completed") return rest;
+  const kept = next.completedAt ?? (previous?.readingStatus === "completed" ? previous.completedAt : now);
+  return kept ? { ...rest, completedAt: kept } : rest;
 }
 
 export function parseOrganizationBackup(text: string): OrganizationRecords {

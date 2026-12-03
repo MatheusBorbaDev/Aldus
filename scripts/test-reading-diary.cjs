@@ -86,13 +86,14 @@ assert.equal(rated[2], `U,B,,,,,,,,read,'=1+1,`, 'invalid rating left empty; for
     '@/src/presentation/services/bookDisplay': { readableBookTitle: book => book.title },
     '@/src/data/library/LibraryAccountScope': { libraryAccountScope: { capture: () => ({ userId: 'A', check: () => undefined }) } },
     '@/src/presentation/components/ReadingCalendar': { ReadingCalendar: props => React.createElement('Calendar', props) },
+    '@/src/presentation/components/ReadingGoalCard': { ReadingGoalCard: () => React.createElement('GoalCard') },
   });
   const { ReadingDiaryScreen } = load('src/presentation/screens/ReadingDiaryScreen.tsx');
   let tree; const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   const render = async () => { if (tree) await act(async () => tree.unmount()); await act(async () => { tree = create(React.createElement(ReadingDiaryScreen)); }); await flush(); };
   const text = () => tree.root.findAllByType('Text').map(n => [n.props.children].flat().join('')).join('\n');
   clock = at(2026, 11, 30, 0) + 60_000 * 23; await render(); assert.match(text(), /Ontem · 15 min/, 'a session before midnight belongs to the day before');
-  clock = at(2026, 11, 30, 12); await render();
+  clock = at(2026, 11, 30, 12); await render(); assert.equal(tree.root.findAllByType('GoalCard').length, 1, 'sequência e meta ficam no diário');
   assert.match(text(), /Hoje · 15 min/); assert.match(text(), /Dom Casmurro · 15 min/);
   const calendar = tree.root.findByType('Calendar'); assert.equal(calendar.props.days.length, 1); assert.equal(calendar.props.books.get('b1').title, 'Dom Casmurro');
   await act(async () => calendar.props.onSelect('2000-01-01')); assert.ok(!/Dom Casmurro · 15 min/.test(text()), 'a selected day shows only its sessions');

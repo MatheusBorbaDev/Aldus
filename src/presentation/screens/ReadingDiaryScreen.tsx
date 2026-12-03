@@ -11,10 +11,11 @@ import { goodreadsCsv } from "@/src/domain/library/goodreadsCsv";
 import { inferredReadingStatus } from "@/src/domain/types/libraryOrganization";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { ReadingCalendar } from "@/src/presentation/components/ReadingCalendar";
+import { ReadingGoalCard } from "@/src/presentation/components/ReadingGoalCard";
 
 /**
  * Diário de leitura (FASE 3, B1) e exportação CSV no padrão Goodreads (B2). Só sessões medidas neste aparelho, na conta aberta;
- * os minutos seguem "Ocultar porcentagem e páginas". Sem sequência de dias, metas diárias, ranking ou comparação.
+ * os minutos seguem "Ocultar porcentagem e páginas". Sequência de dias e meta do ano desde 03/12/2026 (pedido do dono); sem ranking ou comparação.
  */
 export function ReadingDiaryScreen() {
   const { palette } = useAppTheme();
@@ -70,6 +71,7 @@ export function ReadingDiaryScreen() {
           thumbColor={showTime ? palette.accent : palette.surface} trackColor={{ false: palette.border, true: palette.accent }} />
       </View>
       <AppText variant="caption" tone="secondary">Conta só tempo de leitura ativa, desde que o diário existe. Fica neste aparelho e não é comparado com ninguém.</AppText>
+      <ReadingGoalCard />
       {error ? <EmptyState icon="alert-circle-outline" title="Não foi possível ler o diário" description={error} /> : null}
       {!error && days === null ? <AppText tone="secondary">Carregando diário…</AppText> : null}
       {days && days.length === 0 ? <EmptyState icon="calendar-outline" title="Nenhuma sessão registrada" description="As sessões aparecem aqui depois que você lê um livro neste aparelho." /> : null}
@@ -83,7 +85,7 @@ export function ReadingDiaryScreen() {
       ))}
       <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.surface }]}>
         <AppText variant="title">Levar a biblioteca para o Goodreads</AppText>
-        <AppText tone="secondary">Gera um CSV no formato de importação do Goodreads com título, autor, data de entrada, situação e coleções. ISBN, notas e datas de conclusão ficam vazios: o Aldus não os registra.</AppText>
+        <AppText tone="secondary">Gera um CSV no formato de importação do Goodreads com título, autor, data de entrada, situação, coleções, nota e resenha. ISBN e datas de conclusão ficam vazios.</AppText>
         <Button label="Exportar CSV (Goodreads)" icon="download-outline" variant="secondary" disabled={busy} onPress={() => void exportCsv()} />
         {notice ? <AppText accessibilityLiveRegion="polite">{notice}</AppText> : null}
       </View>
