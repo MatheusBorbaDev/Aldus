@@ -281,11 +281,12 @@ export function readerAnchorDocumentScript(): string {
     if(!section)throw new Error('O trecho não está mais nesta página.');
     var model=studyText(section),resolved=resolveStudyAnchor(model.text,a);
     if(resolved.status!=='exact' && resolved.status!=='relocated')throw new Error('O trecho não está mais nesta página.');
-    var text=model.text,start=resolved.start,end=resolved.end,op=request.op,i,j;
+    var text=model.text,start=resolved.start,end=resolved.end,op=request.op,i,j,breaks=studyBreaks(model);
     if(op==='growEnd'){j=end;while(j<text.length && !studyIsWord(text[j]))j++;if(j<text.length)j=studyWordAround(model,j)[1];while(j<text.length && '.,;:!?…»”)'.indexOf(text[j])>=0)j++;end=j;}
     else if(op==='growStart'){i=start;while(i>0 && !studyIsWord(text[i-1]))i--;if(i>0)i=studyWordAround(model,i-1)[0];start=i;}
-    else if(op==='shrinkEnd'){j=end;while(j>start && !studyIsWord(text[j-1]))j--;while(j>start && studyIsWord(text[j-1]))j--;while(j>start && !studyIsWord(text[j-1]))j--;if(j>start)end=j;}
-    else if(op==='shrinkStart'){i=start;while(i<end && !studyIsWord(text[i]))i++;while(i<end && studyIsWord(text[i]))i++;while(i<end && !studyIsWord(text[i]))i++;if(i<end)start=i;}
+    // GRIFO 03 (03/12/2026): a troca de bloco também separa palavras ("1Parágrafo" sem espaço entre o título e o texto).
+    else if(op==='shrinkEnd'){j=end;while(j>start && !studyIsWord(text[j-1]))j--;while(j>start && studyIsWord(text[j-1]) && !breaks[j])j--;while(j>start && !studyIsWord(text[j-1]))j--;if(j>start)end=j;}
+    else if(op==='shrinkStart'){i=start;while(i<end && !studyIsWord(text[i]))i++;while(i<end && studyIsWord(text[i])){i++;if(breaks[i])break;}while(i<end && !studyIsWord(text[i]))i++;if(i<end)start=i;}
     else if(op==='sentence'){
       i=start;while(i>0 && start-i<2000 && '.!?…'.indexOf(text[i-1])<0)i--;start=i;
       j=end;while(j<text.length && j-end<2000 && '.!?…'.indexOf(text[j-1])<0)j++;while(j<text.length && '»”)'.indexOf(text[j])>=0)j++;end=j;
