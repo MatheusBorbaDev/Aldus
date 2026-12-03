@@ -4,7 +4,8 @@ import { SettingsGroup, SettingsLayout, SettingsLink } from '@/src/presentation/
 import { MotionCuesControl } from '@/src/presentation/components/MotionCuesControl';
 import { LibrarySyncControls } from '@/src/presentation/components/LibrarySyncControls';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
-import { appPaletteOptions, appPalettes } from '@/src/theme/tokens';
+import { appPaletteOptions, appPalettes, PRO_APP_PALETTES } from '@/src/theme/tokens';
+import { PRO_BETA_LABEL } from '@/src/domain/saas/proFeatures';
 
 export default function PreferencesScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>(), { palette, mode, setMode, saveError, paletteName, setPaletteName, resolvedTheme } = useAppTheme();
@@ -17,10 +18,10 @@ export default function PreferencesScreen() {
       <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 17, fontWeight: '700', marginTop: 4 }}>Paleta</Text>
       {appPaletteOptions.map(option => {
         const sample = appPalettes[option.value][resolvedTheme === 'dark' ? 'dark' : 'light'], checked = paletteName === option.value;
-        return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityHint={option.description} accessibilityState={{ checked }} onPress={() => setPaletteName(option.value)}
+        return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityHint={PRO_APP_PALETTES.has(option.value) ? `${option.description} ${PRO_BETA_LABEL}.` : option.description} accessibilityState={{ checked }} onPress={() => setPaletteName(option.value)}
           style={{ minHeight: 64, borderRadius: 12, padding: 16, gap: 14, backgroundColor: palette.surface, borderWidth: checked ? 2 : 1, borderColor: checked ? palette.accent : palette.border, flexDirection: 'row', alignItems: 'center' }}>
           <View accessible={false} style={{ flexDirection: 'row' }}>{[sample.background, sample.surfaceSecondary, sample.accent].map((color, index) => <View key={index} style={{ width: 22, height: 22, borderRadius: 11, marginLeft: index ? -6 : 0, backgroundColor: color, borderWidth: 1, borderColor: palette.border }} />)}</View>
-          <View style={{ flex: 1, gap: 2 }}><Text style={{ color: palette.text, fontWeight: checked ? '700' : '400' }}>{option.label}</Text><Text style={{ color: palette.secondaryText, fontSize: 13 }}>{option.description}</Text></View>
+          <View style={{ flex: 1, gap: 2 }}><Text style={{ color: palette.text, fontWeight: checked ? '700' : '400' }}>{option.label}</Text><Text style={{ color: palette.secondaryText, fontSize: 13 }}>{option.description}</Text>{PRO_APP_PALETTES.has(option.value) ? <Text style={{ color: palette.accent, fontSize: 12, fontWeight: '700' }}>{PRO_BETA_LABEL}</Text> : null}</View>
           <Text style={{ color: palette.accent }}>{checked ? '✓' : '○'}</Text>
         </Pressable>;
       })}

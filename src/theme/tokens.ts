@@ -79,7 +79,9 @@ export const appThemeTokens: Record<"light" | "dark", AppThemePalette> = {
  * Paletas do app (pedido do dono em 16/11/2026: "Clássico" e duas "Moderno"). Cada uma tem claro e escuro, com o mesmo
  * contrato de contraste de `appThemeTokens` (`scripts/test-app-design.cjs`). O Clássico é `appThemeTokens`, sem mudança.
  */
-export type AppPaletteName = "classic" | "petroleum" | "ink";
+export type AppPaletteName = "classic" | "petroleum" | "ink" | "wine" | "forest" | "amber";
+/** Paletas extras (03/12/2026): recurso Pro, liberado para todos no beta (`proFeatures.ts`). */
+export const PRO_APP_PALETTES: ReadonlySet<AppPaletteName> = new Set(["wine", "forest", "amber"]);
 
 /** Paleta de quem ainda não escolheu nenhuma (pedido do dono em 02/12/2026: azul como padrão). Quem escolheu outra continua com ela. */
 export const DEFAULT_APP_PALETTE: AppPaletteName = "ink";
@@ -113,16 +115,31 @@ export const appPalettes: Record<AppPaletteName, Record<"light" | "dark", AppThe
       onDanger: "#0F141C", focus: "#8EB0FF", card: "#222C39", input: "#141B25", tabBar: "#131922", panel: "#18202B",
     },
   },
+  wine: {
+    light: { ...modernLight, background: "#F8F4F3", surface: "#FFFFFF", surfaceSecondary: "#F0E6E5", text: "#2A1518", textSecondary: "#5E4549", secondaryText: "#5E4549", separator: "#E3D4D3", border: "#E3D4D3", accent: "#8C2637", onAccent: "#FFFFFF", accentSoft: "#F5E1E3", focus: "#8C2637", card: "#FFFFFF", input: "#FFFFFF", tabBar: "#FBF8F7", panel: "#FFFFFF" },
+    dark: { ...modernDark, background: "#171012", surface: "#21171A", surfaceSecondary: "#2D2023", text: "#F4ECED", textSecondary: "#C2AEB1", secondaryText: "#C2AEB1", separator: "#3D2D31", border: "#3D2D31", accent: "#F0A0AC", onAccent: "#171012", accentSoft: "#43232A", onDanger: "#171012", focus: "#F0A0AC", card: "#2D2023", input: "#1B1315", tabBar: "#1A1214", panel: "#21171A" },
+  },
+  forest: {
+    light: { ...modernLight, background: "#F3F6F2", surface: "#FFFFFF", surfaceSecondary: "#E4ECE2", text: "#15221A", textSecondary: "#465A4C", secondaryText: "#465A4C", separator: "#D0DDCD", border: "#D0DDCD", accent: "#2C6A3C", onAccent: "#FFFFFF", accentSoft: "#DCEDDF", focus: "#2C6A3C", card: "#FFFFFF", input: "#FFFFFF", tabBar: "#F8FAF7", panel: "#FFFFFF" },
+    dark: { ...modernDark, background: "#0F1611", surface: "#172019", surfaceSecondary: "#202C23", text: "#E9F2EB", textSecondary: "#A9BCAD", secondaryText: "#A9BCAD", separator: "#2C3B30", border: "#2C3B30", accent: "#8ED39F", onAccent: "#0F1611", accentSoft: "#1D3A25", onDanger: "#0F1611", focus: "#8ED39F", card: "#202C23", input: "#131C15", tabBar: "#121A14", panel: "#172019" },
+  },
+  amber: {
+    light: { ...modernLight, background: "#F7F2EA", surface: "#FFFDF9", surfaceSecondary: "#EEE4D5", text: "#2A2116", textSecondary: "#5C4D3A", secondaryText: "#5C4D3A", separator: "#E1D4C0", border: "#E1D4C0", accent: "#8A5212", onAccent: "#FFFFFF", accentSoft: "#F4E5CE", focus: "#8A5212", card: "#FFFDF9", input: "#FFFDF9", tabBar: "#FAF6F0", panel: "#FFFDF9" },
+    dark: { ...modernDark, background: "#16120D", surface: "#201A13", surfaceSecondary: "#2B231A", text: "#F3ECE2", textSecondary: "#C1B29D", secondaryText: "#C1B29D", separator: "#3B3024", border: "#3B3024", accent: "#E9B66E", onAccent: "#16120D", accentSoft: "#3D2E1A", onDanger: "#16120D", focus: "#E9B66E", card: "#2B231A", input: "#1A150F", tabBar: "#1A150F", panel: "#201A13" },
+  },
 };
 
 export const appPaletteOptions: ReadonlyArray<{ value: AppPaletteName; label: string; description: string }> = [
   { value: "classic", label: "Clássico", description: "Creme e terracota, o visual original do Aldus." },
   { value: "petroleum", label: "Moderno · Petróleo", description: "Verde-azulado profundo, calmo e atual." },
   { value: "ink", label: "Moderno · Azul-tinta", description: "O padrão do Aldus: fundo frio e azul-tinta, mais nítido." },
+  { value: "wine", label: "Vinho", description: "Bordô sobre papel claro, quente e discreto." },
+  { value: "forest", label: "Floresta", description: "Verde-musgo, tranquilo para longas leituras." },
+  { value: "amber", label: "Âmbar", description: "Tons de papel antigo e mel, aconchegante à noite." },
 ];
 
 export function isAppPaletteName(value: unknown): value is AppPaletteName {
-  return value === "classic" || value === "petroleum" || value === "ink";
+  return value === "classic" || value === "petroleum" || value === "ink" || value === "wine" || value === "forest" || value === "amber";
 }
 
 export function resolveAppThemeName(mode: AppThemeMode, systemScheme?: "light" | "dark" | null) {

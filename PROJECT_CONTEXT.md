@@ -96,7 +96,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search |
 | Ajustes de leitura (fonte, tema, margens, "Ocultar porcentagem") | `comp/ReaderSettingsPanel.tsx` | `src/presentation/contexts/ReaderSettingsContext.tsx`, `comp/ReaderSettingsSlider.tsx`, tema automático `dom/reader/readerThemeAuto.ts` | reader-settings, `test:reader:settings:web` |
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
-| Textura de papel e paletas | `dom/reader/paperTexture.ts`, `src/theme/tokens.ts` (`appPalettes`, `readerChromePalette`) | `updateSurface` em `EpubReaderDocument.ts`, `src/presentation/contexts/AppThemeContext.tsx`, `app/preferences.tsx` | paper-texture, app-design |
+| Textura de papel e paletas (6; Vinho, Floresta e Âmbar são Pro, `PRO_APP_PALETTES`, 03/12) | `dom/reader/paperTexture.ts`, `src/theme/tokens.ts` (`appPalettes`, `readerChromePalette`); regra do Pro no beta em `dom/saas/proFeatures.ts` (`PRO_FREE_DURING_BETA`) | `updateSurface` em `EpubReaderDocument.ts`, `src/presentation/contexts/AppThemeContext.tsx`, `app/preferences.tsx` | paper-texture, app-design |
 | Rolagem contínua (PDF Original) | `dom/reader/pdfScroll.ts` (`createPdfScroller`) | `comp/PdfPageViewer.{web,native}.tsx` | pdf-scroll, `test:reader:pdf:web` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
@@ -175,7 +175,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Implantação dos recursos aprovados (03/12; sem cobrança):** decisões do dono A1 (recursos Pro liberados a todos no beta, marcados "Pro, grátis no beta"),
   B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e
   `READING_SESSIONS_SYNC_ENABLED` juntos), C1 (link do apoio pelo painel, botão só depois de preenchido), D1 ("Comprar" abre a busca da loja; afiliado pelo
-  painel; alerta de promoção depois). Ordem: (1) meta e sequência — no site `f27e5c8`; (2) exportar PDF/Word — FEITO no código (`expo-print` novo: PDF no Android só no próximo APK); (3) temas e fontes; (4) estatísticas; (5) apoio e
+  painel; alerta de promoção depois). Ordem: (1) meta e sequência — no site `f27e5c8`; (2) exportar PDF/Word — no site `8d4d395` (`expo-print` novo: PDF no Android só no próximo APK); (3) paletas Vinho/Floresta/Âmbar — FEITO no
+  código; fontes extras esperam o dono autorizar baixar os arquivos de fonte; (3) temas e fontes; (4) estatísticas; (5) apoio e
   selo; (6) Comprar. Textos públicos novos (apoio, Política por afiliados e sessões) vão ao dono antes de publicar. Depois: módulo de escolas.
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
@@ -288,6 +289,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Paletas Vinho, Floresta e Âmbar (Pro, liberadas no beta: `proFeatures.ts`, aviso "Pro, grátis no beta" em `app/preferences.tsx`).
+  Contraste 4,5:1 conferido pelo `test-app-design` em claro e escuro; escolha e aviso testados em `test-settings-navigation`.
 - **03/12** — Exportar grifos e notas em Word (.docx) e PDF, grátis (`highlightDocument.ts`, `highlightDocxFile.ts`, `exportFile*.ts`, dependência `expo-print`).
   Mesmo conteúdo do Markdown; XML validado e relido pelo zip; PDF no navegador pela impressão. 16/16 proteções; download real de .docx no Chromium.
 - **03/12** — Meta do ano e sequência de dias no Diário, grátis (`ReadingGoalCard.tsx`, `readingGoal.ts`, `ReadingGoalStore.ts`); data de conclusão
@@ -296,5 +299,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   `true`). Quadro do código some quando o servidor libera (`AdminScreen.tsx`); textos do diálogo sem o código. Teste: sem código altera, não-admin e conta desativada barrados.
 - **02/12** — APK v22 (`474a2d4`) no Drive: 88/88, chave do dono, mesmas permissões da v21. A conferência do APK cobrava o QR code do
   autenticador, que só existe no site (`Platform.OS === 'web'`); o marcador passou para `webMarkers`.
-- **02/12** — Conversões revisadas a pedido do dono (TXT, FB2, DOCX, MOBI): byte solto no UTF-8, hífen no fim da linha, travessão e itálico do TXT, símbolos,
-  maiúsculas, quebras de cena e listas do DOCX (`bytes.ts`, `txtBook.ts`, `docxBook.ts`). Teste com a mesma frase em todos os formatos; 22/22 proteções acusadas.

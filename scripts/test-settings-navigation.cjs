@@ -47,6 +47,11 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
   const radios=view.root.findAllByType('Pressable').filter(n=>n.props.accessibilityRole==='radio').map(n=>[n.props.accessibilityLabel,n.props.accessibilityState.checked]);
   assert.deepEqual(radios.slice(0,3),[['Clássico',true],['Moderno · Petróleo',false],['Moderno · Azul-tinta',false]]);
   for(const [label,value]of [['Moderno · Petróleo','petroleum'],['Moderno · Azul-tinta','ink'],['Clássico','classic']]){await click(label);assert.equal(palettes.at(-1),value);}
+  // 03/12/2026: Vinho, Floresta e Âmbar (Pro, liberadas no beta) também se escolhem, e só elas trazem o aviso.
+  for(const [label,value]of [['Vinho','wine'],['Floresta','forest'],['Âmbar','amber']]){await click(label);assert.equal(palettes.at(-1),value);}
+  const hints=Object.fromEntries(view.root.findAllByType('Pressable').filter(n=>n.props.accessibilityRole==='radio').map(n=>[n.props.accessibilityLabel,n.props.accessibilityHint]));
+  for(const label of ['Vinho','Floresta','Âmbar'])assert.match(hints[label],/Pro, grátis no beta/);for(const label of ['Clássico','Moderno · Petróleo','Moderno · Azul-tinta'])assert.doesNotMatch(hints[label],/Pro/);
+  assert.equal(text().split('Pro, grátis no beta').length-1,3,'o aviso aparece só nas três paletas Pro');
   for(const row of view.root.findAllByType('Pressable').filter(n=>n.props.accessibilityRole==='radio'))assert.ok(row.props.style.minHeight>=44,'radio touch target');
   for(const [next,expected]of [['comfort','Conforto existente'],['sync','Controles de sincronização existentes'],['services','MEC Livros']]){section=next;await render(Preferences);assert(text().includes(expected));}
  }finally{if(view)await act(async()=>view.unmount());}

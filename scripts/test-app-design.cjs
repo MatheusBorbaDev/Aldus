@@ -11,9 +11,14 @@ const contrast = (a, b) => {
   return (values[0] + .05) / (values[1] + .05);
 };
 // Clássico + Moderno (Petróleo, Azul-tinta), pedido de 16/11/2026: every palette, light and dark, meets the same contract.
-assert.deepEqual(Object.keys(appPalettes).sort(), ['classic', 'ink', 'petroleum']);
+assert.deepEqual(Object.keys(appPalettes).sort(), ['amber', 'classic', 'forest', 'ink', 'petroleum', 'wine']);
 assert.equal(appPalettes.classic, appThemeTokens, 'Clássico is the original palette, unchanged');
-assert.deepEqual(appPaletteOptions.map(o => o.value), ['classic', 'petroleum', 'ink']);
+assert.deepEqual(appPaletteOptions.map(o => o.value), ['classic', 'petroleum', 'ink', 'wine', 'forest', 'amber']);
+// 03/12/2026: as três paletas extras são recurso Pro (liberado no beta); as três de antes continuam grátis para sempre.
+assert.deepEqual([...require('./community-test-loader.cjs')({})('src/theme/tokens.ts').PRO_APP_PALETTES].sort(), ['amber', 'forest', 'wine']);
+assert.ok(['wine', 'forest', 'amber'].every(isAppPaletteName), 'a paleta nova escolhida numa conta é aceita ao voltar do servidor');
+{ const pro = require('./community-test-loader.cjs')({})('src/domain/saas/proFeatures.ts');
+  assert.equal(pro.PRO_FREE_DURING_BETA, true, 'A1: sem cobrança, Pro liberado no beta'); assert.equal(pro.proFeatureOpen(false), true); assert.equal(pro.proFeatureOpen(true), true); assert.equal(pro.PRO_BETA_LABEL, 'Pro, grátis no beta'); }
 assert.ok(isAppPaletteName('ink') && !isAppPaletteName('dark') && !isAppPaletteName(null));
 for (const [name, variants] of Object.entries(appPalettes)) for (const [variant, palette] of Object.entries(variants)) {
   const mode = `${name}/${variant}`;
@@ -53,4 +58,4 @@ for (const name of Object.keys(appPalettes)) for (const [theme, palette] of Obje
 }
 assert.equal(readerChromePalette(readerThemes.light, null), readerThemes.light, 'outside the app theme provider the book theme is unchanged');
 console.log('PASS reader themes: 5 book themes meet 4.5:1 for text/secondary/accent on page and panel, and onAccent on accent.');
-console.log('PASS 3 app palettes (Clássico, Moderno Petróleo, Moderno Azul-tinta) x light/dark and Reader controls per palette: body, secondary/link text and primary action ink, selected chip, danger/success >= 4.5:1; focus >= 3:1. Does not prove physical display or disabled controls.');
+console.log('PASS 6 app palettes (Clássico, Petróleo, Azul-tinta; Pro no beta: Vinho, Floresta, Âmbar) x light/dark and Reader controls per palette: body, secondary/link text and primary action ink, selected chip, danger/success >= 4.5:1; focus >= 3:1. Does not prove physical display or disabled controls.');
