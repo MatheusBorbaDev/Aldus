@@ -300,7 +300,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **03/12** — Histórico do armazenamento no Admin: retrato por dia gravado na consulta do painel (`aldus_storage_daily`, `aldus_admin_storage_history`),
-  sem estimar antes nem nos dias sem consulta; testado em PGlite (`test-storage-history`). Migration NÃO APLICADA (checagem de segurança; falta o dono).
+  sem estimar antes nem nos dias sem consulta; testado em PGlite (`test-storage-history`). Migration APLICADA (ledger `20261203160946`) e conferida.
 - **03/12** — Bugs (pedido do dono): PDF WEB 04 (motivo em português, `pdfFailure.ts`), GRIFO 03 (`studyBreaks` no ajuste do trecho) e `npm audit fix`
   sem `--force` (7 → 4 moderados, sem o alto). Testes novos: `test-pdf-failure` (pdf.js real) e `test-highlight-blocks-web` (Chromium). Android NÃO TESTADO.
 - **03/12** — Apoio (link pelo painel), selo de apoiador (só sim/não, Pro ativo e perfil visível) e Comprar (Amazon com código do painel e Estante

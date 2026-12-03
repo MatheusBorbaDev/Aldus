@@ -1,4 +1,5 @@
 -- Histórico do armazenamento no painel (03/12/2026, pedido do dono: "Painel Admin" entre as pendências).
+-- APLICADA em 03/12/2026 (ledger 20261203160946).
 -- Não existe histórico antes desta data e nada é estimado: a cada consulta do painel, o servidor guarda o retrato do dia (o mesmo número
 -- que o painel já mostra, de aldus_admin_private.usage) e devolve os dias medidos. Dia em que ninguém abriu o painel fica sem medida.
 -- Só agregados: nenhum caminho, nome de arquivo, livro ou conta.
