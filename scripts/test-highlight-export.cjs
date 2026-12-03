@@ -123,9 +123,11 @@ const BOOK = { id: 'b', title: 'Dom Casmurro', author: 'Machado de Assis' };
     const native = { saveFile: async (source, name, mime) => { if (fail === 'save') throw Error('x'); calls.push(['save', name, mime, files.get(source)]); return saved; }, copyText: async (label, text) => { calls.push(['copy', label, text.length]); } };
     const make = module => loader({
       '@/modules/aldus-export/index': { __esModule: true, default: module },
+      'expo-print': { printToFileAsync: async ({ html }) => { if (fail === 'print') throw Error('print'); files.set('file:///print/made.pdf', 'pdf:' + html.length); return { uri: 'file:///print/made.pdf' }; } },
       'expo-sharing': { isAvailableAsync: async () => available, shareAsync: async (uri, options) => { calls.push(['share', uri, options.mimeType, files.get(uri)]); } },
       'expo-file-system/legacy': { cacheDirectory: 'file:///cache/', makeDirectoryAsync: async () => undefined,
-        writeAsStringAsync: async (uri, text, options) => { if (fail === 'write') throw Error('full'); assert.equal(options.encoding, 'utf8'); files.set(uri, text); },
+        writeAsStringAsync: async (uri, text, options) => { if (fail === 'write') throw Error('full'); assert.ok(['utf8', 'base64'].includes(options.encoding)); files.set(uri, options.encoding === 'base64' ? 'b64:' + text : text); },
+        moveAsync: async ({ from, to }) => { files.set(to, files.get(from)); files.delete(from); },
         deleteAsync: async uri => { for (const key of [...files.keys()]) if (key.startsWith(uri)) files.delete(key); } },
     })('src/presentation/services/exportFile.native.ts');
     const android = make(native), long = 'ação '.repeat(100000);

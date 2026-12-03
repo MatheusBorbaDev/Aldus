@@ -7,7 +7,10 @@ import { HIGHLIGHT_COLOR_NAMES } from "@/src/domain/study/highlightColors";
  * Nunca o livro, o arquivo dele nem a prévia da página guardada nos marcadores. O que não foi registrado fica de fora, sem estimativa
  * (um grifo não tem número de página). Nada é cortado.
  */
-export type HighlightExportFormat = "markdown" | "readwise" | "text";
+export type TextExportFormat = "markdown" | "readwise" | "text";
+/** Word e PDF (03/12/2026): o mesmo conteúdo, montado em `highlightDocument.ts`. */
+export type HighlightExportFormat = TextExportFormat | "docx" | "pdf";
+export const isTextExport = (format: HighlightExportFormat): format is TextExportFormat => format !== "docx" && format !== "pdf";
 export interface ExportedHighlight { text: string; note: string; chapter: string; color: string; createdAt: number | null }
 /** Nota escrita num marcador. O trecho da página não entra: ele não foi grifado. */
 export interface ExportedBookmarkNote { name: string; place: string; note: string; createdAt: number | null }
@@ -17,6 +20,8 @@ export const EXPORT_FILES: Record<HighlightExportFormat, { extension: string; mi
   markdown: { extension: "md", mimeType: "text/markdown" },
   readwise: { extension: "csv", mimeType: "text/csv" },
   text: { extension: "txt", mimeType: "text/plain" },
+  docx: { extension: "docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+  pdf: { extension: "pdf", mimeType: "application/pdf" },
 };
 
 // O Aldus não existia antes de 2000: uma data anterior é falta de registro, não uma data.
@@ -80,7 +85,7 @@ export function exportCounts(books: ExportedBook[]): { books: number; highlights
   return { books: books.length, highlights: highlights.length, notes: highlights.filter(item => item.note).length, bookmarkNotes };
 }
 
-export function buildHighlightExport(books: ExportedBook[], format: HighlightExportFormat): string {
+export function buildHighlightExport(books: ExportedBook[], format: TextExportFormat): string {
   return format === "readwise" ? readwiseCsv(books) : format === "markdown" ? markdown(books) : plainText(books);
 }
 

@@ -216,6 +216,18 @@ export const thirdPartyPackages: ThirdPartyPackageNotice[] = [
     "groupId": "mit-223b647ce074"
   },
   {
+    "name": "expo-print",
+    "version": "57.0.2",
+    "license": "MIT",
+    "repository": "https://github.com/expo/expo",
+    "copyright": [
+      "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)",
+      "The above copyright notice and this permission notice shall be included in all",
+      "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER"
+    ],
+    "groupId": "mit-223b647ce074"
+  },
+  {
     "name": "expo-router",
     "version": "57.0.31",
     "license": "MIT",
@@ -528,6 +540,7 @@ export const thirdPartyNoticeGroups: ThirdPartyNoticeGroup[] = [
       "expo-linking@57.0.14",
       "expo-network@57.0.3",
       "expo-notifications@57.0.25",
+      "expo-print@57.0.2",
       "expo-sensors@57.0.3",
       "expo-sharing@57.0.26",
       "expo-sqlite@57.0.5"

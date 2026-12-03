@@ -35,7 +35,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     icons: `import React from'react';import{Text}from'react-native-web';const glyphs={'radio-button-on':'◉','radio-button-off':'○'};export const Ionicons=({name,size,color})=>React.createElement(Text,{'aria-hidden':true,style:{fontSize:size,width:size,lineHeight:size+2,color}},glyphs[name]??'•');export default Ionicons;`,
     insets: `export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,
     android: `import{data}from'data';const fail=()=>{if(data.fail)throw Error('Não foi possível salvar nesse lugar. Escolha outro ou use Compartilhar.')};export const canShareFile=true;
-      export const saveTextFile=async(name,mime,text)=>{fail();data.calls.push(['save',name,mime,text.length]);return data.cancel?'cancelled':'saved'};export const shareTextFile=async(name,mime,text)=>{fail();data.calls.push(['share',name,mime,text.length])};export const copyText=async text=>{data.calls.push(['copy',text.length])};`,
+      export const saveTextFile=async(name,mime,text)=>{fail();data.calls.push(['save',name,mime,text.length]);return data.cancel?'cancelled':'saved'};export const shareTextFile=async(name,mime,text)=>{fail();data.calls.push(['share',name,mime,text.length])};export const copyText=async text=>{data.calls.push(['copy',text.length])};
+      export const saveBinaryFile=async(name,mime,b64)=>{fail();data.calls.push(['save',name,mime,b64.length]);return data.cancel?'cancelled':'saved'};export const shareBinaryFile=async(name,mime,b64)=>{fail();data.calls.push(['share',name,mime,b64.length])};
+      export const savePdfFile=async(name,html)=>{fail();data.calls.push(['save',name,'pdf',html.length]);return data.cancel?'cancelled':'saved'};export const sharePdfFile=async(name,html)=>{fail();data.calls.push(['share',name,'pdf',html.length])};`,
     storage: 'export default { getItem: async () => null, setItem: async () => undefined };',
   };
   const build = async (file, android) => {
@@ -99,6 +101,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await click('Texto simples'); await click('Copiar texto'); await until('Texto copiado.'); const copied = (await evaluate('navigator.clipboard.readText()')).replace(/\r\n/g, '\n');
     await click('Baixar arquivo'); const txt = await file(/\.txt$/); assert.equal(copied, txt.text, 'what is copied is what is saved'); assert.ok(copied.includes('Nota: Reler — ação & coração\nCor: verde'));
     for (const text of [md.text, csv.text, txt.text]) assert.ok(!text.includes('SEGREDO'));
+    // Word (03/12/2026): download real de um .docx que abre de volta com a nota; PDF pede "Salvar como PDF" e não tem "Copiar texto".
+    await click('Word'); assert.equal(await evaluate(`[...document.querySelectorAll('[role="button"]')].some(e => e.textContent === 'Copiar texto')`), false);
+    await click('Baixar arquivo'); await file(/\.docx$/);
+    { const name = fs.readdirSync(downloads).find(item => item.endsWith('.docx')); const docx = await require('jszip').loadAsync(fs.readFileSync(path.join(downloads, name)));
+      const xml = await docx.file('word/document.xml').async('string'); assert.ok(xml.includes('Reler — ação &amp; coração')); assert.ok(!xml.includes('SEGREDO')); }
+    await click('PDF'); await until('Salvar como PDF'); await click('Texto simples');
     await evaluate(`Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw Error('denied'); } } })`); await click('Copiar texto'); await until('O navegador não permitiu copiar. Baixe o arquivo.');
     // The account changes with the window open: the notes of the first account do not leave.
     const before = fs.readdirSync(downloads).length; await evaluate(`account('B')`); await click('Baixar arquivo'); await until('A conta mudou'); await wait(500); assert.equal(fs.readdirSync(downloads).length, before);
