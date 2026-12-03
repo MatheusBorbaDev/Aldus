@@ -13,10 +13,10 @@
 | @react-native-community/slider | 5.2.0 | MIT | não destacado no arquivo | [origem](https://github.com/callstack/react-native-slider) |
 | @supabase/supabase-js | 2.117.2 | MIT | Copyright (c) 2020 Supabase; The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/supabase/supabase-js) |
 | cheerio | 1.2.0 | MIT | Copyright (c) 2022 The Cheerio contributors; The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](git://github.com/cheeriojs/cheerio) |
-| expo | 57.0.33 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
-| expo-asset | 57.0.21 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
+| expo | 57.0.34 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
+| expo-asset | 57.0.22 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-brightness | 57.0.2 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
-| expo-constants | 57.0.24 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
+| expo-constants | 57.0.25 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-dev-client | 57.0.21 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-document-picker | 57.0.3 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-file-system | 57.0.7 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
@@ -30,7 +30,7 @@
 | expo-sensors | 57.0.3 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-sharing | 57.0.26 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
 | expo-sqlite | 57.0.5 | MIT | Copyright (c) 2015-present 650 Industries, Inc. (aka Expo); The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/expo/expo) |
-| fast-xml-parser | 5.12.0 | MIT | Copyright (c) 2017 Amit Kumar Gupta; The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/NaturalIntelligence/fast-xml-parser) |
+| fast-xml-parser | 5.12.1 | MIT | Copyright (c) 2017 Amit Kumar Gupta; The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/NaturalIntelligence/fast-xml-parser) |
 | jszip | 3.10.1 | (MIT OR GPL-3.0-or-later) | Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso; The above copyright notice and this permission notice shall be included in; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER; Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/> | [origem](https://github.com/Stuk/jszip) |
 | nativewind | 4.1.23 | MIT | Copyright (c) 2023 Mark Lawlor; The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/marklawlor/nativewind) |
 | pdf-lib | 1.17.1 | MIT | Copyright (c) 2019 Andrew Dillon; The above copyright notice and this permission notice shall be included in all; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER | [origem](https://github.com/Hopding/pdf-lib) |
@@ -899,7 +899,7 @@ Apache License
 O pacote não forneceu um arquivo LICENSE/NOTICE na instalação auditada; consulte os metadados e o repositório do pacote antes da distribuição.
 ```
 
-### MIT — fast-xml-parser@5.12.0
+### MIT — fast-xml-parser@5.12.1
 
 ```text
 --- LICENSE ---
@@ -979,7 +979,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT — expo@57.0.33, expo-asset@57.0.21, expo-brightness@57.0.2, expo-constants@57.0.24, expo-dev-client@57.0.21, expo-document-picker@57.0.3, expo-file-system@57.0.7, expo-font@57.0.4, expo-linear-gradient@57.0.2, expo-linking@57.0.14, expo-network@57.0.3, expo-notifications@57.0.25, expo-print@57.0.2, expo-sensors@57.0.3, expo-sharing@57.0.26, expo-sqlite@57.0.5
+### MIT — expo@57.0.34, expo-asset@57.0.22, expo-brightness@57.0.2, expo-constants@57.0.25, expo-dev-client@57.0.21, expo-document-picker@57.0.3, expo-file-system@57.0.7, expo-font@57.0.4, expo-linear-gradient@57.0.2, expo-linking@57.0.14, expo-network@57.0.3, expo-notifications@57.0.25, expo-print@57.0.2, expo-sensors@57.0.3, expo-sharing@57.0.26, expo-sqlite@57.0.5
 
 ```text
 --- LICENSE ---

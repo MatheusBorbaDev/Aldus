@@ -73,7 +73,7 @@ export const thirdPartyPackages: ThirdPartyPackageNotice[] = [
   },
   {
     "name": "expo",
-    "version": "57.0.33",
+    "version": "57.0.34",
     "license": "MIT",
     "repository": "https://github.com/expo/expo",
     "copyright": [
@@ -85,7 +85,7 @@ export const thirdPartyPackages: ThirdPartyPackageNotice[] = [
   },
   {
     "name": "expo-asset",
-    "version": "57.0.21",
+    "version": "57.0.22",
     "license": "MIT",
     "repository": "https://github.com/expo/expo",
     "copyright": [
@@ -109,7 +109,7 @@ export const thirdPartyPackages: ThirdPartyPackageNotice[] = [
   },
   {
     "name": "expo-constants",
-    "version": "57.0.24",
+    "version": "57.0.25",
     "license": "MIT",
     "repository": "https://github.com/expo/expo",
     "copyright": [
@@ -273,7 +273,7 @@ export const thirdPartyPackages: ThirdPartyPackageNotice[] = [
   },
   {
     "name": "fast-xml-parser",
-    "version": "5.12.0",
+    "version": "5.12.1",
     "license": "MIT",
     "repository": "https://github.com/NaturalIntelligence/fast-xml-parser",
     "copyright": [
@@ -556,7 +556,7 @@ export const thirdPartyNoticeGroups: ThirdPartyNoticeGroup[] = [
     "id": "mit-0b5b251a0183",
     "license": "MIT",
     "packages": [
-      "fast-xml-parser@5.12.0"
+      "fast-xml-parser@5.12.1"
     ],
     "text": "--- LICENSE ---\nMIT License\n\nCopyright (c) 2017 Amit Kumar Gupta\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
   },
@@ -580,10 +580,10 @@ export const thirdPartyNoticeGroups: ThirdPartyNoticeGroup[] = [
     "id": "mit-223b647ce074",
     "license": "MIT",
     "packages": [
-      "expo@57.0.33",
-      "expo-asset@57.0.21",
+      "expo@57.0.34",
+      "expo-asset@57.0.22",
       "expo-brightness@57.0.2",
-      "expo-constants@57.0.24",
+      "expo-constants@57.0.25",
       "expo-dev-client@57.0.21",
       "expo-document-picker@57.0.3",
       "expo-file-system@57.0.7",
