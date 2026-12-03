@@ -172,8 +172,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 7. Pendências
 
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
-  Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **o dono escolhe os
-  recursos** (hoje Free e Pro têm os mesmos 8 recursos e só mudam os limites: 100 livros/500 MB × 2.000/10 GB, Pro sem preço); (3) módulo Professor e
+  Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
+  livros e espaço na nuvem (hoje 100 livros/500 MB × 2.000/10 GB, Pro sem preço), estatísticas de leitura detalhadas (novo), temas e fontes extras (novo) e
+  selo de apoiador na Comunidade (novo). Free: sincronização entre aparelhos, Leitura Livre, exportar grifos e notas (novo), meta anual e sequência (novo); (3) módulo Professor e
   Aluno, a planejar à parte: turma estilo Google Classroom, professor envia livros, vê a sala em lista e, por aluno, onde está, tempo de leitura e
   métricas; cria decks de flashcards, distribui e promove campeonatos (reaproveitar Flashcards/Batalha); **plano gratuito para escolas públicas**;
   (5) afiliados "Comprar" e alerta de promoção da lista de desejos; (6) autores independentes e editoras pequenas: válido, depois. Recusado: clubes
