@@ -22,12 +22,15 @@ new Function('require', 'exports', ts.transpileModule(source, { compilerOptions:
   if (name.includes('ReaderSettingsSlider')) return { ReaderSettingsSlider: 'Slider' };
   if (name.includes('MotionCuesControl')) return { MotionCuesControl: 'Motion' };
   if (name.includes('readerUiDiagnostics')) return { readerUiDiagnostic() {} };
+  if (name === 'expo-font') return { useFonts: () => [true] };
+  if (name.includes('services/readerFonts')) return { READER_FONT_SAMPLES: {} };
+  if (name.includes('saas/proFeatures')) return { PRO_BETA_LABEL: 'Pro, grátis no beta' };
   if (name.includes('reader/readingSession')) return { FOCUS_GOAL_MINUTES: [10, 15, 25, 45] };
   if (name.includes('reader/pdfScroll')) return { PDF_FLOWS: [{ value: 'paged', label: 'Página a página' }, { value: 'scroll', label: 'Rolagem contínua' }] };
   if (name.includes('reader/textLookup')) return {DEFAULT_TRANSLATE_TO:'pt',LOOKUP_LANGUAGES:[{value:'pt',label:'Português'},{value:'en',label:'Inglês'},{value:'es',label:'Espanhol'}]};
   if (name.includes('reader/pageTurn')) return { PAGE_TURNS: [{ value: 'none', label: 'Sem animação' }, { value: 'slide', label: 'Deslizar' }, { value: 'flip', label: 'Folhear' }] };
   if (name.includes('reader/paperTexture')) return { PAPER_TEXTURES: [{ value: 'none', label: 'Sem textura' }, { value: 'paper', label: 'Papel' }, { value: 'aged', label: 'Papel envelhecido' }] };
-  if (name.includes('/tokens')) return { pdfReaderThemes: themesMap, readerThemes: themesMap, fontFamilies: { serif: 'Georgia', sans: 'System', dyslexic: 'Verdana' } };
+  if (name.includes('/tokens')) return { pdfReaderThemes: themesMap, readerThemes: themesMap, fontFamilies: { serif: 'Georgia', sans: 'System', dyslexic: 'Verdana', atkinson: 'Atkinson Hyperlegible', lora: 'Lora', literata: 'Literata', garamond: 'EB Garamond' }, PRO_READER_FONTS: new Set(['atkinson', 'lora', 'literata', 'garamond']) };
   return {};
 }, output);
 (async () => {

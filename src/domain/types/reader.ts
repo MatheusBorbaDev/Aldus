@@ -1,5 +1,5 @@
 export type ReaderTheme = "light" | "dark" | "sepia" | "paper" | "black";
-export type ReaderFont = "serif" | "sans" | "dyslexic";
+export type ReaderFont = "serif" | "sans" | "dyslexic" | "atkinson" | "lora" | "literata" | "garamond";
 export type ReaderMargin = "small" | "medium" | "large";
 
 export interface Chapter {

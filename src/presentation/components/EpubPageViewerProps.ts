@@ -47,6 +47,8 @@ export interface EpubPageViewerProps {
   navigationRequest?: EpubNavigationRequest | null;
   fontSize: number;
   fontFamily: string;
+  /** @font-face embutido da fonte extra escolhida (03/12/2026), ou null; chega à página à parte e não a recarrega. */
+  fontFace?: string | null;
   marginSize: number;
   lineHeight?: number;
   paragraphSpacing?: number;

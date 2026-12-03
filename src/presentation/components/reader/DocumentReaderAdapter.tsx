@@ -38,6 +38,7 @@ export interface DocumentReaderAdapterProps {
   settings: {
     fontSize: number;
     fontFamily: string;
+    fontFace?: string | null;
     marginSize: number;
     lineHeight?: number;
     paragraphSpacing?: number;
@@ -222,6 +223,7 @@ export function DocumentReaderAdapter({
             navigationRequest={epubNavigationRequest}
             fontSize={settings.fontSize}
             fontFamily={settings.fontFamily}
+            fontFace={settings.fontFace ?? null}
             marginSize={settings.marginSize}
             lineHeight={settings.lineHeight}
             paragraphSpacing={settings.paragraphSpacing}

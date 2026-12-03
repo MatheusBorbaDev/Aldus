@@ -196,7 +196,10 @@ export function contrastRatio(a: string, b: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
-export const fontFamilies: Record<ReaderFont, string> = { serif: "Georgia", sans: "System", dyslexic: "Verdana" };
+export const fontFamilies: Record<ReaderFont, string> = { serif: "Georgia", sans: "System", dyslexic: "Verdana",
+  atkinson: "Atkinson Hyperlegible", lora: "Lora", literata: "Literata", garamond: "EB Garamond" };
+/** Fontes extras do leitor (03/12/2026, licença OFL, em `assets/fonts/reader`): recurso Pro, liberado para todos no beta. */
+export const PRO_READER_FONTS: ReadonlySet<ReaderFont> = new Set(["atkinson", "lora", "literata", "garamond"]);
 export const marginSizes: Record<ReaderMargin, number> = { small: 18, medium: 30, large: 46 };
 export interface ReaderPalette {
   background: string;

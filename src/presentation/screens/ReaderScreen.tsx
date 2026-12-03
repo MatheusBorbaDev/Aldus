@@ -81,6 +81,7 @@ import {
   PdfReflowDocument,
 } from "@/src/domain/types/pdfReader";
 import { appThemeTokens, fontFamilies, pdfReaderThemes, readerChromePalette } from "@/src/theme/tokens";
+import { useReaderFontFace } from "@/src/presentation/services/readerFonts";
 import { paperTextureCss } from "@/src/domain/reader/paperTexture";
 import { effectivePageTurn } from "@/src/domain/reader/pageTurn";
 import { useReduceMotion } from "@/src/presentation/hooks/useReduceMotion";
@@ -728,10 +729,13 @@ export function ReaderScreen({ bookId }: Props) {
   const pageLight = desktopReader ? desktopPageLight(settings.brightness, settings.useSystemBrightness, DEFAULT_READER_BRIGHTNESS) : 1;
   const textWidth = (chosen: number, fontSize: number) => desktopReader ? comfortableTextWidth(fontSize, chosen) : chosen;
   const documentBrightnessFactor = Platform.OS === "web" && !desktopReader ? Math.max(0.35, Math.min(1, settings.brightness / 100)) : 1;
+  // Fonte extra (03/12/2026): o arquivo embutido chega à página à parte; enquanto carrega, vale a reserva (serifada ou sem serifa).
+  const readerFontFace = useReaderFontFace(isReflowPdf && pdfReaderSettings ? fontFamilies[pdfReaderSettings.font] : settings.fontFamily);
   const activeReaderSettings = isReflowPdf && pdfReaderSettings
     ? {
         fontSize: pdfReaderSettings.fontSize,
         fontFamily: fontFamilies[pdfReaderSettings.font],
+        fontFace: readerFontFace,
         marginSize: pdfReaderSettings.margin,
         lineHeight: pdfReaderSettings.lineHeight,
         paragraphSpacing: pdfReaderSettings.paragraphSpacing,
@@ -748,6 +752,7 @@ export function ReaderScreen({ bookId }: Props) {
     : {
         fontSize: settings.fontSize,
         fontFamily: settings.fontFamily,
+        fontFace: readerFontFace,
         marginSize: settings.marginSize,
         lineHeight: settings.lineHeight,
         paragraphSpacing: settings.paragraphSpacing,

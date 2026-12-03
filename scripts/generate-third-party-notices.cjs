@@ -29,6 +29,17 @@ const packages = Object.keys(packageJson.dependencies).sort((a, b) => a.localeCo
   };
 });
 
+// Fontes embutidas (03/12/2026): arquivos OFL do Google Fonts em assets/fonts/reader, com a licença de cada família ao lado.
+const fontRoot = path.join(root, "assets", "fonts", "reader");
+const bundledFonts = [["Atkinson Hyperlegible", "AtkinsonHyperlegible"], ["Lora", "Lora"], ["Literata", "Literata"], ["EB Garamond", "EBGaramond"]]
+  .filter(([, file]) => fs.existsSync(path.join(fontRoot, `${file}-OFL.txt`)))
+  .map(([name, file]) => {
+    const noticeText = fs.readFileSync(path.join(fontRoot, `${file}-OFL.txt`), "utf8").replace(/\r\n/g, "\n").trim();
+    const copyright = [...new Set(noticeText.split("\n").filter((line) => /copyright|©/i.test(line)).map((line) => line.trim()))].slice(0, 4);
+    return { name: `fonte ${name}`, version: "Google Fonts", license: "OFL-1.1", repository: "https://github.com/google/fonts", noticeText, copyright };
+  });
+packages.push(...bundledFonts);
+
 const grouped = new Map();
 for (const item of packages) {
   const digest = crypto.createHash("sha256").update(item.noticeText).digest("hex").slice(0, 12);

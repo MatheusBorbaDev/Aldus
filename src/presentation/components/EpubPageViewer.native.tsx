@@ -15,6 +15,7 @@ export function EpubPageViewer({
   navigationRequest,
   fontSize,
   fontFamily,
+  fontFace = null,
   marginSize,
   lineHeight,
   paragraphSpacing,
@@ -114,6 +115,12 @@ export function EpubPageViewer({
       webView.current?.injectJavaScript(`window.searchText && window.searchText(${JSON.stringify(searchTerm)}); true;`);
     }
   }, [loaded, searchTerm, searchNonce]);
+
+  // Fonte extra (03/12/2026): o @font-face vai à página carregada sem recarregá-la; de novo a cada documento novo.
+  useEffect(() => {
+    if (!loaded) return;
+    webView.current?.injectJavaScript(`window.updateFontFace && window.updateFontFace(${JSON.stringify(fontFace ?? "")}); true;`);
+  }, [loaded, fontFace]);
 
   // Update typography dynamically without reloading WebView
   useEffect(() => {

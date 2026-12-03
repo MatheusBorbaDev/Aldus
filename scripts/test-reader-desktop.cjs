@@ -9,8 +9,10 @@ const chapters = [{ id: 'a', bookId: 'b', title: 'Um', html: '<h1>Um</h1><p>Text
 const base = { fontSize: 16, fontFamily: 'Georgia', marginSize: 20, textColor: '#2b2b2b', backgroundColor: '#f5ebd9', scriptNonce: 'abcdef0123456789abcdef' };
 const html = options => createEpubReaderDocument(chapters, options).replace(/\r\n/g, '\n'), hash = text => crypto.createHash('sha256').update(text).digest('hex');
 // Calculados em 0952367, antes da tarefa 7. Uma mudança intencional no leitor do Android exige recalcular os dois, com teste no aparelho.
-assert.equal(hash(html(base)), '6ff986d8440508399cd886913a26e939c1d71a708d249480b1ace6847053b43d', 'the Android document is the same, byte by byte');
-assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), '222fc9c6c32ff2bf6d60a68cf3ce6f416f34775318929121aa010f593f67b271', 'with every option too');
+// 03/12/2026: recalculados para as fontes extras (só acréscimos: `updateFontFace`, a última tipografia e os nomes das quatro famílias;
+// conferido linha a linha contra 6ff986d8…). Teste no aparelho: NÃO TESTADO até um APK novo.
+assert.equal(hash(html(base)), '2ed0101e877975c45d4d556c4b4186e8e781a30baacab8b3dc4420fbb60ee9e4', 'the Android document is the same, byte by byte');
+assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), '607fe9c29b348e6af9194c019b9a5b65bc0ba73b83e77e5c39b10e6c5364e2f9', 'with every option too');
 assert.ok(!/desktop(?:Input|On|Wheel|Scroll)|reader-desktop|createWheelTurner/.test(html(base)), 'nothing of the PC reaches Android');
 assert.ok(!/desktopInput|\bspread\b/.test(require('node:fs').readFileSync('src/presentation/components/EpubPageViewer.native.tsx', 'utf8')), 'the Android viewer never asks for it');
 const web = html({ ...base, desktopInput: true }); assert.match(web, /updateDesktop/); assert.match(web, /html\.reader-desktop/);

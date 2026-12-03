@@ -280,6 +280,8 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
   function readerCssFontFamily(font) {
     if (font === "System") return "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
     if (font === "Verdana") return "Verdana, sans-serif";
+    if (font === "Atkinson Hyperlegible") return '"Atkinson Hyperlegible", Verdana, sans-serif';
+    if (font === "Lora" || font === "Literata" || font === "EB Garamond") return '"' + font + '", Georgia, serif';
     var family = font.replace(/[<>";]/g, "");
     return family.includes("serif") ? family : (family || "Georgia") + ", serif";
   }
@@ -806,8 +808,21 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
     viewport.style.backgroundSize = image === "none" ? "" : "400px 400px, 100% 100%";
   };
 
+  var lastTypographyOptions = null;
+  // Fontes extras (03/12/2026): o @font-face chega à parte, com os arquivos embutidos (a CSP só aceita fonte em data:). Trocar a fonte
+  // não recarrega o documento: o estilo muda e a paginação é refeita com a última tipografia, mantendo a posição.
+  window.updateFontFace = function(css) {
+    if (typeof css !== "string") return;
+    var face = document.getElementById("reader-font-face");
+    if (!face) { face = document.createElement("style"); face.id = "reader-font-face"; document.head.insertBefore(face, document.head.firstChild); }
+    if (face.textContent === css) return;
+    face.textContent = css;
+    if (lastTypographyOptions) window.updateTypography(lastTypographyOptions);
+  };
+
   window.updateTypography = function(options) {
     if (!options) return;
+    lastTypographyOptions = options;
     if (isAnimating) { pendingTypographyOptions = options; return; }
     if (!typographyPending && !restorationPending) {
       try {
@@ -1037,6 +1052,8 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
       window.display();
     } else if (data.type === "updateTypography") {
       window.updateTypography(data);
+    } else if (data.type === "updateFontFace") {
+      window.updateFontFace(data.css);
     } else if (data.type === "updateSurface") {
       window.updateSurface(data);
     } else if (data.type === "updateMotion") {
@@ -1157,6 +1174,9 @@ function escapeAttribute(value: string): string {
 export function readerCssFontFamily(font: string): string {
   if (font === "System") return "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
   if (font === "Verdana") return "Verdana, sans-serif";
+  // Fontes extras (03/12/2026): sem o arquivo carregado, caem na serifada ou na sem serifa de sempre.
+  if (font === "Atkinson Hyperlegible") return '"Atkinson Hyperlegible", Verdana, sans-serif';
+  if (font === "Lora" || font === "Literata" || font === "EB Garamond") return `"${font}", Georgia, serif`;
   const family = font.replace(/[<>";]/g, "");
   return family.includes("serif") ? family : `${family || "Georgia"}, serif`;
 }

@@ -12,7 +12,10 @@ new Function('require','exports',code)(name=>{
  if(name.endsWith('MotionCuesControl'))return {MotionCuesControl:()=>React.createElement('MotionCues')};
  if(name.endsWith('ReaderSettingsSlider'))return {ReaderSettingsSlider:()=>React.createElement('Slider')};
  if(name.includes('readerUiDiagnostics'))return {readerUiDiagnostic(){}};
- if(name.includes('tokens'))return {pdfReaderThemes:{},readerThemes:{},fontFamilies:{}};
+ if(name==='expo-font')return {useFonts:()=>[true]};
+ if(name.includes('services/readerFonts'))return {READER_FONT_SAMPLES:{}};
+ if(name.includes('saas/proFeatures'))return {PRO_BETA_LABEL:'Pro, grátis no beta'};
+ if(name.includes('tokens'))return {pdfReaderThemes:{},readerThemes:{},fontFamilies:{},PRO_READER_FONTS:new Set()};
  if(name.includes('reader/pdfScroll'))return {PDF_FLOWS: [{ value: 'paged', label: 'Página a página' }, { value: 'scroll', label: 'Rolagem contínua' }]};
  if(name.includes('reader/textLookup'))return {DEFAULT_TRANSLATE_TO:'pt',LOOKUP_LANGUAGES:[{value:'pt',label:'Português'},{value:'en',label:'Inglês'},{value:'es',label:'Espanhol'}]};if(name.includes('reader/pageTurn'))return {PAGE_TURNS: [{ value: 'none', label: 'Sem animação' }, { value: 'slide', label: 'Deslizar' }, { value: 'flip', label: 'Folhear' }]};
  if(name.includes('reader/paperTexture'))return {PAPER_TEXTURES: [{ value: 'none', label: 'Sem textura' }, { value: 'paper', label: 'Papel' }, { value: 'aged', label: 'Papel envelhecido' }]};

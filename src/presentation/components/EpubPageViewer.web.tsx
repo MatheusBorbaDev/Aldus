@@ -14,6 +14,7 @@ function EpubPageViewerComponent({
   navigationRequest,
   fontSize,
   fontFamily,
+  fontFace = null,
   marginSize,
   lineHeight,
   paragraphSpacing,
@@ -207,6 +208,11 @@ function EpubPageViewerComponent({
     }
   }, [searchTerm, searchNonce]);
 
+  // Fonte extra (03/12/2026): o @font-face vai sozinho quando chega ou muda; a página refaz a paginação sem recarregar.
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ type: "updateFontFace", css: fontFace ?? "" }, "*");
+  }, [fontFace]);
+
   // Update typography dynamically without reloading iframe
   useEffect(() => {
     console.log(`[FORENSIC:EpubPageViewer:postMessage] t=${performance.timeOrigin + performance.now()} effect -> iframe updateTypography`);
@@ -287,6 +293,7 @@ function EpubPageViewerComponent({
         },
         "*"
       );
+      if (fontFace) frame.current?.contentWindow?.postMessage({ type: "updateFontFace", css: fontFace }, "*");
       frame.current?.contentWindow?.postMessage({ type: "updateSurface", backgroundImage: pageSurfaceImage }, "*");
       frame.current?.contentWindow?.postMessage({ type: "updateMotion", pageTurn }, "*");
       frame.current?.contentWindow?.postMessage({ type: "updateFlow", flow: readingFlow }, "*");

@@ -71,7 +71,11 @@ assert.doesNotMatch(read("app/legal/version.tsx"), /version:\s*["']\d/);
 const pkg = JSON.parse(read("package.json"));
 const generated = read("src/legal/thirdPartyNotices.generated.ts");
 for (const dependency of Object.keys(pkg.dependencies)) assert.ok(generated.includes(`"name": "${dependency}"`), `dependência ausente dos avisos: ${dependency}`);
-assert.equal((generated.match(/"name": /g) ?? []).length, Object.keys(pkg.dependencies).length, "o inventário público deve conter apenas dependências diretas de runtime");
+// 03/12/2026: as quatro fontes embutidas no leitor (OFL) entram nos avisos com a licença inteira; fora elas, só dependências diretas.
+const bundledFonts = ["fonte Atkinson Hyperlegible", "fonte Lora", "fonte Literata", "fonte EB Garamond"];
+for (const font of bundledFonts) assert.ok(generated.includes(`"name": "${font}"`), `fonte embutida ausente dos avisos: ${font}`);
+assert.ok((generated.match(/SIL OPEN FONT LICENSE Version 1\.1/g) ?? []).length >= 1, "texto da OFL nos avisos");
+assert.equal((generated.match(/"name": /g) ?? []).length, Object.keys(pkg.dependencies).length + bundledFonts.length, "o inventário público deve conter apenas dependências diretas de runtime e as fontes embutidas");
 const noticesCheck = spawnSync(process.execPath, [path.join(root, "scripts", "generate-third-party-notices.cjs"), "--check"], { cwd: root, encoding: "utf8" });
 assert.equal(noticesCheck.status, 0, noticesCheck.stderr || noticesCheck.stdout);
 

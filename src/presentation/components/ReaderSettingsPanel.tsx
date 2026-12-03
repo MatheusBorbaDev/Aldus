@@ -8,7 +8,10 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DEFAULT_READER_BRIGHTNESS, DEFAULT_READER_LINE_HEIGHT, DEFAULT_READER_PARAGRAPH_SPACING, useReaderSettings } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { defaultPdfReaderSettings, PdfReaderSettings, PdfReadingMode } from "@/src/domain/types/pdfReader";
-import { fontFamilies, pdfReaderThemes, readerThemes } from "@/src/theme/tokens";
+import { fontFamilies, pdfReaderThemes, PRO_READER_FONTS, readerThemes } from "@/src/theme/tokens";
+import { useFonts } from "expo-font";
+import { READER_FONT_SAMPLES } from "@/src/presentation/services/readerFonts";
+import { PRO_BETA_LABEL } from "@/src/domain/saas/proFeatures";
 import { PdfReaderTheme } from "@/src/domain/types/pdfReader";
 import { readerUiDiagnostic } from "@/src/utils/readerUiDiagnostics";
 import { FOCUS_GOAL_MINUTES } from "@/src/domain/reader/readingSession";
@@ -72,6 +75,11 @@ const fonts = [
   { value: "sans", label: "Sem serifa" },
   // Valor interno "dyslexic" mantido: é a chave salva nas preferências existentes.
   { value: "dyslexic", label: "Alta legibilidade (Verdana)" },
+  // Fontes extras (03/12/2026, OFL): Pro, liberadas para todos no beta.
+  { value: "atkinson", label: "Atkinson Hyperlegible (legibilidade)" },
+  { value: "lora", label: "Lora" },
+  { value: "literata", label: "Literata" },
+  { value: "garamond", label: "EB Garamond" },
 ] as const;
 const sections: Array<{ id: SectionId; label: string }> = [
   { id: "text", label: "Texto" },
@@ -110,6 +118,8 @@ export function ReaderSettingsPanel({
   searchResult,
 }: Props) {
   const [section, setSection] = useState<SectionId>("text");
+  // Amostras "Aa" das fontes extras (03/12/2026): carregadas para o painel; até lá, a amostra usa a letra de sempre.
+  const [samplesReady] = useFonts(READER_FONT_SAMPLES);
   const [expanded, setExpanded] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const scroll = useRef<ScrollView>(null);
@@ -365,10 +375,11 @@ export function ReaderSettingsPanel({
               <Field label="Fonte" palette={palette}>
                 <View style={styles.fontList}>
                   {fonts.map(font => (
-                    <Segment key={font.value} label={font.label} sample="Aa" sampleFont={fontFamilies[font.value]} selected={currentFont === font.value} palette={palette}
+                    <Segment key={font.value} label={font.label} sample="Aa" sampleFont={PRO_READER_FONTS.has(font.value) && !samplesReady ? undefined : fontFamilies[font.value]} selected={currentFont === font.value} palette={palette}
                       onPress={() => pdfSettings ? updatePdfSettings({ font: font.value }) : settings.setFont(font.value)} />
                   ))}
                 </View>
+                <Text style={[styles.fontNote, { color: palette.secondaryText }]}>Atkinson Hyperlegible, Lora, Literata e EB Garamond: {PRO_BETA_LABEL.toLowerCase()}.</Text>
               </Field>
               <Field label="Espaço entre linhas" palette={palette}>
                 <SegmentedControl
@@ -578,6 +589,7 @@ const styles = StyleSheet.create({
   segmentSample: { fontSize: 20 },
   // Fontes em linhas inteiras: "Alta legibilidade (Verdana)" não cabe em um terço da largura a 320 px.
   fontList: { width: "100%", gap: 8 },
+  fontNote: { fontSize: 13, marginTop: 6 },
   fontOption: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: "100%", flexDirection: "row", justifyContent: "flex-start", gap: 12, paddingHorizontal: 14 },
   fontOptionText: { textAlign: "left" },
   action: { minHeight: 44, justifyContent: "center", borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 },

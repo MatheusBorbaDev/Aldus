@@ -94,6 +94,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
+| Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
 | Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search |
 | Ajustes de leitura (fonte, tema, margens, "Ocultar porcentagem") | `comp/ReaderSettingsPanel.tsx` | `src/presentation/contexts/ReaderSettingsContext.tsx`, `comp/ReaderSettingsSlider.tsx`, tema automático `dom/reader/readerThemeAuto.ts` | reader-settings, `test:reader:settings:web` |
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
@@ -177,7 +178,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e
   `READING_SESSIONS_SYNC_ENABLED` juntos), C1 (link do apoio pelo painel, botão só depois de preenchido), D1 ("Comprar" abre a busca da loja; afiliado pelo
   painel; alerta de promoção depois). Ordem: (1) meta e sequência — no site `f27e5c8`; (2) exportar PDF/Word — no site `8d4d395` (`expo-print` novo: PDF no Android só no próximo APK); (3) paletas Vinho/Floresta/Âmbar — no site `b64c5d4`; fontes extras esperam o dono autorizar baixar os arquivos de fonte; (4) estatísticas — no site `9ab08bc`; sessões
-  sincronizadas entre aparelhos desde 03/12 (Política 0.20); fontes: o dono autorizou as quatro (Atkinson, Lora, Literata, EB Garamond); apoio: texto e selo
+  sincronizadas entre aparelhos desde 03/12 (Política 0.20); fontes: as quatro (Atkinson, Lora, Literata, EB Garamond) FEITAS no código, também no PDF
+  Reflow (APK cresce ~4 MB; no Android NÃO TESTADO); apoio: texto e selo
   aprovados; Comprar: Amazon e Estante Virtual, texto da Política aprovado (entra numa versão nova junto com o botão); (3) temas e fontes; (4) estatísticas; (5) apoio e
   selo; (6) Comprar. Textos públicos novos (apoio, Política por afiliados e sessões) vão ao dono antes de publicar. Depois: módulo de escolas.
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
@@ -291,6 +293,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Fontes extras no leitor (Atkinson, Lora, Literata, EB Garamond; OFL baixadas do Google Fonts com autorização do dono). No Chromium a
+  página real recebe a fonte sem recarregar e a aplica (largura 235→251 px com a Lora); hashes do documento recalculados (só acréscimos).
 - **03/12** — Sessões de leitura sincronizadas entre aparelhos (decisão do dono): Política 0.20 (sessões e data de conclusão; a exclusão da conta
   as apaga), migração `20261130120000` aplicada e conferida (RLS, sem acesso direto), `READING_SESSIONS_SYNC_ENABLED = true`.
 - **03/12** — Estatísticas de leitura (`ReadingStatsScreen.tsx`, `readingStats.ts`, rota `/stats`, menu ⋯ da Biblioteca), Pro liberado no beta.
@@ -299,5 +303,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Contraste 4,5:1 conferido pelo `test-app-design` em claro e escuro; escolha e aviso testados em `test-settings-navigation`.
 - **03/12** — Exportar grifos e notas em Word (.docx) e PDF, grátis (`highlightDocument.ts`, `highlightDocxFile.ts`, `exportFile*.ts`, dependência `expo-print`).
   Mesmo conteúdo do Markdown; XML validado e relido pelo zip; PDF no navegador pela impressão. 16/16 proteções; download real de .docx no Chromium.
-- **03/12** — Meta do ano e sequência de dias no Diário, grátis (`ReadingGoalCard.tsx`, `readingGoal.ts`, `ReadingGoalStore.ts`); data de conclusão
-  gravada ao marcar "Concluído" (`stampCompletion`), sem data não entra. 13/13 proteções acusadas; capturas 320/390 claro/escuro sem rolagem lateral.
