@@ -8,7 +8,7 @@ const load=makeLoader({react:React,'react/jsx-runtime':require('../.expo/auth-te
  'react-native':{View:'View',Text:'Text',ScrollView:'ScrollView',Pressable:'Pressable',TextInput:'TextInput',Modal:'Modal',StyleSheet:{create:s=>s},useWindowDimensions:()=>({width:1440})},
  '@expo/vector-icons/Ionicons':()=>null,
  '@/src/presentation/contexts/AppThemeContext':{useAppTheme:()=>({palette:{text:'#111',secondaryText:'#555',surface:'#fff',surfaceSecondary:'#eee',border:'#ccc',accent:'#a54'}})},
- '../data/AdminRepository':{adminRepository:{}},
+ '../data/AdminRepository':{adminRepository:{storageHistory:async()=>globalThis.__storageHistory??{today:'2026-12-03',firstDay:null,days:[]}}},
 });
 const {AdminMetrics}=load('src/admin/presentation/AdminMetrics.tsx');
 const data={registeredUsers:0,newUsers:0,recentSignIns:0,freeAccounts:0,proAccounts:0,activeSubscriptions:0,expiredSubscriptions:0,manualProGrants:0,syncOperations:0,usage:{books:0,storageBytes:null,objects:0,unknownSizeObjects:1},averageStorageBytes:null,registrationsByDay:[],observedAt:'2026-10-16T12:00:00Z'};

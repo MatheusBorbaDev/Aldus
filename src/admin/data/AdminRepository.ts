@@ -1,4 +1,5 @@
 import { supabase } from '@/src/data/remote/supabase';
+import { parseStorageHistory, StorageHistory } from '../domain/storageHistory';
 import { libraryAccountScope } from '@/src/data/library/LibraryAccountScope';
 import { throwIfAborted,withAbort } from '@/src/core/utils/cancellation';
 import { AdminChangeResult,AdminCommand,AdminFilters,AdminResults,isAdminMetrics,isAdminVestibularData,parseAdminSession } from '../domain/contracts';
@@ -31,6 +32,8 @@ export class AdminRepository {
   }catch(error){throwIfAborted(signal);run.check();if(error instanceof AdminError)throw error;throw new AdminError('unavailable','Não foi possível consultar a administração.');}
   finally{clearTimeout(timeout);signal.removeEventListener('abort',abort);}
  }
+ /** Histórico do armazenamento (03/12/2026): retrato por dia, gravado nas consultas do painel; nada estimado. */
+ async storageHistory(signal:AbortSignal):Promise<StorageHistory>{const value=parseStorageHistory(await this.rpc('aldus_admin_storage_history',{p_days:90},signal));if(!value)throw new AdminError('invalid','Resposta administrativa inválida.');return value;}
  async session(signal:AbortSignal){const owner=libraryAccountScope.userId;return parseAdminSession(await this.rpc('aldus_admin_session',{},signal),owner??'');}
  async read<K extends keyof AdminResults>(section:K,filters:AdminFilters,signal:AbortSignal):Promise<AdminResults[K]>{
   if(section==='vestibular'){const value=await this.rpc('vestibular_admin_read',{},signal);if(!isAdminVestibularData(value))throw new AdminError('invalid','Resposta administrativa inválida.');return value as AdminResults[K];}

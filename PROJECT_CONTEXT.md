@@ -96,6 +96,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
+| Histórico do armazenamento no Admin (03/12) | `src/admin/presentation/AdminStorageHistory.tsx` (em `AdminMetrics.tsx`) | `admin/domain/storageHistory.ts`; RPC `aldus_admin_storage_history` e tabela `aldus_storage_daily` (`20261203150000_storage_history.sql`): retrato por dia na consulta do painel | storage-history |
 | Apoio, selo e Comprar (03/12) | botão "Apoie o Aldus" em `SettingsScreen.tsx` (só com `app.support_url`); selo em `community/presentation/CommunityReaderScreen.tsx` (`isSupporter`, RPC `community_is_supporter`); Comprar em `BookOrganizationModal.tsx` | links `dom/catalog/storeLinks.ts`; chaves novas em `dom/settings/publicSettings.ts` e `admin/domain/settingEffects.ts`; migration `20261203120000_support_and_store.sql`; Política 0.21 | support-and-store |
 | Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search |
 | Ajustes de leitura (fonte, tema, margens, "Ocultar porcentagem") | `comp/ReaderSettingsPanel.tsx` | `src/presentation/contexts/ReaderSettingsContext.tsx`, `comp/ReaderSettingsSlider.tsx`, tema automático `dom/reader/readerThemeAuto.ts` | reader-settings, `test:reader:settings:web` |
@@ -249,7 +250,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Tema na conta (02/12):** texto da Política 0.19 aprovado pelo dono em 02/12 (item novo na seção 2; seção 3: o tema do app acompanha a conta) e aplicado. NÃO TESTADO: conta e
   servidor reais, Android. Limite: outro aparelho só recebe o tema novo ao abrir a conta ou quando ela é atualizada (acesso renovado).
 - **Admin, melhorias pedidas (30/11):** o dono não listou ajustes; em 02/12 escolheu "Configurações valendo" e autorizou a função no banco. Valem: aviso de manutenção e de política (faixas no topo das abas), versão mínima do
-  APK (número do APK, só aviso, nunca no site) e Comunidade ligada/desligada; as outras configurações dizem "Sem efeito no app". No celular, só a partir do próximo APK. Ainda em aberto: histórico do armazenamento, falhas nas Métricas. **Código do autenticador desligado (02/12, pedido do dono: "tira por enquanto, mais pra frente vemos"):**
+  APK (número do APK, só aviso, nunca no site) e Comunidade ligada/desligada; as outras configurações dizem "Sem efeito no app". No celular, só a partir do próximo APK. Ainda em aberto: falhas nas Métricas (histórico do armazenamento feito em 03/12). **Código do autenticador desligado (02/12, pedido do dono: "tira por enquanto, mais pra frente vemos"):**
   o servidor não exige mais o código nas alterações do Admin; sessão, permissão, auditoria e limites continuam. Voltar a exigir: recriar `recent_mfa()` (ver `docs/context/biblioteca-sync.md`). **Código do autenticador (TOTP), 01/12:** o dono pediu para remover por não
   conseguir validar; a captura indicava a chave colada no campo do código (INFERIDO), e ele escolheu manter a proteção e facilitar. QR code do próprio Supabase (sem biblioteca nem
   serviço novo), chave escondida, campo só de números e recomeço que apaga só as configurações pela metade. No ar em `a97f5d6`. **As regras do servidor não mudaram.** FALTA (dono): tocar em "Começar de
@@ -298,6 +299,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Histórico do armazenamento no Admin: retrato por dia gravado na consulta do painel (`aldus_storage_daily`, `aldus_admin_storage_history`),
+  sem estimar antes nem nos dias sem consulta; testado em PGlite (`test-storage-history`). Migration NÃO APLICADA (checagem de segurança; falta o dono).
 - **03/12** — Bugs (pedido do dono): PDF WEB 04 (motivo em português, `pdfFailure.ts`), GRIFO 03 (`studyBreaks` no ajuste do trecho) e `npm audit fix`
   sem `--force` (7 → 4 moderados, sem o alto). Testes novos: `test-pdf-failure` (pdf.js real) e `test-highlight-blocks-web` (Chromium). Android NÃO TESTADO.
 - **03/12** — Apoio (link pelo painel), selo de apoiador (só sim/não, Pro ativo e perfil visível) e Comprar (Amazon com código do painel e Estante
@@ -306,5 +309,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   página real recebe a fonte sem recarregar e a aplica (largura 235→251 px com a Lora); hashes do documento recalculados (só acréscimos).
 - **03/12** — Sessões de leitura sincronizadas entre aparelhos (decisão do dono): Política 0.20 (sessões e data de conclusão; a exclusão da conta
   as apaga), migração `20261130120000` aplicada e conferida (RLS, sem acesso direto), `READING_SESSIONS_SYNC_ENABLED = true`.
-- **03/12** — Estatísticas de leitura (`ReadingStatsScreen.tsx`, `readingStats.ts`, rota `/stats`, menu ⋯ da Biblioteca), Pro liberado no beta.
-  Só tempo medido e concluídos com data; mês sem leitura diz "sem leitura medida"; minutos ocultáveis; capturas 320/390 sem rolagem lateral.

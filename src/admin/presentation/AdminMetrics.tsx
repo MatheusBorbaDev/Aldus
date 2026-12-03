@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { AdminStorageHistory } from './AdminStorageHistory';
 import { AdminMetrics as Metrics } from '../domain/contracts';
 import { bytes, Card, dateLabel, Label, Muted, rowStyle } from './components';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
@@ -54,7 +55,7 @@ export function AdminMetrics({data,kind}:{data:Metrics;kind:string}) {
   {['overview','storage','metrics'].includes(kind)?<Card title="Armazenamento privado">
    <View style={rowStyle}><Indicator label="Armazenamento utilizado" value={bytes(data.usage.storageBytes)}/><Indicator label="Média por conta cadastrada" value={bytes(data.averageStorageBytes,true)}/><Indicator label="Livros sincronizados" value={numberLabel(data.usage.books)}/><Indicator label="Objetos privados" value={numberLabel(data.usage.objects)}/></View>
    <Muted>Objetos com tamanho em verificação: {numberLabel(data.usage.unknownSizeObjects)}. O administrador recebe agregados, sem acesso ao conteúdo privado.</Muted>
-   <Muted>Histórico de crescimento de armazenamento indisponível: o contrato atual oferece somente o retrato de uso. Nenhuma evolução foi estimada.</Muted>
+   {kind!=='overview'?<AdminStorageHistory/>:null}
   </Card>:null}
   {kind==='health'?<Card title="Saúde do Sistema">
    <Label>Banco de dados: conexão confirmada nesta consulta.</Label><Muted>Observado em {dateLabel(data.observedAt)}</Muted>
