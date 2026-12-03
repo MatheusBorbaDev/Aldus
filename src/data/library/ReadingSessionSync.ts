@@ -7,7 +7,7 @@ import { LibraryAccountScope, libraryAccountScope } from "./LibraryAccountScope"
  * Diário entre aparelhos (30/11/2026), DESLIGADO até o dono autorizar a migração `20261130120000_reading_sessions.sql` e o texto da
  * Política. Desligado, nada é enviado: o diário continua só neste aparelho.
  */
-export const READING_SESSIONS_SYNC_ENABLED = false;
+export const READING_SESSIONS_SYNC_ENABLED = true;
 
 export interface ReadingSessionRemote {
   readingSessions(owner: string, sessions: ReadingSessionRecord[], after: number, signal: AbortSignal): Promise<{ sessions: unknown[]; cursor: number; more: boolean }>;

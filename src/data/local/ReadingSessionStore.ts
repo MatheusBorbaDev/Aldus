@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isReadingSessionRecord, MIN_SAVED_SESSION_SECONDS, ReadingSessionRecord } from "@/src/domain/reader/readingSession";
 
-/** Sessões medidas (Fase 2), só neste aparelho e por conta: A e B nunca leem as sessões uma da outra. Entre aparelhos: ver `ReadingSessionSync`, desligado. */
+/** Sessões medidas (Fase 2), só neste aparelho e por conta: A e B nunca leem as sessões uma da outra. Entre aparelhos: `ReadingSessionSync`, ligado desde 03/12/2026. */
 export const READING_SESSIONS_KEY_PREFIX = "@aldus/reading-sessions.v1:";
 export const readingSessionsKey = (userId: string) => READING_SESSIONS_KEY_PREFIX + encodeURIComponent(userId);
 export const MAX_STORED_READING_SESSIONS = 2000;

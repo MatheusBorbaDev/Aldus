@@ -1,4 +1,4 @@
--- Diário de leitura entre aparelhos (30/11/2026). NÃO APLICADA: depende da autorização do dono e do texto da Política de Privacidade.
+-- Diário de leitura entre aparelhos (30/11/2026). APLICADA em 03/12/2026 (ledger 20261203115858) com a autorização do dono e a Política 0.20.
 -- Tabela separada de propósito: os aplicativos já instalados recusam tipos desconhecidos em user_library_items e parariam de
 -- sincronizar tudo. Uma sessão só cresce (mesmo id, mais tempo ativo), então não existe conflito: vale a mais longa.
 -- Guarda só datas, duração, modo e meta de foco; nenhum título, trecho ou nota. Requer 20261015160539 (library_account_active).

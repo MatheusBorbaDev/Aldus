@@ -35,6 +35,15 @@ assert.equal((content.match(/LOOKUP_DISCLOSURE/g) ?? []).length, 3, "approved lo
 assert.ok(content.includes('{ heading: "Fica no dispositivo", bullets: [') && content.split("No Android, a lista das pastas escolhidas para procurar livros e o registro dos arquivos já importados ou ocultos, separados por conta.").length === 2, "approved folder text (30/11/2026), once, exactly as approved");
 // 19/11/2026: Gutendex/Gutenberg/BibliON/MEC saíram do app; o catálogo usa Google Books e Open Library (redação aprovada pelo dono).
 assert.doesNotMatch(publicLegalText, /Gutendex|Project Gutenberg|BibliON|MEC Livros/, "fontes removidas não são mais citadas");
+// 03/12/2026 (texto 0.20 aprovado pelo dono): com a sincronização das sessões ligada, a Política diz o que vai e a exclusão diz que elas saem do servidor.
+{
+  const on = /READING_SESSIONS_SYNC_ENABLED = true/.test(read("src/data/library/ReadingSessionSync.ts")), content = read("src/legal/legalContent.ts");
+  if (on) {
+    assert.ok(content.includes("a data em que você marca um livro como concluído também são sincronizadas"), "sessões sincronizadas exigem o texto da Política");
+    assert.ok(content.includes("as notas e as sessões de leitura sincronizados"), "a exclusão da conta lista as sessões");
+    const version = read("src/legal/legalConfig.ts").match(/LEGAL_DOCUMENT_VERSION = "(\d+)\.(\d+)"/); assert.ok(version && (+version[1] > 0 || +version[2] >= 20), "texto das sessões exige a versão 0.20");
+  }
+}
 // 02/12/2026 (texto 0.19 aprovado pelo dono): o tema do app vai para a conta, então a Política precisa dizer isso; a aparência do leitor continua no aparelho.
 if (read("src/presentation/components/AccountThemeSync.tsx").includes("updateUser")) {
   for (const expected of ["Tema do aplicativo que você escolher (paleta e modo claro, escuro ou do sistema) e o horário da escolha", "aparência do leitor (letra, margens e cores da página) permanecem no dispositivo; o tema do aplicativo acompanha a conta"]) assert.ok(publicLegalText.includes(expected), `tema na conta sem aviso na Política: ${expected}`);

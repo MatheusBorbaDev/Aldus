@@ -1,4 +1,4 @@
-// Reading diary between devices (30/11/2026), prepared but OFF: the migration is NOT applied to the real project. Real migration and
+// Reading diary between devices (30/11/2026), ON since 03/12/2026 (owner approved the policy text 0.20 and the migration). Real migration and
 // access rules on a local Postgres plus the real store and sync class on two simulated devices. Fictitious accounts only.
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { fixture, ids } = require('./admin-test-fixture.cjs');
@@ -21,8 +21,9 @@ const session = (id, activeSeconds = 60, extra = {}) => ({ id, bookId: 'livro', 
   const remote = { readingSessions: (owner, sessions, after) => { const job = queue.catch(() => undefined).then(async () => { calls++; await as(owner); const answer = await call(sessions, after); if (lose) { lose = false; throw Error('lost response'); } return answer; }); queue = job; return job; } };
   const a = device(remote), b = device(remote), list = async d => (await d.store.list(ids.owner)).map(s => [s.id, s.activeSeconds]);
 
-  // Off: the app never creates this object, and the library engine (read by installed apps) has no new kind.
-  assert.equal(a.module.READING_SESSIONS_SYNC_ENABLED, false, 'stays off until the owner authorises the migration and the policy text');
+  // On (03/12/2026) only together with the policy text; the library engine (read by installed apps) still has no new kind.
+  assert.equal(a.module.READING_SESSIONS_SYNC_ENABLED, true);
+  assert.match(fs.readFileSync('src/legal/legalContent.ts', 'utf8'), /As sessões de leitura medidas pelo Aldus \(início, fim, tempo ativo, modo de leitura e meta de foco, sem título, trecho ou nota\)/, 'sync is on only with the policy text');
   assert.match(fs.readFileSync('src/presentation/services/dependencies.ts', 'utf8'), /READING_SESSIONS_SYNC_ENABLED\?new ReadingSessionSync\(/);
   assert.ok(!loader()('src/domain/types/librarySync.ts').libraryEntityKinds.some(kind => /session|diary/.test(kind)));
 

@@ -104,8 +104,8 @@ login como solução automática para RLS/ACL negada. test-library-remote cobre 
 ### 6.0. Sincronização entre aparelhos (30/11/2026)
 
 **O que sincroniza:** livro (dados e arquivo), posição (`progress`; nos PDFs, também `pdf_position`), grifos com nota, marcadores com nota e
-organização. **Só no aparelho:** diário, marcos, aparência, ajustes e histórico de busca. O diário tem código e migração prontos, **desligados**
-(`READING_SESSIONS_SYNC_ENABLED`, `20261130120000_reading_sessions.sql` NÃO APLICADA).
+organização (com a data de conclusão, `completedAt`, desde 03/12) e as sessões do diário (desde 03/12/2026: `READING_SESSIONS_SYNC_ENABLED` ligado,
+`20261130120000_reading_sessions.sql` aplicada, Política 0.20). **Só no aparelho:** meta do ano, marcos, aparência, ajustes e histórico de busca.
 
 **Como resolve:** por item, com a revisão do servidor (CAS); nunca pelo relógio. A organização é um item só por livro.
 - Posição mais à frente entra sozinha. Uma mais atrás, ou duas mudanças ao mesmo tempo, pedem escolha: cada aparelho fica onde está,
