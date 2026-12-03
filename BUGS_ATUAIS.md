@@ -50,6 +50,9 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   **Limites:** negrito feito só com contorno e fontes sem marca nem nome reconhecível. PDFs reais e o Android, que não envia o estilo, NÃO TESTADOS.
 - **PDF WEB 04 — PDF com senha ou danificado (BAIXA).** A Leitura Livre mostra texto em inglês ("No password given", "Invalid PDF structure."). No PDF Original, o aviso fica
   no canto superior esquerdo, com uma caixa branca vazia no meio. O app não pede a senha.
+  **03/12 — CORRIGIDO NO CÓDIGO (site; Android: a volta ao Original também traduz o motivo, num APK novo).** `pdfFailure.ts`: senha, danificado e não encontrado viram frases
+  em português, e o inglês do pdf.js nunca aparece; no Original o aviso fica centralizado e cobre a página. `test-pdf-failure` (crítico) abre com o pdf.js real 6.3.289 um PDF
+  com senha gerado no teste (RC4), um danificado e um vazio. O app continua sem pedir a senha (fica para depois). NÃO TESTADO: Firefox, Safari e Android.
 - **Passaram:** PDFs girados 90° e 180°, com formulário, com página em branco, com a tabela interna clássica e só com restrições (sem senha) mantiveram o texto procurado.
   O digitalizado avisou sobre OCR; um arquivo falso foi recusado em português; no chinês, o PDF Original foi desenhado (cMaps 3.11.174 no visualizador e 6.3.289 na Leitura
   Livre, sem erro). 400 páginas: primeiro texto em 2,7 s (pode ser a prévia) e os 5 trechos conferidos presentes.
@@ -92,6 +95,8 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
 
 ## BIBLIOTECAS — novos avisos em 01/12/2026 (sem mudança no projeto). Status: ABERTO
 
+- **03/12 — `npm audit fix` (sem `--force`), a pedido do dono ("corrigir os bugs"):** de 7 (1 alto) para 4 moderados; `ws`, `node-forge` e `fast-xml-parser` corrigidos, só versões de correção
+  (Expo 57.0.33 → 57.0.34 e módulos 57.0.x). Ficam `minimatch` (exige trocar a versão do Expo) e `terser` (das ferramentas de montagem). Efeito no APK NÃO TESTADO.
 - `npm audit --omit=dev` passou de 3 para 6 (1 baixo, 4 moderados, 1 alto: `ws`; nenhum crítico), com o mesmo `package-lock.json`. Para `ws`, `node-forge` e `terser`, o npm
   indica atualização sem trocar versão principal; para `minimatch` e as que dependem dele, indica trocar a do Expo (não usar `npm audit fix --force`). O `ws` vem das ferramentas de
   montagem e também por baixo do React Native; efeito no app Android NÃO VERIFICADO. Corrigir depende do dono.
@@ -165,6 +170,8 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
 - **GRIFO 03 — "Tirar a última" não encurta trecho com blocos colados** (visto em 30/11/2026). Se o arquivo não tem espaço entre o título e o parágrafo
   ("1Parágrafo"), `shrinkEnd` (`studyAdjust`, comum ao Android) trata tudo como uma palavra. No PC, Shift + ← já respeita o bloco; o botão continua
   igual, porque a tarefa 7 não podia mudar o Android. Status: ABERTO, prioridade baixa. **Reproduzido em 01/12** com a regra real: "1Parágrafo" não encurta; "1 Parágrafo" vira "1".
+  **03/12 — CORRIGIDO NO CÓDIGO** (`ReaderAnchorDocument.ts`, comum ao Android: num APK novo): "Tirar a última" e "Tirar a primeira" usam `studyBreaks`, a mesma troca de bloco do
+  Shift + ←. `test-highlight-blocks-web` (página real no Chromium, no `verify:publish`) falha no código anterior e passa agora. Android NÃO TESTADO.
 - **CARGA 01 — Assinatura SHA-256 do arquivo calculada em JavaScript no Android** (achado ao investigar "tudo demora muito").
   `ImportDuplicateService.hash` (antes de importar), `SupabaseBookFileDriver.hash` (envio e conferência do Sync) e
   `PrivateBookFileService.localFingerprint` (assinatura da Leitura Livre enquanto o livro não foi enviado) leem o arquivo em base64 em

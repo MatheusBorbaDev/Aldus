@@ -92,6 +92,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Cartão de foco / marcos de leitura | `comp/reader/FocusCardModal.tsx`, `comp/reader/ReadingMilestonesModal.tsx` | `dom/reader/focusCard.ts`, `dom/reader/readingMilestones.ts`, `data/local/ReadingMilestoneStore.ts` | focus-card, reading-milestones |
 | Tempo por página e para terminar (rodapé) | `dom/reader/readingPace.ts` | `src/presentation/hooks/useChapterTimeLeft.ts`, `comp/BottomFooter.tsx` | reading-pace |
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
+| Mensagens de PDF com senha ou danificado (03/12, PDF WEB 04) | `dom/reader/pdfFailure.ts` | usado por `PdfPageViewer.web.tsx`, `PdfReflowProcessor.web.tsx` e `ReaderScreen.tsx` (volta ao Original) | pdf-failure |
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
@@ -297,6 +298,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **03/12** — Bugs (pedido do dono): PDF WEB 04 (motivo em português, `pdfFailure.ts`), GRIFO 03 (`studyBreaks` no ajuste do trecho) e `npm audit fix`
+  sem `--force` (7 → 4 moderados, sem o alto). Testes novos: `test-pdf-failure` (pdf.js real) e `test-highlight-blocks-web` (Chromium). Android NÃO TESTADO.
 - **03/12** — Apoio (link pelo painel), selo de apoiador (só sim/não, Pro ativo e perfil visível) e Comprar (Amazon com código do painel e Estante
   Virtual, só título e autor); Política 0.21. Migration `20261203120000_support_and_store.sql` testada em PGlite (`test-support-and-store`).
 - **03/12** — Fontes extras no leitor (Atkinson, Lora, Literata, EB Garamond; OFL baixadas do Google Fonts com autorização do dono). No Chromium a
@@ -305,5 +308,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   as apaga), migração `20261130120000` aplicada e conferida (RLS, sem acesso direto), `READING_SESSIONS_SYNC_ENABLED = true`.
 - **03/12** — Estatísticas de leitura (`ReadingStatsScreen.tsx`, `readingStats.ts`, rota `/stats`, menu ⋯ da Biblioteca), Pro liberado no beta.
   Só tempo medido e concluídos com data; mês sem leitura diz "sem leitura medida"; minutos ocultáveis; capturas 320/390 sem rolagem lateral.
-- **03/12** — Paletas Vinho, Floresta e Âmbar (Pro, liberadas no beta: `proFeatures.ts`, aviso "Pro, grátis no beta" em `app/preferences.tsx`).
-  Contraste 4,5:1 conferido pelo `test-app-design` em claro e escuro; escolha e aviso testados em `test-settings-navigation`.
