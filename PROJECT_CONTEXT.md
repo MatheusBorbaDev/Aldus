@@ -183,7 +183,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Reflow (APK cresce ~4 MB; no Android NÃO TESTADO); apoio e selo; Comprar
   (Amazon e Estante Virtual, Política 0.21) — no site `c9612f3`. Migration `20261203120000` APLICADA (ledger
   `20261203131625`, com a permissão do dono) e conferida: leitura pública com as duas chaves vazias, selo executável sem conta, validação fechada.
-  FALTA (dono): colar o link do apoio e o código de afiliado no painel. NÃO TESTADO com conta real. (3) temas e fontes; (4) estatísticas; (5) apoio e
+  Código de afiliado `aldusreader-20` gravado em 03/12 pelo banco a pedido do dono (revisão 1; histórico sem autor, a auditoria do painel não registra).
+  FALTA (dono): colar o link do apoio no painel. NÃO TESTADO com conta real. (3) temas e fontes; (4) estatísticas; (5) apoio e
   selo; (6) Comprar. Textos públicos novos (apoio, Política por afiliados e sessões) vão ao dono antes de publicar. Depois: módulo de escolas.
 - **Monetização (decisões do dono, 03/12; nada implementado, nenhuma cobrança ligada):** só depois dos **50 primeiros usuários**; durante o beta, nada.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
