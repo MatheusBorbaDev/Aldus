@@ -208,6 +208,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   inativa (lista oficial só em PDF que não abriu; dono confere e publica pelo Admin, depois `active=true`); UFPR sem `watch_url`; robô
   não obteve resposta da página da UFRGS na 1ª leitura (rever em alguns dias); NÃO TESTADO logado no app nem no Android (precisa APK).
 - **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); Um dia de intervalo entre levas, conferindo Spam/Postmaster. 01/12: leva 1 com 10/10 entregues, 3 aberturas e 1 clique (podem incluir acessos automáticos), 0 devoluções; Postmaster: spam 0%, DKIM e DMARC 100% (dias com dados). Leva 2 ENVIADA em 01/12 às 08:11 (campanha #3, lista #7, texto novo; 10/10 enviados), autorizada pelo dono. PENDENTE: acompanhar a #3 e a leva 3 (10 pessoas, com outro sim).
+- **Google Play (04/12):** app criado (id 4976019747466482209), declarações e ficha prontas, faixa Alpha com a lista "Testadores Aldus" (35).
+  PENDENTE: o dono envia `android/app/build/outputs/bundle/release/app-release.aab` (v23) em "Criar nova versão" e manda para revisão; depois, 14 dias
+  com 12+ testadores ativos antes de pedir produção. Conta pessoal; verificação de desenvolvedor não conferida. Conta de revisão sem professor aprovado.
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
   (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) conta completa no Android Developer Console
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
@@ -301,8 +304,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **04/12** — Play: perfil de comerciante corrigido a pedido do dono (fatura "Aldus", endereço de Florianópolis); Cloud sem conta de faturamento ativa.
-  `npm run build:aab:local` (APK + AAB no mesmo build), versionCode 23; ficha da Play revisada pela Política 0.23 e aprovada pelo dono.
+- **04/12** — Play: app `com.aldus.reader` criado; Conteúdo do app completo (Livre/PEGI 3, 13+, segurança dos dados pela Política 0.23, conta de revisão
+  `revisao.play@` confirmada no banco), ficha com ícone, capa e 5 capturas; faixa "Teste fechado - Alpha" com 35 testadores (Gmail; 3 não-Google recusados).
+  AAB v23 (`build:aab:local`) gerado e assinado; o envio do AAB e a revisão ficam com o dono (arquivo > 10 MB). Perfil de comerciante corrigido.
 - **04/12** — Escolas etapas 2 a 8 no ar: turmas (13+, consentimento), livros (acervo ou arquivo com declaração), painel só com números, decks V/F,
   campeonatos por período e ao vivo; Política 0.23, Termos item 16, "Para escolas". Migration aplicada e conferida (9 tabelas fechadas, bucket privado).
 - **03/12** — Escolas etapa 1: pedido de professor, aprovação no Admin (motivo, revisão, auditoria; plano grátis só para escola pública). Cloudflare: o lockfile
