@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "build:apk": "eas build --platform android --profile preview",
     "build:apk:local": "node scripts/build-apk-local.mjs",
+    "build:aab:local": "node scripts/build-apk-local.mjs --aab",
     "verify:release": "node scripts/verify-release-features.cjs",
     "verify:publish": "npm run typecheck && npm run test:critical && npm run export:web && node scripts/test-web-build.cjs --exported && node scripts/verify-release-features.cjs --dist && npm run test:reading-together:web && npm run test:pdf:compat:web && npm run test:highlight:blocks:web && git diff --check",
     "test:highlight:blocks:web": "node scripts/test-highlight-blocks-web.cjs",

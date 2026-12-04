@@ -12,6 +12,9 @@ const androidDir = path.join(projectRoot, "android");
 const isWindows = process.platform === "win32";
 const wrapper = path.join(androidDir, isWindows ? "gradlew.bat" : "gradlew");
 const apkPath = path.join(androidDir, "app/build/outputs/apk/release/app-release.apk");
+// `--aab` (04/12/2026): the same Gradle run also writes the AAB for the Play Store; the APK from that run passes the feature gate below.
+const withBundle = process.argv.includes("--aab");
+const aabPath = path.join(androidDir, "app/build/outputs/bundle/release/app-release.aab");
 
 // The same public-env guard runs before either Web export or Android embedding.
 if (existsSync(path.join(projectRoot, '.env.local'))) process.loadEnvFile(path.join(projectRoot, '.env.local'));
@@ -36,7 +39,7 @@ if (!existsSync(wrapper)) {
 rmSync(path.join(androidDir, "app/build/generated/res/react/release"), { recursive: true, force: true });
 
 const buildStarted = Date.now();
-const command = androidBuildCommand(wrapper);
+const command = androidBuildCommand(wrapper, process.platform, process.env.ComSpec || "cmd.exe", withBundle ? [":app:assembleRelease", ":app:bundleRelease"] : [":app:assembleRelease"]);
 const result = spawnSync(
   command.file,
   command.args,
@@ -59,6 +62,11 @@ const apk = statSync(apkPath);
 console.log(`APK: ${apkPath}`);
 console.log(`Size: ${(apk.size / 1024 / 1024).toFixed(1)} MiB`);
 if (apk.mtimeMs < buildStarted) console.log("Gradle reused an up-to-date APK.");
+if (withBundle) {
+  if (!existsSync(aabPath) || statSync(aabPath).mtimeMs < buildStarted) { console.error(`Gradle finished without a fresh AAB: ${aabPath}`); process.exit(1); }
+  console.log(`AAB: ${aabPath}`);
+  console.log(`AAB size: ${(statSync(aabPath).size / 1024 / 1024).toFixed(1)} MiB`);
+}
 
 // Pedido do dono (16/11/2026): nenhum APK sai sem tudo o que foi pedido. A lista está em scripts/verify-release-features.cjs.
 const features = spawnSync(process.execPath, [path.join(projectRoot, "scripts/verify-release-features.cjs"), "--apk", apkPath], { stdio: "inherit" });

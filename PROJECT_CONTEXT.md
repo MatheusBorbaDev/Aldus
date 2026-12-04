@@ -158,7 +158,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Landing (abertura "A prensa", rolagem, medalha) | `src/marketing/LandingDocument.tsx`, `src/marketing/PressHero.tsx` | `pressStyles.ts`, `landingStyles.ts`, `AldusMedal.tsx`, `aldusProfilePath.ts`, `landingScrollEffects.ts`, `seo.ts`, `app/index.web.tsx`, fontes `public/fonts`, script do `<head>` em `scripts/write-public-web.cjs`; histórico `LANDING_PAGE_CONTEXT.md` | `test:marketing`, `test:marketing:web` |
 | Redes sociais (Instagram, TikTok, X, Facebook) | `src/marketing/socialLinks.tsx` (rodapé da landing) | ícones PNG `public/email/social-*.png` nos e-mails (`write-email-templates.cjs`, `marketing/emails/convite-beta.html`) | email-templates |
 | Build Web e deploy | `package.json` (`export:web`), `scripts/write-public-web.cjs` (landing pré-renderizada em `index.html`, app em `app.html`) | `scripts/{validate-web-env,write-build-metadata}.cjs`; Vercel: `vercel.json`, `.vercelignore`; Cloudflare: `wrangler.jsonc`, `scripts/write-cloudflare-assets.cjs` (gera `dist/_headers` a partir do `vercel.json` e `dist/_redirects` a partir de `app/`) | web-build; `test:marketing:web` aceita `LANDING_WEB_ORIGIN` (ex.: `wrangler dev`) |
-| APK e versão | `scripts/build-apk-local.mjs` (`npm run build:apk:archive`) | `app.json` + `android/app/build.gradle` (versionCode), `scripts/{release-signing.cjs,archive-commit-apk.mjs,create-signing-key.ps1}` | signing-key, android-build-command |
+| APK, AAB e versão | `scripts/build-apk-local.mjs` (`npm run build:apk:archive`; `build:aab:local` faz APK + AAB da Play) | `app.json` + `android/app/build.gradle` (versionCode), `scripts/{release-signing.cjs,archive-commit-apk.mjs,create-signing-key.ps1}` | signing-key, android-build-command |
 | Lista de entrega (todo recurso pedido entra aqui) | `scripts/verify-release-features.cjs` (`markers`, `androidMarkers`, `webMarkers`) | | release-features |
 | Supabase (migrations, funções) | `supabase/migrations/*` (imutáveis) | `supabase/functions/*`, `supabase/{admin,audit,tests}` | skill backend-operations; **só com pedido** |
 
@@ -301,6 +301,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **04/12** — Play: perfil de comerciante corrigido a pedido do dono (fatura "Aldus", endereço de Florianópolis); Cloud sem conta de faturamento ativa.
+  `npm run build:aab:local` (APK + AAB no mesmo build), versionCode 23; ficha da Play revisada pela Política 0.23 e aprovada pelo dono.
 - **04/12** — Escolas etapas 2 a 8 no ar: turmas (13+, consentimento), livros (acervo ou arquivo com declaração), painel só com números, decks V/F,
   campeonatos por período e ao vivo; Política 0.23, Termos item 16, "Para escolas". Migration aplicada e conferida (9 tabelas fechadas, bucket privado).
 - **03/12** — Escolas etapa 1: pedido de professor, aprovação no Admin (motivo, revisão, auditoria; plano grátis só para escola pública). Cloudflare: o lockfile
@@ -309,5 +311,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   sem estimar antes nem nos dias sem consulta; testado em PGlite (`test-storage-history`). Migration APLICADA (ledger `20261203160946`) e conferida.
 - **03/12** — Bugs (pedido do dono): PDF WEB 04 (motivo em português, `pdfFailure.ts`), GRIFO 03 (`studyBreaks` no ajuste do trecho) e `npm audit fix`
   sem `--force` (7 → 4 moderados, sem o alto). Testes novos: `test-pdf-failure` (pdf.js real) e `test-highlight-blocks-web` (Chromium). Android NÃO TESTADO.
-- **03/12** — Apoio (link pelo painel), selo de apoiador (só sim/não, Pro ativo e perfil visível) e Comprar (Amazon com código do painel e Estante
-  Virtual, só título e autor); Política 0.21. Migration `20261203120000_support_and_store.sql` testada em PGlite (`test-support-and-store`).

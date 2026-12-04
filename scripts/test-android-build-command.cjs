@@ -3,6 +3,8 @@ const { androidBuildCommand } = require('./android-build-command.cjs');
 assert.throws(() => androidBuildCommand('gradlew.bat'), /absolute/);
 const posix = androidBuildCommand(path.resolve('android/gradlew'), 'linux');
 assert.equal(posix.file, path.resolve('android/gradlew')); assert.equal(posix.args[0], ':app:assembleRelease');
+assert.deepEqual(androidBuildCommand(path.resolve('android/gradlew'), 'linux', 'cmd.exe', [':app:assembleRelease', ':app:bundleRelease']).args, [':app:assembleRelease', ':app:bundleRelease', '--console=plain']);
+assert.throws(() => androidBuildCommand(path.resolve('android/gradlew'), 'linux', 'cmd.exe', ['clean']), /Unknown/);
 if (process.platform === 'win32') {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'aldus-wrapper-test '));
   const wrapper = path.join(directory, 'gradlew.bat');
