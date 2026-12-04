@@ -301,6 +301,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **04/12** — Escolas etapas 2 a 8 no ar: turmas (13+, consentimento), livros (acervo ou arquivo com declaração), painel só com números, decks V/F,
+  campeonatos por período e ao vivo; Política 0.23, Termos item 16, "Para escolas". Migration aplicada e conferida (9 tabelas fechadas, bucket privado).
 - **03/12** — Escolas etapa 1: pedido de professor, aprovação no Admin (motivo, revisão, auditoria; plano grátis só para escola pública). Cloudflare: o lockfile
   do `audit fix` (npm 11) quebrava o npm 10 dela; refeito só com `ws`/`node-forge`/`fast-xml-parser`, publicado em `406db99`.
 - **03/12** — Histórico do armazenamento no Admin: retrato por dia gravado na consulta do painel (`aldus_storage_daily`, `aldus_admin_storage_history`),
@@ -309,5 +311,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   sem `--force` (7 → 4 moderados, sem o alto). Testes novos: `test-pdf-failure` (pdf.js real) e `test-highlight-blocks-web` (Chromium). Android NÃO TESTADO.
 - **03/12** — Apoio (link pelo painel), selo de apoiador (só sim/não, Pro ativo e perfil visível) e Comprar (Amazon com código do painel e Estante
   Virtual, só título e autor); Política 0.21. Migration `20261203120000_support_and_store.sql` testada em PGlite (`test-support-and-store`).
-- **03/12** — Fontes extras no leitor (Atkinson, Lora, Literata, EB Garamond; OFL baixadas do Google Fonts com autorização do dono). No Chromium a
-  página real recebe a fonte sem recarregar e a aplica (largura 235→251 px com a Lora); hashes do documento recalculados (só acréscimos).

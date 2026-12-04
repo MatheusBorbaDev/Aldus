@@ -35,6 +35,14 @@ assert.equal((content.match(/LOOKUP_DISCLOSURE/g) ?? []).length, 3, "approved lo
 assert.ok(content.includes('{ heading: "Fica no dispositivo", bullets: [') && content.split("No Android, a lista das pastas escolhidas para procurar livros e o registro dos arquivos já importados ou ocultos, separados por conta.").length === 2, "approved folder text (30/11/2026), once, exactly as approved");
 // 19/11/2026: Gutendex/Gutenberg/BibliON/MEC saíram do app; o catálogo usa Google Books e Open Library (redação aprovada pelo dono).
 assert.doesNotMatch(publicLegalText, /Gutendex|Project Gutenberg|BibliON|MEC Livros/, "fontes removidas não são mais citadas");
+// 04/12/2026 (textos 0.23 aprovados pelo dono em 03/12): com as turmas ligadas, a Política diz o que o professor vê e os Termos dizem quem pode estar na turma.
+if (/SCHOOL_CLASSES_ENABLED = true/.test(read("src/domain/schools/schoolsFeature.ts"))) {
+  const content = read("src/legal/legalContent.ts");
+  assert.ok(content.includes("se grifou e quantas vezes (nunca o trecho nem as notas)"), "turmas exigem a seção da Política");
+  assert.ok(content.includes("Turmas são para alunos de 13 anos ou mais"), "turmas exigem o item dos Termos");
+  assert.ok(!content.includes("não oferece meio de enviar seus arquivos a outras pessoas."), "o item 7 não pode negar o envio à turma");
+  const version = read("src/legal/legalConfig.ts").match(/LEGAL_DOCUMENT_VERSION = "(\d+)\.(\d+)"/); assert.ok(version && (+version[1] > 0 || +version[2] >= 23), "turmas exigem a versão 0.23");
+}
 // 03/12/2026 (texto 0.22 aprovado pelo dono): com "Para professores" ligado, a Política diz quais dados do pedido ficam guardados.
 if (/SCHOOLS_ENABLED = true/.test(read("src/domain/schools/schoolsFeature.ts"))) {
   assert.ok(read("src/legal/legalContent.ts").includes("Se você pedir para ser professor no Aldus, o nome completo, a escola, a rede"), "pedido de professor exige o texto da Política");
@@ -62,7 +70,8 @@ if (read("src/presentation/components/AccountThemeSync.tsx").includes("updateUse
 for (const expected of ["Supabase", "Google", "Google Books", "Open Library", "o texto selecionado é enviado ao Wikcionário, da Wikimedia", "o texto selecionado é enviado ao Google Tradutor", "somente após a sua confirmação", "nunca o conteúdo nem links de download", "armazenamento local", "Lei nº 13.709/2018", "Lei nº 12.965/2014", "Lei nº 9.610/1998", "c. 1450–1515", "formato octavo", "revisão profissional pendente"]) {
   assert.match(publicLegalText, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `conteúdo esperado ausente: ${expected}`);
 }
-assert.doesNotMatch(publicLegalText, /flashcard|batalha|deck/i, "dados de Flashcards preparados, mas fora desta implantação funcional, não devem ser anunciados publicamente");
+// 04/12/2026: os decks das turmas estão no ar (Política 0.23 seção 12); fora dessa seção, a regra continua.
+assert.doesNotMatch(publicLegalText.replace(/Ao entrar numa turma[^"]*/g, ""), /flashcard|batalha|deck/i, "dados de Flashcards preparados, mas fora desta implantação funcional, não devem ser anunciados publicamente");
 assert.match(read("PROJECT_CONTEXT.md"), /Batalha[\s\S]*Supabase/i, "o contexto único deve manter o tratamento técnico de batalha");
 // Fase 1 (antipirataria): o texto não afirma "não distribui" enquanto o acervo embutido existir.
 assert.match(content, /não vende nem empresta livros e não oferece meio de enviar seus arquivos a outras pessoas/);

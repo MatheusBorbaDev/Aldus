@@ -117,6 +117,10 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
   assert.match(text(), /Ao vivo: pergunta 2 de 2/); assert.match(text(), /Ranking parcial/); assert.match(text(), /1º Ana — 1 de 1/);
   await press('Encerrar (última pergunta)'); assert.deepEqual(calls.filter(c => c[0] === 'control').at(-1), ['control', 'next']);
   global.setInterval = realSetInterval;
+  // Para escolas: o texto aprovado e o caminho para ser professor.
+  const About = load()('app/schools/about.tsx');
+  await render(React.createElement(About.default)); assert.match(text(), /Para escolas públicas, é de graça/); assert.match(text(), /nunca vê o que cada um grifou ou anotou, só quantas vezes/);
+  await press('Quero ser professor no Aldus'); assert.equal(routes.at(-1), '/schools/teacher');
   await act(async () => tree.unmount());
   console.log('PASS school classes (telas): entrar com código, 13+, responsável e consentimento; criar só com aprovação; painel do professor só com números; aluno baixa e liga livro, estuda deck (resultado vai ao professor), deck travado no campeonato; período com uma resposta por pergunta; ao vivo consulta a cada 2 s e o professor controla; chave desligada não chama o servidor.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

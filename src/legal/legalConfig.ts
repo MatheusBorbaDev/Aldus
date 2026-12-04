@@ -1,5 +1,5 @@
-export const LEGAL_DOCUMENT_VERSION = "0.22";
-export const LEGAL_EFFECTIVE_DATE = "3 de dezembro de 2026";
+export const LEGAL_DOCUMENT_VERSION = "0.23";
+export const LEGAL_EFFECTIVE_DATE = "4 de dezembro de 2026";
 export const LEGAL_REVIEW_STATUS = "Implementação jurídica inicial — revisão profissional pendente";
 
 const configuredController = process.env.EXPO_PUBLIC_LEGAL_CONTROLLER_NAME?.trim() ?? "";

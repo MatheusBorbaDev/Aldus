@@ -315,4 +315,9 @@ divulgação. Cobrança de escolas particulares e cursinhos só depois dos 50 pr
 
 **Fatia 1 — FEITA no código em 03/12** (`20261203170000_school_teachers.sql`; `src/domain/schools`, `src/data/schools`, `app/schools/teacher.tsx`, Admin → Professores;
 `test-school-teachers`). Migration aplicada (ledger `20261203164635`). Política 0.22 aprovada pelo dono em 03/12: "Para professores" ligado em Conta (`SCHOOLS_ENABLED = true`).
-**Próximo passo:** fatia 2 (turma, convite, idade e consentimento).
+**Fatias 2 a 8 — FEITAS em 03–04/12** (`20261203190000_school_classes.sql`, aplicada, ledger `20261204101306`; `app/schools/*`, `dom/schools/classes.ts`,
+`data/schools/SchoolClassRepository.ts`; `test-school-classes` no PGlite e `test-school-classes-ui`). Textos aprovados pelo dono em 03/12: Política 0.23 seção 12,
+Termos item 16 (e o item 7 passou a citar o envio à turma; a seção 11 da Política aponta para a 12), página "Para escolas". Diferenças do plano: uma
+migração para as fatias 2 a 7; o ao vivo consulta o servidor a cada 2 s, sem Realtime; arquivos da turma são apagados pela API do Storage (o Supabase
+recusa apagar direto na tabela, `protect_objects_delete`). NÃO TESTADO: contas reais (professor e alunos), celular (só num APK novo), carga de uma sala inteira
+ao vivo. Pendente: denúncia de arquivo da turma (o texto dos Termos prevê a retirada; hoje só o professor tira).
