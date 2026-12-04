@@ -5,7 +5,8 @@ import { SettingsGroup, SettingsLayout } from '@/src/presentation/components/Set
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { schoolTeachers } from '@/src/data/schools/SchoolTeacherRepository';
 import { SchoolNetwork, TEACHER_STATUS_TEXT, TeacherRequest, teacherRequestProblem } from '@/src/domain/schools/teacherRequest';
-import { SCHOOLS_ENABLED } from '@/src/domain/schools/schoolsFeature';
+import { SCHOOL_CLASSES_ENABLED, SCHOOLS_ENABLED } from '@/src/domain/schools/schoolsFeature';
+import { router } from 'expo-router';
 
 /** Para professores (03/12/2026, Escolas etapa 1): pedido para criar turmas, aprovado pelo Aldus. Escola pública pode ganhar o plano grátis. */
 function TeacherRequestScreen() {
@@ -39,6 +40,7 @@ function TeacherRequestScreen() {
     {current ? <View accessibilityRole="summary" style={{ padding: 14, borderRadius: 12, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, gap: 4 }}>
       <Text style={{ color: palette.text, fontWeight: '700' }}>{TEACHER_STATUS_TEXT[current.status]}</Text>
       {current.status === 'approved' && current.publicPlan ? <Text style={{ color: palette.secondaryText }}>Escola pública: plano grátis liberado.</Text> : null}
+      {current.status === 'approved' && SCHOOL_CLASSES_ENABLED ? <Pressable accessibilityRole="button" accessibilityLabel="Ir para as turmas" onPress={() => router.push('/schools' as never)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: palette.accent, fontWeight: '700' }}>Ir para as turmas</Text></Pressable> : null}
     </View> : null}
     {current !== undefined && current?.status !== 'approved' ? <SettingsGroup title={current ? 'Corrigir e pedir de novo' : 'Pedir para ser professor'}>
       <View style={{ gap: 12, paddingVertical: 12 }}>

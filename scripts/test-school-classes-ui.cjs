@@ -1,0 +1,122 @@
+// Escolas, telas das turmas (03/12/2026): entrar com código, idade e consentimento; criar turma; livros (baixar e ligar); painel do professor
+// só com números; estudo do deck; campeonato por período e ao vivo (consulta a cada 2 s, controle do professor). Repositório simulado.
+const assert = require('node:assert/strict');
+const React = require('../.expo/auth-test-tools/node_modules/react'), { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
+global.IS_REACT_ACT_ENVIRONMENT = true;
+
+(async () => {
+  const plain = require('./community-test-loader.cjs')({});
+  const domain = plain('src/domain/schools/classes.ts');
+  // Regras do domínio.
+  assert.equal(domain.joinProblem('ABCD2345', '13-17', true, true), null);
+  assert.match(domain.joinProblem('ABC', '18+', false, true), /8 letras/); assert.match(domain.joinProblem('ABCD2345', null, false, true), /idade/);
+  assert.match(domain.joinProblem('ABCD2345', '13-17', false, true), /responsável/); assert.match(domain.joinProblem('ABCD2345', '18+', false, false), /aceite/);
+  assert.match(domain.joinProblem('ABCD234O', '18+', false, true), /8 letras/, 'sem O e I (confundem com 0 e 1)');
+  const fmt = s => `${Math.round(s / 60)} min`;
+  assert.equal(domain.bookReportText({ linked: false, progress: null, seconds: null, highlights: null }, fmt), 'ainda não pôs o livro na biblioteca');
+  assert.equal(domain.bookReportText({ linked: true, progress: 0.42, seconds: 900, highlights: 2 }, fmt), '42% · 15 min · 2 grifos');
+  assert.equal(domain.bookReportText({ linked: true, progress: null, seconds: null, highlights: 0 }, fmt), 'posição sem medida · sem leitura medida · nenhum grifo', 'nada estimado');
+  assert.match(domain.deckProblem('Dom', []), /1 a 100/); assert.match(domain.deckProblem('D', [{ statement: 'abc', isTrue: true, explanation: '' }]), /título/);
+  assert.equal(domain.parseClassReport([{ userId: 'u', name: 'Ana', joinedAt: 'x', books: [{ classBookId: 'b', linked: true, progress: 1.5, seconds: 1, highlights: 0 }], decks: [], championships: [] }]), null, 'progresso acima de 100% é recusado');
+  assert.equal(domain.parseChampionshipState({ id: 'c', mode: 'period', status: 'open', deckTitle: 'D', total: 2, role: 'student', mine: {}, questions: [1] }), null);
+
+  // Telas com o repositório simulado.
+  const calls = []; let classes = [], detail = null, report = [], championship = null, teacherStatus = 'approved';
+  const repo = { schoolClasses: {
+    mine: async () => classes, create: async name => { calls.push(['create', name]); return { id: 'c1', inviteCode: 'ABCD2345' }; },
+    join: async (code, age, guardian) => { calls.push(['join', code, age, guardian]); return 'c1'; },
+    detail: async () => detail, report: async () => report,
+    linkBook: async (book, lib) => { calls.push(['link', book, lib]); }, removeMember: async (c, u) => { calls.push(['removeMember', u]); },
+    submitResult: async (deck, correct, total) => { calls.push(['result', deck, correct, total]); },
+    addDeck: async (c, title, cards) => { calls.push(['deck', title, cards]); return 'd2'; },
+    championship: async () => { calls.push(['state']); return championship; },
+    answer: async (id, index, value) => { calls.push(['answer', index, value]); return { correct: value === true, explanation: 'Capítulo XXXII.' }; },
+    liveControl: async (id, action) => { calls.push(['control', action]); },
+  } };
+  const routes = []; let params = {};
+  const load = (enabled = true) => require('./community-test-loader.cjs')({
+    react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
+    'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput' },
+    'expo-router': { router: { push: r => routes.push(r), replace: r => routes.push(r) }, useLocalSearchParams: () => params },
+    'expo-document-picker': { getDocumentAsync: async () => ({ canceled: true }) },
+    '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
+    '@/src/presentation/components/SettingsLayout': { SettingsLayout: ({ title, children }) => React.createElement('View', null, React.createElement('Text', null, title), children) },
+    '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { text: '#111', secondaryText: '#555', border: '#ccc', surface: '#fff', accent: '#a00', accentSoft: '#fee', onAccent: '#fff', danger: '#b00' } }) },
+    '@/src/data/schools/SchoolClassRepository': repo,
+    '@/src/data/schools/SchoolTeacherRepository': { schoolTeachers: { mine: async () => ({ status: teacherStatus }) } },
+    '@/src/presentation/services/dependencies': { appDependencies: { bookRepository: { listActive: async () => [{ id: 'lib-1', title: 'Dom Casmurro (meu)', isDeleted: false }] } } },
+    '@/src/presentation/services/classBookImport': { importClassBook: async (path, title) => { calls.push(['import', path, title]); return { id: 'lib-new' }; } },
+    '@/src/presentation/services/bookDisplay': { readableBookTitle: b => b.title },
+    '@/src/domain/schools/schoolsFeature': { SCHOOL_CLASSES_ENABLED: enabled, SCHOOLS_ENABLED: true },
+  });
+  let tree; const flush = () => act(async () => { await new Promise(r => setTimeout(r, 0)); });
+  const render = async element => { if (tree) await act(async () => tree.unmount()); await act(async () => { tree = create(element); }); await flush(); };
+  const text = () => tree.root.findAll(n => n.type === 'Text').map(n => [n.props.children].flat().join('')).join('\n');
+  const by = label => tree.root.findAll(n => n.props.accessibilityLabel === label && typeof n.type === 'string')[0];
+  const press = async label => { const node = by(label); assert.ok(node, 'sem ' + label); await act(async () => { await node.props.onPress(); }); await flush(); };
+
+  // Chave desligada: nada é pedido ao servidor.
+  await render(React.createElement(load(false)('app/schools/index.tsx').default)); assert.match(text(), /estão chegando/); assert.equal(calls.length, 0);
+
+  // Entrar numa turma: o botão só libera com código, idade, responsável (se menor) e consentimento.
+  const Classes = load()('app/schools/index.tsx').ClassesScreen;
+  await render(React.createElement(Classes)); assert.match(text(), /Criar turma/, 'professor aprovado cria');
+  await act(async () => by('Código da turma').props.onChangeText('abcd-2345'));
+  assert.equal(by('Código da turma').props.value, 'ABCD2345');
+  await press('De 13 a 17 anos'); assert.equal(by('Entrar na turma').props.accessibilityState.disabled, true);
+  await press('Meu responsável sabe que estou entrando nesta turma.'); assert.equal(by('Entrar na turma').props.accessibilityState.disabled, true, 'falta o consentimento');
+  assert.match(text(), /nunca o trecho nem as notas/);
+  await press('Entendi e aceito.'); await press('Entrar na turma');
+  assert.deepEqual(calls.at(-1), ['join', 'ABCD2345', '13-17', true]); assert.equal(routes.at(-1), '/schools/class/c1');
+  teacherStatus = 'pending'; await render(React.createElement(Classes)); assert.ok(!/Criar turma/.test(text()), 'sem aprovação, sem criar');
+
+  // Turma do professor: painel só com números.
+  const ClassScreen = load()('app/schools/class/[id].tsx').ClassScreen;
+  const cards = [{ statement: 'Capitu tem olhos de ressaca.', isTrue: true, explanation: 'Capítulo XXXII.' }, { statement: 'Bentinho vira padre.', isTrue: false, explanation: '' }];
+  detail = { id: 'c1', name: '8º ano A', role: 'teacher', teacher: 'Prof.', inviteCode: 'ABCD2345', books: [{ id: 'b1', title: 'Dom Casmurro', author: 'Machado', source: 'acervo', filePath: null, linkedBookId: null }],
+    decks: [{ id: 'd1', title: 'Dom Casmurro', size: 2, cards }], championships: [{ id: 'ch1', deckId: 'd1', mode: 'live', status: 'open', endsAt: null }] };
+  report = [{ userId: 'u1', name: 'Ana', joinedAt: 'x', books: [{ classBookId: 'b1', linked: true, progress: 0.42, seconds: 900, highlights: 2 }], decks: [{ deckId: 'd1', best: 2, total: 2, attempts: 1 }], championships: [{ championshipId: 'ch1', correct: 1, answered: 2 }] }];
+  await render(React.createElement(ClassScreen, { id: 'c1' }));
+  assert.match(text(), /Código para os alunos entrarem: ABCD2345/); assert.match(text(), /Dom Casmurro: 42% · 15 min · 2 grifos/); assert.match(text(), /melhor 2 de 2 \(1 vez\)/);
+  assert.match(text(), /Campeonato: 1 de 2 certas/); assert.match(text(), /Nunca o trecho grifado nem as notas/);
+  await press('Tirar Ana da turma'); assert.deepEqual(calls.at(-1), ['removeMember', 'u1']);
+  // Deck novo: afirmação + verdadeira/falsa.
+  await act(async () => by('Título do deck').props.onChangeText('Quincas Borba')); await act(async () => by('Afirmação').props.onChangeText('Rubião herda a fortuna.'));
+  await press('Verdadeira'); await press('Pôr a afirmação no deck'); await press('Criar deck');
+  assert.deepEqual(calls.at(-1), ['deck', 'Quincas Borba', [{ statement: 'Rubião herda a fortuna.', isTrue: true, explanation: '' }]]);
+
+  // Turma do aluno: ligar um livro da biblioteca; estudar o deck; deck travado durante campeonato.
+  detail = { ...detail, role: 'student', inviteCode: null, books: [{ id: 'b1', title: 'Dom Casmurro', author: 'Machado', source: 'upload', filePath: 'c1/x.pdf', linkedBookId: null }] };
+  await render(React.createElement(ClassScreen, { id: 'c1' }));
+  assert.ok(!/Alunos \(/.test(text()), 'aluno não vê o painel'); assert.ok(!/Código para os alunos/.test(text()));
+  await press('Baixar Dom Casmurro para a biblioteca'); assert.deepEqual(calls.slice(-2), [['import', 'c1/x.pdf', 'Dom Casmurro'], ['link', 'b1', 'lib-new']]);
+  await press('Escolher na biblioteca para Dom Casmurro'); await press('Dom Casmurro (meu)'); assert.deepEqual(calls.at(-1), ['link', 'b1', 'lib-1']);
+  await press('Estudar Dom Casmurro'); await press('Verdadeira'); assert.match(text(), /Certo!/); assert.match(text(), /Capítulo XXXII/);
+  await press('Próxima'); await press('Verdadeira'); assert.match(text(), /a afirmação é falsa/); await press('Terminar');
+  assert.deepEqual(calls.find(c => c[0] === 'result'), ['result', 'd1', 1, 2]);
+  detail = { ...detail, decks: [{ id: 'd1', title: 'Dom Casmurro', size: 2, cards: null }] }; await render(React.createElement(ClassScreen, { id: 'c1' }));
+  assert.match(text(), /volta depois que o campeonato terminar/);
+
+  // Campeonato por período: responde cada pergunta uma vez; ranking só no fim.
+  const Champ = load()('app/schools/championship/[id].tsx');
+  championship = { id: 'ch2', mode: 'period', status: 'open', endsAt: new Date(Date.now() + 3600e3).toISOString(), deckTitle: 'Dom Casmurro', total: 2, currentIndex: null, role: 'student', mine: {}, questions: cards.map(c => c.statement), ranking: null };
+  await render(React.createElement(Champ.ChampionshipScreen, { id: 'ch2' })); assert.match(text(), /Responda quando puder/); assert.ok(!/Resultado/.test(text()));
+  championship = { ...championship, mine: { 0: { answer: true, correct: true } } };
+  await press('Verdadeira, pergunta 1'); assert.deepEqual(calls.filter(c => c[0] === 'answer').at(-1), ['answer', 0, true]); assert.match(text(), /Respondida: verdadeira — certo/);
+  assert.ok(!by('Verdadeira, pergunta 1'), 'não responde de novo');
+
+  // Ao vivo: consulta a cada 2 s enquanto não termina; professor começa e passa as perguntas; ranking parcial.
+  assert.equal(Champ.LIVE_POLL_MS, 2000);
+  championship = { id: 'ch1', mode: 'live', status: 'open', endsAt: null, deckTitle: 'Dom Casmurro', total: 2, currentIndex: null, role: 'teacher', mine: {}, questions: [], ranking: [] };
+  const realSetInterval = global.setInterval; let ticks = null; global.setInterval = (fn, ms) => { ticks = { fn, ms }; return 1; };
+  await render(React.createElement(Champ.ChampionshipScreen, { id: 'ch1' })); assert.equal(ticks?.ms, 2000, 'ao vivo consulta a cada 2 s');
+  const before = calls.filter(c => c[0] === 'state').length; await act(async () => { await ticks.fn(); }); await flush(); assert.equal(calls.filter(c => c[0] === 'state').length, before + 1);
+  await press('Começar'); assert.deepEqual(calls.filter(c => c[0] === 'control').at(-1), ['control', 'start']);
+  championship = { ...championship, status: 'live', currentIndex: 1, questions: [cards[1].statement], ranking: [{ name: 'Ana', mine: false, correct: 1, answered: 1 }] };
+  await render(React.createElement(Champ.ChampionshipScreen, { id: 'ch1' }));
+  assert.match(text(), /Ao vivo: pergunta 2 de 2/); assert.match(text(), /Ranking parcial/); assert.match(text(), /1º Ana — 1 de 1/);
+  await press('Encerrar (última pergunta)'); assert.deepEqual(calls.filter(c => c[0] === 'control').at(-1), ['control', 'next']);
+  global.setInterval = realSetInterval;
+  await act(async () => tree.unmount());
+  console.log('PASS school classes (telas): entrar com código, 13+, responsável e consentimento; criar só com aprovação; painel do professor só com números; aluno baixa e liga livro, estuda deck (resultado vai ao professor), deck travado no campeonato; período com uma resposta por pergunta; ao vivo consulta a cada 2 s e o professor controla; chave desligada não chama o servidor.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

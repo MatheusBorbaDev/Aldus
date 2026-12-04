@@ -48,6 +48,6 @@ export function parseAdminTeacherRequests(raw: unknown): AdminTeacherRequest[] |
 
 export const TEACHER_STATUS_TEXT: Record<TeacherStatus, string> = {
   pending: "Pedido enviado. O Aldus confere e responde por aqui.",
-  approved: "Você é professor no Aldus. As turmas chegam na próxima etapa.",
+  approved: "Você é professor no Aldus.",
   rejected: "O pedido não foi aprovado. Você pode corrigir os dados e pedir de novo.",
 };

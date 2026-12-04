@@ -62,11 +62,12 @@ const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const ui = (enabled) => require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', Switch: 'Switch' },
+    'expo-router': { router: { push() {} } },
     '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
     '@/src/presentation/components/SettingsLayout': { SettingsLayout: ({ children }) => React.createElement('View', null, children), SettingsGroup: ({ title, children }) => React.createElement('View', null, React.createElement('Text', null, title), children) },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { text: '#111', secondaryText: '#555', border: '#ccc', surface: '#fff', accent: '#a00', accentSoft: '#fee', onAccent: '#fff', danger: '#b00' } }) },
     '@/src/data/schools/SchoolTeacherRepository': repository,
-    '@/src/domain/schools/schoolsFeature': { SCHOOLS_ENABLED: enabled },
+    '@/src/domain/schools/schoolsFeature': { SCHOOLS_ENABLED: enabled, SCHOOL_CLASSES_ENABLED: false },
     './components': { Button: p => React.createElement('Pressable', { accessibilityLabel: p.title, onPress: p.onPress, disabled: p.disabled }), Card: ({ children }) => React.createElement('View', null, children),
       Field: p => React.createElement('TextInput', { accessibilityLabel: p.label, value: p.value, onChangeText: p.onChange }), Label: ({ children }) => React.createElement('Text', null, children),
       Muted: ({ children }) => React.createElement('Text', null, children), dateLabel: () => '03/12/2026', rowStyle: {} },
