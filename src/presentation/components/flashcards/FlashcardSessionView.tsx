@@ -24,6 +24,7 @@ export function FlashcardSessionView({
   palette,
   showScore = true,
   onOpenSource,
+  context,
 }: {
   card: Flashcard;
   answer: FlashcardShownAnswer | null;
@@ -36,6 +37,8 @@ export function FlashcardSessionView({
   palette: AppThemePalette;
   showScore?: boolean;
   onOpenSource?: () => void;
+  /** Fila "Hoje": de qual deck é e por que volta hoje. */
+  context?: string;
 }) {
   const kind = flashcardKind(card) ?? "true-false";
   const selfGraded = isSelfGradedKind(kind);
@@ -55,6 +58,7 @@ export function FlashcardSessionView({
             </Text>
           ) : null}
         </View>
+        {context ? <Text numberOfLines={2} style={{ color: palette.secondaryText, fontSize: 13 }}>{context}</Text> : null}
         <View accessibilityRole="progressbar" accessibilityLabel="Progresso da sessão" accessibilityValue={{ min: 0, max: total, now: index }} style={{ height: 4, borderRadius: 2, backgroundColor: palette.surfaceSecondary, overflow: "hidden" }}>
           <View style={{ height: 4, width: `${Math.round((index / Math.max(1, total)) * 100)}%`, backgroundColor: palette.accent }} />
         </View>

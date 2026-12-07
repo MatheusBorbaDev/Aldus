@@ -17,11 +17,18 @@ import {
 import { FLASHCARD_SCORING_DESCRIPTION } from "@/src/domain/study/flashcardScoring";
 import { flashcardSourceAnchor } from "@/src/domain/study/passageFlashcard";
 import { requestReaderJump } from "@/src/presentation/services/readerJump";
+import { DAILY_LIMIT_OPTIONS, MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, estimateLabel, estimateMinutes, isCurrentSession, reviewReason, todayPlan } from "@/src/domain/study/todayQueue";
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
-import { AppText, Button, radius, Screen, ScreenHeader, space } from "@/src/ui";
+import { AppText, Button, Chip, ChipRow, radius, Screen, ScreenHeader, space } from "@/src/ui";
 
-export function FlashcardStudyScreen() {
-  const { deckId } = useLocalSearchParams<{ deckId: string }>();
+/**
+ * Estudo de um deck, ou (`today`) a fila "Hoje" entre decks — com `bookId` na rota, só os flashcards daquele livro (Estudo 2.0,
+ * fase 3). A sessão é gravada e retomada; cada resposta leva o tempo medido na tela, que alimenta a estimativa de tempo.
+ */
+export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
+  const params = useLocalSearchParams<{ deckId?: string; bookId?: string }>();
+  const bookId = today && typeof params.bookId === "string" && params.bookId ? params.bookId : undefined;
+  const deckId = today ? (bookId ? bookSessionDeck(bookId) : TODAY_SESSION_DECK) : String(params.deckId ?? "");
   const { user, canUse } = useAuth();
   const { palette } = useAppTheme();
   const repository = useMemo(() => flashcardsForUser(user!.id), [user?.id]);
@@ -30,6 +37,9 @@ export function FlashcardStudyScreen() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  // Tempo na tela do flashcard atual: de quando aparece até a resposta (inclui ler e pensar).
+  const shownAt = useRef(Date.now());
+  const [now] = useState(() => Date.now());
   useEffect(() => {
     let active = true;
     void repository
@@ -67,11 +77,36 @@ export function FlashcardStudyScreen() {
     }
   };
   const deck = snapshot?.decks.find((d) => d.id === deckId),
-    saved = snapshot?.sessions?.find((s) => s.deckId === deckId);
+    stored = snapshot?.sessions?.find((s) => s.deckId === deckId),
+    // Hoje: só a sessão montada hoje vale; a de ontem é refeita (as respostas dela já são revisões).
+    saved = today ? (isCurrentSession(stored, now) ? stored : undefined) : stored;
   const card = session?.cards[session.index];
+  useEffect(() => { shownAt.current = Date.now(); }, [session?.id, card?.id]);
   const answer = session?.answers.find((a) => a.cardId === card?.id) ?? null;
   const playable = snapshot?.cards.filter((c) => c.deckId === deckId && isPlayableFlashcard(c)).length ?? 0;
-  const start = (fresh = false) => void operate(() => repository.studySession(deckId, fresh || undefined));
+  const plan = useMemo(() => (today && snapshot ? todayPlan(snapshot, now) : null), [today, snapshot, now]);
+  const due = useMemo(() => (today && snapshot ? (bookId ? dueToday(snapshot, now, bookId) : plan!.due) : []), [today, snapshot, bookId, plan, now]);
+  // Quantos entram na próxima sessão: o que cabe no limite; num livro, todos (é um pedido explícito).
+  const next = bookId ? Math.min(due.length, MAX_SESSION_CARDS) : plan ? Math.min(due.length, plan.allowance) : 0;
+  const estimate = snapshot ? estimateLabel(estimateMinutes(snapshot.reviews, next || Math.min(due.length, MAX_SESSION_CARDS))) : null;
+  const start = (fresh = false) => void operate(() => (today ? repository.todaySession({ restart: fresh || undefined, bookId }) : repository.studySession(deckId, fresh || undefined)));
+  // Nova sessão de hoje: dentro do limite enquanto houver espaço; depois dele, só porque você pediu ("Revisar mais").
+  const more = () => void operate(() => repository.todaySession(next > 0 || bookId ? { restart: true, bookId } : { more: true }));
+  // Ao concluir, relê o que vence e quantas revisões já foram feitas hoje.
+  useEffect(() => {
+    if (!today || !session?.completed) return;
+    let active = true;
+    void repository.load().then((value) => { if (active) setSnapshot(value); }, () => undefined);
+    return () => { active = false; };
+  }, [today, session?.id, session?.completed, repository]);
+  const chooseLimit = (limit: number) => {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    void repository.setDailyLimit(limit).then(() => repository.load()).then(setSnapshot, (e) => setError(e instanceof Error ? e.message : "Não foi possível salvar o limite.")).finally(() => { locked.current = false; setBusy(false); });
+  };
+  const deckTitle = (id: string) => snapshot?.decks.find((d) => d.id === id)?.title ?? null;
+  const context = today && card && snapshot ? [deckTitle(card.deckId), reviewReason(card.id, snapshot.reviews, now)].filter(Boolean).join(" · ") : undefined;
   const correct = session?.answers.filter((a) => a.isCorrect).length ?? 0;
   // Pontos só existem com V/F e alternativas; uma sessão só de pergunta e lacuna não mostra placar.
   const scored = !!session?.cards.some((c) => !isSelfGradedKind(flashcardKind(c)));
@@ -87,10 +122,51 @@ export function FlashcardStudyScreen() {
   const source = card ? flashcardSourceAnchor(card) : null;
   const openSource = source ? () => { requestReaderJump(source.bookId, source.anchor); router.push({ pathname: "/reader/[bookId]", params: { bookId: source.bookId } }); } : undefined;
   return (
-    <Screen scroll={!answering} header={<ScreenHeader title={deck?.title ?? "Estudo"} back backLabel="Voltar" fallbackHref="/study" />}>
+    <Screen scroll={!answering} header={<ScreenHeader title={today ? (bookId ? "Revisar este livro" : "Hoje") : deck?.title ?? "Estudo"} back backLabel="Voltar" fallbackHref="/study" />}>
       {error ? <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">{error}</AppText> : null}
       {!snapshot && !error ? (
         <View accessibilityLabel="Carregando estudo" style={styles.loading}><ActivityIndicator color={palette.accent} /></View>
+      ) : today && snapshot && (!session || session.completed) ? (
+        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <AppText variant="overline" tone="secondary">{bookId ? "Deste livro" : "Para hoje"}</AppText>
+          <AppText variant="title">{due.length ? `${due.length} ${due.length === 1 ? "flashcard vence" : "flashcards vencem"} hoje` : "Tudo em dia"}</AppText>
+          {session?.completed ? (
+            <AppText variant="bodySmall" tone="secondary">
+              Sessão concluída: {session.answers.length} {session.answers.length === 1 ? "resposta" : "respostas"}
+              {scored ? ` · ${session.score} pontos` : ""}.
+            </AppText>
+          ) : null}
+          {plan && !bookId && plan.reviewed ? (
+            <AppText variant="bodySmall" tone="secondary">Você já fez {plan.reviewed} {plan.reviewed === 1 ? "revisão" : "revisões"} hoje.</AppText>
+          ) : null}
+          {due.length && estimate ? <AppText variant="bodySmall" tone="secondary">Tempo previsto: {estimate}, pelo seu ritmo medido.</AppText> : null}
+          {due.length && !next && !bookId ? (
+            <AppText variant="bodySmall" tone="secondary">
+              Você chegou ao limite de hoje. {due.length === 1 ? "O que falta pode" : `Os ${due.length} que faltam podem`} ficar para amanhã, ou você revisa mais agora.
+            </AppText>
+          ) : null}
+          {!due.length ? <AppText variant="bodySmall" tone="secondary">Nenhum flashcard pronto vence hoje. Novos flashcards entram na fila no dia em que forem criados.</AppText> : null}
+          <View style={styles.actions}>
+            {saved && !saved.completed ? (
+              <Button label={`Continuar (${saved.index + 1} de ${saved.cards.length})`} variant="primary" disabled={busy} onPress={() => start()} />
+            ) : due.length ? (
+              <Button label={next ? `Revisar ${next}` : `Revisar mais ${Math.min(due.length, MAX_SESSION_CARDS)}`} variant={next ? "primary" : "secondary"} disabled={busy}
+                accessibilityLabel={next ? `Revisar ${next} ${next === 1 ? "flashcard" : "flashcards"}` : `Revisar mais ${Math.min(due.length, MAX_SESSION_CARDS)} além do limite`}
+                onPress={more} />
+            ) : null}
+            <Button label="Voltar ao Estudo" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace("/study" as never))} />
+          </View>
+          {plan && !bookId ? (
+            <AppText variant="label" style={{ marginTop: space.sm }}>Limite por dia</AppText>
+          ) : null}
+          {plan && !bookId ? (
+            <ChipRow label="Limite por dia">
+              {DAILY_LIMIT_OPTIONS.map((limit) => (
+                <Chip key={limit} label={String(limit)} selected={plan.limit === limit} disabled={busy} accessibilityHint="Quantos flashcards entram na fila de hoje" onPress={() => chooseLimit(limit)} />
+              ))}
+            </ChipRow>
+          ) : null}
+        </View>
       ) : !session ? (
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <AppText variant="heading">Estudar flashcards</AppText>
@@ -142,12 +218,13 @@ export function FlashcardStudyScreen() {
           total={session.cards.length}
           score={session.score}
           showScore={scored}
+          context={context}
           onOpenSource={openSource}
           busy={busy}
           palette={palette}
           onAnswer={(response) =>
             void operate(() =>
-              repository.answerStudy(session.id, card.id, response),
+              repository.answerStudy(session.id, card.id, response, Date.now() - shownAt.current),
             )
           }
           onNext={() =>

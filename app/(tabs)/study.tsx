@@ -26,7 +26,7 @@ import {
 } from "@/src/presentation/contexts/AuthContext";
 import { AuthGuard } from "@/src/presentation/components/AuthGuard";
 import { generateLocalFlashcardCandidates } from "@/src/domain/study/flashcardGeneration";
-import { reviewSummary } from "@/src/domain/study/flashcardSrs";
+import { estimateLabel, estimateMinutes, todayPlan } from "@/src/domain/study/todayQueue";
 import { reviewHistory } from "@/src/domain/study/reviewHistory";
 import { DEFAULT_REVIEW_REMINDER, readReviewReminder, REVIEW_REMINDER_HOURS, ReviewReminder, reviewRemindersSupported, setReviewReminder } from "@/src/presentation/services/reviewReminder";
 import {
@@ -128,11 +128,15 @@ function StudyContent() {
     [snapshot],
   );
 
-  // Flashcards prontos (aprovados e completos) com revisão vencida, por deck. Contagem medida no snapshot local; sem snapshot, nada é exibido.
+  // "Hoje" (Estudo 2.0, fase 3): o que vence hoje em todos os decks, contado no snapshot local; sem snapshot, nada é exibido.
+  // O tempo previsto só aparece com revisões cronometradas suficientes.
   const review = useMemo(() => {
     if (!snapshot) return null;
-    const summary = reviewSummary(snapshot.decks, snapshot.cards, isPlayableFlashcard);
-    return { total: summary.total, byDeck: summary.byDeck, next: snapshot.decks.find(deck => deck.id === summary.nextDeckId) ?? null };
+    const plan = todayPlan(snapshot, Date.now());
+    const next = Math.min(plan.due.length, plan.allowance);
+    const byDeck = new Map<string, number>();
+    for (const card of plan.due) byDeck.set(card.deckId, (byDeck.get(card.deckId) ?? 0) + 1);
+    return { total: plan.due.length, reviewed: plan.reviewed, limit: plan.limit, next, byDeck, estimate: estimateLabel(estimateMinutes(snapshot.reviews, next)) };
   }, [snapshot]);
 
   // Histórico medido nos eventos de revisão gravados; null sem nenhuma revisão (nada é exibido).
@@ -299,13 +303,17 @@ function StudyContent() {
       <DesktopSplit desktop={desktop} main={<>
       <VestibularEntry />
       {review && snapshot?.decks.length ? (
-        <View accessibilityLabel="Para revisar hoje" style={[styles.review, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <AppText variant="overline" tone="secondary">Para revisar hoje</AppText>
-          <AppText variant="title">{review.total === 0 ? "Tudo em dia" : `${review.total} ${review.total === 1 ? "flashcard" : "flashcards"}`}</AppText>
+        <View accessibilityLabel="Hoje" style={[styles.review, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <AppText variant="overline" tone="secondary">Hoje</AppText>
+          <AppText variant="title">{review.total === 0 ? "Tudo em dia" : `${review.total} ${review.total === 1 ? "flashcard vence" : "flashcards vencem"} hoje`}</AppText>
           <AppText variant="bodySmall" tone="secondary">
-            {review.total === 0 ? "Nenhum flashcard aprovado está com a revisão vencida." : review.next ? `Comece por “${review.next.title}” (${review.byDeck.get(review.next.id)}).` : ""}
+            {review.total === 0
+              ? "Nenhum flashcard pronto vence hoje, em nenhum deck."
+              : review.next
+                ? `Uma fila só, com todos os decks: ${review.next} ${review.next === 1 ? "entra" : "entram"} no limite de ${review.limit} por dia${review.estimate ? ` (${review.estimate})` : ""}.`
+                : `Você já fez ${review.reviewed} ${review.reviewed === 1 ? "revisão" : "revisões"} hoje e chegou ao limite de ${review.limit}. ${review.total === 1 ? "O que falta pode" : "Os outros podem"} ficar para amanhã.`}
           </AppText>
-          {review.next ? <Button label="Revisar" icon="play" variant="primary" accessibilityLabel={`Revisar o deck ${review.next.title}`} onPress={() => router.push(`/study/${review.next!.id}` as never)} /> : null}
+          {review.total ? <Button label={review.next ? "Revisar" : "Ver a fila de hoje"} icon={review.next ? "play" : undefined} variant={review.next ? "primary" : "secondary"} accessibilityLabel={review.next ? `Revisar ${review.next} ${review.next === 1 ? "flashcard" : "flashcards"} de hoje` : "Ver a fila de hoje"} onPress={() => router.push("/study/today" as never)} /> : null}
         </View>
       ) : null}
       <View style={styles.actions}>
@@ -418,7 +426,7 @@ function StudyContent() {
               <ListRow
                 key={deck.id}
                 title={deck.title}
-                description={`${cardCount.get(deck.id) ?? 0} flashcards${review?.byDeck.get(deck.id) ? ` · ${review.byDeck.get(deck.id)} para revisar` : ""} · ${deck.category}${origin ? ` · ${origin}` : ""}`}
+                description={`${cardCount.get(deck.id) ?? 0} flashcards${review?.byDeck.get(deck.id) ? ` · ${review.byDeck.get(deck.id)} para hoje` : ""} · ${deck.category}${origin ? ` · ${origin}` : ""}`}
                 icon={deck.isGenerated ? "document-text-outline" : "albums-outline"}
                 onPress={() => router.push(`/decks/${deck.id}` as never)}
               />

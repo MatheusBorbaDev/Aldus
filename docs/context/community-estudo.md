@@ -178,6 +178,12 @@ contraste AA nas seis paletas e no escuro.
   `ambiguous` avisam e não movem. Cartões antigos (sem âncora) ficam sem o botão. Lacuna por toque direto no texto do leitor ficou no
   editor (toque nas palavras), não no documento. Composer montado só quando aberto. NÃO TESTADO: Android.
 - **Fase 3 (M) Hoje e Caderno do livro:** fila entre decks, limite diário, sessão retomável; caderno por capítulo.
+  **Hoje — FEITO em 07/12** (`dom/study/todayQueue.ts`, rota `/study/today`): vence "hoje" o que vence até o fim do dia local, em
+  qualquer deck, atrasados primeiro; o limite (10/20/30/50/100, padrão 20, gravado no snapshot como `dailyLimit`) conta as revisões
+  do dia em qualquer deck; passar dele é "Revisar mais", botão secundário. Sessão `@hoje` com `dayKey`: retomada no mesmo dia e
+  refeita no seguinte (as respostas já viraram revisões). Linha "deck · porquê" a partir da última revisão gravada. Cada resposta
+  grava o tempo medido na tela (`durationMs`; antes era 0); a estimativa usa a mediana das últimas 30 medidas de 1 s a 5 min e só
+  aparece com 10 ou mais. Com `?bookId=`, fila só de um livro (origem ou deck ligado), sem limite.
 - **Fase 4 (P) Importar e exportar CSV.**
 - **Fase 5 (P) Vocabulário** (local por conta).
 - **Fase 6 (G) Sincronizar decks, cartões, revisões e vocabulário:** tabelas com RLS por dono, outbox existente, revisões só

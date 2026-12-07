@@ -15,6 +15,7 @@ import {
 import { computeFlashcardSrs } from "@/src/domain/study/flashcardSrs";
 import { FLASHCARD_SCORING_VERSION } from "@/src/domain/study/flashcardScoring";
 import { answerFlashcard, normalizeResponse, sessionCopy } from "@/src/domain/study/flashcardAnswers";
+import { MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, isCurrentSession, localDayKey, todayPlan, todaySessionCards, validDailyLimit } from "@/src/domain/study/todayQueue";
 
 export const FLASHCARD_STORAGE_KEY = "@kindle/flashcards.v1";
 const emptySnapshot = (): FlashcardSnapshot => ({
@@ -28,6 +29,9 @@ const defaultTitle = (card: Flashcard) =>
   card.title ?? (flashcardKind(card) === "true-false" ? card.source.chapterTitle || "Flashcard" : undefined);
 const id = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+/** Tempo medido na tela entre mostrar o flashcard e responder; o que não é número vira 0 (sem medida). */
+const measuredDuration = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.min(Math.round(value), 86_400_000) : 0;
 
 export class LocalFlashcardRepository implements FlashcardRepository {
   private queue: Promise<unknown> = Promise.resolve();
@@ -174,11 +178,59 @@ export class LocalFlashcardRepository implements FlashcardRepository {
     });
     return result;
   }
-  /** Grava a resposta antes de qualquer revelação; repetir a mesma resposta não conta duas vezes. Aceita a escolha V/F antiga. */
+  /**
+   * "Hoje" (Estudo 2.0, fase 3): fila única com o que vence hoje em todos os decks, até o limite diário; `more` monta outra com
+   * os que ainda vencem hoje, além do limite, porque você pediu. Com `bookId`, só os flashcards desse livro (sem limite: é um
+   * pedido explícito no Caderno). A sessão do dia é retomada; a de outro dia é refeita, pois as respostas já viraram revisões.
+   */
+  async todaySession(options: { now?: number; restart?: boolean; more?: boolean; bookId?: string } = {}): Promise<FlashcardStudySession> {
+    const now = options.now ?? Date.now();
+    const deckId = options.bookId ? bookSessionDeck(options.bookId) : TODAY_SESSION_DECK;
+    let result!: FlashcardStudySession;
+    await this.mutate((snapshot) => {
+      const sessions = (snapshot.sessions ??= []);
+      const existing = sessions.find((s) => s.deckId === deckId);
+      if (isCurrentSession(existing, now) && !options.restart && !options.more) {
+        result = existing;
+        return;
+      }
+      const cards = options.bookId
+        ? dueToday(snapshot, now, options.bookId).slice(0, MAX_SESSION_CARDS)
+        : todaySessionCards(todayPlan(snapshot, now), !!options.more);
+      if (!cards.length)
+        throw new Error(options.bookId ? "Nada deste livro para revisar hoje." : "Nada para revisar hoje dentro do limite diário.");
+      const sessionId = id("session");
+      result = {
+        id: sessionId,
+        deckId,
+        cards: cards.map((card) => sessionCopy(card, sessionId)),
+        index: 0,
+        answers: [],
+        score: 0,
+        completed: false,
+        scoringVersion: FLASHCARD_SCORING_VERSION,
+        createdAt: now,
+        dayKey: localDayKey(now),
+      };
+      snapshot.sessions = [...sessions.filter((s) => s.deckId !== deckId), result];
+    });
+    return result;
+  }
+  async setDailyLimit(limit: number) {
+    if (validDailyLimit(limit) !== limit) throw new Error("Limite diário inválido.");
+    await this.mutate((snapshot) => {
+      snapshot.dailyLimit = limit;
+    });
+  }
+  /**
+   * Grava a resposta antes de qualquer revelação; repetir a mesma resposta não conta duas vezes. Aceita a escolha V/F antiga.
+   * `durationMs` é o tempo medido na tela (Estudo 2.0, fase 3); sem ele, a revisão fica sem medida (0), como as antigas.
+   */
   async answerStudy(
     sessionId: string,
     cardId: string,
     response: FlashcardResponse | FlashcardChoice,
+    durationMs?: number,
   ): Promise<FlashcardStudySession> {
     let result!: FlashcardStudySession;
     await this.mutate((snapshot) => {
@@ -199,7 +251,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
           cardId,
           rating,
           reviewedAt: Date.now(),
-          durationMs: 0,
+          durationMs: measuredDuration(durationMs),
         };
         Object.assign(
           current,

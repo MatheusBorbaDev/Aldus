@@ -21,6 +21,7 @@ const { LocalFlashcardRepository } = load('src/data/local/FlashcardRepository.ts
   '@/src/domain/types/flashcards': types,
   '@/src/domain/study/flashcardScoring': scoring,
   '@/src/domain/study/flashcardAnswers': load('src/domain/study/flashcardAnswers.ts', { '@/src/domain/types/flashcards': types, './flashcardScoring': scoring }),
+  '@/src/domain/study/todayQueue': load('src/domain/study/todayQueue.ts', { '@/src/domain/types/flashcards': types }),
 });
 const first = srs.computeFlashcardSrs(4, 1, 0, 2.5, 0);
 assert.deepEqual(first, { interval: 1, repetition: 1, easeFactor: 2.6, dueAt: 86400000 });

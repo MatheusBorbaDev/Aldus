@@ -26,10 +26,14 @@ export interface FlashcardRepository {
     deckId: string,
     restart?: boolean,
   ): Promise<FlashcardStudySession>;
+  /** Fila "Hoje" entre decks (ou só de um livro), retomável no mesmo dia (Estudo 2.0, fase 3). */
+  todaySession(options?: { now?: number; restart?: boolean; more?: boolean; bookId?: string }): Promise<FlashcardStudySession>;
+  setDailyLimit(limit: number): Promise<void>;
   answerStudy(
     sessionId: string,
     cardId: string,
     response: FlashcardResponse | FlashcardChoice,
+    durationMs?: number,
   ): Promise<FlashcardStudySession>;
   advanceStudy(
     sessionId: string,

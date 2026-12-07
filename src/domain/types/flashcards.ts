@@ -190,6 +190,8 @@ export interface FlashcardSnapshot {
   cards: Flashcard[];
   reviews: FlashcardReviewEvent[];
   sessions?: FlashcardStudySession[];
+  /** Limite diário da fila "Hoje" (Estudo 2.0, fase 3); ausente = padrão. */
+  dailyLimit?: number;
 }
 
 export interface FlashcardDrawing {
@@ -208,6 +210,8 @@ export interface FlashcardStudySession {
   completed: boolean;
   scoringVersion: number;
   createdAt: number;
+  /** Sessões "Hoje" e de livro (07/12/2026): o dia local em que foram montadas; de outro dia, são refeitas. */
+  dayKey?: string;
 }
 
 const KINDS = new Set<FlashcardKind>(FLASHCARD_KINDS.map(item => item.kind));

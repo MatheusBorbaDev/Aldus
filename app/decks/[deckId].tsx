@@ -18,6 +18,7 @@ import {
 } from "@/src/domain/types/flashcards";
 import { clozeFrontText } from "@/src/domain/study/flashcardCloze";
 import { dueCards } from "@/src/domain/study/flashcardSrs";
+import { startOfNextLocalDay } from "@/src/domain/study/todayQueue";
 import { FlashcardCreateModal } from "@/src/presentation/components/flashcards/FlashcardCreateModal";
 import { AppText, Button, EmptyState, radius, Screen, ScreenHeader, space, touchTarget, typography } from "@/src/ui";
 
@@ -56,7 +57,7 @@ function DeckContent() {
   );
   const deck = snapshot?.decks.find((d) => d.id === deckId),
     cards = snapshot?.cards.filter((c) => c.deckId === deckId) ?? [];
-  const playable = cards.filter(isPlayableFlashcard), due = dueCards(playable).length;
+  const playable = cards.filter(isPlayableFlashcard), due = dueCards(playable, startOfNextLocalDay(Date.now()) - 1).length;
   const save = async (value: Flashcard) => {
     if (!canUse("flashcards")) throw new Error("Flashcards indisponíveis.");
     if (card) await repository.updateCard(value);
@@ -82,7 +83,7 @@ function DeckContent() {
   };
   const openCard = (value: Flashcard | null) => { setCard(value); setEditing(true); };
   const subtitle = deck
-    ? `${cards.length} ${cards.length === 1 ? "flashcard" : "flashcards"} · ${playable.length} ${playable.length === 1 ? "pronto" : "prontos"}${due ? ` · ${due} para revisar` : ""}`
+    ? `${cards.length} ${cards.length === 1 ? "flashcard" : "flashcards"} · ${playable.length} ${playable.length === 1 ? "pronto" : "prontos"}${due ? ` · ${due} para hoje` : ""}`
     : undefined;
   return (
     <Screen header={<ScreenHeader title={deck?.title ?? "Deck"} subtitle={subtitle} back backLabel="Voltar aos decks" fallbackHref="/study" />}>
