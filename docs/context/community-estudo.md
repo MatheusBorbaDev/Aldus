@@ -83,6 +83,105 @@ Verificar Auth/ledger antes de aplicar. O projeto doador C:/Flashcards não é o
 JWT distinto, gateway com isCorrect do cliente e regras de HP/velocidade não são reutilizados.
 Nenhuma geração por IA/cobrança/serviço doador deve ser anunciada como concluída.
 
+### 12.1 Estudo 2.0 — plano em três etapas (07/12/2026; planejamento, nada implementado)
+
+Pedido do dono (07/12): aprimorar a parte educacional, em três etapas: funcionalidades (necessárias, importantes, legais),
+design (inteligente, bonito e fácil de usar) e plano de implementação. Pesquisa: Anki/FSRS, Readwise Mastery, Kindle
+Vocabulary Builder, Quizlet Learn, Brainscape, Google Classroom, Árvore e Elefante Letrado, ML Kit GenAI e IA embutida do Chrome,
+evidência sobre prática de recuperação e espaçamento, e o guia de prompts de Andy Matuschak.
+
+**Ponto de partida (código em 07/12).** Existe: grifos e notas, exportar (Markdown, CSV do Readwise, Word, PDF), definir e
+traduzir palavra, decks com cartão só Verdadeiro/Falso (afirmação, explicação, imagem ou desenho), placar XX/X/✓/✓✓, SM-2,
+"Para revisar hoje", histórico de 4 semanas, "os que você mais erra", lembrete diário (Android), "Gerar do livro" (frases do
+capítulo com pergunta fixa, sem IA), Batalha 1×1, leituras de vestibular, Diário/meta/estatísticas e Turmas (livros, painel só
+com números, decks V/F, campeonatos). Falta: decks só no aparelho (sem sincronizar), um único tipo de cartão, grifo que não vira
+cartão em um toque, cartão que não volta ao trecho, importar/exportar decks, guardar o vocabulário consultado, e um Estudo
+organizado por livro (hoje é por deck).
+
+**Base pedagógica.** O ciclo é ler → marcar → perguntar-se → revisar no tempo certo → voltar ao texto. A evidência mais forte é
+para testar-se (prática de recuperação) e espaçar as revisões; intercalar é condicional. Um cartão = uma ideia, com contexto
+próprio e resposta que se consegue dar (Matuschak). Pergunta e resposta tende a gerar mais compreensão que lacuna; lacuna é
+mais rápida de criar. Por isso o Aldus oferece os dois, partindo do grifo.
+
+#### Etapa 1 — Funcionalidades
+
+Necessárias (sem elas o ciclo não fecha):
+- **N1 Do grifo ao cartão:** ação "Estudar" no pop-up do grifo; o cartão guarda livro, capítulo e trecho, e "Ver no livro" volta
+  ao trecho (âncora `missing`/`ambiguous` mostra aviso, nunca navega calada).
+- **N2 Tipos de cartão:** Pergunta e resposta; Lacuna (tocar nas palavras do trecho para escondê-las); Verdadeiro/Falso (atual);
+  Múltipla escolha (2 a 5 alternativas). Pontos só onde há gabarito objetivo (V/F e múltipla escolha); pergunta e lacuna usam
+  autoavaliação e alimentam só a repetição espaçada. Placar versionado e regras do §12 preservados.
+- **N3 Hoje:** uma fila única com o que vence em todos os decks, limite diário ajustável, sessão retomável; tempo estimado só
+  a partir de revisões medidas.
+- **N4 Caderno do livro:** por livro e capítulo, grifos, notas, cartões e vocabulário, com "o capítulo em uma frase" escrito
+  pelo leitor; exporta pelos formatos que já existem.
+- **N5 Sincronizar decks, cartões e revisões** entre aparelhos pela conta (hoje ficam só no aparelho). O conteúdo dos cartões
+  passa a sair do aparelho: decisão do dono e Política antes.
+- **N6 Importar e exportar** decks em CSV (planilha, Anki, Quizlet); exportar `.apkg` depois.
+
+Importantes:
+- **I1 Vocabulário:** palavras consultadas em "Definir" ficam com a frase do livro (desligável) e viram cartão em um toque.
+- **I2 FSRS** no lugar do SM-2 (código aberto, no Anki desde 23.10; o benchmark do próprio projeto indica menos revisões para a
+  mesma retenção), migrando o histórico; o placar segue separado.
+- **I3 Fim de capítulo:** faixa discreta (nunca modal) para revisar os cartões novos do capítulo; nas turmas, perguntas do
+  professor por capítulo (localizar, inferir, interpretar) com acertos agregados.
+- **I4 Tarefas na turma:** "ler capítulos 1 a 3 até tal dia" + deck + perguntas; o aluno vê em "Para fazer"; o painel continua só
+  com números (nunca o trecho grifado).
+- **I5 Simulado de vestibular:** sessão de múltipla escolha a partir dos decks da obra, cronômetro opcional, sem ranking.
+- **I6 Decks prontos das leituras obrigatórias** em domínio público, escritos por pessoas (dono, professores convidados), com fonte.
+
+Legais (depois):
+- **L1 Sugestões de perguntas por IA no aparelho** (Gemini Nano pelo ML Kit GenAI em Android compatível; IA embutida do Chrome no
+  computador): sempre rascunho editável, nada sai do aparelho; sem aparelho compatível, o recurso não aparece. Decisão do dono.
+- **L2 Personagens e conceitos:** fichas do leitor ligadas a trechos (literatura de vestibular).
+- **L3 Oclusão de imagem** em PDF (esconder partes de um diagrama).
+- **L4 Deck do clube** na Comunidade.
+- **L5 Resumo semanal de estudo** privado, só medidas reais e ocultável.
+- **L6 Campeonatos de turma** com múltipla escolha e perguntas de capítulo.
+
+Fora, pelas regras do dono: ranking ou comparação fora das turmas, sequência punitiva, leitura em voz alta, envio de livro a IA
+externa sem pedido explícito, número sem medição.
+
+#### Etapa 2 — Design
+
+- **Fácil:** uma ação principal por tela; do grifo ao cartão em até três toques; estado vazio que ensina o próximo passo; nomes
+  simples ("Revisar", "Estudar este trecho", "Caderno", "Ver no livro").
+- **Inteligente:** o app escolhe o próximo passo e diz por quê ("volta hoje porque você errou na terça"); sugere transformar
+  grifos sem cartão; começa por reconhecer (múltipla escolha) e passa a lembrar sozinho (pergunta aberta) conforme acerta.
+- **Bonito:** literário e calmo; a ficha de estudo usa o papel e a tipografia do leitor, a capa marca o livro; virada curta da
+  ficha (respeita "reduzir movimento"); sem confete nem medalhas.
+
+Aba Estudo, de cima para baixo: **Hoje** (quantos vencem e "Revisar") → **Seus livros** (cadernos com o que revisar em cada um) →
+**Turmas** ("Para fazer") → **Vestibular** → **Decks e ferramentas** (Batalha, Importar/Exportar, Gerar).
+Telas-chave: Hoje; folha "Estudar este trecho" no leitor (tipo em botões, lacuna por toque, prévia); revisão (ficha grande,
+resposta embaixo, quatro botões no alcance do polegar, "Ver no livro"); Caderno do livro; faixa de fim de capítulo.
+Acessibilidade: 320 px e texto a 200%, leitor de tela lê frente e depois verso, sem cronômetro por padrão, alvos de 44 px,
+contraste AA nas seis paletas e no escuro.
+
+#### Etapa 3 — Plano de implementação (P/M/G)
+
+- **Fase 0 — decisões do dono:** pontuação só em V/F e múltipla escolha; sincronizar decks (Política); FSRS como padrão; IA no
+  aparelho; dependências novas (`ts-fsrs`, biblioteca de `.apkg`).
+- **Fase 1 (M) Cartão v2:** tipos no domínio, armazenamento v2 que lê o v1 sem apagar, editor com tipos, revisão por tipo, placar
+  só nos objetivos. Testes: migração, conta A/B, rascunho em falha, gabarito oculto antes da resposta.
+- **Fase 2 (M) Do grifo ao cartão:** ação "Estudar", lacuna por toque, origem com âncora, "Ver no livro" com aviso. Modal só
+  montado quando aberto no `ReaderScreen`.
+- **Fase 3 (M) Hoje e Caderno do livro:** fila entre decks, limite diário, sessão retomável; caderno por capítulo.
+- **Fase 4 (P) Importar e exportar CSV.**
+- **Fase 5 (P) Vocabulário** (local por conta).
+- **Fase 6 (G) Sincronizar decks, cartões, revisões e vocabulário:** tabelas com RLS por dono, outbox existente, revisões só
+  acrescentadas (sem conflito), cartões por revisão (CAS), epoch na troca de conta; Política; migration com autorização.
+- **Fase 7 (M) FSRS:** função pura no domínio, migração do histórico do SM-2, chave para comparar antes de virar padrão.
+- **Fase 8 (G) Turmas 2:** tarefas com prazo, perguntas de capítulo, múltipla escolha nos campeonatos; migration e, se mudar o
+  que o professor vê, Política seção 12 e Termos item 16 antes.
+- **Fase 9 (M) Simulado e decks prontos de vestibular** (conteúdo escrito por pessoas).
+- **Fase 10 (G, opcional) Sugestões por IA no aparelho.**
+- **Fase 11 (M cada) Personagens e conceitos; oclusão de imagem; deck do clube.**
+
+Ordem: as fases 1 a 5 fecham o ciclo no aparelho sem servidor nem texto legal novo; a 6 vem depois por mexer em Política e banco;
+a 8 depende dos tipos da fase 1. Cada fase: item em `verify-release-features`, `test-*.cjs` no crítico, capturas em 320/390 px;
+Android NÃO TESTADO até um APK novo.
+
 ## 13. Comunidade futura
 
 Sequência real: Social Graph/perfis públicos → feed → clubes/leitura conjunta → fóruns/

@@ -178,6 +178,7 @@ ao CI, use um clone limpo em pasta temporária (`git clone -c core.autocrlf=fals
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
+- **Estudo 2.0 (07/12, plano; nada implementado):** funcionalidades, design e fases P/M/G em `docs/context/community-estudo.md` §12.1; aguarda aprovação do dono para a fase 1.
 
 - **Implantação dos recursos aprovados (03/12; sem cobrança):** decisões do dono A1 (recursos Pro liberados a todos no beta, marcados "Pro, grátis no beta"),
   B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e
