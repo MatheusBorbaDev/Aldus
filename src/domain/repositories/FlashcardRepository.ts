@@ -29,6 +29,8 @@ export interface FlashcardRepository {
   /** Fila "Hoje" entre decks (ou só de um livro), retomável no mesmo dia (Estudo 2.0, fase 3). */
   todaySession(options?: { now?: number; restart?: boolean; more?: boolean; bookId?: string }): Promise<FlashcardStudySession>;
   setDailyLimit(limit: number): Promise<void>;
+  /** Caderno do livro: "o capítulo em uma frase"; texto vazio apaga. */
+  setChapterSentence(bookId: string, chapterKey: string, text: string): Promise<void>;
   answerStudy(
     sessionId: string,
     cardId: string,

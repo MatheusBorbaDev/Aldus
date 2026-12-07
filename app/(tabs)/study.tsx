@@ -27,6 +27,9 @@ import {
 import { AuthGuard } from "@/src/presentation/components/AuthGuard";
 import { generateLocalFlashcardCandidates } from "@/src/domain/study/flashcardGeneration";
 import { estimateLabel, estimateMinutes, todayPlan } from "@/src/domain/study/todayQueue";
+import { notebookShelf } from "@/src/domain/study/bookNotebook";
+import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
+import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { reviewHistory } from "@/src/domain/study/reviewHistory";
 import { DEFAULT_REVIEW_REMINDER, readReviewReminder, REVIEW_REMINDER_HOURS, ReviewReminder, reviewRemindersSupported, setReviewReminder } from "@/src/presentation/services/reviewReminder";
 import {
@@ -138,6 +141,25 @@ function StudyContent() {
     for (const card of plan.due) byDeck.set(card.deckId, (byDeck.get(card.deckId) ?? 0) + 1);
     return { total: plan.due.length, reviewed: plan.reviewed, limit: plan.limit, next, byDeck, estimate: estimateLabel(estimateMinutes(snapshot.reviews, next)) };
   }, [snapshot]);
+
+  // "Seus livros" (Estudo 2.0, fase 3): cadernos dos livros com grifo, flashcard ou frase de capítulo. Os grifos vêm do
+  // repositório de cada livro, como em "Todas as anotações"; troca de conta no meio da leitura descarta o resultado.
+  const [bookHighlights, setBookHighlights] = useState<Map<string, Array<{ createdAt: number }>> | null>(null);
+  const [allBooks, setAllBooks] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const account = libraryAccountScope.capture();
+      void Promise.all(books.map(async (book) => [book.id, await appDependencies.highlightRepository.listByBookId(book.id)] as const))
+        .then((entries) => { account.check(); if (active) setBookHighlights(new Map(entries)); })
+        .catch(() => { if (active) setBookHighlights(new Map()); });
+      return () => { active = false; };
+    }, [books]),
+  );
+  const shelf = useMemo(
+    () => (snapshot && bookHighlights ? notebookShelf(books.map((book) => ({ id: book.id, highlights: bookHighlights.get(book.id) ?? [] })), snapshot, Date.now()) : []),
+    [books, bookHighlights, snapshot],
+  );
 
   // Histórico medido nos eventos de revisão gravados; null sem nenhuma revisão (nada é exibido).
   const history = useMemo(() => snapshot ? reviewHistory(snapshot.reviews ?? [], snapshot.cards) : null, [snapshot]);
@@ -315,6 +337,25 @@ function StudyContent() {
           </AppText>
           {review.total ? <Button label={review.next ? "Revisar" : "Ver a fila de hoje"} icon={review.next ? "play" : undefined} variant={review.next ? "primary" : "secondary"} accessibilityLabel={review.next ? `Revisar ${review.next} ${review.next === 1 ? "flashcard" : "flashcards"} de hoje` : "Ver a fila de hoje"} onPress={() => router.push("/study/today" as never)} /> : null}
         </View>
+      ) : null}
+      {shelf.length ? (
+        <ListGroup title="Seus livros">
+          {(allBooks ? shelf : shelf.slice(0, 4)).map((item) => {
+            const book = books.find((value) => value.id === item.bookId);
+            const parts = [
+              item.highlights ? `${item.highlights} ${item.highlights === 1 ? "grifo" : "grifos"}` : null,
+              item.cards ? `${item.cards} ${item.cards === 1 ? "flashcard" : "flashcards"}` : null,
+              item.dueToday ? `${item.dueToday} para hoje` : null,
+            ].filter(Boolean);
+            return (
+              <ListRow key={item.bookId} title={book ? readableBookTitle(book) : "Livro"} description={parts.length ? parts.join(" · ") : "Frases dos capítulos"} icon="book-outline"
+                accessibilityHint="Abre o caderno do livro, por capítulo" onPress={() => router.push(`/notebook/${item.bookId}` as never)} />
+            );
+          })}
+          {shelf.length > 4 ? (
+            <ListRow title={allBooks ? "Mostrar menos" : `Ver todos os ${shelf.length} cadernos`} icon={allBooks ? "chevron-up" : "chevron-down"} trailing={<View />} onPress={() => setAllBooks(!allBooks)} />
+          ) : null}
+        </ListGroup>
       ) : null}
       <View style={styles.actions}>
         {/* Um primário por tela: havendo revisão pendente, "Revisar" é o principal e criar deck vira ação comum. */}

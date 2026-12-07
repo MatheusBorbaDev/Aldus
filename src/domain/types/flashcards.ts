@@ -192,6 +192,16 @@ export interface FlashcardSnapshot {
   sessions?: FlashcardStudySession[];
   /** Limite diário da fila "Hoje" (Estudo 2.0, fase 3); ausente = padrão. */
   dailyLimit?: number;
+  /** "O capítulo em uma frase" do Caderno do livro (Estudo 2.0, fase 3), escrita pelo leitor. */
+  chapterSentences?: ChapterSentence[];
+}
+
+export interface ChapterSentence {
+  bookId: string;
+  /** Id do capítulo guardado (o mesmo das âncoras do leitor). */
+  chapterKey: string;
+  text: string;
+  updatedAt: number;
 }
 
 export interface FlashcardDrawing {

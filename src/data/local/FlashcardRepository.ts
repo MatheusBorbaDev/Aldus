@@ -15,6 +15,7 @@ import {
 import { computeFlashcardSrs } from "@/src/domain/study/flashcardSrs";
 import { FLASHCARD_SCORING_VERSION } from "@/src/domain/study/flashcardScoring";
 import { answerFlashcard, normalizeResponse, sessionCopy } from "@/src/domain/study/flashcardAnswers";
+import { withChapterSentence } from "@/src/domain/study/bookNotebook";
 import { MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, isCurrentSession, localDayKey, todayPlan, todaySessionCards, validDailyLimit } from "@/src/domain/study/todayQueue";
 
 export const FLASHCARD_STORAGE_KEY = "@kindle/flashcards.v1";
@@ -215,6 +216,16 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       snapshot.sessions = [...sessions.filter((s) => s.deckId !== deckId), result];
     });
     return result;
+  }
+  /** Caderno do livro: grava "o capítulo em uma frase"; texto vazio apaga. */
+  async setChapterSentence(bookId: string, chapterKey: string, text: string) {
+    const now = Date.now();
+    withChapterSentence([], bookId, chapterKey, text, now); // valida antes de abrir a fila de gravação
+    await this.mutate((snapshot) => {
+      const next = withChapterSentence(snapshot.chapterSentences, bookId, chapterKey, text, now);
+      if (next.length) snapshot.chapterSentences = next;
+      else delete snapshot.chapterSentences;
+    });
   }
   async setDailyLimit(limit: number) {
     if (validDailyLimit(limit) !== limit) throw new Error("Limite diário inválido.");

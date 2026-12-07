@@ -184,6 +184,10 @@ contraste AA nas seis paletas e no escuro.
   refeita no seguinte (as respostas já viraram revisões). Linha "deck · porquê" a partir da última revisão gravada. Cada resposta
   grava o tempo medido na tela (`durationMs`; antes era 0); a estimativa usa a mediana das últimas 30 medidas de 1 s a 5 min e só
   aparece com 10 ou mais. Com `?bookId=`, fila só de um livro (origem ou deck ligado), sem limite.
+  **Caderno do livro — FEITO em 07/12** (`dom/study/bookNotebook.ts`, rota `/notebook/[id]`): seções pela ordem dos capítulos
+  guardados (fora da lista, pela primeira anotação; "Sem capítulo" por último), trechos na ordem do texto, flashcards do livro,
+  frase do capítulo (`chapterSentences`, 300 caracteres, vazia apaga); exporta pelo modal existente (só grifos e notas: a frase
+  ainda não entra na exportação). Vocabulário entra na fase 5. NÃO TESTADO: Android.
 - **Fase 4 (P) Importar e exportar CSV.**
 - **Fase 5 (P) Vocabulário** (local por conta).
 - **Fase 6 (G) Sincronizar decks, cartões, revisões e vocabulário:** tabelas com RLS por dono, outbox existente, revisões só
