@@ -304,6 +304,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **07/12** — Link do teste fechado da Play (`play.google.com/apps/testing/com.aldus.reader`) na landing (abaixo da chamada principal) e no convite da beta
+  (sai o APK por resposta); textos aprovados pelo dono. 2 testadores novos na lista da Play (37). `test-marketing` cobre o link.
 - **07/12** — Play recusava a versão sem declaração de saúde por causa de `ACTIVITY_RECOGNITION` (do expo-sensors). Permissão removida do manifesto
   e do app.json; o anti-enjoo não pede mais permissão (sensores de movimento não precisam). versionCode 24; `test-platform-security` e o portão do APK cobrem.
 - **04/12** — Play: app `com.aldus.reader` criado; Conteúdo do app completo (Livre/PEGI 3, 13+, segurança dos dados pela Política 0.23, conta de revisão
@@ -313,5 +315,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   campeonatos por período e ao vivo; Política 0.23, Termos item 16, "Para escolas". Migration aplicada e conferida (9 tabelas fechadas, bucket privado).
 - **03/12** — Escolas etapa 1: pedido de professor, aprovação no Admin (motivo, revisão, auditoria; plano grátis só para escola pública). Cloudflare: o lockfile
   do `audit fix` (npm 11) quebrava o npm 10 dela; refeito só com `ws`/`node-forge`/`fast-xml-parser`, publicado em `406db99`.
-- **03/12** — Histórico do armazenamento no Admin: retrato por dia gravado na consulta do painel (`aldus_storage_daily`, `aldus_admin_storage_history`),
-  sem estimar antes nem nos dias sem consulta; testado em PGlite (`test-storage-history`). Migration APLICADA (ledger `20261203160946`) e conferida.

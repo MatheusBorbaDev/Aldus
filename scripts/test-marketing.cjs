@@ -17,6 +17,10 @@ assert.match(markup,/<button type="button" class="al-press-skip">Pular abertura<
 assert.equal((markup.match(/id="al-medal"/g)||[]).length,1,'Medal vectors are defined once');assert.ok((markup.match(/href="#al-medal"/g)||[]).length>=4,'Medal in header, book, final call and footer');
 assert.equal(load('src/marketing/aldusProfilePath.ts').aldusProfilePath,fs.readFileSync('assets/brand/aldus-perfil-path.txt','utf8').trim(),'Same profile vector as the brand');
 assert.match(markup,/class="al-ribbon" aria-label="EPUB, PDF e mais, leitura local/,'Moving ribbon has one readable label');
+// 07/12/2026: link do teste fechado da Play (texto aprovado pelo dono); o mesmo endereço vai no convite da beta.
+assert.match(markup,/<a class="al-text-link" href="https:\/\/play\.google\.com\/apps\/testing\/com\.aldus\.reader" target="_blank" rel="noopener noreferrer">Recebeu o convite da beta\? Instale pela Google Play/,'Play closed-testing link in the hero');
+assert.ok(fs.readFileSync('marketing/emails/convite-beta.html','utf8').includes('href="https://play.google.com/apps/testing/com.aldus.reader"'),'Invite points to the Play test');
+assert.ok(!fs.readFileSync('marketing/emails/convite-beta.html','utf8').includes('pedindo o download'),'Invite no longer offers the APK by reply');
 assert.match(markup,/data-read-text[^>]*>Uma experiência que acompanha o livro inteiro: o que você lê, <span class="al-read-mark" data-read-mark="true">o que marca<\/span> e o que quer guardar\./);
 assert.ok((markup.match(/<article style="--al-i:\d"/g)||[]).length>=6,'Stacked resource cards carry their order');
 const css=initial.match(/<style>([\s\S]*?)<\/style>/)[1];

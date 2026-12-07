@@ -15,6 +15,8 @@ function Word({ text }: { text: string }) {
 }
 
 type Props = { cta: string; ctaText: string };
+/** Teste fechado da Play (07/12/2026): o link só abre para quem está na lista de testadores; texto aprovado pelo dono. */
+export const PLAY_TESTING_URL = "https://play.google.com/apps/testing/com.aldus.reader";
 
 export function PressHero({ cta, ctaText }: Props) {
   const root = useRef<HTMLElement>(null);
@@ -184,6 +186,7 @@ export function PressHero({ cta, ctaText }: Props) {
         <p className="al-lead al-press-reveal">Leia, organize e estude. Um lugar para os seus livros — e para tudo o que eles despertam em você.</p>
         <div className="al-hero-actions al-press-reveal"><a href={cta} className="al-button">{ctaText} <span aria-hidden="true">↗</span></a><a className="al-text-link" href="#experiencia">Conhecer o Aldus <span aria-hidden="true">↓</span></a></div>
         <p className="al-hero-note al-press-reveal">Comece pela leitura local, gratuitamente.<br />EPUB, PDF e outros formatos, com o seu jeito de ler.</p>
+        <p className="al-hero-note al-press-reveal"><a className="al-text-link" href={PLAY_TESTING_URL} target="_blank" rel="noopener noreferrer">Recebeu o convite da beta? Instale pela Google Play <span aria-hidden="true">↗</span></a></p>
       </div>
       <div className="al-press-stage" aria-hidden="true">
         <div className="al-press-book">
