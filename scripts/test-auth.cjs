@@ -45,6 +45,7 @@ const { LocalFlashcardRepository } = load('src/data/local/FlashcardRepository.ts
   './flashcardStorage': { flashcardStorage: storage },
   '@/src/domain/types/flashcards': flashcardTypes,
   '@/src/domain/study/flashcardScoring': flashcardScoring,
+  '@/src/domain/study/flashcardAnswers': load('src/domain/study/flashcardAnswers.ts', { '@/src/domain/types/flashcards': flashcardTypes, './flashcardScoring': flashcardScoring }),
   '@react-native-async-storage/async-storage': storage,
   '@/src/domain/study/flashcardSrs': { computeFlashcardSrs: () => ({ interval: 1, repetition: 1, easeFactor: 2.5, dueAt: 0 }) },
 });

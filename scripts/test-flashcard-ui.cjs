@@ -21,7 +21,7 @@ const press=async(renderer,label)=>{const b=button(renderer,label);assert.ok(b,'
 (async()=>{
  const {FlashcardCreateModal}=load('src/presentation/components/flashcards/FlashcardCreateModal.tsx');const deck={id:'deck',title:'Deck'};let saved=[],closed=0,fail=true;
  let renderer;await act(async()=>{renderer=create(React.createElement(FlashcardCreateModal,{visible:true,decks:[deck],palette,onClose:()=>closed++,onSave:async card=>{saved.push(card);if(fail)throw Error('Falha de armazenamento');}}));});
- const inputs=renderer.root.findAllByType('TextInput');assert.equal(inputs.length,3);await act(async()=>{inputs[0].props.onChangeText('Título');inputs[1].props.onChangeText('Uma afirmação longa. '.repeat(30));inputs[2].props.onChangeText('Explicação extensa. '.repeat(40));});
+ await press(renderer,'V ou F');const inputs=renderer.root.findAllByType('TextInput');assert.equal(inputs.length,3);await act(async()=>{inputs[0].props.onChangeText('Título');inputs[1].props.onChangeText('Uma afirmação longa. '.repeat(30));inputs[2].props.onChangeText('Explicação extensa. '.repeat(40));});
  await press(renderer,'Salvar');assert.equal(saved.length,0);assert.ok(text(renderer.root).includes('Selecione conscientemente'));
  await press(renderer,'Prévia (Verso)');assert.ok(text(renderer.root).includes('NÃO SELECIONADO'));await press(renderer,'Edição');await press(renderer,'Falso');
  await press(renderer,'Anexar imagem');assert.equal(picked,1);assert.equal(renderer.root.findAllByType('Image').length,1);await press(renderer,'Remover imagem/desenho');assert.equal(renderer.root.findAllByType('Image').length,0);

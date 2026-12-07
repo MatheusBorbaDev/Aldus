@@ -57,7 +57,12 @@ explicações; retomar não reinicia a sessão. SRS SM-2 existente é preservado
 Persistência por conta @kindle/flashcards.v1:<UUID>, SQLite kv-store kindle-flashcards.db
 no Native e IndexedDB kindle-flashcards/snapshots na Web. Migração copia legado da mesma
 conta sem apagá-lo/sobrescrever o novo. Quota falha explicitamente; oncomplete confirma Web.
-Cartões incompletos exigem revisão antes de uso. Geração local por capítulos/grifos cria
+Tipos (07/12/2026, Estudo 2.0 fase 1): `kind` = `question` | `cloze` | `true-false` | `multiple-choice`; sem `kind` é V/F (tudo o que já
+existia), por isso não houve migração nem chave nova. Pergunta e lacuna: "Mostrar resposta" só vira a ficha na tela (nada gravado) e
+a autoavaliação (Não lembrei / Lembrei em parte / Lembrei com esforço / Lembrei fácil = notas 1–4) é a resposta gravada, sem pontos.
+Alternativas (2–5, embaralhadas uma vez por sessão e guardadas): escolher e confirmar "Tenho certeza" (±10) ou "Talvez" (±5), a
+mesma regra versionada. Lacuna: até 2.000 caracteres e 20 trechos, marcados por toque nas palavras. Tipo desconhecido fica fora do
+estudo. Batalha só recebe V/F (`isBattleReadyFlashcard`). Cartões incompletos exigem revisão antes de uso. Geração local por capítulos/grifos cria
 rascunhos editáveis com origem, sem IA remota/gabarito inventado. Origem exata pelo Reader,
 Anki e sync de cartões/revisões ainda são evoluções, não parte do engine da Library.
 
@@ -162,8 +167,9 @@ contraste AA nas seis paletas e no escuro.
 
 - **Fase 0 — decisões do dono:** pontuação só em V/F e múltipla escolha; sincronizar decks (Política); FSRS como padrão; IA no
   aparelho; dependências novas (`ts-fsrs`, biblioteca de `.apkg`).
-- **Fase 1 (M) Cartão v2:** tipos no domínio, armazenamento v2 que lê o v1 sem apagar, editor com tipos, revisão por tipo, placar
-  só nos objetivos. Testes: migração, conta A/B, rascunho em falha, gabarito oculto antes da resposta.
+- **Fase 1 (M) Cartão v2 — FEITA em 07/12:** tipos no domínio, editor com tipos, revisão por tipo, placar só nos objetivos.
+  Diferença do plano: sem armazenamento v2 — o `kind` é opcional e ausente = V/F, então nada migra (ver §12). `test-flashcard-kinds`;
+  capturas em 320/390 px e 568 px de altura. NÃO TESTADO: Android (só num APK novo).
 - **Fase 2 (M) Do grifo ao cartão:** ação "Estudar", lacuna por toque, origem com âncora, "Ver no livro" com aviso. Modal só
   montado quando aberto no `ReaderScreen`.
 - **Fase 3 (M) Hoje e Caderno do livro:** fila entre decks, limite diário, sessão retomável; caderno por capítulo.

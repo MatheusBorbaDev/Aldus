@@ -1,10 +1,17 @@
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Flashcard, FlashcardEvaluation } from "@/src/domain/types/flashcards";
+import { Flashcard, FlashcardResponse, flashcardKind, isSelfGradedKind } from "@/src/domain/types/flashcards";
 import { AppThemePalette } from "@/src/theme/tokens";
-import { FlashcardCardView } from "./FlashcardCardView";
+import { FlashcardCardView, FlashcardShownAnswer } from "./FlashcardCardView";
 import { FlashcardConfidenceControls } from "./FlashcardConfidenceControls";
+import { FlashcardOptionControls, FlashcardSelfGradeControls } from "./FlashcardAnswerControls";
 import { FlashcardFlip } from "./FlashcardFlip";
 
+/**
+ * Um flashcard da sessão (estudo ou Batalha). V/F e alternativas: a resposta é gravada antes de virar a ficha. Pergunta e lacuna:
+ * "Mostrar resposta" só vira a ficha na tela (nada é gravado); a autoavaliação é a resposta gravada. `showScore` some quando a
+ * sessão só tem tipos autoavaliados (não há pontos a mostrar).
+ */
 export function FlashcardSessionView({
   card,
   answer,
@@ -15,17 +22,24 @@ export function FlashcardSessionView({
   onAnswer,
   onNext,
   palette,
+  showScore = true,
 }: {
   card: Flashcard;
-  answer: FlashcardEvaluation | null;
+  answer: FlashcardShownAnswer | null;
   index: number;
   total: number;
   score: number;
   busy: boolean;
-  onAnswer: (choice: FlashcardEvaluation["choice"]) => void;
+  onAnswer: (response: FlashcardResponse) => void;
   onNext: () => void;
   palette: AppThemePalette;
+  showScore?: boolean;
 }) {
+  const kind = flashcardKind(card) ?? "true-false";
+  const selfGraded = isSelfGradedKind(kind);
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => setRevealed(false), [card.id]);
+  const flipped = !!answer || (selfGraded && revealed);
   return (
     <View style={{ flex: 1, gap: 12, paddingBottom: 16 }}>
       <View style={{ gap: 6 }}>
@@ -33,21 +47,18 @@ export function FlashcardSessionView({
           <Text style={{ color: palette.secondaryText }}>
             Flashcard {index} de {total}
           </Text>
-          <Text style={{ color: palette.text, fontWeight: "700" }}>
-            {score} pontos
-          </Text>
+          {showScore ? (
+            <Text style={{ color: palette.text, fontWeight: "700" }}>
+              {score} pontos
+            </Text>
+          ) : null}
         </View>
         <View accessibilityRole="progressbar" accessibilityLabel="Progresso da sessão" accessibilityValue={{ min: 0, max: total, now: index }} style={{ height: 4, borderRadius: 2, backgroundColor: palette.surfaceSecondary, overflow: "hidden" }}>
           <View style={{ height: 4, width: `${Math.round((index / Math.max(1, total)) * 100)}%`, backgroundColor: palette.accent }} />
         </View>
       </View>
-      <FlashcardFlip revealed={!!answer}>
-        <FlashcardCardView
-          card={card}
-          isFlipped={!!answer}
-          evaluation={answer}
-          palette={palette}
-        />
+      <FlashcardFlip revealed={flipped}>
+        <FlashcardCardView card={card} isFlipped={flipped} evaluation={answer} palette={palette} />
       </FlashcardFlip>
       {answer ? (
         <Pressable
@@ -72,9 +83,25 @@ export function FlashcardSessionView({
                 : "Próximo flashcard"}
           </Text>
         </Pressable>
+      ) : kind === "multiple-choice" ? (
+        <FlashcardOptionControls
+          key={card.id}
+          options={card.options ?? []}
+          disabled={busy}
+          palette={palette}
+          onAnswer={(option, confidence) => onAnswer({ kind: "multiple-choice", option, confidence })}
+        />
+      ) : selfGraded ? (
+        <FlashcardSelfGradeControls
+          revealed={revealed}
+          disabled={busy}
+          palette={palette}
+          onReveal={() => setRevealed(true)}
+          onGrade={(rating) => onAnswer({ kind: "self", rating })}
+        />
       ) : (
         <FlashcardConfidenceControls
-          onSelect={onAnswer}
+          onSelect={(choice) => onAnswer({ kind: "true-false", choice })}
           disabled={busy}
           palette={palette}
         />

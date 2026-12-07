@@ -5,7 +5,7 @@ import {
   Flashcard,
   FlashcardDeck,
   FlashcardChoice,
-  isPlayableFlashcard,
+  isBattleReadyFlashcard,
 } from "@/src/domain/types/flashcards";
 import {
   BattleCount,
@@ -55,11 +55,11 @@ export class RemoteFlashcardBattleRepository {
   }
   async join(deck: FlashcardDeck, cards: Flashcard[], count: BattleCount) {
     const valid = cards.filter(
-      (c) => c.deckId === deck.id && isPlayableFlashcard(c),
+      (c) => c.deckId === deck.id && isBattleReadyFlashcard(c),
     );
     if (!BATTLE_COUNTS.includes(count) || valid.length < count)
       throw new Error(
-        `Escolha outro deck ou uma quantidade menor: este deck tem ${valid.length} flashcards completos.`,
+        `Escolha outro deck ou uma quantidade menor: este deck tem ${valid.length} flashcards de V ou F completos (a Batalha usa só Verdadeiro ou Falso).`,
       );
     // Freeze one identity/JWT for the entire upload -> join, not one identity per step.
     const command = await this.operation();

@@ -12,8 +12,11 @@ import { flashcardsForUser } from "@/src/data/local/FlashcardRepository";
 import {
   Flashcard,
   FlashcardSnapshot,
+  flashcardKind,
+  flashcardKindMeta,
   isPlayableFlashcard,
 } from "@/src/domain/types/flashcards";
+import { clozeFrontText } from "@/src/domain/study/flashcardCloze";
 import { dueCards } from "@/src/domain/study/flashcardSrs";
 import { FlashcardCreateModal } from "@/src/presentation/components/flashcards/FlashcardCreateModal";
 import { AppText, Button, EmptyState, radius, Screen, ScreenHeader, space, touchTarget, typography } from "@/src/ui";
@@ -115,16 +118,19 @@ function DeckContent() {
               </View>
             </View>
           ) : null}
-          {!playable.length && cards.length ? <AppText variant="bodySmall" tone="secondary">Nenhum flashcard está pronto para estudar. Abra um deles e complete os campos e o gabarito.</AppText> : null}
+          {!playable.length && cards.length ? <AppText variant="bodySmall" tone="secondary">Nenhum flashcard está pronto para estudar. Abra um deles e complete o que falta.</AppText> : null}
           {cards.length ? (
             <View style={styles.cards}>
               {cards.map((c) => {
                 const ready = isPlayableFlashcard(c);
+                const kind = flashcardKind(c);
+                const kindLabel = kind ? flashcardKindMeta(kind).short : "Tipo desconhecido";
+                const preview = kind === "cloze" ? clozeFrontText(c.statement ?? "", c.clozes ?? []) : c.statement || c.front;
                 return (
                   <Pressable
                     key={c.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`${c.title || "Flashcard sem título"}. ${ready ? "Pronto. Toque para editar" : "Incompleto. Toque para completar campos e gabarito"}`}
+                    accessibilityLabel={`${c.title || "Flashcard sem título"}. ${kindLabel}. ${ready ? "Pronto. Toque para editar" : "Incompleto. Toque para completar"}`}
                     onPress={() => openCard(c)}
                     android_ripple={{ color: palette.separator }}
                     style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}
@@ -133,7 +139,8 @@ function DeckContent() {
                       <AppText variant="label" numberOfLines={2} style={styles.cardTitle}>{c.title || "Flashcard sem título"}</AppText>
                       <AppText variant="caption" tone={ready ? "success" : "accent"}>{ready ? "✓ Pronto" : "Completar"}</AppText>
                     </View>
-                    <AppText variant="bodySmall" tone="secondary" numberOfLines={3}>{c.statement || c.front}</AppText>
+                    <AppText variant="caption" tone="secondary">{kindLabel}</AppText>
+                    <AppText variant="bodySmall" tone="secondary" numberOfLines={3}>{preview}</AppText>
                   </Pressable>
                 );
               })}

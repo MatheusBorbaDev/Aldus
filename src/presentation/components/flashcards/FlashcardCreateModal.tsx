@@ -17,11 +17,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
+  FLASHCARD_KINDS,
+  FLASHCARD_LIMITS,
   Flashcard,
+  FlashcardCloze,
   FlashcardDeck,
   FlashcardDrawing,
+  FlashcardKind,
+  flashcardKind,
   newFlashcardSource,
+  validateFlashcardContent,
 } from "@/src/domain/types/flashcards";
+import { clozeFrontText, clozeWords, isClozeWordSelected, retainClozes, toggleClozeWord, trimClozeText } from "@/src/domain/study/flashcardCloze";
 import { createFlashcardId } from "@/src/data/local/FlashcardRepository";
 import { FlashcardCardView } from "./FlashcardCardView";
 import { AppThemePalette } from "@/src/theme/tokens";
@@ -55,6 +62,12 @@ export function FlashcardCreateModal({
   const [selectedDeckId, setSelectedDeckId] = useState(
     initialDeckId || decks[0]?.id || "",
   );
+  // Tipo do flashcard (Estudo 2.0, fase 1). Novo começa em "Pergunta"; editar mantém o tipo gravado (sem tipo = V/F).
+  const initialKind = (card?: Flashcard | null): FlashcardKind => (card ? flashcardKind(card) ?? "true-false" : "question");
+  const [kind, setKind] = useState<FlashcardKind>("question");
+  const [clozes, setClozes] = useState<FlashcardCloze[]>([]);
+  const [options, setOptions] = useState<string[]>(["", ""]);
+  const [correctOption, setCorrectOption] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [statement, setStatement] = useState("");
   const [isTrue, setIsTrue] = useState<boolean | null>(null);
@@ -69,6 +82,10 @@ export function FlashcardCreateModal({
     setSelectedDeckId(
       initialCard?.deckId ?? initialDeckId ?? decks[0]?.id ?? "",
     );
+    setKind(initialKind(initialCard));
+    setClozes(initialCard?.clozes ?? []);
+    setOptions(initialCard?.options?.length ? [...initialCard.options] : ["", ""]);
+    setCorrectOption(Number.isInteger(initialCard?.correctOption) ? initialCard!.correctOption! : null);
     setTitle(initialCard?.title ?? "");
     setStatement(initialCard?.statement ?? initialCard?.front ?? "");
     setIsTrue(
@@ -88,6 +105,10 @@ export function FlashcardCreateModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const changed =
+    kind !== initialKind(initialCard) ||
+    JSON.stringify(clozes) !== JSON.stringify(initialCard?.clozes ?? []) ||
+    JSON.stringify(options) !== JSON.stringify(initialCard?.options?.length ? initialCard.options : ["", ""]) ||
+    correctOption !== (Number.isInteger(initialCard?.correctOption) ? initialCard!.correctOption! : null) ||
     title !== (initialCard?.title ?? "") ||
     statement !== (initialCard?.statement ?? initialCard?.front ?? "") ||
     explanation !== (initialCard?.explanation ?? initialCard?.back ?? "") ||
@@ -126,6 +147,10 @@ export function FlashcardCreateModal({
   }, [visible, changed, drawingOpen, navigation]);
 
   const resetForm = () => {
+    setKind("question");
+    setClozes([]);
+    setOptions(["", ""]);
+    setCorrectOption(null);
     setTitle("");
     setStatement("");
     setIsTrue(null);
@@ -189,20 +214,30 @@ export function FlashcardCreateModal({
     }
   };
 
+  // Conteúdo gravado conforme o tipo; campos de outro tipo não vão junto (trocar de tipo no editor não deixa sobra).
+  const content = (): Pick<Flashcard, "kind" | "title" | "statement" | "isTrue" | "explanation" | "clozes" | "options" | "correctOption" | "front" | "back"> => {
+    const cloze = trimClozeText(statement, clozes);
+    const text = kind === "cloze" ? cloze.text : statement.trim();
+    const answer = explanation.trim();
+    const choices = options.map((option) => option.trim());
+    return {
+      kind,
+      title: title.trim() || undefined,
+      statement: text,
+      isTrue: kind === "true-false" && isTrue !== null ? isTrue : undefined,
+      explanation: answer,
+      clozes: kind === "cloze" ? cloze.clozes : undefined,
+      options: kind === "multiple-choice" ? choices : undefined,
+      correctOption: kind === "multiple-choice" && correctOption !== null ? correctOption : undefined,
+      front: kind === "cloze" ? clozeFrontText(cloze.text, cloze.clozes) : text,
+      back: kind === "cloze" ? cloze.text : kind === "multiple-choice" ? choices[correctOption ?? -1] ?? answer : answer,
+    };
+  };
+
   const validate = (): string | null => {
     if (!decks.some((d) => d.id === selectedDeckId))
       return "Selecione um deck de destino.";
-    if (!title.trim()) return "O título é obrigatório.";
-    if (title.trim().length > 240) return "Use até 240 caracteres no título.";
-    if (!statement.trim()) return "A pergunta ou afirmação é obrigatória.";
-    if (statement.trim().length > 20000)
-      return "Use até 20.000 caracteres na afirmação.";
-    if (isTrue === null)
-      return "Selecione conscientemente o gabarito (Verdadeiro ou Falso).";
-    if (!explanation.trim()) return "A explicação no verso é obrigatória.";
-    if (explanation.trim().length > 30000)
-      return "Use até 30.000 caracteres na explicação.";
-    return null;
+    return validateFlashcardContent(content());
   };
 
   const handleSave = async () => {
@@ -222,14 +257,9 @@ export function FlashcardCreateModal({
         ...initialCard,
         id: draftId.current,
         deckId: selectedDeckId,
-        title: title.trim(),
-        statement: statement.trim(),
-        isTrue: isTrue!,
-        explanation: explanation.trim(),
+        ...content(),
         imageUrl: imageUrl.trim() || null,
         drawing,
-        front: statement.trim(),
-        back: explanation.trim(),
         difficulty: initialCard?.difficulty ?? "MEDIUM",
         tags: initialCard?.tags ?? ["manual"],
         status: "approved",
@@ -257,20 +287,19 @@ export function FlashcardCreateModal({
     }
   };
 
+  const previewContent = content();
   const previewCard: Flashcard = {
     id: "preview-card",
     deckId: selectedDeckId,
-    title: title.trim() || "Título de exemplo",
+    ...previewContent,
+    title: title.trim() || (kind === "true-false" ? "Título de exemplo" : undefined),
     statement:
-      statement.trim() ||
-      "Esta é uma afirmação de exemplo para visualizar como o flashcard ficará.",
-    isTrue: isTrue ?? undefined,
+      previewContent.statement ||
+      (kind === "cloze" ? "Escreva o texto e toque nas palavras para escondê-las." : "Escreva o texto para ver como o flashcard ficará."),
     explanation:
-      explanation.trim() || "Aqui aparecerá a explicação detalhada do verso.",
+      previewContent.explanation || (kind === "question" ? "Aqui aparecerá a resposta." : kind === "cloze" ? "" : "Aqui aparecerá a explicação detalhada do verso."),
     imageUrl: imageUrl.trim() || null,
     drawing,
-    front: statement.trim() || "Afirmação",
-    back: explanation.trim() || "Explicação",
     difficulty: "MEDIUM",
     tags: [],
     status: "draft",
@@ -507,9 +536,31 @@ export function FlashcardCreateModal({
               })}
             </ScrollView>
 
+            {/* Tipo do flashcard */}
+            <Text style={[styles.fieldLabel, { color: palette.text }]}>
+              Tipo de flashcard
+            </Text>
+            <View accessibilityRole="radiogroup" style={styles.kindRow}>
+              {FLASHCARD_KINDS.map((item) => {
+                const on = kind === item.kind;
+                return (
+                  <Pressable
+                    key={item.kind}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={item.label}
+                    onPress={() => { setKind(item.kind); setError(null); }}
+                    style={[styles.deckChip, { backgroundColor: on ? palette.accent : palette.surface, borderColor: on ? palette.accent : palette.separator }]}
+                  >
+                    <Text style={[styles.deckChipText, { color: on ? palette.onAccent ?? palette.background : palette.text }]}>{item.short}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
             {/* Título */}
             <Text style={[styles.fieldLabel, { color: palette.text }]}>
-              Título *
+              {kind === "true-false" ? "Título *" : "Título (opcional)"}
             </Text>
             <TextInput
               value={title}
@@ -528,12 +579,16 @@ export function FlashcardCreateModal({
 
             {/* Afirmação / Pergunta */}
             <Text style={[styles.fieldLabel, { color: palette.text }]}>
-              Afirmação (Verdadeiro ou Falso) *
+              {kind === "true-false" ? "Afirmação (Verdadeiro ou Falso) *" : kind === "cloze" ? "Texto *" : "Pergunta *"}
             </Text>
             <TextInput
               value={statement}
-              onChangeText={setStatement}
-              placeholder="Escreva a afirmação que o estudante irá julgar..."
+              accessibilityLabel={kind === "true-false" ? "Afirmação" : kind === "cloze" ? "Texto da lacuna" : "Pergunta"}
+              onChangeText={(value) => {
+                setClozes((current) => retainClozes(statement, value, current));
+                setStatement(value);
+              }}
+              placeholder={kind === "true-false" ? "Escreva a afirmação que o estudante irá julgar..." : kind === "cloze" ? "Escreva ou cole a frase; depois toque nas palavras que quer esconder." : "Ex.: Como Bentinho descreve os olhos de Capitu?"}
               placeholderTextColor={palette.secondaryText}
               multiline
               numberOfLines={3}
@@ -547,7 +602,97 @@ export function FlashcardCreateModal({
               ]}
             />
 
-            {/* Gabarito Consciente */}
+            {kind === "cloze" ? (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.fieldLabel, { color: palette.text }]}>
+                  Toque nas palavras que quer esconder *
+                </Text>
+                {statement.trim().length > FLASHCARD_LIMITS.clozeText ? (
+                  <Text style={[styles.hintText, { color: palette.danger ?? palette.accent }]}>Use até 2.000 caracteres numa lacuna.</Text>
+                ) : !statement.trim() ? (
+                  <Text style={[styles.hintText, { color: palette.secondaryText }]}>As palavras do texto aparecem aqui.</Text>
+                ) : (
+                  <View style={styles.wordWrap}>
+                    {clozeWords(statement).map((word) => {
+                      const hidden = isClozeWordSelected(word, clozes);
+                      return (
+                        <Pressable
+                          key={word.start}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: hidden }}
+                          accessibilityLabel={`${hidden ? "Mostrar" : "Esconder"} ${word.text}`}
+                          onPress={() => {
+                            const next = toggleClozeWord(statement, clozes, word);
+                            if (next) { setClozes(next); setError(null); }
+                            else setError("Use até 20 lacunas num flashcard.");
+                          }}
+                          style={[styles.wordChip, { borderColor: hidden ? palette.accent : palette.separator, backgroundColor: hidden ? palette.accentSoft ?? palette.surfaceSecondary : palette.surface }]}
+                        >
+                          <Text style={{ color: hidden ? palette.accent : palette.text, fontWeight: hidden ? "700" : "400" }}>{word.text}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+                {clozes.length ? (
+                  <Text style={[styles.hintText, { color: palette.secondaryText }]}>Frente: {clozeFrontText(statement, clozes)}</Text>
+                ) : null}
+              </View>
+            ) : null}
+
+            {kind === "multiple-choice" ? (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.fieldLabel, { color: palette.text }]}>
+                  Alternativas * (marque a correta)
+                </Text>
+                {options.map((option, index) => (
+                  <View key={index} style={styles.optionRow}>
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: correctOption === index }}
+                      accessibilityLabel={`Marcar a alternativa ${String.fromCharCode(65 + index)} como correta`}
+                      onPress={() => { setCorrectOption(index); setError(null); }}
+                      style={styles.optionMark}
+                    >
+                      <Ionicons name={correctOption === index ? "checkmark-circle" : "ellipse-outline"} size={24} color={correctOption === index ? palette.accent : palette.secondaryText} />
+                    </Pressable>
+                    <TextInput
+                      value={option}
+                      accessibilityLabel={`Alternativa ${String.fromCharCode(65 + index)}`}
+                      onChangeText={(value) => setOptions((current) => current.map((item, i) => (i === index ? value : item)))}
+                      placeholder={`Alternativa ${String.fromCharCode(65 + index)}`}
+                      placeholderTextColor={palette.secondaryText}
+                      style={[styles.input, styles.optionInput, { color: palette.text, borderColor: palette.separator, backgroundColor: palette.surface }]}
+                    />
+                    {options.length > FLASHCARD_LIMITS.minOptions ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remover a alternativa ${String.fromCharCode(65 + index)}`}
+                        onPress={() => {
+                          setOptions((current) => current.filter((_, i) => i !== index));
+                          setCorrectOption((current) => (current === null || current === index ? null : current > index ? current - 1 : current));
+                        }}
+                        style={styles.optionMark}
+                      >
+                        <Ionicons name="trash-outline" size={20} color={palette.secondaryText} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ))}
+                {options.length < FLASHCARD_LIMITS.maxOptions ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setOptions((current) => [...current, ""])}
+                    style={[styles.truthButton, { backgroundColor: palette.surface, alignSelf: "flex-start" }]}
+                  >
+                    <Text style={{ color: palette.text }}>Adicionar alternativa</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+
+            {/* Gabarito Consciente (só V/F) */}
+            {kind === "true-false" ? (<>
             <Text style={[styles.fieldLabel, { color: palette.text }]}>
               Gabarito oficial *
             </Text>
@@ -606,13 +751,14 @@ export function FlashcardCreateModal({
                 </Text>
               </Pressable>
             </View>
+            </>) : null}
 
             {/* Explicação no verso */}
             <View style={styles.explanationHeader}>
               <Text style={[styles.fieldLabel, { color: palette.text }]}>
-                Explicação no verso *
+                {kind === "true-false" ? "Explicação no verso *" : kind === "question" ? "Resposta *" : kind === "cloze" ? "Nota no verso (opcional)" : "Explicação (opcional)"}
               </Text>
-              {isTrue === false ? (
+              {kind === "true-false" && isTrue === false ? (
                 <Text style={[styles.hintText, { color: palette.accent }]}>
                   Dica: apresente também a informação correta!
                 </Text>
@@ -620,8 +766,9 @@ export function FlashcardCreateModal({
             </View>
             <TextInput
               value={explanation}
+              accessibilityLabel={kind === "question" ? "Resposta" : "Explicação"}
               onChangeText={setExplanation}
-              placeholder="Explique detalhadamente por que a afirmação é verdadeira ou falsa..."
+              placeholder={kind === "true-false" ? "Explique detalhadamente por que a afirmação é verdadeira ou falsa..." : kind === "question" ? "A resposta que você quer lembrar." : "Contexto ou comentário que aparece depois da resposta."}
               placeholderTextColor={palette.secondaryText}
               multiline
               numberOfLines={4}
@@ -759,6 +906,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 6,
   },
+  kindRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  wordWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  wordChip: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
+  optionRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  optionMark: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  optionInput: { flex: 1 },
   explanationHeader: {
     flexDirection: "row",
     justifyContent: "space-between",

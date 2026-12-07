@@ -4,17 +4,17 @@ import {
   Flashcard,
   FlashcardChoice,
   FlashcardDeck,
+  FlashcardResponse,
   FlashcardReviewEvent,
   FlashcardReviewResult,
   FlashcardSnapshot,
   FlashcardStudySession,
+  flashcardKind,
   isPlayableFlashcard,
 } from "@/src/domain/types/flashcards";
 import { computeFlashcardSrs } from "@/src/domain/study/flashcardSrs";
-import {
-  evaluateFlashcardAnswer,
-  FLASHCARD_SCORING_VERSION,
-} from "@/src/domain/study/flashcardScoring";
+import { FLASHCARD_SCORING_VERSION } from "@/src/domain/study/flashcardScoring";
+import { answerFlashcard, normalizeResponse, sessionCopy } from "@/src/domain/study/flashcardAnswers";
 
 export const FLASHCARD_STORAGE_KEY = "@kindle/flashcards.v1";
 const emptySnapshot = (): FlashcardSnapshot => ({
@@ -23,6 +23,9 @@ const emptySnapshot = (): FlashcardSnapshot => ({
   cards: [],
   reviews: [],
 });
+/** O V/F sempre teve título obrigatório; os tipos novos (07/12/2026) podem ficar sem e não ganham "Flashcard" de enfeite. */
+const defaultTitle = (card: Flashcard) =>
+  card.title ?? (flashcardKind(card) === "true-false" ? card.source.chapterTitle || "Flashcard" : undefined);
 const id = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -103,7 +106,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
           ...card,
           statement: card.statement ?? card.front,
           explanation: card.explanation ?? card.back,
-          title: card.title ?? (card.source.chapterTitle || "Flashcard"),
+          title: defaultTitle(card),
           front: card.front || card.statement || "",
           back: card.back || card.explanation || "",
         }));
@@ -115,7 +118,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       ...card,
       statement: card.statement ?? card.front,
       explanation: card.explanation ?? card.back,
-      title: card.title ?? (card.source.chapterTitle || "Flashcard"),
+      title: defaultTitle(card),
       front: card.front || card.statement || "",
       back: card.back || card.explanation || "",
     };
@@ -149,12 +152,14 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       );
       if (!cards.length)
         throw new Error(
-          "Este deck não tem flashcards completos. Cadastre ou edite título, afirmação, gabarito e explicação.",
+          "Este deck não tem flashcards completos. Cadastre um flashcard ou complete os que estão marcados como incompletos.",
         );
+      const sessionId = id("session");
       result = {
-        id: id("session"),
+        id: sessionId,
         deckId,
-        cards: JSON.parse(JSON.stringify(cards)),
+        // Cópia congelada: alternativas embaralhadas uma vez e guardadas, para retomar na mesma ordem.
+        cards: cards.map((card) => sessionCopy(card, sessionId)),
         index: 0,
         answers: [],
         score: 0,
@@ -169,10 +174,11 @@ export class LocalFlashcardRepository implements FlashcardRepository {
     });
     return result;
   }
+  /** Grava a resposta antes de qualquer revelação; repetir a mesma resposta não conta duas vezes. Aceita a escolha V/F antiga. */
   async answerStudy(
     sessionId: string,
     cardId: string,
-    choice: FlashcardChoice,
+    response: FlashcardResponse | FlashcardChoice,
   ): Promise<FlashcardStudySession> {
     let result!: FlashcardStudySession;
     await this.mutate((snapshot) => {
@@ -183,18 +189,11 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       const card = session.cards[session.index];
       if (session.completed || !card || card.id !== cardId)
         throw new Error("Flashcard fora da sequência.");
-      const evaluation = evaluateFlashcardAnswer(card.isTrue!, choice);
-      session.answers.push({ ...evaluation, cardId, answeredAt: Date.now() });
-      session.score += evaluation.points;
+      const { answer, rating } = answerFlashcard(card, normalizeResponse(response));
+      session.answers.push({ ...answer, cardId, answeredAt: Date.now() });
+      session.score += answer.points;
       const current = snapshot.cards.find((c) => c.id === cardId);
       if (current) {
-        const rating = evaluation.isCorrect
-          ? evaluation.confidence === "HIGH"
-            ? 4
-            : 3
-          : evaluation.confidence === "HIGH"
-            ? 1
-            : 2;
         const event: FlashcardReviewEvent = {
           id: `${session.id}:${cardId}`,
           cardId,

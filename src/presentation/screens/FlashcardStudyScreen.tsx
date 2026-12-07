@@ -5,9 +5,14 @@ import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { flashcardsForUser } from "@/src/data/local/FlashcardRepository";
 import {
+  FLASHCARD_SELF_GRADES,
+  FlashcardAnswerResult,
   FlashcardSnapshot,
   FlashcardStudySession,
+  flashcardKind,
+  flashcardTitle,
   isPlayableFlashcard,
+  isSelfGradedKind,
 } from "@/src/domain/types/flashcards";
 import { FLASHCARD_SCORING_DESCRIPTION } from "@/src/domain/study/flashcardScoring";
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
@@ -66,6 +71,14 @@ export function FlashcardStudyScreen() {
   const playable = snapshot?.cards.filter((c) => c.deckId === deckId && isPlayableFlashcard(c)).length ?? 0;
   const start = (fresh = false) => void operate(() => repository.studySession(deckId, fresh || undefined));
   const correct = session?.answers.filter((a) => a.isCorrect).length ?? 0;
+  // Pontos só existem com V/F e alternativas; uma sessão só de pergunta e lacuna não mostra placar.
+  const scored = !!session?.cards.some((c) => !isSelfGradedKind(flashcardKind(c)));
+  const answerLine = (a: FlashcardAnswerResult) => {
+    if (a.kind === "question" || a.kind === "cloze")
+      return FLASHCARD_SELF_GRADES.find((g) => g.rating === a.rating)?.label ?? "Respondido";
+    const result = `${a.isCorrect ? "Acerto" : "Erro"} · ${a.points > 0 ? "+" : ""}${a.points} pontos`;
+    return a.kind === "multiple-choice" ? `${a.confidence === "HIGH" ? "Com certeza" : "Talvez"} · ${result}` : `${a.symbol} · ${result}`;
+  };
   // Durante as perguntas a tela não rola: o cartão ocupa a altura e os botões de resposta ficam sempre ao alcance.
   const answering = !!session && !session.completed && !!card;
   return (
@@ -77,6 +90,7 @@ export function FlashcardStudyScreen() {
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <AppText variant="heading">Estudar flashcards</AppText>
           <AppText variant="bodySmall" tone="secondary">{FLASHCARD_SCORING_DESCRIPTION}</AppText>
+          <AppText variant="bodySmall" tone="secondary">Pergunta e lacuna não valem pontos: depois de ver a resposta, você diz como foi lembrar.</AppText>
           <AppText variant="bodySmall" tone="secondary">
             {playable} flashcards completos. A explicação aparece após responder. Você decide quando avançar.
           </AppText>
@@ -93,7 +107,7 @@ export function FlashcardStudyScreen() {
         <>
           <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <AppText variant="overline" tone="secondary">Sessão concluída</AppText>
-            <AppText variant="display">{session.score} pontos</AppText>
+            {scored ? <AppText variant="display">{session.score} pontos</AppText> : null}
             <AppText variant="bodySmall" tone="secondary">
               {session.answers.length} respostas · {correct} acertos · {session.answers.length - correct} erros
             </AppText>
@@ -106,9 +120,9 @@ export function FlashcardStudyScreen() {
             const answered = session.cards.find((c) => c.id === a.cardId);
             return (
               <View key={a.cardId} style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-                <AppText variant="label">{answered?.title}</AppText>
+                <AppText variant="label">{answered ? flashcardTitle(answered) : ""}</AppText>
                 <AppText variant="bodySmall" tone={a.isCorrect ? "success" : "danger"}>
-                  {a.symbol} · {a.isCorrect ? "Acerto" : "Erro"} · {a.points > 0 ? "+" : ""}{a.points} pontos
+                  {answerLine(a)}
                 </AppText>
                 <AppText variant="bodySmall" tone="secondary">{answered?.explanation}</AppText>
               </View>
@@ -122,11 +136,12 @@ export function FlashcardStudyScreen() {
           index={session.index + 1}
           total={session.cards.length}
           score={session.score}
+          showScore={scored}
           busy={busy}
           palette={palette}
-          onAnswer={(choice) =>
+          onAnswer={(response) =>
             void operate(() =>
-              repository.answerStudy(session.id, card.id, choice),
+              repository.answerStudy(session.id, card.id, response),
             )
           }
           onNext={() =>

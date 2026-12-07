@@ -25,7 +25,7 @@ import {
 } from "@/src/domain/study/flashcardBattle";
 import {
   FlashcardSnapshot,
-  isPlayableFlashcard,
+  isBattleReadyFlashcard,
 } from "@/src/domain/types/flashcards";
 import { FLASHCARD_SCORING_DESCRIPTION } from "@/src/domain/study/flashcardScoring";
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
@@ -160,7 +160,7 @@ function BattleContent() {
   const deck = snapshot?.decks.find((d) => d.id === deckId),
     valid =
       snapshot?.cards.filter(
-        (c) => c.deckId === deckId && isPlayableFlashcard(c),
+        (c) => c.deckId === deckId && isBattleReadyFlashcard(c),
       ) ?? [];
   const showingCard =
     state?.card &&
@@ -204,11 +204,13 @@ function BattleContent() {
             score={state!.me!.score}
             busy={busy}
             palette={palette}
-            onAnswer={(choice) =>
+            onAnswer={(response) => {
+              // A Batalha só recebe Verdadeiro/Falso (`isBattleReadyFlashcard`).
+              if (response.kind !== "true-false") return;
               void operate(() =>
-                flashcardBattles.answer(state!.id!, state!.me!.cursor, choice),
-              )
-            }
+                flashcardBattles.answer(state!.id!, state!.me!.cursor, response.choice),
+              );
+            }}
             onNext={() =>
               void operate(() =>
                 flashcardBattles.advance(state!.id!, state!.me!.cursor),
@@ -236,7 +238,7 @@ function BattleContent() {
               </Text>
               {snapshot?.decks.map((d) =>
                 button(
-                  `${d.id === deckId ? "✓ " : ""}${d.title} · ${snapshot.cards.filter((c) => c.deckId === d.id && isPlayableFlashcard(c)).length} completos`,
+                  `${d.id === deckId ? "✓ " : ""}${d.title} · ${snapshot.cards.filter((c) => c.deckId === d.id && isBattleReadyFlashcard(c)).length} de V ou F completos`,
                   () => setDeckId(d.id),
                 ),
               )}
@@ -254,7 +256,7 @@ function BattleContent() {
               </View>
               {valid.length < count ? (
                 <Text style={{ color: palette.text }}>
-                  Deck insuficiente: {valid.length} completos. Escolha outro
+                  Deck insuficiente: {valid.length} de V ou F completos (a Batalha usa só Verdadeiro ou Falso). Escolha outro
                   deck ou uma quantidade menor.
                 </Text>
               ) : null}

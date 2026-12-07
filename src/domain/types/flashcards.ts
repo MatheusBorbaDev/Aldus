@@ -27,13 +27,14 @@ export interface FlashcardDeck {
 
 export type FlashcardChoice = "XX" | "X" | "CHECK" | "DOUBLE_CHECK";
 export type FlashcardScoringMode = "solo" | "battle";
+export type FlashcardConfidence = "HIGH" | "LOW";
 
 export interface FlashcardChoiceMeta {
   choice: FlashcardChoice;
   symbol: "XX" | "X" | "✓" | "✓✓";
   label: string;
   judgment: boolean;
-  confidence: "HIGH" | "LOW";
+  confidence: FlashcardConfidence;
 }
 
 export const FLASHCARD_CHOICES: FlashcardChoiceMeta[] = [
@@ -67,13 +68,58 @@ export const FLASHCARD_CHOICES: FlashcardChoiceMeta[] = [
   },
 ];
 
+/**
+ * Tipos de flashcard (Estudo 2.0, fase 1, 07/12/2026). Sem `kind` = "true-false": todo flashcard gravado antes desta data é
+ * Verdadeiro/Falso e continua igual. Pergunta e lacuna são autoavaliadas (só a repetição espaçada); V/F e alternativas têm gabarito
+ * e usam o placar versionado.
+ */
+export type FlashcardKind = "question" | "cloze" | "true-false" | "multiple-choice";
+export const FLASHCARD_KINDS: { kind: FlashcardKind; label: string; short: string; badge: string }[] = [
+  { kind: "question", label: "Pergunta e resposta", short: "Pergunta", badge: "PERGUNTA" },
+  { kind: "cloze", label: "Lacuna", short: "Lacuna", badge: "LACUNA" },
+  { kind: "true-false", label: "Verdadeiro ou falso", short: "V ou F", badge: "AFIRMAÇÃO" },
+  { kind: "multiple-choice", label: "Alternativas", short: "Alternativas", badge: "ALTERNATIVAS" },
+];
+
+/** Trecho escondido de uma lacuna, em posições do texto (`start` inclusivo, `end` exclusivo). */
+export interface FlashcardCloze {
+  start: number;
+  end: number;
+}
+
+/** Autoavaliação de pergunta e lacuna. Mesma escala das revisões: 3 e 4 contam como acerto (ver `reviewHistory`). */
+export const FLASHCARD_SELF_GRADES: { rating: 1 | 2 | 3 | 4; label: string }[] = [
+  { rating: 1, label: "Não lembrei" },
+  { rating: 2, label: "Lembrei em parte" },
+  { rating: 3, label: "Lembrei com esforço" },
+  { rating: 4, label: "Lembrei fácil" },
+];
+
+export const FLASHCARD_LIMITS = Object.freeze({
+  title: 240,
+  statement: 20_000,
+  explanation: 30_000,
+  option: 1_000,
+  minOptions: 2,
+  maxOptions: 5,
+  maxClozes: 20,
+  clozeText: 2_000,
+});
+
 export interface Flashcard {
   id: string;
   deckId: string;
+  /** Ausente = "true-false" (gravado antes de 07/12/2026). */
+  kind?: FlashcardKind;
   title?: string;
+  /** Afirmação (V/F), pergunta (pergunta e alternativas) ou texto completo (lacuna). */
   statement?: string;
   isTrue?: boolean;
+  /** Explicação (V/F e alternativas), resposta (pergunta) ou nota opcional (lacuna). */
   explanation?: string;
+  clozes?: FlashcardCloze[];
+  options?: string[];
+  correctOption?: number;
   imageUrl?: string | null;
   drawing?: FlashcardDrawing | null;
   front: string;
@@ -94,16 +140,36 @@ export interface FlashcardEvaluation {
   choice: FlashcardChoice;
   symbol: "XX" | "X" | "✓" | "✓✓";
   userJudgment: boolean;
-  confidence: "HIGH" | "LOW";
+  confidence: FlashcardConfidence;
   isCorrect: boolean;
   points: number;
   mode: FlashcardScoringMode;
 }
 
-export interface FlashcardAnswerResult extends FlashcardEvaluation {
+/** Resposta dada numa sessão, conforme o tipo do flashcard. */
+export type FlashcardResponse =
+  | { kind: "true-false"; choice: FlashcardChoice }
+  | { kind: "multiple-choice"; option: number; confidence: FlashcardConfidence }
+  | { kind: "self"; rating: 1 | 2 | 3 | 4 };
+
+/**
+ * Resposta gravada na sessão. Sem `kind`: V/F (sessões anteriores a 07/12/2026), com `choice`, `symbol` e `userJudgment`.
+ * Alternativas: `option` (na ordem mostrada) e `confidence`. Pergunta/lacuna: `rating` e `points` = 0.
+ */
+export interface FlashcardAnswerResult {
   cardId: string;
   answeredAt: number;
   durationMs?: number;
+  kind?: FlashcardKind;
+  isCorrect: boolean;
+  points: number;
+  mode: FlashcardScoringMode;
+  choice?: FlashcardChoice;
+  symbol?: "XX" | "X" | "✓" | "✓✓";
+  userJudgment?: boolean;
+  confidence?: FlashcardConfidence;
+  option?: number;
+  rating?: 1 | 2 | 3 | 4;
 }
 
 export interface FlashcardReviewEvent {
@@ -140,14 +206,79 @@ export interface FlashcardStudySession {
   createdAt: number;
 }
 
+const KINDS = new Set<FlashcardKind>(FLASHCARD_KINDS.map(item => item.kind));
+
+/** Tipo do flashcard; `null` para um tipo que esta versão não conhece (gravado por uma versão mais nova): fica fora do estudo. */
+export function flashcardKind(card: Pick<Flashcard, "kind">): FlashcardKind | null {
+  if (card.kind === undefined) return "true-false";
+  return KINDS.has(card.kind) ? card.kind : null;
+}
+
+export const isSelfGradedKind = (kind: FlashcardKind | null) => kind === "question" || kind === "cloze";
+export const flashcardKindMeta = (kind: FlashcardKind) => FLASHCARD_KINDS.find(item => item.kind === kind)!;
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** Lacunas válidas: dentro do texto, em ordem, sem sobreposição e sem esconder só espaços. */
+export function validFlashcardClozes(statement: string, clozes: unknown): clozes is FlashcardCloze[] {
+  if (!Array.isArray(clozes) || !clozes.length || clozes.length > FLASHCARD_LIMITS.maxClozes) return false;
+  let previous = -1;
+  for (const cloze of clozes as FlashcardCloze[]) {
+    if (!cloze || !Number.isInteger(cloze.start) || !Number.isInteger(cloze.end)) return false;
+    if (cloze.start < 0 || cloze.end > statement.length || cloze.start >= cloze.end || cloze.start < previous) return false;
+    if (!statement.slice(cloze.start, cloze.end).trim()) return false;
+    previous = cloze.end;
+  }
+  return true;
+}
+
+/**
+ * Confere o conteúdo pelo tipo e devolve o motivo em português, ou `null` quando o flashcard está completo. Mesma regra no editor
+ * e no estudo: V/F exige título, afirmação, gabarito escolhido e explicação (como antes); pergunta exige pergunta e resposta; lacuna,
+ * texto e ao menos um trecho escondido; alternativas, pergunta, 2 a 5 alternativas diferentes e a correta marcada.
+ */
+export function validateFlashcardContent(card: Partial<Flashcard>): string | null {
+  const kind = flashcardKind(card);
+  if (!kind) return "Este tipo de flashcard não é aceito nesta versão do Aldus.";
+  const title = text(card.title), statement = text(card.statement), explanation = text(card.explanation);
+  if (title.length > FLASHCARD_LIMITS.title) return "Use até 240 caracteres no título.";
+  if (statement.length > FLASHCARD_LIMITS.statement) return "Use até 20.000 caracteres no texto do flashcard.";
+  if (explanation.length > FLASHCARD_LIMITS.explanation) return "Use até 30.000 caracteres na resposta ou explicação.";
+  if (kind === "true-false") {
+    if (!title) return "O título é obrigatório.";
+    if (!statement) return "A afirmação é obrigatória.";
+    if (typeof card.isTrue !== "boolean") return "Selecione conscientemente o gabarito (Verdadeiro ou Falso).";
+    if (!explanation) return "A explicação no verso é obrigatória.";
+    return null;
+  }
+  if (kind === "question") {
+    if (!statement) return "Escreva a pergunta.";
+    if (!explanation) return "Escreva a resposta.";
+    return null;
+  }
+  if (kind === "cloze") {
+    if (!statement) return "Escreva o texto da lacuna.";
+    if (statement.length > FLASHCARD_LIMITS.clozeText) return "Use até 2.000 caracteres numa lacuna.";
+    if (!validFlashcardClozes(card.statement ?? "", card.clozes)) return "Toque em pelo menos uma palavra para escondê-la.";
+    return null;
+  }
+  if (!statement) return "Escreva a pergunta.";
+  const options = Array.isArray(card.options) ? card.options.map(text) : [];
+  if (options.length < FLASHCARD_LIMITS.minOptions || options.length > FLASHCARD_LIMITS.maxOptions) return "Use de 2 a 5 alternativas.";
+  if (options.some(option => !option)) return "Preencha todas as alternativas ou remova as vazias.";
+  if (options.some(option => option.length > FLASHCARD_LIMITS.option)) return "Use até 1.000 caracteres em cada alternativa.";
+  if (new Set(options.map(option => option.toLocaleLowerCase("pt-BR"))).size !== options.length) return "As alternativas precisam ser diferentes.";
+  if (!Number.isInteger(card.correctOption) || card.correctOption! < 0 || card.correctOption! >= options.length) return "Marque a alternativa correta.";
+  return null;
+}
+
 export function isPlayableFlashcard(card: Flashcard): boolean {
-  return (
-    card.status === "approved" &&
-    typeof card.isTrue === "boolean" &&
-    !!card.title?.trim() &&
-    !!flashcardStatement(card) &&
-    !!flashcardExplanation(card)
-  );
+  return card.status === "approved" && validateFlashcardContent(card) === null;
+}
+
+/** A Batalha só conhece Verdadeiro/Falso (o servidor guarda o gabarito `isTrue`): os outros tipos nunca são enviados a ela. */
+export function isBattleReadyFlashcard(card: Flashcard): boolean {
+  return flashcardKind(card) === "true-false" && isPlayableFlashcard(card);
 }
 
 export interface FlashcardGenerationOptions {

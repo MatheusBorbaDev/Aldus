@@ -79,6 +79,7 @@ const FEATURES = [
   { id: 'import-reattach', pedido: 'Acervo etapa 2: reanexar o mesmo arquivo', markers: ['Livro restaurado'] },
   // Estudo
   { id: 'study-flashcard-from-highlight', pedido: 'Onda A1: flashcard a partir do grifo', markers: ['Criar flashcard deste grifo'] },
+  { id: 'study-flashcard-kinds', pedido: '07/12: Estudo 2.0 fase 1, flashcards de pergunta, lacuna, V ou F e alternativas', markers: ['Toque nas palavras que quer esconder', 'Lembrei com esforço', 'Marque a alternativa correta.', 'Mostrar resposta'] },
   { id: 'study-pinned', pedido: 'FASE 3 A1: fixar trechos', markers: ['Fixar trecho', 'Desafixar trecho', 'Fixado · '] },
   { id: 'study-all-annotations', pedido: 'FASE 3 A2: todas as anotações', markers: ['Todas as anotações', 'Buscar em trechos, notas e livros'], routes: ['annotations'] },
   { id: 'reading-diary', pedido: 'FASE 3 B1: diário de leitura', markers: ['Diário de leitura', 'Mostrar minutos de leitura'], routes: ['diary'] },

@@ -2,6 +2,7 @@ import {
   Flashcard,
   FlashcardChoice,
   FlashcardDeck,
+  FlashcardResponse,
   FlashcardReviewEvent,
   FlashcardReviewResult,
   FlashcardSnapshot,
@@ -28,7 +29,7 @@ export interface FlashcardRepository {
   answerStudy(
     sessionId: string,
     cardId: string,
-    choice: FlashcardChoice,
+    response: FlashcardResponse | FlashcardChoice,
   ): Promise<FlashcardStudySession>;
   advanceStudy(
     sessionId: string,
