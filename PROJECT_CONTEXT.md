@@ -209,7 +209,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   não obteve resposta da página da UFRGS na 1ª leitura (rever em alguns dias); NÃO TESTADO logado no app nem no Android (precisa APK).
 - **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); Um dia de intervalo entre levas, conferindo Spam/Postmaster. 01/12: leva 1 com 10/10 entregues, 3 aberturas e 1 clique (podem incluir acessos automáticos), 0 devoluções; Postmaster: spam 0%, DKIM e DMARC 100% (dias com dados). Leva 2 ENVIADA em 01/12 às 08:11 (campanha #3, lista #7, texto novo; 10/10 enviados), autorizada pelo dono. PENDENTE: acompanhar a #3 e a leva 3 (10 pessoas, com outro sim).
 - **Google Play (04/12):** app criado (id 4976019747466482209), declarações e ficha prontas, faixa Alpha com a lista "Testadores Aldus" (35).
-  PENDENTE: o dono envia `android/app/build/outputs/bundle/release/app-release.aab` (v23) em "Criar nova versão" e manda para revisão; depois, 14 dias
+  v23 LIBERADA aos testadores em 04/12 15:39 (dono enviou). Próxima atualização: v24 (sem ACTIVITY_RECOGNITION), AAB ainda não gerado. PENDENTE: 14 dias
   com 12+ testadores ativos antes de pedir produção. Conta pessoal; verificação de desenvolvedor não conferida. Conta de revisão sem professor aprovado.
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
   (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) conta completa no Android Developer Console
@@ -304,6 +304,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **07/12** — Play recusava a versão sem declaração de saúde por causa de `ACTIVITY_RECOGNITION` (do expo-sensors). Permissão removida do manifesto
+  e do app.json; o anti-enjoo não pede mais permissão (sensores de movimento não precisam). versionCode 24; `test-platform-security` e o portão do APK cobrem.
 - **04/12** — Play: app `com.aldus.reader` criado; Conteúdo do app completo (Livre/PEGI 3, 13+, segurança dos dados pela Política 0.23, conta de revisão
   `revisao.play@` confirmada no banco), ficha com ícone, capa e 5 capturas; faixa "Teste fechado - Alpha" com 35 testadores (Gmail; 3 não-Google recusados).
   AAB v23 (`build:aab:local`) gerado e assinado; o envio do AAB e a revisão ficam com o dono (arquivo > 10 MB). Perfil de comerciante corrigido.
@@ -313,5 +315,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   do `audit fix` (npm 11) quebrava o npm 10 dela; refeito só com `ws`/`node-forge`/`fast-xml-parser`, publicado em `406db99`.
 - **03/12** — Histórico do armazenamento no Admin: retrato por dia gravado na consulta do painel (`aldus_storage_daily`, `aldus_admin_storage_history`),
   sem estimar antes nem nos dias sem consulta; testado em PGlite (`test-storage-history`). Migration APLICADA (ledger `20261203160946`) e conferida.
-- **03/12** — Bugs (pedido do dono): PDF WEB 04 (motivo em português, `pdfFailure.ts`), GRIFO 03 (`studyBreaks` no ajuste do trecho) e `npm audit fix`
-  sem `--force` (7 → 4 moderados, sem o alto). Testes novos: `test-pdf-failure` (pdf.js real) e `test-highlight-blocks-web` (Chromium). Android NÃO TESTADO.

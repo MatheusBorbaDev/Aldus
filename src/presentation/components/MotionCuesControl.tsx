@@ -19,10 +19,8 @@ export function MotionCuesControl({ color }: { color: string }) {
   try {
    const sensor = await motionSensor();
    if (!await sensor.isAvailableAsync()) { setStatus("unavailable", "DeviceMotion indisponível neste aparelho/build. Não foram recebidos dados de movimento."); return; }
-   let permission = await sensor.getPermissionsAsync();
-   if (!permission.granted && permission.canAskAgain) permission = await sensor.requestPermissionsAsync();
-   if (permission.granted) { setStatus("checking", "Aguardando dados de movimento…"); setEnabled(true); }
-   else setStatus("unavailable", "Permissão de movimento negada. Revise as permissões do app nas configurações do Android.");
+   // 07/12/2026: sem pedir "atividade física" (ACTIVITY_RECOGNITION, removida do manifesto para a Play): os sensores de movimento não precisam dela.
+   setStatus("checking", "Aguardando dados de movimento…"); setEnabled(true);
   } catch { setStatus("unavailable", "Sensores indisponíveis neste aplicativo."); }
   finally { setBusy(false); }
  };

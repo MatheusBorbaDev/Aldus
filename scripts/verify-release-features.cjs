@@ -221,6 +221,7 @@ function checkApk(apk) {
       const badging = cp.execFileSync(aapt, ['dump', 'badging', apk], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
       const tree = cp.execFileSync(aapt, ['dump', 'xmltree', apk, 'AndroidManifest.xml'], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
       if (/SYSTEM_ALERT_WINDOW/.test(badging)) missing.push('manifesto: permissão SYSTEM_ALERT_WINDOW de volta no release');
+      if (/ACTIVITY_RECOGNITION/.test(badging)) missing.push('manifesto: permissão ACTIVITY_RECOGNITION de volta (a Play passa a exigir a declaração de saúde)');
       if (/application-debuggable/.test(badging)) missing.push('manifesto: APK depurável');
       if (!/android:allowBackup\([^)]*\)=\(type 0x12\)0x0/.test(tree)) missing.push('manifesto: allowBackup não está desligado');
       if (!/android:dataExtractionRules/.test(tree)) missing.push('manifesto: dataExtractionRules ausente (transferência entre aparelhos)');

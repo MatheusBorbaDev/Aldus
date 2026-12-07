@@ -49,10 +49,8 @@ export function useMotionCues() {
     sensor = await motionSensor();
     const deviceMotion = await sensor.isAvailableAsync();
     motionDiagnostic(sessionId, "availability", { deviceMotion });
-    if (!deviceMotion) return false;
-    const permission = (await sensor.getPermissionsAsync()).granted;
-    motionDiagnostic(sessionId, "permission", { permission });
-    return permission;
+    // Sem permissão: o acelerômetro e a orientação não pedem ACTIVITY_RECOGNITION (removida do manifesto em 07/12/2026).
+    return deviceMotion;
    },
    subscribe: receive => {
     sensor.setUpdateInterval(MOTION.intervalMs);

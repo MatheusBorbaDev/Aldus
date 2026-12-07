@@ -7,11 +7,15 @@ const cp = require('node:child_process');
 // Android: "sobrepor a outros apps" removido do release (o build de depuração mantém para o menu do desenvolvedor).
 const manifest = fs.readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
 assert.match(manifest, /<uses-permission android:name="android\.permission\.SYSTEM_ALERT_WINDOW" tools:node="remove"\/>/);
+// 07/12/2026: a Play exigia a declaração de app de saúde por causa de ACTIVITY_RECOGNITION (vinda do expo-sensors); o anti-enjoo não precisa dela.
+assert.match(manifest, /<uses-permission android:name="android\.permission\.ACTIVITY_RECOGNITION" tools:node="remove"\/>/);
+for (const file of ['src/presentation/components/MotionCuesControl.tsx', 'src/presentation/motion/useMotionCues.ts'])
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /PermissionsAsync/, `${file} não pede permissão de movimento`);
 assert.match(manifest, /xmlns:tools="http:\/\/schemas\.android\.com\/tools"/);
 assert.match(fs.readFileSync('android/app/src/debug/AndroidManifest.xml', 'utf8'), /SYSTEM_ALERT_WINDOW/, 'depuração continua com o menu do desenvolvedor');
 assert.doesNotMatch(manifest, /usesCleartextTraffic="true"/, 'release sem tráfego HTTP sem criptografia');
 const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo.android;
-assert.deepEqual(app.blockedPermissions, ['android.permission.SYSTEM_ALERT_WINDOW'], 'app.json espelha o manifesto');
+assert.deepEqual(app.blockedPermissions, ['android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.ACTIVITY_RECOGNITION'], 'app.json espelha o manifesto');
 assert.ok(!(app.permissions ?? []).includes('android.permission.SYSTEM_ALERT_WINDOW'));
 
 // Backup desligado (decisão do dono, 16/11/2026): sessão de login e biblioteca local fora do backup na nuvem e da transferência
