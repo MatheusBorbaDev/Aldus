@@ -157,7 +157,7 @@ const copy=answers.sessionCopy(mc,'s1');assert.equal(copy.options[copy.correctOp
  assert.equal(flashcardSourceAnchor({source:{...fromPassage.source,anchor:{...passageAnchor,end:1}}}),null,'Âncora corrompida não leva a lugar nenhum');
  assert.equal(flashcardSourceAnchor({source:{...fromPassage.source,bookId:null}}),null);
  const bookDeck=newBookDeck({id:'dom',title:'  '},'bd',1);assert.equal(bookDeck.title,'Grifos: Livro');assert.equal(bookDeckFor([deck,bookDeck],{id:'dom',title:'x'}),bookDeck);assert.equal(bookDeckFor([deck],{id:'dom',title:'x'}),null);
- jump.requestReaderJump('dom',passageAnchor);assert.equal(jump.takeReaderJump('outro'),null,'Pedido é só do livro certo');assert.deepEqual(jump.takeReaderJump('dom'),passageAnchor);assert.equal(jump.takeReaderJump('dom'),null,'O salto acontece uma vez');
+ jump.requestReaderJump('dom',passageAnchor);assert.equal(jump.takeReaderJump('outro'),null,'Pedido é só do livro certo');assert.deepEqual(jump.takeReaderJump('dom'),passageAnchor);assert.equal(jump.takeReaderJump('dom'),null,'O salto acontece uma vez');jump.requestReaderJump('dom',passageAnchor,1000);assert.equal(jump.takeReaderJump('dom',1000+jump.READER_JUMP_TTL_MS+1),null,'Pedido que o leitor não recebeu logo expira');assert.equal(jump.takeReaderJump('dom'),null);
  storage.clear();studyRepository=new LocalFlashcardRepository();await studyRepository.createDeck(deck);await studyRepository.createCards([{...fromPassage,deckId:'deck',clozes:[{start:9,end:16}]}]);
  await act(async()=>r=create(React.createElement(FlashcardStudyScreen)));await press(byText(r,'Iniciar estudo'),'Iniciar');
  assert.equal(byLabel(r,'Ver no livro'),undefined,'Frente não entrega o trecho');await press(byLabel(r,'Mostrar resposta'),'Mostrar');

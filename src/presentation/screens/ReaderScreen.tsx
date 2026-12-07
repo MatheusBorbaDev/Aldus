@@ -203,8 +203,8 @@ export function ReaderScreen({ bookId }: Props) {
     } else if (flashcardJump.current) {
       // Trecho de um flashcard que não pôde ser localizado com segurança: o leitor fica onde está e o aviso aparece no painel.
       flashcardJump.current = false;
-      setStudyFeedback(result.status === "ambiguous" ? "Há mais de um trecho igual ao deste flashcard neste livro. O leitor não foi movido."
-        : result.status === "missing" ? "O trecho deste flashcard não foi encontrado nesta edição. O leitor não foi movido." : result.message ?? "Não foi possível localizar o trecho deste flashcard.");
+      setStudyFeedback(result.status === "ambiguous" ? "Há mais de um trecho igual a este neste livro. O leitor não foi movido."
+        : result.status === "missing" ? "Este trecho não foi encontrado nesta edição. O leitor não foi movido." : result.message ?? "Não foi possível localizar este trecho.");
       setStudyVisible(true);
     } else setStudyFeedback(result.status === "ambiguous" ? "Há mais de um trecho correspondente. A nota permanece disponível; o leitor não foi movido." : result.status === "missing" ? "O trecho não foi encontrado nesta edição. A nota permanece disponível." : result.message ?? "Não foi possível localizar o trecho.");
   }, []);
@@ -1097,7 +1097,7 @@ export function ReaderScreen({ bookId }: Props) {
     const anchor = takeReaderJump(bookId);
     if (!anchor) return;
     if (anchor.kind === "epub-text" && !textReader) {
-      setStudyFeedback("Este flashcard veio de um trecho da Leitura Livre. Abra a Leitura Livre para ir até ele.");
+      setStudyFeedback("Este trecho é da Leitura Livre. Abra a Leitura Livre para ir até ele.");
       setStudyVisible(true);
       return;
     }

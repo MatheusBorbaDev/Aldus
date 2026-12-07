@@ -80,7 +80,7 @@ const FEATURES = [
   // Estudo
   { id: 'study-flashcard-from-highlight', pedido: 'Onda A1: flashcard a partir do grifo', markers: ['Criar flashcard deste grifo'] },
   { id: 'study-flashcard-kinds', pedido: '07/12: Estudo 2.0 fase 1, flashcards de pergunta, lacuna, V ou F e alternativas', markers: ['Toque nas palavras que quer esconder', 'Lembrei com esforço', 'Marque a alternativa correta.', 'Mostrar resposta'] },
-  { id: 'study-passage-flashcard', pedido: '07/12: Estudo 2.0 fase 2, do trecho ao flashcard e Ver no livro', markers: ['Estudar este trecho', 'Ver no livro', 'O trecho deste flashcard não foi encontrado nesta edição'] },
+  { id: 'study-passage-flashcard', pedido: '07/12: Estudo 2.0 fase 2, do trecho ao flashcard e Ver no livro', markers: ['Estudar este trecho', 'Ver no livro', 'Este trecho não foi encontrado nesta edição'] },
   { id: 'study-today', pedido: '07/12: Estudo 2.0 fase 3, fila Hoje entre decks com limite diário e sessão retomável', markers: ['Limite por dia', 'Uma fila só, com todos os decks', 'pelo seu ritmo medido'], routes: ['study/today'] },
   { id: 'study-notebook', pedido: '07/12: Estudo 2.0 fase 3, Caderno do livro por capítulo com o capítulo em uma frase', markers: ['O capítulo em uma frase', 'Seus livros', 'Mostrar capítulos sem anotações'], routes: ['notebook/[bookId]'] },
   { id: 'study-pinned', pedido: 'FASE 3 A1: fixar trechos', markers: ['Fixar trecho', 'Desafixar trecho', 'Fixado · '] },

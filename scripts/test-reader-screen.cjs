@@ -108,7 +108,7 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  await act(async()=>getDoc().props.onEpubPageInfo(restored));assert.equal(getDoc().props.epubPage,37);assert.equal(getDoc().props.initialRestorePending,false);assert.equal(writes.at(-1).cfiPosition,location);
  const committed=writes.length;for(let i=0;i<4;i++)await act(async()=>getDoc().props.onEpubPageInfo({...restored,origin:'LAYOUT_RECALC'}));assert.equal(writes.length,committed);
  if(!baseline&&!finalizationBaseline){const go=getDoc().props.studyRequest;assert.equal(go.type,'studyNavigate');assert.deepEqual(go.anchor,jumpAnchor);assert.equal(jump.takeReaderJump('anchor-cold'),null,'one jump only');
-  await act(async()=>getDoc().props.onStudyResult({id:go.id,status:'missing'}));const warned=renderer.root.findByType('StudyBookmarksPanel');assert.match(warned.props.feedback,/flashcard não foi encontrado/,'a missing trecho warns and does not move');assert.equal(getDoc().props.epubPage,37);
+  await act(async()=>getDoc().props.onStudyResult({id:go.id,status:'missing'}));const warned=renderer.root.findByType('StudyBookmarksPanel');assert.match(warned.props.feedback,/Este trecho não foi encontrado nesta edição/,'a missing trecho warns and does not move');assert.equal(getDoc().props.epubPage,37);
   await act(async()=>warned.props.onClose());}
  // Only an explicit selection opens the highlight composer; capturing a marker is separate.
  await act(async()=>renderer.root.findByType('ReaderControls').props.onStudy());

@@ -309,7 +309,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **07/12** — Estudo 2.0 fase 3b, Caderno do livro: por capítulo na ordem do livro, grifos e notas (tocar vai ao trecho), flashcards e "o capítulo
   em uma frase" (300 caracteres, no snapshot de estudo); "Revisar N de hoje" só do livro; "Seus livros" na aba Estudo. `test-book-notebook`;
-  capturas 320/390. Sem push ainda (falta `verify:publish`).
+  capturas 320/390. Revisão: ida ao trecho expira em 2 min (`readerJump`); avisos do leitor sem "flashcard". Sem push ainda.
 - **07/12** — Estudo 2.0 fase 3a, "Hoje": fila única com o que vence até o fim do dia em todos os decks, limite diário (10–100, padrão 20),
   sessão retomável no dia e refeita no seguinte, "revisar mais" só pedindo; deck e porquê de cada flashcard; tempo medido por resposta e
   estimativa só com 10+ medidas. Sessões `@hoje`/`@livro:<id>` no mesmo armazenamento. `test-study-today`; capturas 320/390.
