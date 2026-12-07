@@ -15,6 +15,8 @@ import {
   isSelfGradedKind,
 } from "@/src/domain/types/flashcards";
 import { FLASHCARD_SCORING_DESCRIPTION } from "@/src/domain/study/flashcardScoring";
+import { flashcardSourceAnchor } from "@/src/domain/study/passageFlashcard";
+import { requestReaderJump } from "@/src/presentation/services/readerJump";
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
 import { AppText, Button, radius, Screen, ScreenHeader, space } from "@/src/ui";
 
@@ -81,6 +83,9 @@ export function FlashcardStudyScreen() {
   };
   // Durante as perguntas a tela não rola: o cartão ocupa a altura e os botões de resposta ficam sempre ao alcance.
   const answering = !!session && !session.completed && !!card;
+  // "Ver no livro": a sessão fica gravada; voltar do leitor retoma no mesmo flashcard.
+  const source = card ? flashcardSourceAnchor(card) : null;
+  const openSource = source ? () => { requestReaderJump(source.bookId, source.anchor); router.push({ pathname: "/reader/[bookId]", params: { bookId: source.bookId } }); } : undefined;
   return (
     <Screen scroll={!answering} header={<ScreenHeader title={deck?.title ?? "Estudo"} back backLabel="Voltar" fallbackHref="/study" />}>
       {error ? <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">{error}</AppText> : null}
@@ -137,6 +142,7 @@ export function FlashcardStudyScreen() {
           total={session.cards.length}
           score={session.score}
           showScore={scored}
+          onOpenSource={openSource}
           busy={busy}
           palette={palette}
           onAnswer={(response) =>

@@ -1,3 +1,5 @@
+import type { ReadingAnchor } from "./readingAnchor";
+
 export type FlashcardDifficulty = "EASY" | "MEDIUM" | "HARD";
 export type FlashcardStatus = "draft" | "approved" | "archived";
 export type FlashcardSourceKind =
@@ -12,6 +14,8 @@ export interface FlashcardSource {
   prefix: string | null;
   suffix: string | null;
   sourcePage: number | null;
+  /** Âncora do trecho no leitor (Estudo 2.0, fase 2, 07/12/2026), para "Ver no livro". Ausente nos flashcards anteriores. */
+  anchor?: ReadingAnchor | null;
 }
 
 export interface FlashcardDeck {

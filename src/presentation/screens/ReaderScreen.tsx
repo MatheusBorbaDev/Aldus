@@ -96,6 +96,8 @@ import { useReaderMenuFocus, useReaderShortcuts } from "@/src/presentation/hooks
 import { ReaderShortcutsModal } from "@/src/presentation/components/reader/ReaderShortcutsModal";
 import { ReaderSidePanel } from "@/src/presentation/components/reader/ReaderSidePanel";
 import { ReaderFocusStyles } from "@/src/presentation/components/reader/ReaderFocusStyles";
+import { PassageFlashcardComposer, StudyPassage } from "@/src/presentation/components/flashcards/PassageFlashcardComposer";
+import { takeReaderJump } from "@/src/presentation/services/readerJump";
 import {
   epubDiagnosticConsole as console,
   markEpubOpenEvent,
@@ -159,6 +161,10 @@ export function ReaderScreen({ bookId }: Props) {
   const [pdfWordRequest, setPdfWordRequest] = useState<PdfWordRequest | null>(null);
   const pdfWordId = useRef<number | null>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
+  // "Estudar este trecho" (Estudo 2.0, fase 2): o editor de flashcards só é montado enquanto há um trecho escolhido.
+  const [flashcardPassage, setFlashcardPassage] = useState<StudyPassage | null>(null);
+  // "Ver no livro": a navegação veio de um flashcard; um trecho não encontrado avisa com o texto do flashcard e abre o painel.
+  const flashcardJump = useRef(false);
   const [quoteCard, setQuoteCard] = useState<string | null>(null);
   const handlePdfWord = useCallback((id: number, found: PdfWordFound | null) => {
     if (pdfWordId.current !== id) return;
@@ -192,7 +198,14 @@ export function ReaderScreen({ bookId }: Props) {
       try { setStudyAnchor(parseReadingAnchor(result.anchor)); setStudySelectionCaptured(studySelectionIntent.current); setStudyFeedback(null); setStudySelecting(false); setStudyVisible(true); setStudyRequest({ id: result.id, type: "studySelection", enabled: false }); }
       catch { setStudyFeedback("A localização recebida não é válida. Capture novamente."); }
     } else if (result.status === "exact" || result.status === "relocated") {
+      flashcardJump.current = false;
       setStudyVisible(false); setStudyFeedback(null);
+    } else if (flashcardJump.current) {
+      // Trecho de um flashcard que não pôde ser localizado com segurança: o leitor fica onde está e o aviso aparece no painel.
+      flashcardJump.current = false;
+      setStudyFeedback(result.status === "ambiguous" ? "Há mais de um trecho igual ao deste flashcard neste livro. O leitor não foi movido."
+        : result.status === "missing" ? "O trecho deste flashcard não foi encontrado nesta edição. O leitor não foi movido." : result.message ?? "Não foi possível localizar o trecho deste flashcard.");
+      setStudyVisible(true);
     } else setStudyFeedback(result.status === "ambiguous" ? "Há mais de um trecho correspondente. A nota permanece disponível; o leitor não foi movido." : result.status === "missing" ? "O trecho não foi encontrado nesta edição. A nota permanece disponível." : result.message ?? "Não foi possível localizar o trecho.");
   }, []);
   useEffect(() => {
@@ -1075,6 +1088,22 @@ export function ReaderScreen({ bookId }: Props) {
   useReaderMenuFocus(desktopReader && bookStatus === "ready", controlsVisible && !studySelecting, useCallback(() => setControlsVisible(true), [setControlsVisible]));
   useEffect(() => { setShortcutsVisible(false); setScrollRequest(null); setPdfVisiblePages(1); }, [bookId]);
 
+  // "Ver no livro" (Estudo 2.0, fase 2): só depois que o livro abriu e a posição salva foi restaurada, vai uma vez ao trecho
+  // pedido pelo flashcard, pelo mesmo caminho de um grifo do painel (aviso quando o trecho some ou se repete).
+  const readyForJump = textReader ? reflowRestoreState === "inactive" && epubTotalPages > 0 : isPdf && pdfTotalPages > 0;
+  // Antes dos retornos de "carregando" e "erro": a ordem dos hooks não pode mudar entre renderizações.
+  useEffect(() => {
+    if (!readyForJump) return;
+    const anchor = takeReaderJump(bookId);
+    if (!anchor) return;
+    if (anchor.kind === "epub-text" && !textReader) {
+      setStudyFeedback("Este flashcard veio de um trecho da Leitura Livre. Abra a Leitura Livre para ir até ele.");
+      setStudyVisible(true);
+      return;
+    }
+    flashcardJump.current = anchor.kind === "epub-text";
+    navigateToAnchor(anchor);
+  }, [readyForJump, bookId]);
   if (bookStatus === "loading") {
     return (
       <View
@@ -1185,6 +1214,12 @@ export function ReaderScreen({ bookId }: Props) {
     // A text location (Leitura Livre) cannot be shown in the PDF Original.
     if (!textReader) { setStudyFeedback("Este marcador é um trecho da Leitura Livre. Abra a Leitura Livre para ir até ele."); return; }
     setStudyLoading(true); setStudyRequest({ id: ++studySequence.current, type: "studyNavigate", anchor });
+  };
+  const studySelection = () => {
+    const anchor = selectionPopup?.anchor; if (!anchor || selectionPopup?.busy) return;
+    const text = readableQuote(anchor.quote, selectionPopup?.text);
+    closeSelectionPopup();
+    setFlashcardPassage({ anchor, text, chapterTitle: chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null });
   };
   const openMarkings = () => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyVisible(true); setStudyAnchor(null); setStudyFeedback(null); };
   const desktopTabs = sideTabs(readerChapterItems.length > 0, textReader);
@@ -1358,9 +1393,12 @@ export function ReaderScreen({ bookId }: Props) {
         {studySelecting ? <View style={{ position: "absolute", bottom: Math.max(insets.bottom, 12) + 64, left: 16, right: 16, zIndex: 30, backgroundColor: activePalette.panel, padding: 12, borderRadius: 8 }}><Text style={{ color: activePalette.text }}>{Platform.OS === "web" ? "Arraste sobre o texto. Solte para escolher a cor." : "Toque e segure uma palavra. Ajuste a seleção e solte para escolher a cor."}</Text>{studyFeedback ? <Text accessibilityRole="alert" style={{ color: activePalette.text }}>{studyFeedback}</Text> : null}<Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={() => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudySelecting(false); setStudyVisible(true); setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: false }); }}><Text style={{ color: activePalette.accent, paddingVertical: 10 }}>Cancelar seleção</Text></Pressable></View> : null}
         {selectionPopup ? <HighlightSelectionPopup quote={selectionPopup.anchor?.quote ?? selectionPopup.pdfWord?.word ?? null} markable={!selectionPopup.original}
           lookup={lookupText ? <LookupActions text={lookupText.text} context={lookupText.context} target={settings.translateTo ?? DEFAULT_TRANSLATE_TO} busy={selectionPopup.busy} palette={activePalette} /> : null} error={selectionPopup.error} busy={selectionPopup.busy} palette={activePalette}
-          desktop={desktopReader ? { left: dockLeft, right: dockRight, top: popupOnTop && !selectionPopup.original } : null}
+          desktop={desktopReader ? { left: dockLeft, right: dockRight, top: popupOnTop && !selectionPopup.original } : null} narrow={width < 440}
           bottom={Math.max(insets.bottom, 12) + 12} onColor={color => void saveSelection(color)} onAdjust={adjustSelection} onNote={noteSelection}
-          onShare={() => { if (selectionPopup.anchor) setQuoteCard(readableQuote(selectionPopup.anchor.quote, selectionPopup.text)); }} onCancel={closeSelectionPopup} /> : null}
+          onShare={() => { if (selectionPopup.anchor) setQuoteCard(readableQuote(selectionPopup.anchor.quote, selectionPopup.text)); }}
+          onStudy={selectionPopup.anchor?.kind === "epub-text" ? studySelection : undefined} onCancel={closeSelectionPopup} /> : null}
+        {flashcardPassage && currentBook ? <PassageFlashcardComposer passage={flashcardPassage} book={{ id: currentBook.id, title: bookTitle }}
+          onClose={() => setFlashcardPassage(null)} onDone={message => setSelectionNotice(message)} /> : null}
         {quoteCard !== null ? <QuoteCardModal quote={quoteCard} title={bookTitle} author={currentBook?.author ?? null} cover={currentBook?.coverImagePath ?? null} chapter={chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null} paletteName={appPaletteName ?? "classic"} palette={activePalette} onClose={() => setQuoteCard(null)} /> : null}
         {studyVisible && currentBook ? <StudyBookmarksPanel book={currentBook} capture={studyAnchor} chapterTitle={chapterTitle} loading={studyLoading} feedback={studyStorageError ?? studyFeedback ?? studyRenderFeedback}
           highlights={modeHighlights} highlightMode={highlightMode} onHighlightsSaved={reloadHighlights}

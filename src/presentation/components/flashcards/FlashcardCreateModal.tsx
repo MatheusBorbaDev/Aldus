@@ -39,6 +39,8 @@ interface FlashcardCreateModalProps {
   decks: FlashcardDeck[];
   initialDeckId?: string;
   initialCard?: Flashcard | null;
+  /** `initialCard` é um rascunho novo (trecho do leitor, 07/12/2026): título "Novo flashcard", gravado como novo. */
+  draft?: boolean;
   onClose: () => void;
   onSave: (card: Flashcard) => Promise<void>;
   palette: AppThemePalette;
@@ -49,6 +51,7 @@ export function FlashcardCreateModal({
   decks,
   initialDeckId,
   initialCard,
+  draft = false,
   onClose,
   onSave,
   palette,
@@ -340,7 +343,7 @@ export function FlashcardCreateModal({
             <Ionicons name="close" size={24} color={palette.text} />
           </Pressable>
           <Text style={[styles.headerTitle, { color: palette.text }]}>
-            {initialCard ? "Editar flashcard" : "Novo flashcard"}
+            {initialCard && !draft ? "Editar flashcard" : "Novo flashcard"}
           </Text>
           <Pressable
             accessibilityRole="button"

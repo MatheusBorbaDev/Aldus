@@ -17,7 +17,7 @@ const ENDS: ReadonlyArray<{ title: string; minus: { op: ReaderStudyAdjust; label
  * linha e três ações (Nota, Card, Ajustar); o ajuste só aparece quando pedido, para o texto do livro continuar visível. Uma cor
  * grava o grifo na hora. Enquanto ele está aberto, os toques de virar página e mostrar controles ficam suspensos.
  */
-export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, markable = true, desktop = null, lookup, onColor, onAdjust, onNote, onShare, onCancel }: {
+export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, markable = true, desktop = null, narrow = false, lookup, onColor, onAdjust, onNote, onShare, onStudy, onCancel }: {
   quote: string | null;
   error: string | null;
   busy: boolean;
@@ -27,6 +27,8 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
   markable?: boolean;
   /** PC (30/11/2026): compacto e centralizado entre os painéis; em cima quando o trecho está na parte de baixo da página. */
   desktop?: { left: number; right: number; top: boolean } | null;
+  /** Celular (menos de 440 px de largura): com as quatro ações, só o texto, para caberem numa linha. */
+  narrow?: boolean;
   /** "Definir" e "Traduzir" do texto selecionado. */
   lookup?: ReactNode;
   onColor: (color: HighlightColor) => void;
@@ -34,15 +36,19 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
   onNote: () => void;
   /** Card do trecho para Stories/X (Fase C). Ausente = sem o botão. */
   onShare?: () => void;
+  /** "Estudar este trecho" (Estudo 2.0, fase 2, 07/12/2026): abre o editor de flashcards com o trecho. Ausente = sem o botão. */
+  onStudy?: () => void;
   onCancel: () => void;
 }) {
   const [adjusting, setAdjusting] = useState(false);
+  // Celular com quatro ações: só o texto, para caberem numa linha; os rótulos falados continuam completos.
+  const compact = !desktop && narrow && !!onShare && !!onStudy;
   const colors = Object.keys(studyColorNames) as HighlightColor[];
   const action = (label: string, icon: ComponentProps<typeof Ionicons>["name"], text: string, onPress: () => void, options: { strong?: boolean; selected?: boolean } = {}) => (
     <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: busy, expanded: options.selected }} disabled={busy} onPress={onPress}
       android_ripple={{ color: palette.separator }}
       style={[styles.action, { borderColor: options.strong || options.selected ? palette.accent : palette.separator, backgroundColor: options.selected ? palette.background : "transparent", opacity: busy ? 0.5 : 1 }]}>
-      <Ionicons name={icon} size={17} color={options.strong ? palette.accent : palette.text} />
+      {compact ? null : <Ionicons name={icon} size={17} color={options.strong ? palette.accent : palette.text} />}
       <Text numberOfLines={1} style={{ color: options.strong ? palette.accent : palette.text, fontWeight: options.strong ? "700" : "500", fontSize: 14 }}>{text}</Text>
     </Pressable>
   );
@@ -73,6 +79,7 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
         <View style={styles.actions}>
           {action("Adicionar nota", "create-outline", "Nota", onNote)}
           {onShare ? action("Compartilhar", "share-outline", "Card", onShare, { strong: true }) : null}
+          {onStudy ? action("Estudar este trecho", "school-outline", "Estudar", onStudy) : null}
           {action(adjusting ? "Fechar ajuste do trecho" : "Ajustar trecho", "options-outline", "Ajustar", () => setAdjusting(!adjusting), { selected: adjusting })}
         </View>
         {adjusting ? <View accessibilityLabel="Ajustar o trecho" style={[styles.adjust, { borderTopColor: palette.separator }]}>
@@ -104,8 +111,10 @@ const styles = StyleSheet.create({
   colors: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 2 },
   swatchTarget: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 1 },
-  actions: { flexDirection: "row", gap: 8 },
-  action: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 6 },
+  // Cada botão mede o próprio rótulo e cresce para ocupar a linha; com texto ampliado, o que não cabe desce para a linha de
+  // baixo em vez de ser cortado (Estudo 2.0, fase 2: agora podem ser quatro ações).
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  action: { flexGrow: 1, flexShrink: 0, minHeight: 44, borderWidth: 1, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 6 },
   spacer: { flex: 1 },
   adjust: { flexDirection: "row", flexWrap: "wrap", gap: 6, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
   end: { flexGrow: 1, minWidth: 100, borderWidth: 1, borderRadius: 12, alignItems: "center", paddingVertical: 6, gap: 4 },

@@ -170,8 +170,13 @@ contraste AA nas seis paletas e no escuro.
 - **Fase 1 (M) Cartão v2 — FEITA em 07/12:** tipos no domínio, editor com tipos, revisão por tipo, placar só nos objetivos.
   Diferença do plano: sem armazenamento v2 — o `kind` é opcional e ausente = V/F, então nada migra (ver §12). `test-flashcard-kinds`;
   capturas em 320/390 px e 568 px de altura. NÃO TESTADO: Android (só num APK novo).
-- **Fase 2 (M) Do grifo ao cartão:** ação "Estudar", lacuna por toque, origem com âncora, "Ver no livro" com aviso. Modal só
-  montado quando aberto no `ReaderScreen`.
+- **Fase 2 (M) Do grifo ao cartão — FEITA em 07/12:** "Estudar" no pop-up do trecho (EPUB e Leitura Livre) e "Criar flashcard" do
+  grifo abrem o editor com o trecho como lacuna (acima de 2.000 caracteres, pergunta com o trecho como resposta), origem com a âncora
+  (`FlashcardSource.anchor`) e o deck "Grifos: livro", criado só ao salvar (nova tentativa não duplica). Sai o V/F automático
+  "representa fielmente" do grifo; o mesmo trecho pode gerar mais de um cartão (lacunas diferentes). "Ver no livro" no verso: pedido
+  só na memória (`readerJump`), o leitor vai ao trecho depois de restaurar a posição salva, pelo mesmo caminho do painel; `missing` e
+  `ambiguous` avisam e não movem. Cartões antigos (sem âncora) ficam sem o botão. Lacuna por toque direto no texto do leitor ficou no
+  editor (toque nas palavras), não no documento. Composer montado só quando aberto. NÃO TESTADO: Android.
 - **Fase 3 (M) Hoje e Caderno do livro:** fila entre decks, limite diário, sessão retomável; caderno por capítulo.
 - **Fase 4 (P) Importar e exportar CSV.**
 - **Fase 5 (P) Vocabulário** (local por conta).

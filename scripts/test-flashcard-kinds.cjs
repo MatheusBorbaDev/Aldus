@@ -2,14 +2,14 @@
 // armazenamento em memória e componentes reais (editor e sessão) com react-test-renderer. Não é prova em Android nem no navegador.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
 const React=require('../.expo/auth-test-tools/node_modules/react'),{act,create}=require('../.expo/auth-test-tools/node_modules/react-test-renderer');global.IS_REACT_ACT_ENVIRONMENT=true;
-const cache=new Map(),listeners=new Map(),storage=new Map();let studyRepository;const no=()=>{};let generatedId=0;
+const cache=new Map(),listeners=new Map(),storage=new Map(),pushed=[];let studyRepository;const no=()=>{};let generatedId=0;
 const palette={background:'#12171A',card:'#1E2529',surface:'#1B2125',surfaceSecondary:'#20292D',text:'#EEF2F4',secondaryText:'#AAB6BA',textSecondary:'#AAB6BA',separator:'#2F383D',accent:'#E59A76',accentSoft:'#3A2A22',panel:'#1B2125',success:'#86EFAC',danger:'#FCA5A5',onDanger:'#000'};
 const navigation={addListener:(event,fn)=>{listeners.set(event,fn);return()=>listeners.delete(event);},dispatch:no};
 function load(file){if(cache.has(file))return cache.get(file);const exports={};cache.set(file,exports);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;new Function('require','exports',code)(name=>{
  if(name==='react')return React;if(name==='react/jsx-runtime')return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');
  if(name==='@/src/utils/coverHelper')return {getBookCover:()=>null};if(name==='@/src/ui')return load('src/ui/index.ts');
  if(name==='react-native')return {View:'View',Text:'Text',Pressable:'Pressable',TextInput:'TextInput',Image:'Image',ScrollView:'ScrollView',KeyboardAvoidingView:'KeyboardAvoidingView',ActivityIndicator:'Spinner',Modal:({visible,children,...props})=>visible?React.createElement('Modal',props,children):null,Platform:{OS:'android',select:o=>o.android??o.default},useWindowDimensions:()=>({width:390,height:844}),StyleSheet:{create:x=>x,hairlineWidth:1,absoluteFill:{}},PanResponder:{create:x=>({panHandlers:x})},AccessibilityInfo:{isReduceMotionEnabled:async()=>true,addEventListener:()=>({remove:no})},Animated:{View:'AnimatedView',Value:class{setValue(){}stopAnimation(){}interpolate(){return 0;}},timing:()=>({start:no,stop:no})}};
- if(name==='expo-router')return {useNavigation:()=>navigation,useLocalSearchParams:()=>({deckId:'deck'}),router:{back:no,canGoBack:()=>false,replace:no}};if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:32,bottom:24})};if(name==='@expo/vector-icons')return {Ionicons:'Icon'};
+ if(name==='expo-router')return {useNavigation:()=>navigation,useLocalSearchParams:()=>({deckId:'deck'}),router:{back:no,canGoBack:()=>false,replace:no,push:route=>pushed.push(route)}};if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:32,bottom:24})};if(name==='@expo/vector-icons')return {Ionicons:'Icon'};
  if(name.includes('/contexts/AuthContext'))return {useAuth:()=>({user:{id:'00000000-0000-4000-8000-000000000001'},canUse:()=>true})};if(name.includes('/contexts/AppThemeContext'))return {useAppTheme:()=>({palette})};
  if(name==='@react-native-async-storage/async-storage')return {getItem:async key=>storage.get(key)??null,setItem:async(key,value)=>storage.set(key,value)};
  if(name==='expo-document-picker')return {getDocumentAsync:async()=>({canceled:true})};
@@ -144,5 +144,28 @@ const copy=answers.sessionCopy(mc,'s1');assert.equal(copy.options[copy.correctOp
  await act(async()=>r=create(React.createElement(FlashcardStudyScreen)));await press(byText(r,'Iniciar estudo'),'Iniciar');
  assert.ok(!text(r.root).includes('pontos'),'Sem pontos numa sessão só de lacuna');assert.ok(text(r.root).includes('[ … ]'));assert.ok(!text(r.root).includes('olhos de ressaca'),'Frente da lacuna esconde o trecho');
  await press(byLabel(r,'Mostrar resposta'),'Mostrar');assert.ok(text(r.root).includes('olhos de ressaca'));await act(async()=>r.unmount());
- console.log('PASS flashcard kinds: validation per kind, cloze by word taps (merge, split, trim, limits), multiple-choice scoring and seeded order, durable/idempotent mixed session (failed write, legacy V/F choice, review ratings, isolated accounts), real editor for question/cloze/alternatives and real study screen (reveal not saved, self-grade, confirmation, no score for self-graded only). Battle stays V/F. Not Android/browser runtime proof.');
+ // ---- Estudo 2.0, fase 2: do trecho ao flashcard e "Ver no livro" -----------------------------------------------------------
+ const {passageFlashcardDraft,flashcardSourceAnchor,bookDeckFor,newBookDeck}=load('src/domain/study/passageFlashcard.ts');const jump=load('src/presentation/services/readerJump.ts');
+ const quote='olhos de ressaca';const passageAnchor={version:1,kind:'epub-text',chapterId:'c32',start:40,end:40+quote.length,quote,prefix:'Capitu tinha ',suffix:'.',path:[3,1]};
+ const fromPassage=passageFlashcardDraft({id:'p1',deckId:'deck',bookId:'dom',chapterTitle:' XXXII ',anchor:passageAnchor,text:`  ${quote} `,now:5});
+ assert.equal(fromPassage.kind,'cloze');assert.equal(fromPassage.statement,quote,'Trecho sem espaços das pontas');assert.equal(fromPassage.source.chapterTitle,'XXXII');assert.equal(fromPassage.source.chapterId,'c32');
+ assert.match(types.validateFlashcardContent(fromPassage),/lacuna|palavra/i,'Rascunho não vira flashcard sem você escolher a lacuna');
+ const longText='palavra '.repeat(400);const longDraft=passageFlashcardDraft({id:'p2',deckId:'deck',bookId:'dom',chapterTitle:null,anchor:passageAnchor,text:longText,now:5});
+ assert.equal(longDraft.kind,'question','Trecho maior que o limite da lacuna vira pergunta');assert.equal(longDraft.statement,'','Sem pergunta inventada');assert.equal(longDraft.explanation,longText.trim(),'O trecho é a resposta');
+ assert.deepEqual(flashcardSourceAnchor(fromPassage),{bookId:'dom',anchor:passageAnchor});
+ assert.equal(flashcardSourceAnchor({source:{...fromPassage.source,anchor:undefined}}),null,'Flashcard antigo de grifo (só texto) não ganha o botão');
+ assert.equal(flashcardSourceAnchor({source:{...fromPassage.source,anchor:{...passageAnchor,end:1}}}),null,'Âncora corrompida não leva a lugar nenhum');
+ assert.equal(flashcardSourceAnchor({source:{...fromPassage.source,bookId:null}}),null);
+ const bookDeck=newBookDeck({id:'dom',title:'  '},'bd',1);assert.equal(bookDeck.title,'Grifos: Livro');assert.equal(bookDeckFor([deck,bookDeck],{id:'dom',title:'x'}),bookDeck);assert.equal(bookDeckFor([deck],{id:'dom',title:'x'}),null);
+ jump.requestReaderJump('dom',passageAnchor);assert.equal(jump.takeReaderJump('outro'),null,'Pedido é só do livro certo');assert.deepEqual(jump.takeReaderJump('dom'),passageAnchor);assert.equal(jump.takeReaderJump('dom'),null,'O salto acontece uma vez');
+ storage.clear();studyRepository=new LocalFlashcardRepository();await studyRepository.createDeck(deck);await studyRepository.createCards([{...fromPassage,deckId:'deck',clozes:[{start:9,end:16}]}]);
+ await act(async()=>r=create(React.createElement(FlashcardStudyScreen)));await press(byText(r,'Iniciar estudo'),'Iniciar');
+ assert.equal(byLabel(r,'Ver no livro'),undefined,'Frente não entrega o trecho');await press(byLabel(r,'Mostrar resposta'),'Mostrar');
+ await press(byLabel(r,'Ver no livro'),'Ver no livro');assert.deepEqual(pushed.at(-1),{pathname:'/reader/[bookId]',params:{bookId:'dom'}},'Abre o leitor do livro sem o trecho no endereço');
+ assert.deepEqual(jump.takeReaderJump('dom'),passageAnchor,'O leitor recebe a âncora pela memória');assert.equal((await studyRepository.studySession('deck')).answers.length,0,'Ir ao livro não responde o flashcard');
+ await act(async()=>r.unmount());
+ storage.clear();studyRepository=new LocalFlashcardRepository();await studyRepository.createDeck(deck);await studyRepository.createCards([{...savedCloze,id:'manual'}]);
+ await act(async()=>r=create(React.createElement(FlashcardStudyScreen)));await press(byText(r,'Iniciar estudo'),'Iniciar');await press(byLabel(r,'Mostrar resposta'),'Mostrar');
+ assert.equal(byLabel(r,'Ver no livro'),undefined,'Flashcard sem trecho de origem não tem o botão');await act(async()=>r.unmount());
+ console.log('PASS flashcard kinds: validation per kind, cloze by word taps (merge, split, trim, limits), multiple-choice scoring and seeded order, durable/idempotent mixed session (failed write, legacy V/F choice, review ratings, isolated accounts), real editor for question/cloze/alternatives and real study screen (reveal not saved, self-grade, confirmation, no score for self-graded only), passage draft (cloze/long question, no invented text), source anchor (legacy/corrupt → no button), one-shot reader jump and "Ver no livro" on the back only. Battle stays V/F. Not Android/browser runtime proof.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -50,6 +50,18 @@ const anchor = { version: 1, kind: 'epub-text', chapterId: 'c1', start: 10, end:
   await act(async () => tree.update(React.createElement(HighlightSelectionPopup, props({ onShare: () => calls.push(['share']) }))));
   assert.deepEqual(buttons().slice(-3).map(b => b.props.accessibilityLabel), ['Adicionar nota', 'Compartilhar', 'Ajustar trecho'], 'quote card entry (phase C) between note and adjust');
   await act(async () => byLabel('Compartilhar').props.onPress()); assert.deepEqual(calls.at(-1), ['share']);
+  // Estudo 2.0, fase 2 (07/12/2026): "Estudar" entre Card e Ajustar; em tela estreita com as quatro ações, só o texto (sem ícone).
+  await act(async () => tree.update(React.createElement(HighlightSelectionPopup, props({ onShare: () => calls.push(['share']), onStudy: () => calls.push(['study']) }))));
+  assert.deepEqual(buttons().slice(-4).map(b => b.props.accessibilityLabel), ['Adicionar nota', 'Compartilhar', 'Estudar este trecho', 'Ajustar trecho']);
+  assert.equal(byLabel('Estudar este trecho').findAllByType('Icon').length, 1, 'icon on a normal phone');
+  await act(async () => byLabel('Estudar este trecho').props.onPress()); assert.deepEqual(calls.at(-1), ['study']);
+  await act(async () => tree.update(React.createElement(HighlightSelectionPopup, props({ narrow: true, onShare: () => {}, onStudy: () => {} }))));
+  assert.equal(byLabel('Estudar este trecho').findAllByType('Icon').length, 0, 'phone with four actions: text only, one line');
+  assert.equal(flat(byLabel('Estudar este trecho').props.style).flexShrink, 0, 'a label is never squeezed: with enlarged text the button wraps to the next line');
+  assert.equal(flat(byLabel('Estudar este trecho').parent.props.style).flexWrap, 'wrap');
+  assert.ok(byLabel('Estudar este trecho').findAllByType('Text').some(t => t.children.join('') === 'Estudar'));
+  await act(async () => tree.update(React.createElement(HighlightSelectionPopup, props({ narrow: true, onShare: () => {} }))));
+  assert.equal(byLabel('Compartilhar').findAllByType('Icon').length, 1, 'three actions keep their icons');
   await act(async () => tree.update(React.createElement(HighlightSelectionPopup, props({ busy: true }))));
   assert.ok(buttons().filter(b => b.props.accessibilityLabel !== 'Cancelar').every(b => b.props.disabled), 'busy disables saving and adjusting');
   assert.equal(byLabel('Cancelar').props.disabled, false, 'cancel always works');

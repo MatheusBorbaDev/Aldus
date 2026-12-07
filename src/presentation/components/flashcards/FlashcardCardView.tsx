@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View, ScrollView } from "react-native";
+import { Pressable, StyleSheet, Text, View, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
   FLASHCARD_SELF_GRADES,
@@ -25,6 +25,8 @@ interface FlashcardCardViewProps {
   isFlipped: boolean;
   evaluation: FlashcardShownAnswer | null;
   palette: AppThemePalette;
+  /** "Ver no livro" no verso, quando o flashcard guarda a posição do trecho (Estudo 2.0, fase 2). */
+  onOpenSource?: () => void;
 }
 
 /**
@@ -36,6 +38,7 @@ export function FlashcardCardView({
   isFlipped,
   evaluation,
   palette,
+  onOpenSource,
 }: FlashcardCardViewProps) {
   const kind = flashcardKind(card) ?? "true-false";
   // Título só quando escrito (ou no V/F, que sempre tem um); sem ele, a origem já aparece no rodapé e não se repete no topo.
@@ -181,6 +184,12 @@ export function FlashcardCardView({
         </View>
       )}
       {quote}
+      {onOpenSource ? (
+        <Pressable accessibilityRole="link" accessibilityLabel="Ver no livro" onPress={onOpenSource} style={styles.openSource}>
+          <Ionicons name="book-outline" size={16} color={palette.accent} />
+          <Text style={{ color: palette.accent, fontWeight: "700", fontSize: 14 }}>Ver no livro</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 
@@ -247,6 +256,7 @@ const styles = StyleSheet.create({
   explanationText: { fontSize: 16, lineHeight: 24 },
   optionRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, borderWidth: 1, borderRadius: 10, padding: 10 },
   optionText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  openSource: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, alignSelf: "flex-start", marginTop: 4 },
   quoteBox: { borderWidth: 1, borderRadius: 10, padding: 12, marginTop: 8, gap: 4 },
   quoteLabel: { fontSize: 11, fontWeight: "700" },
   quoteText: { fontSize: 13, fontStyle: "italic", lineHeight: 18 },

@@ -6,9 +6,8 @@ import { TextReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { exportStudyHighlights, HighlightReaderMode, parseStudyHighlightsBackup, readHighlightLocation, StudyHighlightLocation } from "@/src/domain/usecases/StudyHighlights";
 import { appDependencies } from "@/src/presentation/services/dependencies";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
-import { createFlashcardDeckId, createFlashcardId, flashcardsForUser } from "@/src/data/local/FlashcardRepository";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
-import { FlashcardSnapshot } from "@/src/domain/types/flashcards";
+import { PassageFlashcardComposer, StudyPassage } from "@/src/presentation/components/flashcards/PassageFlashcardComposer";
 import { Ionicons } from "@expo/vector-icons";
 import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
@@ -45,44 +44,16 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
     else await Share.share({ title: "Grifos e notas", message: text });
     setBackup(text); setPreview(null);
   });
-  const createFlashcard = (highlight: Highlight) => run(async () => {
-    if (!user || !canUse("flashcards")) throw new Error("Flashcards não estão disponíveis para esta conta.");
-    const localFlashcards = flashcardsForUser(user.id);
+  // Estudo 2.0, fase 2 (07/12/2026): o grifo abre o editor com o trecho como lacuna (antes virava um V/F automático "representa
+  // fielmente o pensamento do autor"). O editor só é montado enquanto há um trecho escolhido.
+  const [passage, setPassage] = useState<StudyPassage | null>(null);
+  const createFlashcard = (highlight: Highlight) => {
+    setError(null); setMessage(null);
+    if (!user || !canUse("flashcards")) { setError("Flashcards não estão disponíveis para esta conta."); return; }
     const location = readHighlightLocation(highlight);
-    if (!location?.anchor || location.anchor.kind !== "epub-text") throw new Error("Este grifo não tem uma origem textual EPUB recuperável.");
-    const snapshot: FlashcardSnapshot = await localFlashcards.load();
-    let deck = snapshot.decks.find(value => value.bookIds.includes(book.id) && value.category === "Grifos");
-    const bookTitle = readableBookTitle(book);
-    const now = Date.now();
-    if (!deck) {
-      deck = { id: createFlashcardDeckId(), title: `Grifos: ${bookTitle}`, description: "Flashcards criados a partir dos grifos do livro", category: "Grifos", bookIds: [book.id], isGenerated: false, createdAt: now, updatedAt: now };
-      await localFlashcards.createDeck(deck);
-    }
-    if (snapshot.cards.some(card => card.deckId === deck!.id && card.source.kind === "highlight" && card.source.quote === highlight.highlightedText)) { setJustSaved(null); setMessage(`Este grifo já tem um flashcard no deck “${deck.title}”.`); return; }
-    const highlightStatement = `Afirmação sobre o trecho em ${location.chapterTitle || "este capítulo"}: "${highlight.highlightedText.slice(0, 120)}${highlight.highlightedText.length > 120 ? "..." : ""}" representa fielmente o pensamento do autor.`;
-    await localFlashcards.createCards([{
-      id: createFlashcardId(),
-      deckId: deck.id,
-      title: location.chapterTitle || "Grifo do Livro",
-      statement: highlightStatement,
-      isTrue: true,
-      explanation: highlight.highlightedText,
-      front: highlightStatement,
-      back: highlight.highlightedText,
-      difficulty: "MEDIUM",
-      tags: [bookTitle, "grifo"],
-      status: "approved",
-      interval: 1,
-      repetition: 0,
-      easeFactor: 2.5,
-      dueAt: now,
-      source: { kind: "highlight", bookId: book.id, chapterId: location.anchor.chapterId, chapterTitle: location.chapterTitle, quote: location.anchor.quote, prefix: location.anchor.prefix, suffix: location.anchor.suffix, sourcePage: null },
-      createdAt: now,
-      updatedAt: now,
-    }]);
-    setJustSaved(null); setMenu(null);
-    setMessage(`Flashcard criado no deck “${deck.title}”. Revise o texto em Estudo.`);
-  });
+    if (!location?.anchor || location.anchor.kind !== "epub-text") { setError("Este grifo não tem uma origem textual EPUB recuperável."); return; }
+    setPassage({ anchor: location.anchor, text: highlight.highlightedText, chapterTitle: location.chapterTitle || null });
+  };
   const normalize = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const visible = orderHighlights(highlights).filter(h => (filter === "all" || h.colorLabel === filter) && normalize(`${h.highlightedText} ${readHighlightLocation(h)?.note ?? ""}`).includes(normalize(query)));
   const selected = editing ? readHighlightLocation(editing)?.anchor : capture;
@@ -104,7 +75,9 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
       <Text style={{ color: palette.secondaryText, fontSize: 13, lineHeight: 19 }}>Selecione o texto no livro. Depois escolha a cor e, se quiser, adicione uma nota. Atalho: pressione e segure uma palavra na página.</Text>
     </>}
     {message ? <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{message}</Text> : null}
-    {justSaved && canUse("flashcards") ? <StudyAction label="Criar flashcard deste grifo" icon="albums-outline" disabled={busy} onPress={() => void createFlashcard(justSaved)} /> : null}
+    {justSaved && canUse("flashcards") ? <StudyAction label="Criar flashcard deste grifo" icon="albums-outline" disabled={busy} onPress={() => createFlashcard(justSaved)} /> : null}
+    {passage ? <PassageFlashcardComposer passage={passage} book={{ id: book.id, title: readableBookTitle(book) }} onClose={() => setPassage(null)}
+      onDone={text => { setJustSaved(null); setMenu(null); setMessage(text); }} /> : null}
     <Text style={[styles.label, { color: palette.text, marginTop: 10 }]}>Seus grifos{highlights.length ? ` · ${highlights.length}` : ""}</Text>
     {highlights.length ? <>
       <TextInput accessibilityLabel="Buscar grifos e notas" value={query} onChangeText={setQuery} placeholder="Buscar nos seus grifos" placeholderTextColor={palette.secondaryText} style={[styles.input, { color: palette.text, borderColor: palette.separator }]} />
@@ -114,7 +87,7 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
       <View style={[styles.row, { alignItems: "center", flexWrap: "nowrap" }]}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: studyColorSwatches[h.colorLabel] }} /><Text style={{ color: palette.secondaryText, fontSize: 12, flex: 1 }}>{isPinned(h) ? "Fixado · " : ""}{location?.chapterTitle || "Trecho salvo"}</Text><Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={`Opções do grifo ${index + 1}`} accessibilityState={{ expanded: menu === h.id }} onPress={() => { setMenu(menu === h.id ? null : h.id); setDeleting(null); }} style={styles.menu}><Ionicons name="ellipsis-horizontal" size={21} color={palette.text} /></Pressable></View>
       <Pressable accessibilityRole="button" accessibilityLabel={`Ir ao grifo: ${h.highlightedText.slice(0, 70)}`} disabled={!location || busy} onPress={() => location && onNavigate(location.anchor)}><Text style={{ color: palette.text, fontSize: 16, lineHeight: 24 }}>{h.highlightedText}</Text></Pressable>
       {location?.note ? <Text style={{ color: palette.secondaryText, lineHeight: 21 }}>{location.note}</Text> : null}
-      {menu === h.id ? <View style={styles.content}>{deleting === h.id ? <><Text style={{ color: palette.text }}>Excluir este grifo e sua nota?</Text><View style={styles.row}>{button("Cancelar exclusão", () => setDeleting(null))}{button("Confirmar exclusão", () => void run(async () => { await appDependencies.highlightRepository.remove(h.id); await onSaved(); setMenu(null); setDeleting(null); if (editing?.id === h.id) { setEditing(null); setNote(""); } }))}</View></> : <View style={styles.row}>{location ? button("Editar grifo", () => { setEditing(h); setColor(h.colorLabel); setNote(location.note); setMenu(null); onCompose?.(); }) : null}{location?.anchor.kind === "epub-text" && canUse("flashcards") ? button("Criar flashcard", () => void createFlashcard(h)) : null}{button(isPinned(h) ? "Desafixar trecho" : "Fixar trecho", () => void run(async () => { await appDependencies.highlightRepository.save(withPinned(h, !isPinned(h))); await onSaved(); setMenu(null); setMessage(isPinned(h) ? "Trecho desafixado." : "Trecho fixado no topo."); }))}{button("Excluir grifo", () => setDeleting(h.id))}</View>}</View> : null}
+      {menu === h.id ? <View style={styles.content}>{deleting === h.id ? <><Text style={{ color: palette.text }}>Excluir este grifo e sua nota?</Text><View style={styles.row}>{button("Cancelar exclusão", () => setDeleting(null))}{button("Confirmar exclusão", () => void run(async () => { await appDependencies.highlightRepository.remove(h.id); await onSaved(); setMenu(null); setDeleting(null); if (editing?.id === h.id) { setEditing(null); setNote(""); } }))}</View></> : <View style={styles.row}>{location ? button("Editar grifo", () => { setEditing(h); setColor(h.colorLabel); setNote(location.note); setMenu(null); onCompose?.(); }) : null}{location?.anchor.kind === "epub-text" && canUse("flashcards") ? button("Criar flashcard", () => createFlashcard(h)) : null}{button(isPinned(h) ? "Desafixar trecho" : "Fixar trecho", () => void run(async () => { await appDependencies.highlightRepository.save(withPinned(h, !isPinned(h))); await onSaved(); setMenu(null); setMessage(isPinned(h) ? "Trecho desafixado." : "Trecho fixado no topo."); }))}{button("Excluir grifo", () => setDeleting(h.id))}</View>}</View> : null}
     </View>; })}
     {!visible.length ? <Text style={{ color: palette.secondaryText, lineHeight: 21 }}>{highlights.length ? "Nenhum grifo corresponde à busca." : "Seus trechos e notas aparecerão aqui. Toque em “Grifar um trecho” para começar."}</Text> : null}
     <StudyAction label="Exportar grifos e notas" icon="share-outline" disabled={busy} onPress={() => setExporting(true)} />

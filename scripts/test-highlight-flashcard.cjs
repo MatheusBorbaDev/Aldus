@@ -1,5 +1,6 @@
-// Onda A1: grifo → flashcard. Painel real (StudyHighlightsPanel) com repositórios em memória: depois de salvar um grifo aparece o
-// atalho "Criar flashcard deste grifo"; o deck usa o título legível do livro; repetir avisa em vez de falhar em silêncio.
+// Grifo → flashcard. Painel real (StudyHighlightsPanel) com repositórios em memória: depois de salvar um grifo aparece o atalho
+// "Criar flashcard deste grifo", que abre o editor (aqui um marcador) com o trecho como lacuna e a origem com a âncora (Estudo 2.0,
+// fase 2); o deck do livro usa o título legível, só nasce ao salvar e não se duplica numa nova tentativa.
 const assert = require('node:assert/strict');
 const React = require('../.expo/auth-test-tools/node_modules/react');
 const { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
@@ -17,6 +18,7 @@ const load = require('./community-test-loader.cjs')({
   '@/src/presentation/services/dependencies': { appDependencies: { highlightRepository: { save: async h => { const i = highlights.findIndex(x => x.id === h.id); if (i >= 0) highlights[i] = h; else highlights.push(h); }, remove: async () => {}, listByBookId: async () => highlights } } },
   '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' },
   '@/src/data/local/FlashcardRepository': { createFlashcardDeckId: () => 'deck-' + (++id), createFlashcardId: () => 'card-' + (++id), flashcardsForUser: () => repository },
+  './FlashcardCreateModal': { FlashcardCreateModal: 'FlashcardCreateModal' },
 });
 const { StudyHighlightsPanel } = load('src/presentation/components/StudyHighlightsPanel.tsx');
 const text = node => typeof node === 'string' ? node : (node.children ?? []).map(text).join('');
@@ -31,15 +33,35 @@ const text = node => typeof node === 'string' ? node : (node.children ?? []).map
   await act(async () => { tree.root.findByType('HighlightExportModal').props.onClose(); }); assert.equal(tree.root.findAllByType('HighlightExportModal').length, 0);
   await press('Salvar grifo');
   assert.equal(highlights.length, 1); assert.ok(text(tree.root).includes('Grifo salvo.'));
+  // Estudo 2.0, fase 2 (07/12/2026): o atalho abre o editor já com o trecho como lacuna; nada é gravado antes de salvar.
+  const editor = () => tree.root.findAllByType('FlashcardCreateModal')[0];
   await press('Criar flashcard deste grifo');
-  assert.equal(decks.length, 1); assert.equal(decks[0].title, 'Grifos: Sobre a Vida Feliz', 'deck uses the readable catalog title, not the file name');
-  assert.equal(cards.length, 1); assert.equal(cards[0].source.kind, 'highlight'); assert.equal(cards[0].source.quote, capture.quote);
+  assert.ok(editor(), 'editor opens'); const draft = editor().props.initialCard;
+  assert.equal(editor().props.draft, true, 'new card, not an edit');
+  assert.equal(draft.kind, 'cloze'); assert.equal(draft.statement, capture.quote); assert.deepEqual(draft.clozes, [], 'reader picks the words; nothing invented');
+  assert.equal(draft.title, undefined); assert.equal(draft.isTrue, undefined, 'no automatic true/false statement any more');
+  assert.equal(draft.source.kind, 'highlight'); assert.equal(draft.source.quote, capture.quote); assert.equal(draft.source.chapterTitle, 'Capítulo I');
+  assert.deepEqual(draft.source.anchor, capture, 'origin keeps the reader anchor');
+  assert.equal(editor().props.decks[0].title, 'Grifos: Sobre a Vida Feliz', 'book deck uses the readable catalog title, not the file name');
+  assert.equal(editor().props.initialDeckId, editor().props.decks[0].id);
+  await act(async () => editor().props.onClose());
+  assert.equal(tree.root.findAllByType('FlashcardCreateModal').length, 0, 'cancel closes'); assert.equal(decks.length, 0, 'cancel leaves no empty deck behind'); assert.equal(cards.length, 0);
+  // Salvar: o deck do livro nasce uma vez, mesmo quando a primeira gravação do flashcard falha e o leitor tenta de novo.
+  await press('Criar flashcard deste grifo');
+  const chosen = { ...editor().props.initialCard, clozes: [{ start: 2, end: 12 }] };
+  const createCards = repository.createCards; repository.createCards = async () => { repository.createCards = createCards; throw new Error('disco cheio'); };
+  let failure = null; await act(async () => { await editor().props.onSave(chosen).catch(e => { failure = e; }); }); assert.match(String(failure?.message), /disco cheio/, 'the editor sees the failure and stays open');
+  assert.equal(decks.length, 1); assert.equal(cards.length, 0);
+  await act(async () => { await editor().props.onSave(chosen); editor().props.onClose(); });
+  assert.equal(decks.length, 1, 'retry does not duplicate the book deck'); assert.equal(cards.length, 1); assert.deepEqual(cards[0].clozes, [{ start: 2, end: 12 }]);
   assert.ok(text(tree.root).includes('Flashcard criado no deck “Grifos: Sobre a Vida Feliz”'), 'creation is confirmed');
   assert.equal(tree.root.findAllByType('Pressable').some(n => n.props.accessibilityLabel === 'Criar flashcard deste grifo'), false, 'shortcut disappears after use');
-  // Same highlight again through its menu: no duplicate, and the reader is told why.
+  // O mesmo grifo pelo menu: outro flashcard do mesmo trecho (outras lacunas) vai para o deck que já existe.
   await act(async () => tree.update(React.createElement(StudyHighlightsPanel, props({ capture: null }))));
   await press('Opções do grifo 1'); await press('Criar flashcard');
-  assert.equal(cards.length, 1, 'no duplicate flashcard'); assert.ok(text(tree.root).includes('Este grifo já tem um flashcard'), 'duplicate is explained');
+  assert.equal(editor().props.initialDeckId, decks[0].id, 'existing book deck is reused'); assert.equal(editor().props.decks.filter(d => d.category === 'Grifos').length, 1);
+  await act(async () => { await editor().props.onSave({ ...editor().props.initialCard, clozes: [{ start: 17, end: 24 }] }); editor().props.onClose(); });
+  assert.equal(decks.length, 1); assert.equal(cards.length, 2);
   await act(async () => tree.unmount());
   // Leitura Livre (18/11): a new highlight from the panel takes the reader's mode; editing keeps the highlight's own mode.
   const { readHighlightLocation } = load('src/domain/usecases/StudyHighlights.ts');
@@ -51,5 +73,5 @@ const text = node => typeof node === 'string' ? node : (node.children ?? []).map
   await press('Opções do grifo 1'); await press('Editar grifo'); await press('Salvar alterações');
   assert.equal(highlights.length, 1); assert.equal(readHighlightLocation(highlights[0]).mode, 'pdf-reflow', 'editing keeps the mode');
   await act(async () => tree.unmount());
-  console.log('PASS highlight → flashcard: shortcut after saving, readable deck title, creation confirmed, duplicate explained (no silent return). Controlled components; not Android.');
+  console.log('PASS highlight → flashcard: shortcut after saving opens the editor prefilled as cloze with the anchor, cancel leaves no deck, book deck created once (retry after a failed write), readable deck title, reused from the menu, Leitura Livre mode kept. Editor is a marker here; not Android.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

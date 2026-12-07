@@ -23,6 +23,7 @@ export function FlashcardSessionView({
   onNext,
   palette,
   showScore = true,
+  onOpenSource,
 }: {
   card: Flashcard;
   answer: FlashcardShownAnswer | null;
@@ -34,6 +35,7 @@ export function FlashcardSessionView({
   onNext: () => void;
   palette: AppThemePalette;
   showScore?: boolean;
+  onOpenSource?: () => void;
 }) {
   const kind = flashcardKind(card) ?? "true-false";
   const selfGraded = isSelfGradedKind(kind);
@@ -58,7 +60,7 @@ export function FlashcardSessionView({
         </View>
       </View>
       <FlashcardFlip revealed={flipped}>
-        <FlashcardCardView card={card} isFlipped={flipped} evaluation={answer} palette={palette} />
+        <FlashcardCardView card={card} isFlipped={flipped} evaluation={answer} palette={palette} onOpenSource={flipped ? onOpenSource : undefined} />
       </FlashcardFlip>
       {answer ? (
         <Pressable
