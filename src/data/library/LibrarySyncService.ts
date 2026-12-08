@@ -11,6 +11,18 @@ export function pendingDecisions(state: LibrarySyncState): LibrarySyncEntry[] {
   return Object.values(state.entries).filter(e=>e.conflict && !(e.kind==='progress' && state.entries[syncKey('pdf_position',e.bookId)]?.conflict));
 }
 
+/** The journal already decides this item for recovery: an edit to send, a decision waiting, or a removal. */
+const seedSettled=(old: LibrarySyncEntry, force: boolean)=>(!force && old.dirty) || !!old.conflict || old.deleted || !!old.shadow?.deleted_at;
+/**
+ * Recovery (`seed`) has nothing to do with this local item. Writing anyway rewrote the whole journal once per item, the square of the
+ * library on every sync (audit 08/12, G2). Positions held for a decision still go through `changeNow`, which keeps them aside.
+ */
+export function seedSkips(state: LibrarySyncState, kind: LibraryEntityKind, id: string, payload: Record<string, any>, deleted = false, force = false): boolean {
+  const old=state.entries[syncKey(kind,id)];if(!old)return false;
+  if(seedSettled(old,force))return true;
+  return old.ready && old.deleted===deleted && equalSyncPayload(old.payload,payload) && !(isPositionKind(kind) && holdsLocalPosition(state,old,payload));
+}
+
 export interface LibrarySyncStatus { running: boolean; pending: number; conflicts: number; lastSync: number | null; error: string | null; }
 export class LibrarySyncService {
   quota: QuotaSnapshot | null = null;
@@ -82,9 +94,11 @@ export class LibrarySyncService {
   async seed(kind: LibraryEntityKind, id: string, bookId: string, read: () => Promise<Record<string, any>>, deleted = false, force = false) {
     const run=this.scope.capture();if(!run.userId)return;
     return this.exclusive(async()=>{
-      run.check();const old=(await this.persistence.read(run.userId!)).entries[syncKey(kind,id)];run.check();
-      if(old && ((!force && old.dirty) || old.conflict || old.deleted || old.shadow?.deleted_at))return;
-      const payload=await read();run.check();await this.changeNow(kind,id,bookId,payload,deleted,async()=>undefined);
+      run.check();const state=await this.persistence.read(run.userId!),old=state.entries[syncKey(kind,id)];run.check();
+      if(old && seedSettled(old,force))return;
+      const payload=await read();run.check();
+      if(seedSkips(state,kind,id,payload,deleted,force))return;
+      await this.changeNow(kind,id,bookId,payload,deleted,async()=>undefined);
     });
   }
   async batch<T>(kind: LibraryEntityKind, prepare: () => Promise<Array<{id:string;bookId:string;payload:Record<string,any>}>>, write: () => Promise<T>): Promise<T> {

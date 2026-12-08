@@ -7,12 +7,12 @@ import { HighlightRepository } from '@/src/domain/repositories/HighlightReposito
 import { LibraryOrganizationRepository, parseOrganizationRecord } from '@/src/domain/types/libraryOrganization';
 import { PdfReaderSettingsStore } from '@/src/data/local/PdfReaderSettingsStore';
 import { defaultPdfReaderSettings } from '@/src/domain/types/pdfReader';
-import { LibrarySyncEntry } from '@/src/domain/types/librarySync';
+import { LibraryEntityKind, LibrarySyncEntry } from '@/src/domain/types/librarySync';
 import { LocalBookStorage } from './AccountBookRepository';
 import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope';
 import { findBundledAsset, isLegacyBundledAsset } from './BundledBookIdentity';
 import { bookSyncPayload, organizationSyncPayload, pdfPositionPayload, progressSyncPayload } from './LibrarySyncPayload';
-import { LibrarySyncService } from './LibrarySyncService';
+import { LibrarySyncService, seedSkips } from './LibrarySyncService';
 import { privateBookPath } from './BookFileIntegrity';
 
 /** Remote payloads cannot choose device paths, owners, child IDs, or local appearance. */
@@ -102,21 +102,29 @@ export class LibraryLocalReplica {
   /** Recover local imports/legacy/batch restores without overwriting a journaled edit. */
   async seed(sync: LibrarySyncService) {
     const run=this.scope.capture();if(!run.userId)return;
+    // One read of the journal serves the whole pass: what it already holds goes no further, and anything else goes through `seed`,
+    // which reads the current state and the current local value again. Item by item, every sync reread and rewrote the whole journal
+    // (and, on the web, every bookmark or highlight lookup reads them all): the square of the library (audit 08/12, G2).
+    const known=await sync.snapshot();run.check();
+    const seed=async(kind: LibraryEntityKind, id: string, bookId: string, payload: Record<string, any>, read: () => Promise<Record<string, any>>, deleted = false, force = false)=>{
+      if(known && seedSkips(known,kind,id,payload,deleted,force))return;
+      await sync.seed(kind,id,bookId,read,deleted,force);run.check();
+    };
     const books=await this.books.listAll();run.check();
     const organization=await this.organization.list();run.check();
     // Books without a file are not seeded until the server accepts them (RECORD_BOOKS_SYNC_ENABLED).
     for(const book of books.filter(book=>book.ownerUserId===run.userId&&book.importComplete!==false&&(RECORD_BOOKS_SYNC_ENABLED||!isRecordBook(book)))) {
       run.check();
-      await sync.seed('book',book.id,book.id,()=>this.books.findById(book.id).then(current=>bookSyncPayload(current??book)),book.isDeleted,!!book.syncUnjournaled);
+      await seed('book',book.id,book.id,bookSyncPayload(book),()=>this.books.findById(book.id).then(current=>bookSyncPayload(current??book)),book.isDeleted,!!book.syncUnjournaled);
       if(book.syncUnjournaled) { const current=(await this.books.listAll()).find(value=>value.id===book.id);run.check();if(current)await this.books.save({...current,syncUnjournaled:false});run.check(); }
       if(book.isDeleted)continue;
       const progress=await this.progress.findByBookId(book.id);run.check();
-      if(progress)await sync.seed('progress',book.id,book.id,async()=>progressSyncPayload(await this.progress.findByBookId(book.id)??progress));
-      for(const item of await this.bookmarks.listByBookId(book.id)) {run.check();await sync.seed('bookmark',item.id,book.id,()=>this.bookmarks.findById(item.id).then(current=>current??item));}
-      for(const item of await this.highlights.listByBookId(book.id)) {run.check();await sync.seed('highlight',item.id,book.id,()=>this.highlights.findById(item.id).then(current=>current??item));}
-      if(organization[book.id])await sync.seed('organization',book.id,book.id,async()=>organizationSyncPayload((await this.organization.list())[book.id]));
+      if(progress)await seed('progress',book.id,book.id,progressSyncPayload(progress),async()=>progressSyncPayload(await this.progress.findByBookId(book.id)??progress));
+      for(const item of await this.bookmarks.listByBookId(book.id)) {run.check();await seed('bookmark',item.id,book.id,item,()=>this.bookmarks.findById(item.id).then(current=>current??item));}
+      for(const item of await this.highlights.listByBookId(book.id)) {run.check();await seed('highlight',item.id,book.id,item,()=>this.highlights.findById(item.id).then(current=>current??item));}
+      if(organization[book.id])await seed('organization',book.id,book.id,organizationSyncPayload(organization[book.id]),async()=>organizationSyncPayload((await this.organization.list())[book.id]));
       const pdf=await this.pdf.get(book.id);run.check();
-      if(pdf)await sync.seed('pdf_position',book.id,book.id,async()=>pdfPositionPayload(await this.pdf.get(book.id)??pdf));
+      if(pdf)await seed('pdf_position',book.id,book.id,pdfPositionPayload(pdf),async()=>pdfPositionPayload(await this.pdf.get(book.id)??pdf));
     }
   }
 }

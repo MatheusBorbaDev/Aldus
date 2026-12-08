@@ -58,6 +58,12 @@ if(require.main===module)(async()=>{
  const defaults=a.load('src/domain/types/pdfReader.ts').defaultPdfReaderSettings;
  await a.pdf.save(book.id,{...defaults,mode:'reflow',originalProgress:.8,reflowProgress:.2,fontSize:29});await a.synchronize();await b.synchronize();const settings=await b.pdf.get(book.id);assert.equal(settings.originalProgress,.8);assert.equal(settings.reflowProgress,.2);assert.equal(settings.mode,'reflow');assert.equal(settings.fontSize,defaults.fontSize,'appearance stays on device');
  const rev=remote.writes();await a.synchronize();await b.synchronize();assert.equal(remote.writes(),rev,'pull must not echo any additional mutation');assert.equal(a.sync.status.pending,0);assert.equal(b.sync.status.pending,0,'pull does not echo changes as dirty');
+ // Audit 08/12 (G2): a pass over an unchanged library reads the journal once and rewrites nothing; what the journal holds differently still goes in.
+ const io={reads:0,mutates:0},{read,mutate}=a.persistence;a.persistence.read=(...x)=>(io.reads++,read.apply(a.persistence,x));a.persistence.mutate=(...x)=>(io.mutates++,mutate.apply(a.persistence,x));
+ await a.replica.seed(a.sync);assert.deepEqual(io,{reads:1,mutates:0},'an unchanged library is checked against one read of the journal, with no rewrite');
+ await mutate.call(a.persistence,A,s=>{s.entries['bookmark:mark-a'].payload={...s.entries['bookmark:mark-a'].payload,note:'Missed by the journal'};});
+ await a.replica.seed(a.sync);const missed=(await read.call(a.persistence,A)).entries['bookmark:mark-a'];assert.equal(missed.dirty,true);assert.equal(missed.payload.note,'Edited on B','the local version the journal missed is written');
+ delete a.persistence.read;delete a.persistence.mutate;await a.synchronize();await b.synchronize();assert.equal(a.sync.status.pending,0);assert.equal((await b.marks.findById('mark-a')).note,'Edited on B');
  // A backup merge journals only requested owned records, never another account's global organization map.
  await a.org.merge({[book.id]:{...record,tags:['restored']}},'use-imported');await a.synchronize();await b.synchronize();assert.deepEqual((await b.org.list())[book.id].tags,['restored']);
  await b.marks.save(mark('offline-note'));await a.books.softDelete(book.id);await a.synchronize();await b.synchronize();assert.equal(await b.books.findById(book.id),null);assert.equal((await b.books.listOwned())[0].isDeleted,true);assert.equal(b.sync.status.pending,0);assert.ok((await b.persistence.read(A)).entries['bookmark:offline-note'].conflict,'pending note retained as conflict archive');
