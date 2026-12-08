@@ -77,7 +77,7 @@ export class SearchBooksUseCase {
           headers: { Accept: "application/json,application/atom+xml,application/xml,text/html", ...plugin.requestHeaders },
           onStage: trace,
         }), signal);
-        let payload = await fetchPayload(endpoint);
+        let payload = await fetchPayload(endpoint), pageAddress = endpoint;
         throwIfAborted(signal);
         trace("adapter");
         const rank = (body: string) => rankCatalogBooks(plugin.parseResults(body).slice(0, 200), cleanQuery).slice(0,50);
@@ -90,7 +90,7 @@ export class SearchBooksUseCase {
             if (plugin.requiresRobotsPolicy && !(await withAbort(this.robots.canFetch(fallbackEndpoint, signal), signal))) throw new Error("A fonte não permite esta rota em seu robots.txt.");
             await withAbort(this.throttle.waitFor(fallbackUrl.hostname, signal), signal);
             trace("reduced-query");
-            payload = await fetchPayload(fallbackEndpoint);
+            payload = await fetchPayload(fallbackEndpoint); pageAddress = fallbackEndpoint;
             throwIfAborted(signal);
             candidates = rank(payload);
           }
@@ -102,7 +102,7 @@ export class SearchBooksUseCase {
         const status: SearchSourceStatus = {
           sourceName,
           status: links.length > 0 ? "success" : "empty",
-          nextPageUrl: plugin.getNextPageUrl?.(payload) ?? null,
+          nextPageUrl: resolvedNextPage(plugin.getNextPageUrl?.(payload) ?? null, pageAddress),
         };
         throwIfAborted(signal);
         result = { links, status };
@@ -135,4 +135,16 @@ export class SearchBooksUseCase {
 
     return response;
   }
+}
+
+/**
+ * Link da próxima página relativo à página buscada (auditoria 08/12/2026, M24): catálogos OPDS costumam mandar `href="?page=2"` ou
+ * `/opds/busca?...`, e o "Carregar mais" falhava com "Invalid URL". Só HTTP(S); o que não resolve fica sem próxima página.
+ */
+function resolvedNextPage(next: string | null, pageAddress: string): string | null {
+  if (!next) return null;
+  try {
+    const url = new URL(next, pageAddress);
+    return /^https?:$/.test(url.protocol) ? url.toString() : null;
+  } catch { return null; }
 }

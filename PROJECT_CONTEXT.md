@@ -135,7 +135,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Recurso | Comece por | Também | Teste |
 | --- | --- | --- | --- |
 | Google Drive pelo link público (sem conta Google; chave `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY`), atalhos | `data/drive/GoogleDriveService.ts` | `data/drive/{driveFolder,DriveDownloadResolver,DriveErrors,driveDependencies}.ts`, `comp/SourceManagerModal.tsx` | `test:drive`, source-ui, source-preparation; `docs/context/sources-drive.md` |
-| Suas fontes / catálogos OPDS | `comp/SourceLibraryScreen.tsx`, `app/sources/*` | `data/sources/*`, `data/scraping/*`, `src/presentation/hooks/useSource*.ts`, `comp/catalog/YourSources.tsx` | source-ui, `test:source-library:browser` |
+| Suas fontes / catálogos OPDS | `comp/SourceLibraryScreen.tsx`, `app/sources/*` | `data/sources/*`, `data/scraping/*`, `src/presentation/hooks/useSource*.ts`, `comp/catalog/YourSources.tsx`; busca e próxima página `dom/usecases/SearchBooksUseCase.ts` | source-ui, opds-next-page, `test:source-library:browser` |
 | Login, cadastro, Google, username | `src/presentation/contexts/AuthContext.tsx`, `comp/AuthForm.tsx`; destino após entrar: `comp/AccountEntry.tsx` (Android em `/`, site em `/auth/continue`, via `homeAfterAuth` de `publicWebRoutes.ts`) | `data/remote/auth*.ts`, `dom/auth/authRules.ts`, `app/auth/*`, `supabase/functions/username-login` | auth, marketing, release-notes, `test:auth:web`; `docs/context/auth.md` |
 | E-mails do Auth (cadastro, senha, link, troca, convite, código) | `scripts/write-email-templates.cjs` → `supabase/templates/*.html` + `subjects.json` | medalha `public/email/aldus-medalha.png`; APLICADOS 25/11 no painel Supabase → Auth → Emails (mudou o texto: rodar o script e colar de novo) | email-templates |
 | Conta, excluir conta | `app/account/*` | `data/remote/accountDeletionService.ts`, `dom/account/accountDeletion.ts`, `supabase/functions/account-delete` | account-delete |
@@ -313,7 +313,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **08/12** — Médios da auditoria, um commit cada. Decisões do dono: textos do M19, aplicar o M31 no servidor, M13 e M36 (PDF no Android)
-  em fase própria com teste no Redmi, remover a rota do M6. Corrigidos no código: M6, M32, M26, M27, M23. Sem push; NÃO TESTADOS no aparelho.
+  em fase própria com teste no Redmi, remover a rota do M6. Corrigidos no código: M6, M32, M26, M27, M23, M24. Sem push; NÃO TESTADOS no aparelho.
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
   incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. 182/182 críticos, export ok; sem push.
