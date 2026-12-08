@@ -29,16 +29,17 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
     linkBook: async (book, lib) => { calls.push(['link', book, lib]); }, removeMember: async (c, u) => { calls.push(['removeMember', u]); },
     submitResult: async (deck, correct, total) => { calls.push(['result', deck, correct, total]); },
     addDeck: async (c, title, cards) => { calls.push(['deck', title, cards]); return 'd2'; },
+    addBook: async (c, input) => { calls.push(['addBook', c, input]); return 'b2'; },
     championship: async () => { calls.push(['state']); return championship; },
     answer: async (id, index, value) => { calls.push(['answer', index, value]); return { correct: value === true, explanation: 'Capítulo XXXII.' }; },
     liveControl: async (id, action) => { calls.push(['control', action]); },
   } };
-  const routes = []; let params = {};
+  const routes = []; let params = {}, picked = { canceled: true };
   const load = (enabled = true) => require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput' },
     'expo-router': { router: { push: r => routes.push(r), replace: r => routes.push(r) }, useLocalSearchParams: () => params },
-    'expo-document-picker': { getDocumentAsync: async () => ({ canceled: true }) },
+    'expo-document-picker': { getDocumentAsync: async () => picked },
     '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
     '@/src/presentation/components/SettingsLayout': { SettingsLayout: ({ title, children }) => React.createElement('View', null, React.createElement('Text', null, title), children) },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { text: '#111', secondaryText: '#555', border: '#ccc', surface: '#fff', accent: '#a00', accentSoft: '#fee', onAccent: '#fff', danger: '#b00' } }) },
@@ -80,6 +81,12 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
   assert.match(text(), /Código para os alunos entrarem: ABCD2345/); assert.match(text(), /Dom Casmurro: 42% · 15 min · 2 grifos/); assert.match(text(), /melhor 2 de 2 \(1 vez\)/);
   assert.match(text(), /Campeonato: 1 de 2 certas/); assert.match(text(), /Nunca o trecho grifado nem as notas/);
   await press('Tirar Ana da turma'); assert.deepEqual(calls.at(-1), ['removeMember', 'u1']);
+  // Arquivo do professor no Android (auditoria 08/12, G4): vai o endereço do arquivo no aparelho, sem montar Blob.
+  picked = { canceled: false, assets: [{ name: 'Apostila.pdf', uri: 'file:///data/cache/Apostila.pdf' }] };
+  await press('Enviar arquivo (EPUB ou PDF, opcional)'); picked = { canceled: true };
+  await act(async () => by('Título do livro').props.onChangeText('Apostila'));
+  await press('Tenho o direito de distribuir este arquivo para a turma (por exemplo, é de domínio público, é meu ou tenho licença).'); await press('Adicionar livro');
+  assert.deepEqual(calls.at(-1), ['addBook', 'c1', { title: 'Apostila', author: '', file: { uri: 'file:///data/cache/Apostila.pdf', body: null, extension: 'pdf' }, declaredRights: true }]);
   // Deck novo: afirmação + verdadeira/falsa.
   await act(async () => by('Título do deck').props.onChangeText('Quincas Borba')); await act(async () => by('Afirmação').props.onChangeText('Rubião herda a fortuna.'));
   await press('Verdadeira'); await press('Pôr a afirmação no deck'); await press('Criar deck');

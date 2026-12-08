@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Platform } from "react-native";
+import * as FileSystem from "expo-file-system/legacy";
 import { supabase } from "@/src/data/remote/supabase";
 import { AgeGroup, ChampionshipState, ClassDetail, ClassSummary, DeckCard, parseChampionshipState, parseClassDetail, parseClassReport, parseClassSummaries, StudentReport } from "@/src/domain/schools/classes";
 
@@ -24,6 +26,9 @@ const FAILURES: Array<[RegExp, string]> = [
 export function schoolFailure(message: string): string {
   return FAILURES.find(([pattern]) => pattern.test(message))?.[1] ?? "Não foi possível falar com o servidor. Tente de novo.";
 }
+
+/** Arquivo que o professor escolheu: no Android, o endereço dele no aparelho (`uri`); no site, o próprio arquivo (`body`). */
+export interface ClassBookFile { uri?: string | null; body?: Blob | ArrayBuffer | null; extension: "epub" | "pdf" }
 
 /** Turmas (03/12/2026): só as funções do servidor; as tabelas são fechadas. Arquivos da turma no bucket privado `aldus-school-files`. */
 export class SchoolClassRepository {
@@ -65,16 +70,34 @@ export class SchoolClassRepository {
   async report(classId: string): Promise<StudentReport[]> { return this.parsed(parseClassReport(await this.call("school_class_report", { p_class: classId }))); }
 
   /** Livro do acervo (só título e autor) ou arquivo enviado com a declaração de direito; o arquivo vai direto para o Storage da turma. */
-  async addBook(classId: string, input: { title: string; author: string; file?: { body: Blob | ArrayBuffer; extension: "epub" | "pdf" } | null; declaredRights: boolean }) {
+  async addBook(classId: string, input: { title: string; author: string; file?: ClassBookFile | null; declaredRights: boolean }) {
     const data = await this.call("school_add_book", { p_class: classId, p_title: input.title, p_author: input.author, p_source: input.file ? "upload" : "acervo",
       p_extension: input.file?.extension ?? null, p_declared_rights: input.declaredRights }) as { id?: unknown; uploadPath?: unknown } | null;
     if (typeof data?.id !== "string") throw new Error("Resposta inválida do servidor.");
     if (input.file && typeof data.uploadPath === "string" && this.client) {
-      const { error } = await this.client.storage.from("aldus-school-files").upload(data.uploadPath, input.file.body,
-        { contentType: input.file.extension === "pdf" ? "application/pdf" : "application/epub+zip", upsert: false });
-      if (error) { await this.call("school_remove_book", { p_book: data.id }).catch(() => undefined); throw new Error("Não foi possível enviar o arquivo. Confira a conexão e o tamanho (até 100 MB)."); }
+      const sent = await this.sendFile(this.client, data.uploadPath, input.file).then(() => true, () => false);
+      if (!sent) { await this.call("school_remove_book", { p_book: data.id }).catch(() => undefined); throw new Error("Não foi possível enviar o arquivo. Confira a conexão e o tamanho (até 100 MB)."); }
     }
     return data.id;
+  }
+  /**
+   * No Android, o arquivo sai do próprio aparelho, em envio binário, como os livros da biblioteca: o React Native não envia o Blob de um
+   * `fetch(file://)`, e o envio do professor falhava sempre (auditoria 08/12, G4). No site, o arquivo escolhido vai pelo Storage.
+   */
+  private async sendFile(client: SupabaseClient, path: string, file: ClassBookFile) {
+    const contentType = file.extension === "pdf" ? "application/pdf" : "application/epub+zip";
+    if (Platform.OS !== "web" && file.uri) {
+      const { data, error } = await client.auth.getSession();
+      if (error || !data.session) throw new Error("Entre novamente para enviar o arquivo.");
+      const url = `${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/aldus-school-files/${path.split("/").map(encodeURIComponent).join("/")}`;
+      const result = await FileSystem.uploadAsync(url, file.uri, { httpMethod: "POST", uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+        headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_KEY!, Authorization: `Bearer ${data.session.access_token}`, "Content-Type": contentType, "x-upsert": "false" } });
+      if (result.status < 200 || result.status >= 300) throw new Error("O servidor recusou o arquivo.");
+      return;
+    }
+    if (!file.body) throw new Error("Arquivo indisponível.");
+    const { error } = await client.storage.from("aldus-school-files").upload(path, file.body, { contentType, upsert: false });
+    if (error) throw error;
   }
   async removeBook(bookId: string, filePath: string | null = null) { if (filePath) await this.removeFiles([filePath]); await this.call("school_remove_book", { p_book: bookId }); }
   async linkBook(bookId: string, libraryBookId: string | null) { await this.call("school_link_book", { p_book: bookId, p_library_book: libraryBookId }); }

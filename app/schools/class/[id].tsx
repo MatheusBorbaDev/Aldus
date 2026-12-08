@@ -55,7 +55,7 @@ type Run = (work: () => Promise<string | void>) => Promise<void>;
 function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run: Run }) {
   const teacher = detail.role === 'teacher';
   const [title, setTitle] = useState(''), [author, setAuthor] = useState(''), [rights, setRights] = useState(false);
-  const [file, setFile] = useState<{ name: string; body: Blob; extension: 'epub' | 'pdf' } | null>(null);
+  const [file, setFile] = useState<{ name: string; uri: string | null; body: Blob | null; extension: 'epub' | 'pdf' } | null>(null);
   const [library, setLibrary] = useState<LibraryBook[] | null>(null), [picking, setPicking] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -63,8 +63,9 @@ function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
     const result = await DocumentPicker.getDocumentAsync({ type: ['application/epub+zip', 'application/pdf'], copyToCacheDirectory: true });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0], extension = asset.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'epub';
-    const body = (asset as { file?: Blob }).file ?? await (await fetch(asset.uri)).blob();
-    setFile({ name: asset.name, body, extension });
+    // O site traz o próprio arquivo; no Android ele é enviado do aparelho pelo endereço, sem Blob (auditoria 08/12, G4).
+    const chosen = (asset as { file?: Blob }).file ?? null;
+    setFile({ name: asset.name, uri: chosen ? null : asset.uri, body: chosen, extension });
   };
   const openLibrary = async (bookId: string) => { setPicking(bookId); setLibrary((await appDependencies.bookRepository.listActive()).filter(book => !book.isDeleted)); };
   return <SchoolBox title="Livros da turma">
@@ -94,7 +95,7 @@ function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
       {file ? <SchoolCheck label="Tenho o direito de distribuir este arquivo para a turma (por exemplo, é de domínio público, é meu ou tenho licença)." value={rights} onChange={setRights} /> : null}
       <SchoolText muted>Sem arquivo, o livro entra como do acervo: os alunos o buscam e põem na biblioteca.</SchoolText>
       <SchoolButton label="Adicionar livro" disabled={busy || title.trim().length < 1 || (!!file && !rights)} onPress={() => void run(async () => {
-        await schoolClasses.addBook(detail.id, { title: title.trim(), author: author.trim(), file: file ? { body: file.body, extension: file.extension } : null, declaredRights: rights });
+        await schoolClasses.addBook(detail.id, { title: title.trim(), author: author.trim(), file: file ? { uri: file.uri, body: file.body, extension: file.extension } : null, declaredRights: rights });
         setTitle(''); setAuthor(''); setFile(null); setRights(false); return 'Livro adicionado.';
       })} />
     </View> : null}
