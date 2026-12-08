@@ -313,7 +313,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
-  incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. Sem push.
+  incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. 182/182 críticos, export ok; sem push.
 - **07/12** — Estudo 2.0 fase 3b, Caderno do livro: por capítulo na ordem do livro, grifos e notas (tocar vai ao trecho), flashcards e "o capítulo
   em uma frase" (300 caracteres, no snapshot de estudo); "Revisar N de hoje" só do livro; "Seus livros" na aba Estudo. `test-book-notebook`;
   capturas 320/390. Revisão: ida ao trecho expira em 2 min (`readerJump`); avisos do leitor sem "flashcard". Sem push ainda.
