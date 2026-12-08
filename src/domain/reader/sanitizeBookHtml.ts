@@ -16,6 +16,8 @@ const REMOVED_WITH_CONTENT = ["script", "iframe", "frame", "frameset", "object",
 /** Tags removidas; o texto de dentro, se houver, fica como texto. */
 const REMOVED_TAGS = new Set([...REMOVED_WITH_CONTENT, "meta", "base", "link", "plaintext", "xmp", "noembed", "noframes", "noscript",
   "textarea", "title", "template", "portal", "dialog", "html", "head", "body"]);
+/** Elementos vazios do HTML: só eles fecham sozinhos no documento do Reader (o HTML ignora a barra de "<a/>"). */
+const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 const URL_ATTRIBUTES = new Set(["href", "src", "xlink:href", "poster", "data", "background", "cite", "longdesc", "srcset", "action", "formaction"]);
 const REMOVED_ATTRIBUTES = new Set(["srcdoc", "formaction", "action", "ping", "http-equiv", "manifest", "nonce", "autofocus", "contenteditable", "target"]);
 const ALLOWED_SCHEMES = /^(?:https?:|mailto:|blob:|file:|data:image\/)/;
@@ -83,9 +85,12 @@ export function sanitizeBookHtml(html: string): string {
     cursor = match.index + match[0].length;
     const closing = match[1] === "/", name = match[2].toLowerCase();
     if (REMOVED_TAGS.has(name) || !/^[a-z][a-z0-9:-]*$/.test(name)) continue;
-    if (name === "style") openStyles += closing ? -1 : 1;
+    const selfClosing = !closing && /\/\s*$/.test(match[3]);
+    if (name === "style" && !selfClosing) openStyles += closing ? -1 : 1;
     if (closing) { output += `</${name}>`; continue; }
-    const selfClosing = /\/\s*$/.test(match[3]);
+    // XHTML de EPUB escreve <a id="p12"/>. No HTML do Reader a barra é ignorada e o <a> envolvia o resto do capítulo (sublinhado,
+    // opaco e sem clique): elemento que não é vazio ganha o fechamento explícito (auditoria 08/12/2026, M7).
+    if (selfClosing && !VOID_ELEMENTS.has(name)) { output += `<${name}${rebuildAttributes(match[3])}></${name}>`; continue; }
     output += `<${name}${rebuildAttributes(match[3])}${selfClosing ? " /" : ""}>`;
   }
   output += escapeText(source.slice(cursor));

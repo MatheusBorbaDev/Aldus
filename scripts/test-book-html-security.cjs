@@ -78,6 +78,12 @@ for (const [name, html] of Object.entries(attacks)) {
 assert.equal(sanitizeBookHtml('<a href="https://example.com/" target="_top" ping="https://evil.example/p">x</a>'), '<a href="https://example.com/">x</a>');
 assert.equal(sanitizeBookHtml('<style>p{color:red}'), '<style>p{color:red}</style>', 'style sem fechamento é fechado');
 assert.equal(sanitizeBookHtml('a < b e c > d'), 'a &lt; b e c > d');
+// XHTML de EPUB (auditoria 08/12/2026, M7): <a id="…"/> e outros elementos não vazios escritos como autofechados ganham o fechamento
+// explícito; no HTML do Reader, "<a/>" abria um link que envolvia o resto do capítulo. Elementos vazios continuam autofechados.
+assert.equal(sanitizeBookHtml('<p><a id="p12"/>Texto <span class="x" />depois</p>'), '<p><a id="p12"></a>Texto <span class="x"></span>depois</p>');
+assert.equal(sanitizeBookHtml('<br/><img src="a.png"/><hr />'), '<br /><img src="a.png" /><hr />');
+assert.equal(sanitizeBookHtml('<style/><p>texto</p>'), '<style></style><p>texto</p>', 'style autofechado não engole o capítulo');
+assert.equal(sanitizeBookHtml(sanitizeBookHtml('<a id="n1"/>x')), '<a id="n1"></a>x', 'idempotente');
 
 // Conteúdo legítimo de livros continua igual no que importa.
 const legit = '<h1 class="t" id="c1">Capítulo</h1><p style="text-indent:1em" epub:type="bodymatter">Texto <em>com</em> ênfase &amp; nota<a href="#fn1" id="r1">1</a>.</p>'
