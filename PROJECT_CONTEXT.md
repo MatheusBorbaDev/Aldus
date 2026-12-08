@@ -51,7 +51,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
   fora do ledger); `username-login` publicada com Upstash. Em 30/11, pelo conector Supabase: `20261129120000/120100` (no ledger com o nome do arquivo e a versão
-  do dia da aplicação; não usar `db push`) e `20261130180000` (ledger `20261130202233`); em 01/12, `20261201120000` (ledger `20261201130533`), mais a função `account-admin-delete` (`verify_jwt=true`). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
+  do dia da aplicação; não usar `db push`) e `20261130180000` (ledger `20261130202233`); em 01/12, `20261201120000` (ledger `20261201130533`), mais a função `account-admin-delete` (`verify_jwt=true`); em 08/12, `20261208120000` (ledger `20261208131224`; só troca `school_class_report`, auditoria M31). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
 
 ## 4. Arquitetura e invariantes
 
@@ -312,7 +312,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **08/12** — Médios da auditoria, um commit cada. Decisões do dono: textos do M19, aplicar o M31 no servidor, M13 e M36 (PDF no Android)
+- **08/12** — Médios da auditoria, um commit cada. Decisões do dono: textos do M19, aplicar o M31 no servidor (aplicado, ledger `20261208131224`), M13 e M36 (PDF no Android)
   em fase própria com teste no Redmi, remover a rota do M6. Corrigidos no código: M6, M32, M26, M27, M23, M24, M30, M20, M34, M19, M31. Sem push; NÃO TESTADOS no aparelho.
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
