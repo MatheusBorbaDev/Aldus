@@ -81,4 +81,12 @@ const tracked = cp.execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split
 assert.deepEqual(tracked.filter(file => /(^|\/)\.env(\.|$)|\.(jks|keystore|p12|pem|key)$/i.test(file)), ['android/app/debug.keystore']);
 const gitignore = fs.readFileSync('.gitignore', 'utf8');
 for (const rule of ['.env*', '*.jks', '*.keystore']) assert.ok(gitignore.includes(rule), rule);
-console.log('PASS platform security: release sem SYSTEM_ALERT_WINDOW e sem backup do Android (nuvem e transferência entre aparelhos; app.json espelhado), sem HTTP sem criptografia, Web com X-Frame-Options DENY e Permissions-Policy, nenhum .env ou chave privada versionado além da chave de ensaio. Sem build nem deploy.');
+// Auditoria 08/12/2026 (M6, decisão do dono): link de fora não abre endereço qualquer numa tela com cara de Aldus. A rota reader/web, que
+// nenhuma tela usava, foi removida; a única rota com WebView (serviços) só abre os endereços da lista fixa dela.
+assert.ok(!fs.existsSync('app/reader/web.tsx'), 'sem a rota reader/web');
+assert.doesNotMatch(fs.readFileSync('app/_layout.tsx', 'utf8'), /reader\/web/);
+const webRoutes = cp.execFileSync('git', ['ls-files', 'app'], { encoding: 'utf8' }).split('\n')
+  .filter(file => /\.tsx$/.test(file) && fs.existsSync(file) && /react-native-webview/.test(fs.readFileSync(file, 'utf8')));
+assert.deepEqual(webRoutes, ['app/services/[provider].tsx'], 'só a rota de serviços abre WebView');
+assert.match(fs.readFileSync('app/services/[provider].tsx', 'utf8'), /providers\[provider as keyof typeof providers\]/, 'serviços: endereço da lista fixa');
+console.log('PASS platform security: nenhuma rota abre endereço vindo do link numa WebView (M6); release sem SYSTEM_ALERT_WINDOW e sem backup do Android (nuvem e transferência entre aparelhos; app.json espelhado), sem HTTP sem criptografia, Web com X-Frame-Options DENY e Permissions-Policy, nenhum .env ou chave privada versionado além da chave de ensaio. Sem build nem deploy.');

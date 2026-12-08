@@ -130,7 +130,6 @@ function AppShell() {
                 <Stack.Screen name="sources/index" />
                 <Stack.Screen name="sources/[sourceId]" />
                 <Stack.Screen name="reader/[bookId]" />
-                <Stack.Screen name="reader/web" />
                 <Stack.Screen name="study/[deckId]" />
                 <Stack.Screen name="decks/[deckId]" />
                 <Stack.Screen name="battle" />

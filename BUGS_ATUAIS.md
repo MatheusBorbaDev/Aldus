@@ -19,7 +19,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **M3** Leitor escondido credita tempo de leitura a cada volta ao primeiro plano (`src/presentation/hooks/useReadingSession.ts:1`; Android e site). **PARCIAL (08/12):** o G1 tira o leitor da pilha ao sair; ainda acontece se outra tela abrir por cima do leitor (por exemplo, a notificação de revisão).
 - **M4** Aviso de posição de outro aparelho mostra 38% ou o % do livro anterior durante a abertura (`src/presentation/components/reader/ReaderSyncStatus.tsx:34`; Android e site).
 - **M5** Trocar página Única/Dupla no PDF Original volta à posição de abertura (`src/presentation/screens/ReaderScreen.tsx:827`; Android e site).
-- **M6** Rota aldus://reader/web abre qualquer endereço numa WebView do app, sem validação (`app/reader/web.tsx:1`; Android).
+- **M6** Rota aldus://reader/web abre qualquer endereço numa WebView do app, sem validação (`app/reader/web.tsx:1`; Android). **08/12: CORRIGIDO NO CÓDIGO** (rota removida, decisão do dono: nenhuma tela a usava; a de serviços só abre a lista fixa dela; `test-platform-security`). Sem push.
 - **M7** Tag <a id="…"/> de EPUB XHTML vira um link que envolve o resto do livro (sublinhado, 85% de opacidade, clique do PC desativado) (`src/domain/reader/sanitizeBookHtml.ts:89`; Android e site).
 - **M8** No modo Rolagem, o fim do livro nunca chega à última página nem a 100% (o livro não fica 'Concluído') (`src/presentation/components/EpubReaderDocument.ts:346`; Android e site).
 - **M9** No modo Rolagem, links internos do livro (sumário da Leitura Livre, índice do EPUB) não levam ao capítulo (`src/presentation/components/EpubReaderDocument.ts:1083`; Android e site).

@@ -179,8 +179,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
-  (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios e
-  baixos esperam a vez; recomendado tratar os do Estudo (M28, B2, B15, B38, B39, B41) antes de publicar a fase 3.
+  (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios
+  em correção desde 08/12, um commit cada; M13 e M36 (PDF no Android) ficam para uma fase própria que termina com teste no Redmi (decisão do
+  dono). Baixos esperam a vez; recomendado tratar os do Estudo (M28, B2, B15, B38, B39, B41) antes de publicar a fase 3.
 
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
@@ -311,6 +312,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **08/12** — Médios da auditoria, um commit cada. Decisões do dono: textos do M19, aplicar o M31 no servidor, M13 e M36 (PDF no Android)
+  em fase própria com teste no Redmi, remover a rota do M6. Corrigidos no código: M6. Sem push; NÃO TESTADOS no aparelho.
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
   incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. 182/182 críticos, export ok; sem push.
@@ -323,5 +326,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **07/12** — Estudo 2.0 fase 2: "Estudar" no pop-up do trecho e "Criar flashcard" do grifo abrem o editor com o trecho como lacuna e a origem
   com âncora (deck "Grifos: livro" só nasce ao salvar); "Ver no livro" no verso vai ao trecho depois de restaurar a posição, com aviso se sumiu
   ou se repete. Sai o V/F automático do grifo. Pop-up: 4 ações só texto no celular, quebra de linha com texto ampliado. Capturas 320–440 px.
-- **07/12** — Estudo 2.0 fase 1: flashcards de pergunta, lacuna (tocar nas palavras), V/F e alternativas; pontos só em V/F e alternativas,
-  autoavaliação na pergunta e lacuna; sem `kind` = V/F (nada migra); Batalha só recebe V/F. `test-flashcard-kinds`; capturas 320/390 e 568 px.
