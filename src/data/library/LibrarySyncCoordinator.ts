@@ -27,13 +27,18 @@ export class LibrarySyncCoordinator {
   private state: LibrarySyncState | null = null;
   version = 0;
   status = { running:false, pendingFiles:0, error:null as string|null };
+  /**
+   * A rodada falhou por inteiro (a biblioteca não sincronizou). Só isso, e não um arquivo que não subiu nem o diário, vira erro nos dados
+   * de cada livro (auditoria 08/12/2026, M22): o arquivo tem estado próprio e a falha dele aparece na biblioteca.
+   */
+  private runFailed = false;
   constructor(private books:AccountBookRepository, private replica:LibraryLocalReplica,
     readonly engine:LibrarySyncService, readonly files:PrivateBookFileService, private scope:LibraryAccountScope=libraryAccountScope,
     /** Diário; ausente enquanto a sincronização dele estiver desligada. */
     private diary?: { sync(): Promise<void> }) {
     engine.subscribe(()=>this.emit()); files.subscribe(()=>this.emit());
     libraryMutationEvents.subscribe(()=>{this.schedule();void this.refresh().catch(()=>undefined);});
-    scope.subscribe(()=>{this.stop();this.state=null;this.status={running:false,pendingFiles:0,error:null};libraryMutationEvents.error=null;this.emit();});
+    scope.subscribe(()=>{this.stop();this.state=null;this.status={running:false,pendingFiles:0,error:null};this.runFailed=false;libraryMutationEvents.error=null;this.emit();});
   }
   subscribe=(listener:()=>void)=>{this.listeners.add(listener);return()=>{this.listeners.delete(listener);};};
   onCompleted(listener:()=>void){this.completedListeners.add(listener);return()=>{this.completedListeners.delete(listener);};}
@@ -66,7 +71,7 @@ export class LibrarySyncCoordinator {
   private async run(lifecycle:number){
     const run=this.scope.capture();if(!run.userId||!this.enabled)return;
     const check=()=>{run.check();if(!this.enabled||this.lifecycle!==lifecycle)throw new Error('Sincronização cancelada.');};
-    this.status={...this.status,running:true,error:null};this.emit();
+    this.status={...this.status,running:true,error:null};this.runFailed=false;this.emit();
     try {
       await this.replica.seed(this.engine);check();await this.engine.sync();check();
       const books=await this.books.listOwned();check();
@@ -100,7 +105,7 @@ export class LibrarySyncCoordinator {
       if(this.diary)try{await this.diary.sync();}catch(error){check();fileError??=error instanceof Error?error.message:'Não foi possível sincronizar o diário.';}
       check();this.status={...this.status,error:fileError};libraryMutationEvents.error=null;
       for(const listener of this.completedListeners)listener();
-    }catch(error){run.check();if(this.lifecycle!==lifecycle||!this.enabled)return;this.status={...this.status,error:error instanceof Error?error.message:'Não foi possível sincronizar.'};throw error;}
+    }catch(error){run.check();if(this.lifecycle!==lifecycle||!this.enabled)return;this.status={...this.status,error:error instanceof Error?error.message:'Não foi possível sincronizar.'};this.runFailed=true;throw error;}
     finally {if(this.lifecycle===lifecycle&&(this.scope.generation===this.active?.generation || this.scope.userId===run.userId)){try{run.check();this.status={...this.status,running:false};await this.refresh();}catch{/* revoked account */}}}
   }
   async removeDeviceCopy(id:string){
@@ -116,7 +121,7 @@ export class LibrarySyncCoordinator {
     if(!entries.length)return null;
     if(entries.some(e=>e.conflict))return 'decision';
     if(this.status.running||this.engine.status.running)return 'syncing';
-    if(this.status.error||this.engine.status.error||libraryMutationEvents.error)return 'error';
+    if(this.runFailed||this.engine.status.error||libraryMutationEvents.error)return 'error';
     return entries.some(e=>e.dirty||!e.shadow)?'pending':'synced';
   }
   positionChoice(bookId:string):PositionChoice|null {return this.scope.userId?positionChoice(this.state,bookId):null;}

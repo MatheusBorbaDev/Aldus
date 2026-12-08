@@ -57,6 +57,16 @@ async function coordinator() {
   // Opening the book refreshes what the screen sees, so a notice from before never flashes.
   state = { ...state, entries: { 'progress:b': entry() } }; await c.markPositionSeen('b'); assert.equal(c.positionChoice('b'), null); calls.length = 0;
   c.enabled = true; await c.syncNow(); assert.deepEqual(calls.map(x => x[0]), ['library', 'library', 'diary'], 'the diary goes last'); diaryError = Error('Diário indisponível.'); await c.syncNow(); assert.equal(c.status.error, 'Diário indisponível.', 'and its failure is shown without stopping the library');
+  // Só uma rodada que falha por inteiro marca os dados de cada livro com erro (auditoria 08/12/2026, M22). O diário e um arquivo que não
+  // sobe (franquia ou rede) aparecem na biblioteca e no estado do próprio arquivo, sem "Erro ao sincronizar" em todos os livros.
+  assert.equal(c.bookSyncState('b'), 'synced', 'o erro do diário não é erro do livro');
+  books.listOwned = async () => [{ id: 'f', ownerUserId: 'A', isDeleted: false, importComplete: true, remotePath: null, filePath: 'file:///f.epub', fileHash: 'h' }];
+  state = { ...state, entries: { ...state.entries, 'book:f': { key: 'book:f', kind: 'book', id: 'f', bookId: 'f', payload: {}, deleted: false, dirty: false, ready: true, shadow: { payload: {} } } } };
+  files.upload = async () => { throw Error('Sem espaço na franquia.'); };
+  await c.syncNow(); assert.equal(c.status.error, 'Sem espaço na franquia.'); assert.equal(c.bookSyncState('b'), 'synced', 'um arquivo que não sobe não marca os outros livros');
+  const librarySync = engine.sync; engine.sync = async () => { throw Error('Servidor fora do ar.'); };
+  await assert.rejects(c.syncNow(), /Servidor fora do ar/); assert.equal(c.bookSyncState('b'), 'error', 'a biblioteca que não sincronizou marca os livros');
+  engine.sync = librarySync; diaryError = null; files.upload = async () => undefined; await c.syncNow(); assert.equal(c.bookSyncState('b'), 'synced');
   scope.set(null); assert.equal(c.bookSyncState('b'), null); assert.equal(c.positionChoice('b'), null);
 
   // The position is marked as seen before it is read, never after.
