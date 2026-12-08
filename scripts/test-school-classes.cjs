@@ -7,7 +7,7 @@ const { fixture } = require('./admin-test-fixture.cjs');
 (async () => {
   const f = await fixture(); const { db, ids } = f;
   await db.exec('reset role');
-  for (const file of ['20261130120000_reading_sessions.sql', '20261203170000_school_teachers.sql', '20261203190000_school_classes.sql'])
+  for (const file of ['20261130120000_reading_sessions.sql', '20261203170000_school_teachers.sql', '20261203190000_school_classes.sql', '20261208120000_school_report_progress.sql'])
     await db.exec(fs.readFileSync('supabase/migrations/' + file, 'utf8'));
   await db.query("update public.profiles set username='prof_ficticia', display_name='Prof. Fictícia' where id=$1", [ids.second]);
   await db.query("update public.profiles set username='ana_ficticia', display_name='Ana' where id=$1", [ids.user]);
@@ -52,9 +52,10 @@ const { fixture } = require('./admin-test-fixture.cjs');
   const detailStudent = await call('user', 'select public.school_class_detail($1) as v', [classId]);
   assert.equal(detailStudent.inviteCode, null); assert.equal(detailStudent.books.find(b => b.id === acervo.id).linkedBookId, 'livro-da-ana');
 
-  // Etapa 4 — painel: posição, tempo e quantidade de grifos do livro ligado; sem ligação, null; nunca o trecho.
+  // Etapa 4 — painel: posição, tempo e quantidade de grifos do livro ligado; sem ligação, null; nunca o trecho. A posição fica no item
+  // `progress` do livro, como o leitor sincroniza (`payload.percentage`, de 0 a 1); o item `book` não guarda posição (auditoria 08/12/2026, M31).
   const t = Date.now();
-  await db.query("insert into public.user_library_items(user_id,kind,id,book_id,payload) values($1,'book','livro-da-ana','livro-da-ana','{\"title\":\"Dom\",\"progress\":0.42}'),($1,'highlight','g1','livro-da-ana','{\"quote\":\"SEGREDO DO TRECHO\",\"note\":\"NOTA SECRETA\"}'),($1,'highlight','g2','livro-da-ana','{\"quote\":\"x\"}'),($1,'highlight','g3','outro-livro','{\"quote\":\"y\"}')", [ids.user]);
+  await db.query("insert into public.user_library_items(user_id,kind,id,book_id,payload) values($1,'book','livro-da-ana','livro-da-ana','{\"title\":\"Dom\"}'),($1,'progress','livro-da-ana','livro-da-ana','{\"id\":\"livro-da-ana\",\"bookId\":\"livro-da-ana\",\"currentChapterId\":\"c3\",\"cfiPosition\":null,\"percentage\":0.42,\"pageNumber\":12}'),($1,'highlight','g1','livro-da-ana','{\"quote\":\"SEGREDO DO TRECHO\",\"note\":\"NOTA SECRETA\"}'),($1,'highlight','g2','livro-da-ana','{\"quote\":\"x\"}'),($1,'highlight','g3','outro-livro','{\"quote\":\"y\"}')", [ids.user]);
   await db.query("insert into public.user_reading_sessions(user_id,id,book_id,format,started_at,ended_at,active_seconds) values($1,'s1','livro-da-ana','epub',$2,$3,600),($1,'s2','livro-da-ana','epub',$4,$5,300),($1,'s3','outro-livro','epub',$2,$3,500)", [ids.user, t, t + 700000, t + 800000, t + 1200000]);
   await fails(call('user', 'select public.school_class_report($1) as v', [classId]), /not allowed/, 'só o professor vê o painel');
   const report = await call('second', 'select public.school_class_report($1) as v', [classId]);
@@ -62,6 +63,12 @@ const { fixture } = require('./admin-test-fixture.cjs');
   const anaBook = ana.books.find(b => b.classBookId === acervo.id);
   assert.deepEqual([anaBook.linked, Number(anaBook.progress), anaBook.seconds, anaBook.highlights], [true, 0.42, 900, 2], 'só o livro ligado: posição, tempo e 2 grifos');
   assert.deepEqual(bia.books.map(b => [b.linked, b.progress, b.seconds, b.highlights]), [[false, null, null, null], [false, null, null, null]], 'sem ligação: nada inventado');
+  const anaPosition = async () => (await call('second', 'select public.school_class_report($1) as v', [classId])).find(r => r.name === 'Ana').books.find(b => b.classBookId === acervo.id);
+  const setPosition = (sql) => db.query(`update public.user_library_items set ${sql} where user_id=$1 and kind='progress' and id='livro-da-ana'`, [ids.user]);
+  await setPosition('deleted_at=now()');
+  assert.deepEqual(await anaPosition().then(b => [b.progress, b.seconds]), [null, 900], 'posição apagada: sem medida; o tempo continua');
+  await setPosition(`deleted_at=null, payload=payload || '{"percentage":1.5}'`); assert.equal((await anaPosition()).progress, null, 'fora de 0 a 1: sem medida');
+  await setPosition(`payload=payload || '{"percentage":0.42}'`); assert.equal(Number((await anaPosition()).progress), 0.42);
   assert.ok(!JSON.stringify(report).includes('SEGREDO') && !JSON.stringify(report).includes('NOTA SECRETA') && !JSON.stringify(report).includes('@'.repeat(2)), 'nunca o trecho nem a nota');
   assert.ok(!JSON.stringify(report).toLowerCase().includes('example.invalid'), 'nunca o e-mail');
 
