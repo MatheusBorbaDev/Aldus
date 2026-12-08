@@ -344,6 +344,12 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
 
   function isScrollFlow() { return flowMode === "scroll"; }
   function scrollPageFor(top) { return Math.floor((top + 1) / Math.max(1, getPageHeight())) + 1; }
+  // No fim da rolagem, a tela mostra o fim do livro: é a última página (auditoria 08/12/2026, M8). O topo da última tela raramente cai
+  // no começo da última página virtual, e o livro parava antes dela, sem chegar a 100% nem ficar concluído.
+  function scrollCurrentPage() {
+    if (viewport.scrollTop >= viewport.scrollHeight - viewport.clientHeight - 2) return totalPages;
+    return Math.max(1, Math.min(totalPages, scrollPageFor(viewport.scrollTop)));
+  }
   // Página de um retângulo do texto: coluna no modo página, tela virtual no modo rolagem.
   function pageForRect(rect) {
     if (isScrollFlow()) return Math.floor((rect.top + viewport.scrollTop) / Math.max(1, getPageHeight())) + 1;
@@ -533,7 +539,7 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
       if (scrollTargetTop !== null) { viewport.scrollTop = scrollTargetTop; scrollTargetTop = null; }
       // Recalcular o layout não move a leitura; navegação explícita vai ao topo da tela pedida.
       else if (origin !== 'LAYOUT_RECALC' && origin !== 'SETTINGS_LAYOUT') viewport.scrollTop = (requestedPage - 1) * getPageHeight();
-      currentPage = Math.max(1, Math.min(totalPages, scrollPageFor(viewport.scrollTop)));
+      currentPage = scrollCurrentPage();
       targetPage = currentPage; transitionDirection = 0;
       navigationDiagnostic(activeOrigin, page);
       sendPageState();
@@ -976,7 +982,7 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
       typographyLogicalAnchor = null; anchorRestoreStatus = null; ++restorePositionGeneration;
       activeOrigin = "SCROLL";
       totalPages = calculateTotalPages();
-      currentPage = Math.max(1, Math.min(totalPages, scrollPageFor(viewport.scrollTop))); targetPage = currentPage;
+      currentPage = scrollCurrentPage(); targetPage = currentPage;
       sendPageState();
     }, 200);
   }, { passive: true });

@@ -12,8 +12,9 @@ const html = options => createEpubReaderDocument(chapters, options).replace(/\r\
 // 03/12/2026: recalculados para as fontes extras (só acréscimos: `updateFontFace`, a última tipografia e os nomes das quatro famílias;
 // conferido linha a linha contra 6ff986d8…). Teste no aparelho: NÃO TESTADO até um APK novo.
 // 03/12/2026: de novo para o GRIFO 03 (só `shrinkEnd`/`shrinkStart` respeitando a troca de bloco; `test-highlight-blocks-web`).
-assert.equal(hash(html(base)), '9f027c45f51d798a431419e538ffde94c2b14450d8b7b57842ef2938ac2ecf28', 'the Android document is the same, byte by byte');
-assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), '0e376e7337d272517f95645821fd25a82923f920843f6fd4bf0ce8b009b3927b', 'with every option too');
+// 08/12/2026: de novo para o M8 da auditoria (só `scrollCurrentPage`: o fim da rolagem é a última página; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
+assert.equal(hash(html(base)), 'f1d72fe1100a4784bbae83dd229be31a15998bf414af56122d0d782d83cc9599', 'the Android document is the same, byte by byte');
+assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), 'f138e52c467d33414d390bffc643d83ce6b530fc2aba3ad5f774146c58e9db7b', 'with every option too');
 assert.ok(!/desktop(?:Input|On|Wheel|Scroll)|reader-desktop|createWheelTurner/.test(html(base)), 'nothing of the PC reaches Android');
 assert.ok(!/desktopInput|\bspread\b/.test(require('node:fs').readFileSync('src/presentation/components/EpubPageViewer.native.tsx', 'utf8')), 'the Android viewer never asks for it');
 const web = html({ ...base, desktopInput: true }); assert.match(web, /updateDesktop/); assert.match(web, /html\.reader-desktop/);

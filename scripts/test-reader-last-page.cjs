@@ -9,6 +9,9 @@ assert.match(html, /function lastContentPage\(left, width\)/, 'content-based las
 assert.match(html, /\(node\.nodeValue \|\| ""\)\.trim\(\)\.length > 0/, 'non-empty text check survives the template string');
 assert.doesNotMatch(html, /\/S\/\.test\(node\.nodeValue/, 'no regex mangled into /S/ by template escaping');
 assert.match(html, /var byContent = lastContentPage\(left, width\);\s*if \(byContent > 0\) return byContent;/, 'falls back to section fragments only without content');
+// Rolagem (auditoria 08/12/2026, M8): o fim da rolagem é a última página; o comportamento é provado no Chromium (test:reader:browser).
+assert.match(html, /function scrollCurrentPage\(\) \{\s*if \(viewport\.scrollTop >= viewport\.scrollHeight - viewport\.clientHeight - 2\) return totalPages;/, 'end of the scroll is the last page');
+assert.equal((html.match(/currentPage = scrollCurrentPage\(\);/g) || []).length, 2, 'both scroll reports use it');
 // Generated script must still parse.
 const scripts = [...html.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)].map(x => x[1]); assert.ok(scripts.length);
 for (const code of scripts) new Function(code);

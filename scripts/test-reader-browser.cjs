@@ -270,6 +270,16 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   assert.equal(flow.pagedTaps,0,'Virar páginas: a tap outside the zones still does not toggle the controls from the document');
   assert.equal(flow.back.origin,'SETTINGS_LAYOUT');assert.ok(flow.c<=flow.b2&&flow.b2-flow.c<3000,'Rolagem → Páginas shows the same trecho: '+JSON.stringify({c:flow.c,b2:flow.b2}));
   console.log('PASS continuous scroll on the actual document: same trecho both ways, one report per reader scroll, next = one screen, typography keeps the trecho, tap and long press from the document',JSON.stringify({a0:flow.a0.start,top:flow.top,scrolled:flow.scrolled,step:flow.step,b:[flow.b0,flow.b1,flow.b2],c:flow.c}));
+  // End of the book in Rolagem (audit 08/12/2026, M8): scrolling to the end and going to the last page both report the last page, so
+  // the book reaches 100%. Before, the top of the last screen fell inside the second-to-last virtual page.
+  const end=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');
+   window.updateFlow({flow:'scroll'});await sleep(500);v.scrollTop=v.scrollHeight;await sleep(600);const scrolled=pages().at(-1);
+   window.goToPage(1);await sleep(400);const total=pages().at(-1).totalPages;window.goToPage(total);await sleep(400);const went=pages().at(-1);
+   window.updateFlow({flow:'paged'});await sleep(500);
+   return {scrolled:{origin:scrolled.origin,page:scrolled.pageNumber,total:scrolled.totalPages},went:{page:went.pageNumber,total:went.totalPages}};})()`);
+  assert.equal(end.scrolled.origin,'SCROLL');assert.equal(end.scrolled.page,end.scrolled.total,'scrolled to the end: the last page '+JSON.stringify(end));
+  assert.equal(end.went.page,end.went.total,'going to the last page lands on it '+JSON.stringify(end));
+  console.log('PASS end of the book in Rolagem: scrolling to the end and going to the last page report the last page (M8)',JSON.stringify(end));
   // Back to the trecho the typography check expects. By the trecho, not the page number: the scroll pass loaded images that were
   // offscreen in the paged layout, which can move later pages (the app follows the anchor, so readers are not affected).
   await evaluate(`new Promise(resolve=>{window.readerStudy({type:'studyNavigate',id:98,anchor:${JSON.stringify(before.anchor)}});requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)));})`);
