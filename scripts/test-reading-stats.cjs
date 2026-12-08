@@ -57,6 +57,7 @@ const removed = stats.readingStats([session('x', 'sumiu', at(2026, 12, 3), 60)],
   const labels = () => tree.root.findAll(n => n.type === 'View' && n.props.accessibilityLabel).map(n => n.props.accessibilityLabel);
   await render();
   assert.match(text(), /Estatísticas de leitura \| Pro, grátis no beta/);
+  assert.match(text(), /Medido pelo Aldus desde/); assert.ok(!/neste aparelho/.test(text()), 'as sessões acompanham a conta (M19)');
   assert.ok(labels().includes('Esta semana: 1 h')); assert.ok(labels().includes('Livros concluídos no ano: 2')); assert.ok(labels().includes('Melhor sequência: 4 dias'));
   assert.ok(labels().includes('dezembro: 1 h, 1 livro concluído') && labels().includes('janeiro: sem leitura medida'), 'mês sem leitura não vira "menos de 1 min"'); assert.ok(labels().some(l => l.startsWith('junho: 20 min, 1 livro concluído')));
   assert.equal(labels().filter(l => /^(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro):/.test(l)).length, 12, 'meses até o atual');

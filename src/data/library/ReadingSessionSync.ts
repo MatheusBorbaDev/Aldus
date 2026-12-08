@@ -4,8 +4,8 @@ import { isReadingSessionRecord, ReadingSessionRecord } from "@/src/domain/reade
 import { LibraryAccountScope, libraryAccountScope } from "./LibraryAccountScope";
 
 /**
- * Diário entre aparelhos (30/11/2026), DESLIGADO até o dono autorizar a migração `20261130120000_reading_sessions.sql` e o texto da
- * Política. Desligado, nada é enviado: o diário continua só neste aparelho.
+ * Diário entre aparelhos (30/11/2026), ligado em 03/12/2026 por decisão do dono (B2), com a Política 0.20 e a migração
+ * `20261130120000_reading_sessions.sql` aplicada. Desligado (false), nada é enviado e o diário fica só neste aparelho.
  */
 export const READING_SESSIONS_SYNC_ENABLED = true;
 

@@ -14,7 +14,8 @@ import { ReadingCalendar } from "@/src/presentation/components/ReadingCalendar";
 import { ReadingGoalCard } from "@/src/presentation/components/ReadingGoalCard";
 
 /**
- * Diário de leitura (FASE 3, B1) e exportação CSV no padrão Goodreads (B2). Só sessões medidas neste aparelho, na conta aberta;
+ * Diário de leitura (FASE 3, B1) e exportação CSV no padrão Goodreads (B2). Só sessões medidas pelo Aldus na conta aberta, sincronizadas
+ * entre os aparelhos desde 03/12/2026 (textos aprovados pelo dono em 08/12/2026, auditoria M19);
  * os minutos seguem "Ocultar porcentagem e páginas". Sequência de dias e meta do ano desde 03/12/2026 (pedido do dono); sem ranking ou comparação.
  */
 export function ReadingDiaryScreen() {
@@ -64,17 +65,17 @@ export function ReadingDiaryScreen() {
 
   const today = localDayKey(Date.now()), yesterday = localDayKey(Date.now() - 24 * 60 * 60 * 1000);
   return (
-    <Screen header={<ScreenHeader title="Diário de leitura" subtitle="Sessões medidas neste aparelho" back />}>
+    <Screen header={<ScreenHeader title="Diário de leitura" subtitle="Sessões medidas pelo Aldus" back />}>
       <View style={styles.row}>
         <AppText style={{ flex: 1 }}>Mostrar minutos de leitura</AppText>
         <Switch accessibilityLabel="Mostrar minutos de leitura" value={showTime} onValueChange={value => settings.setHideReadingCounts(!value)}
           thumbColor={showTime ? palette.accent : palette.surface} trackColor={{ false: palette.border, true: palette.accent }} />
       </View>
-      <AppText variant="caption" tone="secondary">Conta só tempo de leitura ativa, desde que o diário existe. Fica neste aparelho e não é comparado com ninguém.</AppText>
+      <AppText variant="caption" tone="secondary">Conta só tempo de leitura ativa, desde que o diário existe. Fica na sua conta, sincronizado entre os seus aparelhos, e não é comparado com ninguém.</AppText>
       <ReadingGoalCard />
       {error ? <EmptyState icon="alert-circle-outline" title="Não foi possível ler o diário" description={error} /> : null}
       {!error && days === null ? <AppText tone="secondary">Carregando diário…</AppText> : null}
-      {days && days.length === 0 ? <EmptyState icon="calendar-outline" title="Nenhuma sessão registrada" description="As sessões aparecem aqui depois que você lê um livro neste aparelho." /> : null}
+      {days && days.length === 0 ? <EmptyState icon="calendar-outline" title="Nenhuma sessão registrada" description="As sessões aparecem aqui depois que você lê um livro." /> : null}
       {days && days.length > 0 ? <ReadingCalendar days={days} books={library} selected={selectedDay} onSelect={setSelectedDay} /> : null}
       {selectedDay ? <Button label="Mostrar todos os dias" variant="ghost" onPress={() => setSelectedDay(null)} /> : null}
       {days?.filter(day => !selectedDay || day.day === selectedDay).map(day => (

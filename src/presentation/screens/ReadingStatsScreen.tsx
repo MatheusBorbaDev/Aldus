@@ -79,7 +79,7 @@ export function ReadingStatsScreen() {
             <AppText key={book.bookId} tone="secondary">{book.title} · {showTime ? `${formatActiveTime(book.seconds)} em ` : ""}{days(book.days)}</AppText>
           ))}
         </View> : null}
-        {stats.firstMeasuredAt ? <AppText variant="caption" tone="secondary">Medido neste aparelho desde {new Date(stats.firstMeasuredAt).toLocaleDateString("pt-BR")}.</AppText> : null}
+        {stats.firstMeasuredAt ? <AppText variant="caption" tone="secondary">Medido pelo Aldus desde {new Date(stats.firstMeasuredAt).toLocaleDateString("pt-BR")}.</AppText> : null}
       </> : null}
     </Screen>
   );

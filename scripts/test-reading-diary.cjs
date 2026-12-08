@@ -73,7 +73,8 @@ assert.equal(rated[2], `U,B,,,,,,,,read,'=1+1,`, 'invalid rating left empty; for
   } };
   const ui = {
     AppText: ({ children }) => React.createElement('Text', null, children), Screen: ({ header, children }) => React.createElement('View', null, header, children),
-    ScreenHeader: ({ title }) => React.createElement('Text', null, title), EmptyState: ({ title }) => React.createElement('Text', null, title),
+    ScreenHeader: ({ title, subtitle }) => React.createElement('Text', null, subtitle ? `${title} | ${subtitle}` : title),
+    EmptyState: ({ title, description }) => React.createElement('Text', null, description ? `${title} | ${description}` : title),
     Button: props => React.createElement('Pressable', { accessibilityLabel: props.label, onPress: props.onPress, disabled: props.disabled }),
   };
   const load = require('./community-test-loader.cjs')({
@@ -94,6 +95,9 @@ assert.equal(rated[2], `U,B,,,,,,,,read,'=1+1,`, 'invalid rating left empty; for
   const text = () => tree.root.findAllByType('Text').map(n => [n.props.children].flat().join('')).join('\n');
   clock = at(2026, 11, 30, 0) + 60_000 * 23; await render(); assert.match(text(), /Ontem · 15 min/, 'a session before midnight belongs to the day before');
   clock = at(2026, 11, 30, 12); await render(); assert.equal(tree.root.findAllByType('GoalCard').length, 1, 'sequência e meta ficam no diário');
+  // As sessões acompanham a conta (auditoria 08/12/2026, M19; textos aprovados pelo dono): o diário não diz mais que fica neste aparelho.
+  assert.match(text(), /Diário de leitura \| Sessões medidas pelo Aldus/); assert.match(text(), /Fica na sua conta, sincronizado entre os seus aparelhos/);
+  assert.ok(!/neste aparelho/.test(text()), 'nada diz que o diário fica só neste aparelho');
   assert.match(text(), /Hoje · 15 min/); assert.match(text(), /Dom Casmurro · 15 min/);
   const calendar = tree.root.findByType('Calendar'); assert.equal(calendar.props.days.length, 1); assert.equal(calendar.props.books.get('b1').title, 'Dom Casmurro');
   await act(async () => calendar.props.onSelect('2000-01-01')); assert.ok(!/Dom Casmurro · 15 min/.test(text()), 'a selected day shows only its sessions');
