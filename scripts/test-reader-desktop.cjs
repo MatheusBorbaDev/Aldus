@@ -13,8 +13,9 @@ const html = options => createEpubReaderDocument(chapters, options).replace(/\r\
 // conferido linha a linha contra 6ff986d8…). Teste no aparelho: NÃO TESTADO até um APK novo.
 // 03/12/2026: de novo para o GRIFO 03 (só `shrinkEnd`/`shrinkStart` respeitando a troca de bloco; `test-highlight-blocks-web`).
 // 08/12/2026: de novo para o M8 da auditoria (só `scrollCurrentPage`: o fim da rolagem é a última página; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
-assert.equal(hash(html(base)), 'f1d72fe1100a4784bbae83dd229be31a15998bf414af56122d0d782d83cc9599', 'the Android document is the same, byte by byte');
-assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), 'f138e52c467d33414d390bffc643d83ce6b530fc2aba3ad5f774146c58e9db7b', 'with every option too');
+// 08/12/2026: M9 (só o link de capítulo na Rolagem, que leva o capítulo ao topo da tela; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
+assert.equal(hash(html(base)), 'fd1ad1c4ed31e3204dc425f173c9641dafdf33528f3a64d8f20bdaecfdcb5756', 'the Android document is the same, byte by byte');
+assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), 'bf01e80bcade5f63991eaa9c721c997e808f996d52d20c7e04769f069e1f7573', 'with every option too');
 assert.ok(!/desktop(?:Input|On|Wheel|Scroll)|reader-desktop|createWheelTurner/.test(html(base)), 'nothing of the PC reaches Android');
 assert.ok(!/desktopInput|\bspread\b/.test(require('node:fs').readFileSync('src/presentation/components/EpubPageViewer.native.tsx', 'utf8')), 'the Android viewer never asks for it');
 const web = html({ ...base, desktopInput: true }); assert.match(web, /updateDesktop/); assert.match(web, /html\.reader-desktop/);

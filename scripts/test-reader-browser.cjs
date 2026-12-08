@@ -280,6 +280,15 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   assert.equal(end.scrolled.origin,'SCROLL');assert.equal(end.scrolled.page,end.scrolled.total,'scrolled to the end: the last page '+JSON.stringify(end));
   assert.equal(end.went.page,end.went.total,'going to the last page lands on it '+JSON.stringify(end));
   console.log('PASS end of the book in Rolagem: scrolling to the end and going to the last page report the last page (M8)',JSON.stringify(end));
+  // Chapter link in Rolagem (audit 08/12/2026, M9): the book's own link (contents of Leitura Livre, the EPUB index) takes the chapter to
+  // the top of the screen. Before, the paged column arithmetic left the reading where it was.
+  const link=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),v=document.getElementById('reader-viewport'),ps=document.querySelectorAll('#reader-content p');
+   const target=ps[Math.floor(ps.length*0.6)],anchor=document.createElement('a');target.id='epub-chapter-m9-target';anchor.href='#epub-chapter-m9-target';anchor.textContent='capítulo';ps[0].prepend(anchor);
+   window.updateFlow({flow:'scroll'});await sleep(500);v.scrollTop=0;await sleep(600);anchor.click();await sleep(500);
+   const top=Math.round(target.getBoundingClientRect().top-v.getBoundingClientRect().top),scrollTop=v.scrollTop,H=v.clientHeight;
+   anchor.remove();target.removeAttribute('id');window.updateFlow({flow:'paged'});await sleep(500);return {top,scrollTop,H};})()`);
+  assert.ok(link.scrollTop>link.H&&Math.abs(link.top)<link.H*0.2,'the chapter is at the top of the screen: '+JSON.stringify(link));
+  console.log('PASS chapter link in Rolagem goes to the chapter (M9)',JSON.stringify(link));
   // Back to the trecho the typography check expects. By the trecho, not the page number: the scroll pass loaded images that were
   // offscreen in the paged layout, which can move later pages (the app follows the anchor, so readers are not affected).
   await evaluate(`new Promise(resolve=>{window.readerStudy({type:'studyNavigate',id:98,anchor:${JSON.stringify(before.anchor)}});requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)));})`);

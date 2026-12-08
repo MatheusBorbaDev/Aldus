@@ -1085,8 +1085,12 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
     var chapter = document.getElementById(href.slice(1));
     if (!chapter) return;
     event.preventDefault();
+    var rect = chapter.getBoundingClientRect();
+    // Rolagem (auditoria 08/12/2026, M9): o capítulo vai para o topo da tela. Antes, a conta por colunas do modo Páginas deixava a
+    // leitura onde estava.
+    if (isScrollFlow()) { scrollTargetTop = topForRect(rect); window.goToPage(pageForRect(rect)); return; }
     var width = getPageWidth();
-    var baseLeft = chapter.getBoundingClientRect().left + (currentPage - 1) * width;
+    var baseLeft = rect.left + (currentPage - 1) * width;
     window.goToPage(Math.floor(baseLeft / width) + 1);
   });
 

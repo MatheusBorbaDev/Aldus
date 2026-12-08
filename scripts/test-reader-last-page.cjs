@@ -12,6 +12,8 @@ assert.match(html, /var byContent = lastContentPage\(left, width\);\s*if \(byCon
 // Rolagem (auditoria 08/12/2026, M8): o fim da rolagem é a última página; o comportamento é provado no Chromium (test:reader:browser).
 assert.match(html, /function scrollCurrentPage\(\) \{\s*if \(viewport\.scrollTop >= viewport\.scrollHeight - viewport\.clientHeight - 2\) return totalPages;/, 'end of the scroll is the last page');
 assert.equal((html.match(/currentPage = scrollCurrentPage\(\);/g) || []).length, 2, 'both scroll reports use it');
+// Link de capítulo na Rolagem (auditoria 08/12/2026, M9): o capítulo vai para o topo; provado no Chromium (test:reader:browser).
+assert.match(html, /if \(isScrollFlow\(\)\) \{ scrollTargetTop = topForRect\(rect\); window\.goToPage\(pageForRect\(rect\)\); return; \}/, 'chapter link in Rolagem');
 // Generated script must still parse.
 const scripts = [...html.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)].map(x => x[1]); assert.ok(scripts.length);
 for (const code of scripts) new Function(code);
