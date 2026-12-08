@@ -124,7 +124,8 @@ function Decks({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
         : deck.cards ? <SchoolButton label={`Estudar ${deck.title}`} kind="secondary" disabled={busy} onPress={() => setStudying(deck)} />
         : <SchoolText muted>Há um campeonato com este deck: ele volta depois que o campeonato terminar.</SchoolText>}
     </View>)}
-    {studying && studying.cards ? <DeckStudy deck={studying} onDone={(correct, total) => { setStudying(null); void run(async () => { await schoolClasses.submitResult(studying.id, correct, total); return `Você acertou ${correct} de ${total}.`; }); }} /> : null}
+    {/* Chave por deck (auditoria 08/12, M32): trocar de deck no meio do estudo recomeça a contagem em vez de levar a do anterior. */}
+    {studying && studying.cards ? <DeckStudy key={studying.id} deck={studying} onDone={(correct, total) => { setStudying(null); void run(async () => { await schoolClasses.submitResult(studying.id, correct, total); return `Você acertou ${correct} de ${total}.`; }); }} /> : null}
     {teacher ? <View style={{ gap: 8 }}>
       <SchoolField label="Título do deck" value={title} onChange={setTitle} maxLength={80} />
       <SchoolField label="Afirmação" value={statement} onChange={setStatement} maxLength={300} multiline />

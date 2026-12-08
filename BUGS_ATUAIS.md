@@ -45,7 +45,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **M29** Não há como apagar um flashcard nem um deck na interface (`app/decks/[deckId].tsx:102`; Android e site).
 - **M30** Toque duplo em "Salvar rascunhos" cria dois decks com os mesmos flashcards (`app/(tabs)/study.tsx:453`; Android e site).
 - **M31** Painel do professor nunca mostra a posição de leitura do aluno (sempre “posição sem medida”) (`supabase/migrations/20261203190000_school_classes.sql:383`; Android e site).
-- **M32** Estudar outro deck no meio de um estudo continua a contagem do deck anterior e envia resultado errado ao professor (`app/schools/class/[id].tsx:118`; Android e site).
+- **M32** Estudar outro deck no meio de um estudo continua a contagem do deck anterior e envia resultado errado ao professor (`app/schools/class/[id].tsx:118`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (o estudo tem a chave do deck e recomeça ao trocar; `test-school-classes-ui`). Sem push; NÃO TESTADO no aparelho.
 - **M33** Tocar no lembrete de revisão com o app fechado não abre o Estudo (`src/presentation/hooks/useReviewReminderNavigation.ts:22`; Android).
 - **M34** Abertura com a frase não rola: com fonte grande ou tela baixa o botão Continuar fica fora da tela e o app trava (`src/presentation/components/AppLoadingScreen.tsx:34`; Android e site).
 - **M35** Aba do site aberta antes de uma publicação não abre PDF nem converte livros até recarregar (`src/presentation/components/pdfjsRuntime.web.ts:14`; site).
