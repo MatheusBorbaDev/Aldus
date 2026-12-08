@@ -46,6 +46,7 @@ import { ActionMenu, AppText, Button, EmptyState, ListGroup, ListRow, Screen, Sc
 import { DesktopSplit } from '@/src/presentation/components/desktop/DesktopColumns';
 import { useFormFactor } from '@/src/presentation/layout/useFormFactor';
 import { getBookCover } from '@/src/utils/coverHelper';
+import { useSingleFlight } from '@/src/presentation/hooks/useSingleFlight';
 
 export default function Study() {
   const { allowed } = useFeatureAccess("flashcards");
@@ -253,7 +254,8 @@ function StudyContent() {
     }
   };
 
-  const approveCandidates = async () => {
+  const saveDrafts = useSingleFlight();
+  const approveCandidates = () => saveDrafts(async () => {
     if (!canUse("flashcards")) {
       setError("Flashcards não estão disponíveis para esta conta.");
       return;
@@ -307,7 +309,7 @@ function StudyContent() {
     } finally {
       setBusy(false);
     }
-  };
+  });
 
   const handleSaveCard = async (newCard: Flashcard) => {
     await localFlashcards.createCards([newCard]);
@@ -450,7 +452,7 @@ function StudyContent() {
           </ScrollView>
           <View style={styles.actions}>
             <Button label="Descartar" icon="close-outline" variant="ghost" onPress={() => setCandidates([])} />
-            <Button label="Salvar rascunhos" icon="checkmark-circle-outline" variant="primary" onPress={() => void approveCandidates()} />
+            <Button label="Salvar rascunhos" icon="checkmark-circle-outline" variant="primary" disabled={busy} onPress={() => void approveCandidates()} />
           </View>
         </View>
       ) : null}
