@@ -47,8 +47,9 @@ export class SupabaseLibraryAdapter implements LibraryRemoteAdapter {
   async readingSessions(owner: string, sessions: ReadingSessionRecord[], after: number, signal: AbortSignal) {
     return await this.request('rpc/reading_sessions_sync',await this.headers(owner,signal),signal,{p_sessions:sessions,p_after:after}) as { sessions: unknown[]; cursor: number; more: boolean };
   }
-  async pull(owner: string, signal: AbortSignal): Promise<RemoteLibraryRow[]> {
-    const headers=await this.headers(owner,signal), rows:RemoteLibraryRow[]=[];let cursor=0;
+  async pull(owner: string, signal: AbortSignal, after = 0): Promise<RemoteLibraryRow[]> {
+    if(!Number.isSafeInteger(after) || after<0)throw new Error('Cursor de sincronização inválido.');
+    const headers=await this.headers(owner,signal), rows:RemoteLibraryRow[]=[];let cursor=after;
     for(let page=0;page<100;page++) {
       const next:RemoteLibraryRow[]=await this.request(`user_library_items?user_id=eq.${encodeURIComponent(owner)}&revision=gt.${cursor}&order=revision.asc&limit=500`,headers,signal);
       if(!Array.isArray(next))throw new Error('Resposta de sincronização inválida.');

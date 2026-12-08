@@ -30,6 +30,11 @@ export function nextConflict(entry: Pick<LibrarySyncEntry, 'earlier'>): Pick<Lib
 }
 export interface LibrarySyncState { id: string; entries: Record<string, LibrarySyncEntry>; lastSync: number | null;
   quotaBlocks?: Record<string, import('../saas/quota').QuotaBlock>;
+  /**
+   * Highest revision of a pull this device finished (audit 08/12, G3): the next pull asks only for what came after it. Present only once a
+   * pull ran with this device's copy written before the journal; until then every pulled row is applied again, as before.
+   */
+  pullCursor?: number;
 }
 export interface LibrarySyncPersistence {
   read(owner: string): Promise<LibrarySyncState>;
@@ -37,7 +42,8 @@ export interface LibrarySyncPersistence {
 }
 export interface LibraryRemoteAdapter {
   quota?(owner: string, signal: AbortSignal): Promise<import('../saas/quota').QuotaSnapshot>;
-  pull(owner: string, signal: AbortSignal): Promise<RemoteLibraryRow[]>;
+  /** Rows with a revision above `after` (0: the whole library), in revision order. */
+  pull(owner: string, signal: AbortSignal, after?: number): Promise<RemoteLibraryRow[]>;
   apply(owner: string, entry: LibrarySyncEntry, signal: AbortSignal): Promise<{ accepted: boolean; row: RemoteLibraryRow }>;
 }
 export const syncKey = (kind: LibraryEntityKind, id: string) => `${kind}:${id}`;

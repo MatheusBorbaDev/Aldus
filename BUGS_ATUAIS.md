@@ -1,6 +1,6 @@
 # Aldus Reader — Bugs Atuais
 
-## AUDITORIA 08/12/2026 — 88 problemas confirmados no código. Status: ABERTOS (G1 e G2 corrigidos no código; G3 a G5 em correção)
+## AUDITORIA 08/12/2026 — 88 problemas confirmados no código. Status: ABERTOS (G1 a G3 corrigidos no código; G4 e G5 em correção)
 
 Auditoria somente leitura de `5aa0a80`, em 12 áreas. Cada área teve um auditor e um verificador cético, que conferiu cada achado no código atual e, em alguns casos, simulou a lógica em script.
 **NÃO TESTADO** em aparelho ou navegador. O relatório completo, com cenário, impacto e correção sugerida, foi entregue ao dono fora do repositório; aqui fica a lista para retomar.
@@ -9,7 +9,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 **Graves**
 - **G1** “Voltar à biblioteca” empilha a Biblioteca por cima do leitor, que continua montado por trás (`src/presentation/screens/ReaderScreen.tsx:1345`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (sair usa `router.dismissTo` da Biblioteca; `test-reader-screen`). Sem push; NÃO TESTADO no aparelho.
 - **G2** Cada sincronização regrava o estado inteiro do Sync uma vez por item da biblioteca (custo quadrático) e trava o app de quem tem muitos grifos (`src/data/library/LibrarySyncService.ts:86`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (a passada de recuperação lê o estado do Sync uma vez e só grava o que mudou; `test-library-reading-sync` exige uma leitura e nenhuma gravação numa biblioteca sem mudança). Limites: dados que o Sync ainda não conhece (biblioteca antiga na primeira entrada na conta) ainda são gravados um a um, e no site marcadores e grifos ainda são listados uma vez por livro. Sem push; NÃO TESTADO no aparelho.
-- **G3** Sync baixa a biblioteca inteira quatro vezes por rodada e reaplica cada linha sem mudança no banco local (`src/data/library/LibrarySyncService.ts:217`; Android e site).
+- **G3** Sync baixa a biblioteca inteira quatro vezes por rodada e reaplica cada linha sem mudança no banco local (`src/data/library/LibrarySyncService.ts:217`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (o pull pede só o que veio depois do último pull concluído, `pullCursor`, e pula linhas já confirmadas; o que chega é gravado no aparelho antes do diário, em lotes; a biblioteca inteira é conferida uma vez por sessão e a cada 6 h, porque revisões de livros diferentes podem chegar fora de ordem; o primeiro pull depois da atualização reaplica tudo uma vez; `test-library-sync`, `test-library-remote`). Sem push; NÃO TESTADO no aparelho nem com o servidor real.
 - **G4** Professor no Android não consegue enviar arquivo EPUB/PDF para a turma (upload com Blob no React Native) (`src/data/schools/SchoolClassRepository.ts:73`; Android).
 - **G5** Excluir turma, sair, tirar aluno, excluir deck e tirar livro apagam dados com um toque, sem confirmação (`app/schools/class/[id].tsx:46`; Android e site).
 

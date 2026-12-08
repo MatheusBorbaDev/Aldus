@@ -129,7 +129,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Capa padrão e capas | `dom/catalog/defaultCover.ts`, `comp/BookCover.tsx` | `src/utils/coverHelper.ts`, `src/presentation/services/PdfThumbnailGenerator.*` | book-covers, cover-thumbnails |
 | Acervo embutido (domínio público) | `data/library/bundledCatalog.ts`, `data/library/bundledBookManifest.json` | `data/epub/BundledEpubCatalog.ts`, `data/imports/LegacyBundledReattachService.ts` | bundled-catalog, legacy-reattach |
 | Sync da biblioteca / conta / outbox | `data/library/LibrarySyncService.ts` | `LibrarySyncCoordinator.ts`, `LibrarySyncPersistence.ts`, `LibraryLocalReplica.ts`, `AccountBookRepository.ts`, `SupabaseLibraryAdapter.ts`, `JournaledReadingData.ts`, `comp/LibrarySyncControls.tsx`, Web a cada 90 s `src/presentation/services/webPeriodicSync.ts` | `test:library:*`; ler `docs/context/biblioteca-sync.md` |
-| Conflitos entre aparelhos (30/11): posição que não volta sozinha, escolhas, estado no leitor; diário DESLIGADO | regra `dom/library/syncPosition.ts`; motor `LibrarySyncService.ts` (`receiveNow`, `changeNow`, `resolvePosition`, `markPositionSeen`) | aviso e estado `comp/reader/ReaderSyncStatus.tsx` (camada em `app/reader/[bookId].tsx`; alturas em `stores/readerChromeStore.ts`), textos `dom/library/syncConflictText.ts`, escolhas em `LibrarySyncControls.tsx`; diário `data/library/ReadingSessionSync.ts` + `supabase/migrations/20261130120000_reading_sessions.sql` (NÃO APLICADA) | sync-two-devices (base `scripts/sync-two-devices-fixture.cjs`), sync-status, reading-sessions-sync, `test:sync:web`; roteiro em `docs/context/biblioteca-sync.md` §6.0 |
+| Conflitos entre aparelhos (30/11): posição que não volta sozinha, escolhas, estado no leitor; diário DESLIGADO | regra `dom/library/syncPosition.ts`; motor `LibrarySyncService.ts` (`receiveInto` para pull e resposta do push, `changeNow`, `resolvePosition`, `markPositionSeen`) | aviso e estado `comp/reader/ReaderSyncStatus.tsx` (camada em `app/reader/[bookId].tsx`; alturas em `stores/readerChromeStore.ts`), textos `dom/library/syncConflictText.ts`, escolhas em `LibrarySyncControls.tsx`; diário `data/library/ReadingSessionSync.ts` + `supabase/migrations/20261130120000_reading_sessions.sql` (NÃO APLICADA) | sync-two-devices (base `scripts/sync-two-devices-fixture.cjs`), sync-status, reading-sessions-sync, `test:sync:web`; roteiro em `docs/context/biblioteca-sync.md` §6.0 |
 
 ### Fontes, Drive, conta e demais telas
 | Recurso | Comece por | Também | Teste |
@@ -310,9 +310,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **08/12** — Auditoria de erros (somente leitura; 12 áreas, cada uma com auditor e verificador cético): 88 problemas no código, NÃO TESTADOS
-  em aparelho, listados no topo do `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1, sair do leitor usa `dismissTo` (`test-reader-screen`); G2, a
-  recuperação do Sync lê o estado uma vez e só grava o que mudou (`test-library-reading-sync`). Sem push.
+- **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
+  `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 a recuperação do Sync lê o estado uma vez e só grava
+  o que mudou; G3 pull incremental (`pullCursor`) que pula o já confirmado e grava no aparelho antes do diário. Sem push.
 - **07/12** — Estudo 2.0 fase 3b, Caderno do livro: por capítulo na ordem do livro, grifos e notas (tocar vai ao trecho), flashcards e "o capítulo
   em uma frase" (300 caracteres, no snapshot de estudo); "Revisar N de hoje" só do livro; "Seus livros" na aba Estudo. `test-book-notebook`;
   capturas 320/390. Revisão: ida ao trecho expira em 2 min (`readerJump`); avisos do leitor sem "flashcard". Sem push ainda.

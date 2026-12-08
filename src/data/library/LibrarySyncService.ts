@@ -23,12 +23,57 @@ export function seedSkips(state: LibrarySyncState, kind: LibraryEntityKind, id: 
   return old.ready && old.deleted===deleted && equalSyncPayload(old.payload,payload) && !(isPositionKind(kind) && holdsLocalPosition(state,old,payload));
 }
 
+/** Rows of a pull per write of the journal: each chunk reads and writes the whole journal once. */
+const PULL_CHUNK=50;
+/** A whole pull now and then: rows committed out of revision order can fall behind the cursor. */
+const FULL_PULL_EVERY=6*60*60*1000;
+/** One remote row into the journal (`state` changes in place). Returns what this device's copy must receive, if anything. */
+function receiveInto(state: LibrarySyncState, row: RemoteLibraryRow, operationId?: string, accepted?: boolean): LibrarySyncEntry | undefined {
+  const key=syncKey(row.kind,row.id),old=state.entries[key];
+  if(old?.shadow && old.shadow.revision>row.revision)return;
+  if(old?.dirty && operationId && old.operationId!==operationId) {
+    // Edited again while the request was on its way. Only an accepted write moves the base forward: after a refusal, adopting
+    // the other device's revision would let the newer edit overwrite it unseen. The next push is refused and becomes a decision.
+    if(accepted!==false){old.shadow=row;old.baseRevision=row.revision;}
+    return;
+  }
+  if(old?.dirty && !operationId && !row.deleted_at)return;
+  const rejected=accepted===false && !!old?.dirty;
+  const common={key,kind:row.kind,id:row.id,bookId:row.book_id,payload:row.payload,deleted:!!row.deleted_at,dirty:false,ready:true,operationId:newLibraryId(),baseRevision:row.revision,shadow:row};
+  if(old && isPositionKind(row.kind) && !row.deleted_at && accepted!==true) {
+    const known=old.shadow?.revision===row.revision;
+    if(known && old.conflict)return;
+    if((rejected || !known) && holdsRemotePosition(state,old,row.payload,rejected)) {
+      // Nothing is written to this device: it stays where it was and the account's position waits for the choice.
+      state.entries[key]={...common,conflict:{payload:old.conflict?.payload??old.payload,deleted:false}};
+      return;
+    }
+    const here=old.conflict?.payload??old.payload;
+    const next:LibrarySyncEntry={...common,...((known?old.unseen:old.unseen||positionRetreats(row.kind,row.payload,here))?{unseen:true}:{})};
+    state.entries[key]=next;return next;
+  }
+  let kept:Pick<LibrarySyncEntry,'conflict'|'earlier'>=old?.conflict?{conflict:old.conflict,...(old.earlier?{earlier:old.earlier}:{})}:{};
+  // Removed on another device while edited here: the edit was never sent, so it must be kept for a decision too.
+  const removedWhileEdited=!!row.deleted_at && accepted!==true && !!old?.dirty && (row.kind==='bookmark'||row.kind==='highlight');
+  if(old && (rejected || removedWhileEdited) && !(old.deleted===!!row.deleted_at && (old.deleted || equalSyncPayload(old.payload,row.payload))))kept=keepConflict(old,{payload:old.payload,deleted:old.deleted});
+  const next:LibrarySyncEntry={...common,...kept};
+  state.entries[key]=next;
+  if(state.quotaBlocks){
+    delete state.quotaBlocks[key];
+    if(row.kind==='book' && (row.deleted_at || row.payload.remotePath))delete state.quotaBlocks['file:'+row.id];
+  }
+  if(row.kind==='book'&&row.deleted_at)for(const e of Object.values(state.entries))if(e.bookId===row.id&&e.kind!=='book'){if(e.dirty)Object.assign(e,keepConflict(e,{payload:e.payload,deleted:e.deleted}));e.dirty=false;}
+  return next;
+}
+
 export interface LibrarySyncStatus { running: boolean; pending: number; conflicts: number; lastSync: number | null; error: string | null; }
 export class LibrarySyncService {
   quota: QuotaSnapshot | null = null;
   private quotaKey = 'unavailable';
   private active: { owner: string; controller: AbortController; promise: Promise<void> } | null = null;
   private listeners = new Set<() => void>();
+  /** When each account last had a whole pull in this app session (see FULL_PULL_EVERY). */
+  private fullPulls = new Map<string, number>();
   private localQueue: Promise<unknown> = Promise.resolve();
   private exclusive<T>(operation: () => Promise<T>): Promise<T> {
     const job=this.localQueue.catch(()=>undefined).then(operation);this.localQueue=job;return job;
@@ -185,9 +230,13 @@ export class LibrarySyncService {
           this.status={...this.status,error:'Medição de cotas ainda indisponível no servidor. Novos arquivos aguardam a implantação; dados existentes continuam sincronizando.'};
         }
       }
-      // Pull first to learn parent tombstones; dirty edits are preserved until CAS resolves them.
-      const initialRows=await this.remote.pull(owner,signal);check();
-      for(const row of initialRows.sort((a,b)=>rank(a.kind)-rank(b.kind))){validateRemoteRow(row,owner);await this.receive(owner,row);check();}
+      // Pull first to learn parent tombstones; dirty edits are preserved until CAS resolves them. Only what came after the last finished
+      // pull is asked for; the whole library once per session and account, every FULL_PULL_EVERY, and until a pull ran in the new order.
+      const stored=(await this.persistence.read(owner)).pullCursor;check();
+      const lastFull=this.fullPulls.get(owner),full=stored===undefined||lastFull===undefined||Date.now()-lastFull>=FULL_PULL_EVERY;
+      let cursor=full?0:stored??0;
+      const initialRows=await this.remote.pull(owner,signal,cursor);check();
+      cursor=await this.receivePulled(owner,initialRows,cursor,check);
       const pending=Object.values((await this.persistence.read(owner)).entries).filter(e=>e.dirty&&e.ready).sort((a,b)=>rank(a.kind)-rank(b.kind));
       for(const snapshot of pending) {
         check(); const currentState=await this.persistence.read(owner),current=currentState.entries[snapshot.key];check();
@@ -206,9 +255,10 @@ export class LibrarySyncService {
           this.status={...this.status,error:error.message};
         }
       }
-      const rows=await this.remote.pull(owner,signal);check();
-      for(const row of rows.sort((a,b)=>rank(a.kind)-rank(b.kind))) { validateRemoteRow(row,owner); await this.receive(owner,row);check(); }
-      await this.persistence.mutate(owner,s=>{s.lastSync=Date.now();});check();
+      const rows=await this.remote.pull(owner,signal,cursor);check();
+      cursor=await this.receivePulled(owner,rows,cursor,check);
+      await this.persistence.mutate(owner,s=>{s.lastSync=Date.now();s.pullCursor=Math.max(s.pullCursor??0,cursor);});check();
+      if(full)this.fullPulls.set(owner,Date.now());
       const blocks=(await this.persistence.read(owner)).quotaBlocks??{};check();
       const blocked=Object.values(blocks).find(b=>this.quotaKey==='unavailable'||b.signature===this.quotaKey);
       if(blocked)this.status={...this.status,error:blocked.message};
@@ -223,46 +273,39 @@ export class LibrarySyncService {
     const run=this.scope.capture();
     return this.exclusive(()=>{run.check();return this.receiveNow(owner,row,operationId,accepted);});
   }
+  /** The server's answer to a push: journal first, as the edit it answers is already on this device. */
   private async receiveNow(owner: string, row: RemoteLibraryRow, operationId?: string, accepted?: boolean) {
     const run=this.scope.capture();run.check();if(run.userId!==owner)throw new Error('Conta mudou.');
-    const key=syncKey(row.kind,row.id);let apply:LibrarySyncEntry|undefined;
-    await this.persistence.mutate(owner,state=>{
-      const old=state.entries[key];
-      if(old?.shadow && old.shadow.revision>row.revision)return;
-      if(old?.dirty && operationId && old.operationId!==operationId) {
-        // Edited again while the request was on its way. Only an accepted write moves the base forward: after a refusal, adopting
-        // the other device's revision would let the newer edit overwrite it unseen. The next push is refused and becomes a decision.
-        if(accepted!==false){old.shadow=row;old.baseRevision=row.revision;}
-        return;
-      }
-      if(old?.dirty && !operationId && !row.deleted_at)return;
-      const rejected=accepted===false && !!old?.dirty;
-      const common={key,kind:row.kind,id:row.id,bookId:row.book_id,payload:row.payload,deleted:!!row.deleted_at,dirty:false,ready:true,operationId:newLibraryId(),baseRevision:row.revision,shadow:row};
-      if(old && isPositionKind(row.kind) && !row.deleted_at && accepted!==true) {
-        const known=old.shadow?.revision===row.revision;
-        if(known && old.conflict)return;
-        if((rejected || !known) && holdsRemotePosition(state,old,row.payload,rejected)) {
-          // Nothing is written to this device: it stays where it was and the account's position waits for the choice.
-          state.entries[key]={...common,conflict:{payload:old.conflict?.payload??old.payload,deleted:false}};
-          return;
-        }
-        const here=old.conflict?.payload??old.payload;
-        const next:LibrarySyncEntry={...common,...((known?old.unseen:old.unseen||positionRetreats(row.kind,row.payload,here))?{unseen:true}:{})};
-        state.entries[key]=next;apply=next;
-        return;
-      }
-      let kept:Pick<LibrarySyncEntry,'conflict'|'earlier'>=old?.conflict?{conflict:old.conflict,...(old.earlier?{earlier:old.earlier}:{})}:{};
-      // Removed on another device while edited here: the edit was never sent, so it must be kept for a decision too.
-      const removedWhileEdited=!!row.deleted_at && accepted!==true && !!old?.dirty && (row.kind==='bookmark'||row.kind==='highlight');
-      if(old && (rejected || removedWhileEdited) && !(old.deleted===!!row.deleted_at && (old.deleted || equalSyncPayload(old.payload,row.payload))))kept=keepConflict(old,{payload:old.payload,deleted:old.deleted});
-      const next:LibrarySyncEntry={...common,...kept};
-      state.entries[key]=next;apply=next;
-      if(state.quotaBlocks){
-        delete state.quotaBlocks[key];
-        if(row.kind==='book' && (row.deleted_at || row.payload.remotePath))delete state.quotaBlocks['file:'+row.id];
-      }
-      if(row.kind==='book'&&row.deleted_at)for(const e of Object.values(state.entries))if(e.bookId===row.id&&e.kind!=='book'){if(e.dirty)Object.assign(e,keepConflict(e,{payload:e.payload,deleted:e.deleted}));e.dirty=false;}
-    });run.check();if(apply)await this.applyLocal(owner,apply);run.check();
+    let apply:LibrarySyncEntry|undefined;
+    await this.persistence.mutate(owner,state=>{apply=receiveInto(state,row,operationId,accepted);});run.check();if(apply)await this.applyLocal(owner,apply);run.check();
+  }
+  /**
+   * The rows of a pull. What the journal already confirmed is skipped; the rest, in chunks, reaches this device's copy first and the
+   * journal after, so a confirmed revision is always one this device holds. Every sync used to download and reapply the whole library,
+   * one rewrite of the whole journal per row (audit 08/12, G3). Until a pull has run in this order (`pullCursor`), confirmed rows are
+   * applied again, as before: an older journal may confirm a row this copy never received. Returns the highest revision seen.
+   */
+  private async receivePulled(owner: string, rows: RemoteLibraryRow[], after: number, check: () => void): Promise<number> {
+    for(const row of rows)validateRemoteRow(row,owner);
+    const known=await this.persistence.read(owner);check();
+    // What `receiveInto` would leave as it is: an older row, a local edit still to be sent, or a revision already confirmed here.
+    const settled=(row: RemoteLibraryRow)=>{
+      const old=known.entries[syncKey(row.kind,row.id)];if(!old)return false;
+      if(old.shadow && old.shadow.revision>row.revision)return true;
+      if(old.dirty)return !row.deleted_at;
+      return known.pullCursor!==undefined && !!old.shadow && old.shadow.revision>=row.revision;
+    };
+    const fresh=rows.filter(row=>!settled(row)).sort((a,b)=>rank(a.kind)-rank(b.kind));
+    for(let start=0;start<fresh.length;start+=PULL_CHUNK) {
+      const chunk=fresh.slice(start,start+PULL_CHUNK);
+      await this.exclusive(async()=>{
+        check();const preview=await this.persistence.read(owner);check();
+        for(const row of chunk){const apply=receiveInto(preview,row);if(apply){await this.applyLocal(owner,apply);check();}}
+        await this.persistence.mutate(owner,state=>{for(const row of chunk)receiveInto(state,row);});
+      });
+      check();
+    }
+    return rows.reduce((highest,row)=>Math.max(highest,row.revision),after);
   }
   async resolveConflict(key: string, choice: 'local'|'remote') {
     const run=this.scope.capture();if(!run.userId)return;

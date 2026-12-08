@@ -36,6 +36,14 @@ recibo idempotente e tombstone permanente. Pull inicial aprende exclusões antes
 conflito preserva intenção local e pede escolha explícita. Progresso maior/relógio local
 não vence automaticamente. Tombstone do pai impede ressuscitar filhos offline.
 
+Custo por rodada (auditoria 08/12, G2 e G3): a passada de recuperação (`LibraryLocalReplica.seed`) lê o diário uma vez
+e só passa por `seed` o que ele não tem igual; `seed` não grava payload igual. O pull é incremental: `pullCursor` guarda
+a maior revisão de um pull concluído. A biblioteca inteira é puxada uma vez por sessão e conta, a cada 6 h e enquanto o
+diário não tiver cursor, porque a revisão vem de uma sequência global e transações de livros diferentes podem terminar
+fora de ordem. Linha já confirmada (`shadow.revision` igual ou maior, sem edição local) é pulada; as demais vão para a
+cópia do aparelho antes do diário (`receivePulled`, lotes de 50), então uma revisão confirmada é sempre uma que o aparelho
+tem. Diário sem cursor (anterior a essa ordem) reaplica tudo uma vez. Respostas de push seguem diário antes (`receiveNow`).
+
 Importação local completa precede publicação de metadata, upload privado e publicação de
 remotePath. Outro dispositivo recebe CLOUD_ONLY, sem baixar EPUB/PDF até abrir.
 Download em staging valida tamanho/SHA-256/formato e promove antes de expor ponteiro.
