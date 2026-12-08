@@ -121,6 +121,11 @@ function book(id, fileName, filePath, mimeType) {
   headers.set('content://media/external/file/100', 'hello');
   await assert.rejects(() => run({uri:'content://media/external/file/100',name:'Livro recebido',mimeType:null}, 'open-with-text'), /Formato não suportado/);
   assert.ok(deleted.some(uri => uri.includes('open-with-text')), 'the rejected copy is removed');
+  // Nome com acento e espaço (auditoria 08/12/2026, M23): o arquivo no aparelho usa o nome seguro; o importador recebe o nome legível, que vira o título.
+  headers.set('content://media/external/file/101', '%PDF-');
+  const accented = await run({uri:'content://media/external/file/101',name:'Memórias Póstumas.pdf',mimeType:'application/pdf'}, 'accented');
+  assert.match(accented.filePath, /accented-Mem_rias_P_stumas\.pdf$/, 'o caminho continua seguro');
+  assert.deepEqual(calls.at(-1), {type:'pdf',uri:accented.filePath,name:'Memórias Póstumas.pdf'}, 'o título sai do nome legível');
   headers.set('file://invalid.txt', 'hello');
   await assert.rejects(() => run({uri:'file://invalid.txt',name:'invalid.txt',mimeType:'text/plain',size:5}, 'invalid'), /Formato não suportado/);
 

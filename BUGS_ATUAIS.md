@@ -36,7 +36,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **M20** Salvar em “Organizar livro” divide coleções e tags cujo nome tem vírgula (`src/presentation/components/BookOrganizationModal.tsx:54`; Android e site).
 - **M21** Importar do Goodreads conta todos os livros “lidos” como concluídos hoje na meta do ano (`src/domain/types/libraryOrganization.ts:103`; Android e site).
 - **M22** O leitor mostra 'Erro ao sincronizar' em todos os livros quando o arquivo de um único livro não sobe (franquia ou rede) (`src/data/library/LibrarySyncCoordinator.ts:119`; Android e site).
-- **M23** Título de PDF importado vira “Mem_rias_P_stumas” (acentos e espaços trocados por _ ou -) (`src/data/imports/LocalBookImportService.ts:86`; Android e site).
+- **M23** Título de PDF importado vira “Mem_rias_P_stumas” (acentos e espaços trocados por _ ou -) (`src/data/imports/LocalBookImportService.ts:86`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (o nome seguro fica só no caminho do arquivo; o título sai do nome original; `test-book-import`). Sem push; NÃO TESTADO no aparelho.
 - **M24** “Carregar mais” de catálogo OPDS falha sempre com “Invalid URL” quando o link next é relativo (`src/data/scraping/UserSourceSearchPlugin.ts:48`; Android e site).
 - **M25** Segundo “Abrir com” durante uma importação deixa a tela presa em “Importando…” (`app/open-file.tsx:25`; Android).
 - **M26** Entrar digitando “@usuario” falha sempre e manda conferir os dados (`src/data/remote/authService.ts:22`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (o @ do começo é tirado e a entrada vai pelo nome de usuário; `test-auth-flows`). Sem push; NÃO TESTADO no aparelho nem com o servidor real.

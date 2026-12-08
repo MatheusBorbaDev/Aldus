@@ -83,7 +83,9 @@ export class LocalBookImportService {
       }
       throwIfAborted(options.signal);
       const format = declared ?? formatFromSignature(await this.readSignature(tempUri, options.signal));
-      const safeName = safeFileName(normalizedName(file.name, format));
+      // O nome seguro é só para o arquivo no aparelho; o importador recebe o nome legível, que vira o título do PDF (auditoria 08/12/2026, M23).
+      const displayName = normalizedName(file.name.trim() || "livro", format);
+      const safeName = safeFileName(displayName);
       importedUri = `${importedDirectory}local-${safeFileName(options.operationId)}-${safeName}`;
       const move = this.files.moveAsync({ from: tempUri, to: importedUri });
       try {
@@ -96,11 +98,11 @@ export class LocalBookImportService {
 
       accountRun.check();
       return format === "pdf"
-        ? await this.pdfImporter.importFromUri(importedUri, safeName, undefined, undefined, {
+        ? await this.pdfImporter.importFromUri(importedUri, displayName, undefined, undefined, {
             signal: options.signal,
             onPhase: update => options.onPhase({ ...update, format, fileSize: update.fileSize ?? size }),
           })
-        : await this.epubImporter.importFromUri(importedUri, safeName, undefined, undefined, {
+        : await this.epubImporter.importFromUri(importedUri, displayName, undefined, undefined, {
             signal: options.signal,
             onPhase: update => options.onPhase({ ...update, format, fileSize: update.fileSize ?? size }),
           });
