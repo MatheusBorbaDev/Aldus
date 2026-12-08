@@ -1104,6 +1104,10 @@ export function ReaderScreen({ bookId }: Props) {
     flashcardJump.current = anchor.kind === "epub-text";
     navigateToAnchor(anchor);
   }, [readyForJump, bookId]);
+  // Sair do leitor tira a tela da pilha. Com push, ele ficava montado por trás da Biblioteca: o voltar reabria uma cópia antiga que
+  // gravava posição velha, e atalhos, brilho e sessão continuavam ligados (auditoria 08/12, G1). Sem a Biblioteca na pilha, troca a tela.
+  const leaveReader = () => router.dismissTo("/(tabs)/library");
+
   if (bookStatus === "loading") {
     return (
       <View
@@ -1141,7 +1145,7 @@ export function ReaderScreen({ bookId }: Props) {
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/(tabs)/library")}
+          onPress={leaveReader}
           style={styles.backButton}
         >
           <Text style={{ color: settings.palette.accent, fontWeight: "600" }}>
@@ -1342,7 +1346,7 @@ export function ReaderScreen({ bookId }: Props) {
     text: activePalette.text,
     secondaryText: activePalette.secondaryText,
     background: activePalette.background,
-    onBack: () => router.push("/(tabs)/library"),
+    onBack: leaveReader,
     onSettings: () => setReaderPanel("appearance"),
     onHeaderHeight: setHeaderHeight,
     onSearch: isEpub || isReflowPdf ? () => setReaderPanel("search") : undefined,

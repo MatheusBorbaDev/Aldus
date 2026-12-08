@@ -310,6 +310,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **08/12** — Auditoria de erros (somente leitura; 12 áreas, cada uma com auditor e verificador cético): 88 problemas no código, NÃO TESTADOS
+  em aparelho, listados no topo do `BUGS_ATUAIS.md` (G/M/B). Correções dos graves, um commit cada: G1, sair do leitor usa `dismissTo` e o leitor não
+  fica montado por trás da Biblioteca (`test-reader-screen`). Sem push.
 - **07/12** — Estudo 2.0 fase 3b, Caderno do livro: por capítulo na ordem do livro, grifos e notas (tocar vai ao trecho), flashcards e "o capítulo
   em uma frase" (300 caracteres, no snapshot de estudo); "Revisar N de hoje" só do livro; "Seus livros" na aba Estudo. `test-book-notebook`;
   capturas 320/390. Revisão: ida ao trecho expira em 2 min (`readerJump`); avisos do leitor sem "flashcard". Sem push ainda.
@@ -321,5 +324,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ou se repete. Sai o V/F automático do grifo. Pop-up: 4 ações só texto no celular, quebra de linha com texto ampliado. Capturas 320–440 px.
 - **07/12** — Estudo 2.0 fase 1: flashcards de pergunta, lacuna (tocar nas palavras), V/F e alternativas; pontos só em V/F e alternativas,
   autoavaliação na pergunta e lacuna; sem `kind` = V/F (nada migra); Batalha só recebe V/F. `test-flashcard-kinds`; capturas 320/390 e 568 px.
-- **07/12** — Link do teste fechado da Play (`play.google.com/apps/testing/com.aldus.reader`) na landing (abaixo da chamada principal) e no convite da beta
-  (sai o APK por resposta); textos aprovados pelo dono. 2 testadores novos na lista da Play (37). `test-marketing` cobre o link.

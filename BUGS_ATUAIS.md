@@ -1,22 +1,22 @@
 # Aldus Reader — Bugs Atuais
 
-## AUDITORIA 08/12/2026 — 88 problemas confirmados no código. Status: ABERTOS (G1 a G5 em correção)
+## AUDITORIA 08/12/2026 — 88 problemas confirmados no código. Status: ABERTOS (G1 corrigido no código; G2 a G5 em correção)
 
 Auditoria somente leitura de `5aa0a80`, em 12 áreas. Cada área teve um auditor e um verificador cético, que conferiu cada achado no código atual e, em alguns casos, simulou a lógica em script.
 **NÃO TESTADO** em aparelho ou navegador. O relatório completo, com cenário, impacto e correção sugerida, foi entregue ao dono fora do repositório; aqui fica a lista para retomar.
 Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui com o commit.
 
 **Graves**
-- **G1** “Voltar à biblioteca” empilha a Biblioteca por cima do leitor, que continua montado por trás (`src/presentation/screens/ReaderScreen.tsx:1345`; Android e site).
+- **G1** “Voltar à biblioteca” empilha a Biblioteca por cima do leitor, que continua montado por trás (`src/presentation/screens/ReaderScreen.tsx:1345`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (sair usa `router.dismissTo` da Biblioteca; `test-reader-screen`). Sem push; NÃO TESTADO no aparelho.
 - **G2** Cada sincronização regrava o estado inteiro do Sync uma vez por item da biblioteca (custo quadrático) e trava o app de quem tem muitos grifos (`src/data/library/LibrarySyncService.ts:86`; Android e site).
 - **G3** Sync baixa a biblioteca inteira quatro vezes por rodada e reaplica cada linha sem mudança no banco local (`src/data/library/LibrarySyncService.ts:217`; Android e site).
 - **G4** Professor no Android não consegue enviar arquivo EPUB/PDF para a turma (upload com Blob no React Native) (`src/data/schools/SchoolClassRepository.ts:73`; Android).
 - **G5** Excluir turma, sair, tirar aluno, excluir deck e tirar livro apagam dados com um toque, sem confirmação (`app/schools/class/[id].tsx:46`; Android e site).
 
 **Médios**
-- **M1** Atalhos de teclado do leitor escondido continuam ativos na Biblioteca (`src/presentation/hooks/useReaderShortcuts.ts:126`; site).
-- **M2** Brilho do leitor e estilo da barra de status continuam valendo na Biblioteca (`src/presentation/hooks/useNativeReaderBrightness.ts:248`; Android).
-- **M3** Leitor escondido credita tempo de leitura a cada volta ao primeiro plano (`src/presentation/hooks/useReadingSession.ts:1`; Android e site).
+- **M1** Atalhos de teclado do leitor escondido continuam ativos na Biblioteca (`src/presentation/hooks/useReaderShortcuts.ts:126`; site). **PARCIAL (08/12):** o G1 tira o leitor da pilha ao sair; ainda acontece se outra tela abrir por cima do leitor (por exemplo, a notificação de revisão).
+- **M2** Brilho do leitor e estilo da barra de status continuam valendo na Biblioteca (`src/presentation/hooks/useNativeReaderBrightness.ts:248`; Android). **PARCIAL (08/12):** o G1 tira o leitor da pilha ao sair; ainda acontece se outra tela abrir por cima do leitor (por exemplo, a notificação de revisão).
+- **M3** Leitor escondido credita tempo de leitura a cada volta ao primeiro plano (`src/presentation/hooks/useReadingSession.ts:1`; Android e site). **PARCIAL (08/12):** o G1 tira o leitor da pilha ao sair; ainda acontece se outra tela abrir por cima do leitor (por exemplo, a notificação de revisão).
 - **M4** Aviso de posição de outro aparelho mostra 38% ou o % do livro anterior durante a abertura (`src/presentation/components/reader/ReaderSyncStatus.tsx:34`; Android e site).
 - **M5** Trocar página Única/Dupla no PDF Original volta à posição de abertura (`src/presentation/screens/ReaderScreen.tsx:827`; Android e site).
 - **M6** Rota aldus://reader/web abre qualquer endereço numa WebView do app, sem validação (`app/reader/web.tsx:1`; Android).
