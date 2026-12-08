@@ -15,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       return <SafeAreaProvider><View style={{ flex: 1 }}><View style={{ flex: 1 }}><View style={{ position: 'absolute', inset: 0, padding: 24 }}><Text>{'Ao verme que primeiro roeu as frias carnes do meu cadáver. '.repeat(30)}</Text></View>
         <ReaderControls visible={store.controlsVisible} layoutMode="overlay" title="Memórias Póstumas de Brás Cubas" chapterTitle="Óbito do autor" progress={store.progress} timeLeftLabel="cerca de 2 min por página · 3 h no livro" pageNumber={70} totalPages={100} accent="#854" text="#222" secondaryText="#555" background="#fff"
           onBack={log('back')} onSettings={log('settings')} onSearch={log('search')} onContents={log('contents')} onStudy={log('study')} onProgressChange={() => {}} onPagePrevious={log('previous')} onPageNext={log('next')} /></View>
-        <ReaderSyncStatus bookId="b" onReload={() => window.reloads++} /></View></SafeAreaProvider>;
+        <ReaderSyncStatus bookId="b" ready onReload={() => window.reloads++} /></View></SafeAreaProvider>;
     }
     createRoot(document.getElementById('root')).render(<App />);`;
   const modules = {

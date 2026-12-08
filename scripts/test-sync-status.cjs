@@ -10,12 +10,12 @@ const palette = { surface: '#fff', background: '#fff', border: '#ccc', text: '#2
 
 async function reader() {
   const sync = { state: 'synced', choice: null, answers: [], fail: null, bookSyncState: () => sync.state, positionChoice: () => sync.choice, choosePosition: async (id, target) => { sync.answers.push([id, target]); if (sync.fail) throw sync.fail; sync.choice = null; } };
-  const store = { controlsVisible: true, progress: 0.3, footer: 130 }; let reloads = 0;
+  const store = { controlsVisible: true, progress: 0.3, footer: 130 }; let reloads = 0, ready = true;
   const load = makeLoader({ ...runtime, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 24, bottom: 16 }) }, '@/src/presentation/components/LibrarySyncControls': { useLibrarySync: () => sync },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) }, '@/src/presentation/stores/readerStore': { useReaderStore: () => store }, '@/src/presentation/stores/readerChromeStore': { useReaderChromeStore: () => ({ header: 90, footer: store.footer }) } });
   const { ReaderSyncStatus } = load('src/presentation/components/reader/ReaderSyncStatus.tsx');
-  let tree; const render = () => act(async () => { const el = React.createElement(ReaderSyncStatus, { bookId: 'b', onReload: () => reloads++ }); if (tree) tree.update(el); else tree = create(el); });
+  let tree; const render = () => act(async () => { const el = React.createElement(ReaderSyncStatus, { bookId: 'b', ready, onReload: () => reloads++ }); if (tree) tree.update(el); else tree = create(el); });
   const text = () => tree.root.findAllByType('Text').map(t => [].concat(t.props.children).join('')).join('\n'), buttons = () => tree.root.findAllByType('Pressable');
   const press = async i => { await act(async () => { buttons()[i].props.onPress(); }); };
   for (const [state, label] of [['synced', 'Sincronizado'], ['syncing', 'Sincronizando…'], ['pending', 'Pendente: salvo neste aparelho'], ['error', 'Erro ao sincronizar: salvo neste aparelho'], ['decision', 'Há uma escolha pendente']]) { sync.state = state; await render(); assert.equal(text(), label); assert.equal(buttons().length, 0); }
@@ -34,8 +34,24 @@ async function reader() {
   sync.choice = { here: 0.7, there: 0.3 }; await render(); await press(0); assert.deepEqual(sync.answers.at(-1), ['b', 'remote']); assert.equal(reloads, 1, 'going there reopens the book once');
   // Arrived while reading: compares with the page on screen and disappears once the reader gets there.
   sync.choice = { here: null, there: 0.7 }; store.progress = 0.3; await render(); assert.deepEqual(buttons().map(b => b.props.accessibilityLabel), ['Ir para 70%', 'Ficar em 30%']);
+  // Enquanto o livro abre (auditoria 08/12/2026, M4), a tela ainda tem o valor inicial (38%) ou o do livro anterior: a escolha espera o
+  // leitor restaurar este livro. A que já tem as duas posições guardadas não depende da tela e aparece.
+  ready = false; store.progress = 0.38; await render(); assert.equal(buttons().length, 0, 'abrindo: não compara com 38%'); assert.ok(!/Aqui/.test(text()));
+  sync.choice = { here: 0.2, there: 0.7 }; await render(); assert.deepEqual(buttons().map(b => b.props.accessibilityLabel), ['Ir para 70%', 'Ficar em 20%'], 'as duas guardadas: aparece');
+  sync.choice = { here: null, there: 0.7 }; store.progress = 0.3; ready = true; await render(); assert.deepEqual(buttons().map(b => b.props.accessibilityLabel), ['Ir para 70%', 'Ficar em 30%'], 'restaurado: compara com a tela');
   store.progress = 0.7; await render(); assert.equal(buttons().length, 0); await act(async () => tree.unmount());
-  const route = fs.readFileSync('app/reader/[bookId].tsx', 'utf8'); assert.match(route, /<ReaderScreen key=\{opening\}/); assert.match(route, /onReload=\{\(\) => setOpening/);
+  // A rota: o aviso só compara com a tela depois que o leitor restaurou este livro; "Ir para" reabre o livro uma vez e o aviso espera de novo.
+  const screens = [], notices = []; let mounts = 0;
+  const routeLoad = makeLoader({ ...runtime, 'react-native': { View: 'View' }, 'expo-router': { useLocalSearchParams: () => ({ bookId: 'b' }) }, '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
+    '@/src/presentation/screens/ReaderScreen': { ReaderScreen: props => { React.useEffect(() => { mounts++; }, []); screens.push(props); return null; } },
+    '@/src/presentation/components/reader/ReaderSyncStatus': { ReaderSyncStatus: props => { notices.push(props); return null; } } });
+  const Route = routeLoad('app/reader/[bookId].tsx').default; let page;
+  await act(async () => { page = create(React.createElement(Route)); });
+  assert.equal(notices.at(-1).ready, false, 'abrindo: o aviso não compara com a tela');
+  await act(async () => screens.at(-1).onPositionRestored('b')); assert.equal(notices.at(-1).ready, true, 'restaurado: compara');
+  await act(async () => notices.at(-1).onReload()); assert.equal(mounts, 2, '"Ir para" reabre o livro uma vez'); assert.equal(notices.at(-1).ready, false, 'e o aviso espera de novo');
+  await act(async () => screens.at(-1).onPositionRestored('b')); assert.equal(notices.at(-1).ready, true);
+  await act(async () => page.unmount());
 }
 
 async function coordinator() {

@@ -22,7 +22,8 @@ const STATES: Record<BookSyncState, { label: string; icon: ComponentProps<typeof
 };
 const percent = (value: number) => `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`;
 
-export function ReaderSyncStatus({ bookId, onReload }: { bookId: string; onReload: () => void }) {
+/** `ready`: o leitor já restaurou a posição deste livro nesta abertura (auditoria 08/12/2026, M4). */
+export function ReaderSyncStatus({ bookId, ready, onReload }: { bookId: string; ready: boolean; onReload: () => void }) {
   const sync = useLibrarySync();
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -31,9 +32,11 @@ export function ReaderSyncStatus({ bookId, onReload }: { bookId: string; onReloa
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const state = sync.bookSyncState(bookId);
   const found = sync.positionChoice(bookId);
-  const here = found?.here ?? progress;
+  // Posição daqui: a guardada na escolha ou, se a outra chegou agora, a da tela. Enquanto o livro abre, a tela ainda tem o valor inicial
+  // ou o do livro anterior (auditoria 08/12/2026, M4): a escolha que depende dela espera o leitor restaurar este livro.
+  const here = found?.here ?? (ready ? progress : null);
   // Chegou uma posição nova, mas a leitura aqui já a alcançou: não há o que perguntar.
-  const choice = found && (found.here !== null || found.there > here + 0.005) ? found : null;
+  const choice = found && here !== null && (found.here !== null || found.there > here + 0.005) ? { here, there: found.there } : null;
 
   const choose = async (target: "local" | "remote") => {
     if (busy) return;
@@ -52,11 +55,11 @@ export function ReaderSyncStatus({ bookId, onReload }: { bookId: string; onReloa
       {choice ? (
         <View accessibilityLiveRegion="polite" style={[styles.banner, { top: (controlsVisible ? Math.max(header, insets.top) : insets.top) + 8, backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>Você está em outro ponto em outro aparelho</Text>
-          <Text style={[styles.body, { color: palette.secondaryText }]}>{`Aqui: ${percent(here)}. No outro aparelho: ${percent(choice.there)}. As duas posições estão guardadas até você escolher.`}</Text>
+          <Text style={[styles.body, { color: palette.secondaryText }]}>{`Aqui: ${percent(choice.here)}. No outro aparelho: ${percent(choice.there)}. As duas posições estão guardadas até você escolher.`}</Text>
           {error ? <Text accessibilityRole="alert" style={[styles.body, { color: palette.danger }]}>{error}</Text> : null}
           <View style={styles.actions}>
             <Action label={`Ir para ${percent(choice.there)}`} strong busy={busy} onPress={() => void choose("remote")} />
-            <Action label={`Ficar em ${percent(here)}`} busy={busy} onPress={() => void choose("local")} />
+            <Action label={`Ficar em ${percent(choice.here)}`} busy={busy} onPress={() => void choose("local")} />
           </View>
         </View>
       ) : null}

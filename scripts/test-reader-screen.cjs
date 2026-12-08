@@ -18,9 +18,9 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
 (async()=>{
  const {ReaderScreen}=load('src/presentation/screens/ReaderScreen.tsx');let renderer;
  const builder=load('src/data/local/PdfReflowDocumentBuilder.ts');const valid=builder.buildPdfReflowDocument([{pageNumber:1,pageWidth:500,pageHeight:700,textItems:[{text:'A readable paragraph. '.repeat(100),x:20,y:600,width:300,height:12}],images:[]}],1);
- await act(async()=>{renderer=create(React.createElement(ReaderScreen,{bookId:'reflow'}));});
+ const restoredPositions=[];await act(async()=>{renderer=create(React.createElement(ReaderScreen,{bookId:'reflow',onPositionRestored:id=>restoredPositions.push([id,reader.progress])}));});
  if(baseline){const doc=renderer.root.findByType('DocumentReaderAdapter');assert.equal(doc.props.pdfReflowChapters.length,0);await act(async()=>doc.props.onEpubPageInfo({pageNumber:1,totalPages:1,chapterIndex:0,layoutReady:true}));await flushTimers();assert.equal(writes.at(-1).percentage,0);console.log('REPRODUCED empty Reflow before publication clears saved .5 progress to 0');await act(async()=>renderer.root.findByType('PdfReflowProcessor').props.onCancel());const original=renderer.root.findByType('DocumentReaderAdapter');await act(async()=>original.props.onPdfTotalPages(101));assert.equal(renderer.root.findByType('DocumentReaderAdapter').props.pdfPage,51);console.log('REPRODUCED cancel restores Reflow .5 instead of Original .2');await act(async()=>renderer.unmount());return;}
- assert.equal(renderer.root.findAllByType('DocumentReaderAdapter').length,0,'Must not instantiate an empty candidate document during preparation');assert.equal(reader.progress,.5);
+ assert.equal(renderer.root.findAllByType('DocumentReaderAdapter').length,0,'Must not instantiate an empty candidate document during preparation');assert.equal(reader.progress,.5);assert.deepEqual(restoredPositions,[['reflow',.5]],'avisa uma vez que a posição deste livro já está no leitor (M4)');
  await act(async()=>renderer.root.findByType('PdfReflowProcessor').props.onComplete(valid));
  const getDoc=()=>renderer.root.findByType('DocumentReaderAdapter');let doc=getDoc();assert.equal(doc.props.initialRestorePending,true);
  const report=async(page,total,ready)=>act(async()=>getDoc().props.onEpubPageInfo({pageNumber:page,totalPages:total,chapterIndex:0,layoutReady:ready}));

@@ -107,6 +107,8 @@ import {
 
 interface Props {
   bookId: string;
+  /** A posição deste livro foi restaurada e já está no `progress` do leitor (auditoria 08/12/2026, M4): o aviso de posição passa a comparar com ela. */
+  onPositionRestored?: (bookId: string) => void;
 }
 
 /** Abaixo disso, mesmo no PC, cada página ficaria estreita demais para duas colunas confortáveis. */
@@ -116,8 +118,10 @@ export const SPREAD_MIN_WIDTH = 1100;
 const SIDE_PANEL_WIDTH = 340;
 const SHORTCUT_COLORS: Record<string, HighlightColor> = { color1: "yellow", color2: "green", color3: "blue", color4: "pink", color5: "purple" };
 
-export function ReaderScreen({ bookId }: Props) {
+export function ReaderScreen({ bookId, onPositionRestored }: Props) {
   const renderCount = useRef(0);
+  const positionRestored = useRef(onPositionRestored);
+  positionRestored.current = onPositionRestored;
   const reflowModeGeneration = useRef(0);
   const reflowPublication = useRef<AbortController | null>(null);
   const reflowSourceSignature = useRef<string | null>(null);
@@ -502,6 +506,7 @@ export function ReaderScreen({ bookId }: Props) {
         setChapterTitle(result.chapters[0]?.title ?? "Documento");
         setProgress(restoredProgress);
         setBookStatus("ready");
+        positionRestored.current?.(bookId);
       })
       .catch((failure: unknown) => {
         if (!active) return;
