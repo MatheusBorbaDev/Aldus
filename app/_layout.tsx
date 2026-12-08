@@ -67,7 +67,6 @@ export default function RootLayout() {
 }
 
 function AppShell() {
-  useReviewReminderNavigation();
   const segments = useSegments();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -80,6 +79,8 @@ function AppShell() {
   const formFactor = useFormFactor();
   const usePhoneFrame = Platform.OS === "web" && width > 480 && formFactor !== "desktop" && String(segments[0]) === 'reader';
   const appReady = !loading && !!session && !!profile?.username && profile.account_status === "active";
+  // Lembrete tocado com o app fechado (auditoria 08/12/2026, M33): o Estudo abre só com a conta pronta e a primeira tela já aberta.
+  useReviewReminderNavigation(appReady && segments.length > 0);
   // Uma vez por abertura do app: a frase de abertura espera o toque em Continuar.
   const [welcomed, setWelcomed] = useState(false);
   useEffect(()=>{

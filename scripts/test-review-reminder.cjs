@@ -33,5 +33,27 @@ const { reminderRoute } = load('src/presentation/hooks/useReviewReminderNavigati
   failSchedule = false; platform.OS = 'web'; assert.deepEqual(await r.setReviewReminder(true, 21, result.reminder), { ok: false, reason: 'unsupported' }); assert.equal(r.reviewRemindersSupported(), false);
   store.set(r.REVIEW_REMINDER_KEY, JSON.stringify({ enabled: true, hour: 3, notificationId: 7 })); assert.deepEqual(await r.readReviewReminder(), { enabled: true, hour: 19, notificationId: null }, 'invalid saved values are sanitized');
   assert.equal(reminderRoute({ url: '/study' }), '/study'); assert.equal(reminderRoute({ url: 'https://evil.example' }), null, 'notification data cannot choose arbitrary routes'); assert.equal(reminderRoute(null), null);
+  // App fechado (auditoria 08/12/2026, M33): o toque chega antes de a conta carregar e de a primeira tela abrir; o Estudo abre quando o
+  // app fica pronto, uma vez, e a resposta usada é apagada. Com o app aberto, abre na hora; destino fora da lista, nunca.
+  {
+    const React = require('../.expo/auth-test-tools/node_modules/react'), { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
+    global.IS_REACT_ACT_ENVIRONMENT = true;
+    const pushed = [], tap = url => ({ notification: { request: { content: { data: { url } } } } });
+    let listener = null, cleared = 0;
+    const hook = require('./community-test-loader.cjs')({
+      react: React, 'react-native': { Platform: { OS: 'android' } }, 'expo-router': { router: { push: route => pushed.push(route) } },
+      'expo-notifications': { getLastNotificationResponseAsync: async () => tap('/study'), clearLastNotificationResponseAsync: async () => { cleared++; },
+        addNotificationResponseReceivedListener: callback => { listener = callback; return { remove() { listener = null; } }; } },
+    })('src/presentation/hooks/useReviewReminderNavigation.ts');
+    const Shell = ({ ready }) => { hook.useReviewReminderNavigation(ready); return null; };
+    let tree; await act(async () => { tree = create(React.createElement(Shell, { ready: false })); });
+    assert.deepEqual(pushed, [], 'antes de o app ficar pronto, nada navega (a ida não se perde)');
+    await act(async () => tree.update(React.createElement(Shell, { ready: true })));
+    assert.deepEqual([pushed, cleared], [['/study'], 1], 'pronto: abre o Estudo e apaga a resposta usada');
+    await act(async () => tree.update(React.createElement(Shell, { ready: true }))); assert.deepEqual(pushed, ['/study'], 'uma vez só');
+    await act(async () => listener(tap('/study'))); assert.deepEqual(pushed, ['/study', '/study'], 'com o app aberto, abre na hora');
+    await act(async () => listener(tap('https://evil.example'))); assert.equal(pushed.length, 2, 'destino fora da lista não abre');
+    await act(async () => tree.unmount());
+  }
   console.log('PASS review reminder: off by default, daily trigger at the chosen hour on its channel, no invented numbers, one reminder at a time, denied/failure keep preference, Web unsupported, sanitized storage, only /study opens. Android delivery NOT TESTED.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
