@@ -91,7 +91,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     }
   };
 
-  const buildAndFinish = async (extracted: PdfReflowPageData[], totalPages: number, ocrPages: number[]) => {
+  const buildAndFinish = async (extracted: PdfReflowPageData[], totalPages: number, ocrPages: number[], ocrTried = ocrPages.length > 0) => {
     const run = operation.current;
     if (!run?.active) return;
     setPdfBase64(null); // The extraction WebView/input no longer belong to finalization.
@@ -107,7 +107,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     extracted.length = 0; // Release text-item geometry before validation/HTML/cache copies.
     update({ stage: "validating", currentPage: document.pageCount, totalPages: document.pageCount });
     if (!await isValidatedReflowDocumentAsync(document, run.signal) || document.classification === "image-based") {
-      throw new Error(ocrPages.length > 0 ? "OCR não encontrou texto legível suficiente neste PDF." : CORRUPT_PDF_TEXT);
+      throw new Error(ocrTried ? "OCR não encontrou texto legível suficiente neste PDF." : CORRUPT_PDF_TEXT);
     }
     update({ stage: "finalizing", currentPage: document.pageCount, totalPages: document.pageCount });
     pages.current = [];
@@ -134,6 +134,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
       }
       if (localUri !== uri) temporaryOcrUri.current = localUri;
       const pageMap = new Map(pages.current.map(page => [page.pageNumber, page]));
+      const recognizedPages: number[] = [];
       for (let index = 0; index < plan.pageNumbers.length; index += 1) {
         if (!run.active) return;
         const pageNumber = plan.pageNumbers[index];
@@ -142,13 +143,17 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
         update({ stage: "ocr", currentPage: index, totalPages: plan.pageNumbers.length });
         const textItems = await recognizePdfPage(localUri, page, generation.current);
         if (!run.active) return;
-        if (!isSufficientOcrText(textItems)) throw new Error(`OCR não encontrou texto legível suficiente na página ${pageNumber}.`);
-        pageMap.set(pageNumber, replacePageWithOcr(page, textItems));
+        // Página em branco, ilustração ou foto (auditoria 08/12/2026, M12): fica como está, com a imagem, e o OCR segue. Antes, uma
+        // página assim fazia o livro inteiro falhar. Sem texto legível em página nenhuma, a validação do documento recusa o livro.
+        if (isSufficientOcrText(textItems)) {
+          pageMap.set(pageNumber, replacePageWithOcr(page, textItems));
+          recognizedPages.push(pageNumber);
+        }
         update({ stage: "ocr", currentPage: index + 1, totalPages: plan.pageNumbers.length });
       }
       const recognized = pages.current.map(page => pageMap.get(page.pageNumber) ?? page);
       pages.current = recognized;
-      await buildAndFinish(recognized, plan.totalPages, plan.pageNumbers);
+      await buildAndFinish(recognized, plan.totalPages, recognizedPages, plan.pageNumbers.length > 0);
     } catch (failure) {
       if (run.active) fail(failure instanceof Error ? failure.message : "Falha no reconhecimento local de texto.");
     }

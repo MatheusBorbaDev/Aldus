@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const React=require('../.expo/auth-test-tools/node_modules/react'),{act,create}=require('../.expo/auth-test-tools/node_modules/react-test-renderer');global.IS_REACT_ACT_ENVIRONMENT=true;
 const ocrBaseline=process.argv.includes('--ocr-temp-baseline'),nativeFiles={__esModule:true,cacheDirectory:'file:///controlled-cache/',writeAsStringAsync:async()=>{},deleteAsync:async()=>{}};
 const cache=new Map();function load(file){if(cache.has(file))return cache.get(file);const exports={};cache.set(file,exports);const source=ocrBaseline&&file.endsWith('PdfReflowProcessor.native.tsx')?cp.execFileSync('git',['show','e54bf50:'+file],{encoding:'utf8'}):fs.readFileSync(file,'utf8');const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
- new Function('require','exports',code)(name=>{if(name==='react')return React;if(name==='react/jsx-runtime')return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');if(name==='react-native')return {View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'Spinner',StyleSheet:{create:x=>x}};if(name==='react-native-webview')return {WebView:'WebView'};if(name==='expo-file-system/legacy')return nativeFiles;if(name.endsWith('pdfOcr.native'))return {cancelPdfOcr:async()=>{},beginPdfOcr:async()=>{}};if(name.includes('reflowDiagnostics'))return {reflowDiagnostic(){}};if(name.startsWith('@/')||name.startsWith('.'))return load((name.startsWith('@/')?name.slice(2):path.posix.join(path.posix.dirname(file),name))+'.ts');return require(name)},exports);return exports;}
+ new Function('require','exports',code)(name=>{if(name==='react')return React;if(name==='react/jsx-runtime')return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');if(name==='react-native')return {View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'Spinner',StyleSheet:{create:x=>x}};if(name==='react-native-webview')return {WebView:'WebView'};if(name==='expo-file-system/legacy')return nativeFiles;if(name.endsWith('pdfOcr.native'))return {cancelPdfOcr:async()=>{},beginPdfOcr:async()=>{},recognizePdfPage:(...args)=>recognize(...args)};if(name.includes('reflowDiagnostics'))return {reflowDiagnostic(){}};if(name.startsWith('@/')||name.startsWith('.'))return load((name.startsWith('@/')?name.slice(2):path.posix.join(path.posix.dirname(file),name))+'.ts');return require(name)},exports);return exports;}
+let recognize=async()=>[];
 const defer=()=>{let resolve;return {promise:new Promise(r=>resolve=r),resolve:()=>resolve()}};
 const message=payload=>({nativeEvent:{data:JSON.stringify({operationId:1,...payload})}});
 (async()=>{
@@ -31,6 +32,21 @@ const message=payload=>({nativeEvent:{data:JSON.stringify({operationId:1,...payl
  await act(async()=>renderer.root.findAllByType('Pressable').find(p=>p.findAllByType('Text').some(t=>t.props.children==='Reconhecer texto')).props.onPress());
  for(let n=0;n<100&&!entered;n++)await act(async()=>new Promise(r=>setTimeout(r,1)));assert.equal(entered,true);
  await act(async()=>renderer.unmount());await act(async()=>{gate.resolve();await new Promise(r=>setTimeout(r,5))});assert.ok(removed.includes(target),'Late OCR temp write after unmount must delete its own file');
+ // PDF digitalizado com uma página em branco (auditoria 08/12/2026, M12): a página fica como está e o livro abre com o texto das outras;
+ // sem texto em página nenhuma, o aviso de OCR continua.
+ for(const blankOnly of [false,true]){
+   const prose='Texto reconhecido da página digitalizada, com palavras de verdade. '.repeat(30);
+   recognize=async(uri,page)=>!blankOnly&&page.pageNumber===1?[{text:prose,x:20,y:600,width:300,height:12}]:[];
+   let completed=null,failed=null,scanRenderer;
+   await act(async()=>{scanRenderer=create(React.createElement(PdfReflowProcessor,{uri:'https://fixture.invalid/scan.pdf',onProgress(){},onCancel(){},onError(text){failed=text},onComplete:async document=>{completed=document}}))});
+   const scanWeb=scanRenderer.root.findByType('WebView'),scan=pageNumber=>({pageNumber,pageWidth:500,pageHeight:700,textItems:[],images:[{src:'fixture',x:0,y:0,width:500,height:700}]});
+   await act(async()=>{await scanWeb.props.onMessage(message({type:'page',page:scan(1)}));await scanWeb.props.onMessage(message({type:'page',page:scan(2)}));await scanWeb.props.onMessage(message({type:'complete',totalPages:2}))});
+   await act(async()=>scanRenderer.root.findAllByType('Pressable').find(p=>p.findAllByType('Text').some(t=>t.props.children==='Reconhecer texto')).props.onPress());
+   for(let n=0;n<400&&!completed&&!failed;n++)await act(async()=>new Promise(r=>setTimeout(r,1)));
+   if(blankOnly){assert.equal(completed,null);assert.match(String(failed),/OCR não encontrou texto legível suficiente neste PDF/,'sem texto nenhum: o aviso continua')}
+   else{assert.equal(failed,null,'a página em branco não derruba o livro');assert.ok(completed&&completed.characterCount>500,'o livro abre com o texto reconhecido');assert.deepEqual(completed.derivation?.ocrPages,[1],'só a página reconhecida conta como OCR')}
+   await act(async()=>scanRenderer.unmount());
+ }
  global.fetch=originalFetch;delete global.FileReader;
- console.log('PASS actual Native processor: commit lease, cancel in final 1%, unmount, cache failure, single terminal, extraction release and late OCR temp cleanup. Controlled bridge/IO, not device validation.');
+ console.log('PASS actual Native processor: commit lease, cancel in final 1%, unmount, cache failure, single terminal, extraction release and late OCR temp cleanup; a blank scanned page no longer fails OCR of the whole book (M12). Controlled bridge/IO, not device validation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
