@@ -38,7 +38,8 @@ function DeckContent() {
     [editing, setEditing] = useState(false),
     [card, setCard] = useState<Flashcard | null>(null),
     [name, setName] = useState<string | null>(null),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [removing, setRemoving] = useState(false);
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -82,6 +83,29 @@ function DeckContent() {
       .finally(() => setBusy(false));
   };
   const openCard = (value: Flashcard | null) => { setCard(value); setEditing(true); };
+  // Excluir (auditoria 08/12/2026, M29): o deck pela tela dele e o flashcard pela edição, sempre depois de um "Sim".
+  const removeDeck = () => {
+    if (!deck || busy) return;
+    setBusy(true);
+    void repository
+      .removeDeck(deck.id)
+      .then(() => router.replace("/study" as never))
+      .catch((e) => {
+        setError(e.message);
+        setBusy(false);
+      });
+  };
+  const removeCard = async () => {
+    if (!card) return;
+    await repository.removeCard(card.id);
+    try {
+      setSnapshot(await repository.load());
+    } catch {
+      setError("Flashcard excluído. Reabra o deck para atualizar a lista.");
+    }
+  };
+  const removeWarning = (title: string, count: number) =>
+    `Excluir o deck ${title}? ${count === 0 ? "Ele não tem flashcards." : count === 1 ? "O flashcard dele também é apagado." : `Os ${count} flashcards dele também são apagados.`} Não dá para desfazer.`;
   const subtitle = deck
     ? `${cards.length} ${cards.length === 1 ? "flashcard" : "flashcards"} · ${playable.length} ${playable.length === 1 ? "pronto" : "prontos"}${due ? ` · ${due} para hoje` : ""}`
     : undefined;
@@ -101,6 +125,7 @@ function DeckContent() {
             <Button label="Criar flashcard" icon="add" onPress={() => openCard(null)} />
             <Button label="Usar na batalha" icon="people-outline" variant="ghost" onPress={() => router.push({ pathname: "/battle", params: { deckId: deck.id } } as never)} />
             {name === null ? <Button label="Editar deck" icon="create-outline" variant="ghost" onPress={() => setName(deck.title)} /> : null}
+            {name === null && !removing ? <Button label="Excluir deck" icon="trash-outline" variant="ghost" onPress={() => setRemoving(true)} /> : null}
           </View>
           {name !== null ? (
             <View style={[styles.rename, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -116,6 +141,15 @@ function DeckContent() {
               <View style={styles.actions}>
                 <Button label="Salvar nome" variant="primary" disabled={busy || !name.trim()} loading={busy} onPress={saveName} />
                 <Button label="Cancelar" accessibilityLabel="Cancelar edição do deck" variant="ghost" disabled={busy} onPress={() => setName(null)} />
+              </View>
+            </View>
+          ) : null}
+          {removing ? (
+            <View style={[styles.rename, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+              <AppText variant="body" accessibilityRole="alert">{removeWarning(deck.title, cards.length)}</AppText>
+              <View style={styles.actions}>
+                <Button label="Sim, excluir o deck" variant="danger" disabled={busy} loading={busy} onPress={removeDeck} />
+                <Button label="Manter o deck" variant="ghost" disabled={busy} onPress={() => setRemoving(false)} />
               </View>
             </View>
           ) : null}
@@ -158,6 +192,7 @@ function DeckContent() {
             initialCard={card}
             onClose={() => setEditing(false)}
             onSave={save}
+            onDelete={card ? removeCard : undefined}
             palette={palette}
           />
         </>

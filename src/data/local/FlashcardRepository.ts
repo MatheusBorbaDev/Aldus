@@ -34,6 +34,14 @@ const id = (prefix: string) =>
 const measuredDuration = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.min(Math.round(value), 86_400_000) : 0;
 
+/**
+ * Flashcard apagado (auditoria 08/12/2026, M29): a sessão não concluída que o mostraria sai, e a próxima começa do zero; a concluída
+ * fica como resultado. As revisões já feitas continuam no histórico.
+ */
+function withoutRemovedCards(sessions: FlashcardStudySession[] | undefined, removed: ReadonlySet<string>) {
+  return sessions?.filter((session) => session.completed || !session.cards.some((card) => removed.has(card.id)));
+}
+
 export class LocalFlashcardRepository implements FlashcardRepository {
   private queue: Promise<unknown> = Promise.resolve();
   constructor(
@@ -94,8 +102,10 @@ export class LocalFlashcardRepository implements FlashcardRepository {
   }
   async removeDeck(deckId: string) {
     await this.mutate((snapshot) => {
+      const removed = new Set(snapshot.cards.filter((card) => card.deckId === deckId).map((card) => card.id));
       snapshot.decks = snapshot.decks.filter((deck) => deck.id !== deckId);
       snapshot.cards = snapshot.cards.filter((card) => card.deckId !== deckId);
+      snapshot.sessions = withoutRemovedCards(snapshot.sessions, removed)?.filter((session) => session.deckId !== deckId);
     });
   }
   async createCards(cards: Flashcard[]) {
@@ -136,6 +146,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
   async removeCard(cardId: string) {
     await this.mutate((snapshot) => {
       snapshot.cards = snapshot.cards.filter((card) => card.id !== cardId);
+      snapshot.sessions = withoutRemovedCards(snapshot.sessions, new Set([cardId]));
     });
   }
   async studySession(

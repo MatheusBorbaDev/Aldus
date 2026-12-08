@@ -89,6 +89,7 @@ const FEATURES = [
   { id: 'goodreads-csv', pedido: 'FASE 3 B2: CSV no padrão Goodreads', markers: ['Exportar CSV (Goodreads)', 'Exclusive Shelf'] },
   { id: 'focus-card', pedido: 'FASE 3 C: cartão de foco', markers: ['Cartão de foco', 'Compartilhar cartão', 'Incluir estimativa de páginas'] },
   { id: 'study-history', pedido: 'Onda A4: histórico de revisão', markers: ['Seu histórico de revisão'] },
+  { id: 'study-delete', pedido: '08/12: apagar flashcard e deck, sempre depois de um Sim (auditoria M29)', markers: ['Excluir deck', 'Manter o deck', 'Excluir flashcard', 'Sim, excluir o flashcard'] },
   { id: 'study-reminder', pedido: 'Onda C2: lembrete de revisão', markers: ['Lembrete diário'], androidMarkers: ['Lembrete de revisão'] },
   // Comunidade (rede social)
   { id: 'community-tab', pedido: '16/11: aba Comunidade na barra principal', markers: ['Comunidade'], routes: ['(tabs)/community/index'] },

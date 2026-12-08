@@ -43,6 +43,8 @@ interface FlashcardCreateModalProps {
   draft?: boolean;
   onClose: () => void;
   onSave: (card: Flashcard) => Promise<void>;
+  /** Excluir o flashcard aberto (auditoria 08/12/2026, M29); só aparece para um flashcard que já existe, e pede confirmação. */
+  onDelete?: () => Promise<void>;
   palette: AppThemePalette;
 }
 
@@ -54,6 +56,7 @@ export function FlashcardCreateModal({
   draft = false,
   onClose,
   onSave,
+  onDelete,
   palette,
 }: FlashcardCreateModalProps) {
   const insets = useSafeAreaInsets();
@@ -79,6 +82,7 @@ export function FlashcardCreateModal({
   const [drawing, setDrawing] = useState<FlashcardDrawing | null>(null);
   const [drawingOpen, setDrawingOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   useEffect(() => {
     if (!visible) return;
     draftId.current = initialCard?.id ?? createFlashcardId();
@@ -99,6 +103,7 @@ export function FlashcardCreateModal({
     setDrawing(initialCard?.drawing ?? null);
     setDrawingOpen(false);
     setDiscardOpen(false);
+    setDeleteOpen(false);
     setPreviewTab("edit");
     setError(null);
   }, [visible, initialCard?.id, initialDeckId]);
@@ -166,6 +171,10 @@ export function FlashcardCreateModal({
 
   const handleClose = () => {
     if (saving.current) return;
+    if (deleteOpen) {
+      setDeleteOpen(false);
+      return;
+    }
     if (drawingOpen) {
       setDrawingOpen(false);
       return;
@@ -285,6 +294,25 @@ export function FlashcardCreateModal({
           : "Não foi possível salvar o flashcard.",
       );
     } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  };
+
+  // Excluir (auditoria 08/12/2026, M29): só depois do "Sim"; se falhar, volta à edição com a mensagem e nada some.
+  const handleDelete = async () => {
+    if (saving.current || !onDelete) return;
+    saving.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await onDelete();
+      resetForm();
+      onClose();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Não foi possível excluir o flashcard.");
+    } finally {
+      setDeleteOpen(false);
       saving.current = false;
       setBusy(false);
     }
@@ -479,6 +507,18 @@ export function FlashcardCreateModal({
               style={{ minHeight: 48 }}
             >
               <Text style={{ color: palette.text }}>Descartar e sair</Text>
+            </Pressable>
+          </View>
+        ) : deleteOpen ? (
+          <View style={{ padding: 20, gap: 12 }}>
+            <Text accessibilityRole="alert" style={{ color: palette.text }}>
+              Excluir este flashcard? Ele sai do deck e das próximas revisões. Não dá para desfazer.
+            </Text>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={() => void handleDelete()} style={{ minHeight: 48, justifyContent: "center" }}>
+              <Text style={{ color: palette.danger }}>Sim, excluir o flashcard</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={() => setDeleteOpen(false)} style={{ minHeight: 48, justifyContent: "center" }}>
+              <Text style={{ color: palette.accent }}>Manter o flashcard</Text>
             </Pressable>
           </View>
         ) : drawingOpen ? (
@@ -827,6 +867,11 @@ export function FlashcardCreateModal({
                 </Pressable>
               ) : null}
             </View>
+            {onDelete && initialCard && !draft ? (
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => setDeleteOpen(true)} style={{ padding: 12, minHeight: 48, justifyContent: "center" }}>
+                <Text style={{ color: palette.danger }}>Excluir flashcard</Text>
+              </Pressable>
+            ) : null}
           </ScrollView>
         ) : (
           <View style={styles.previewContainer}>
