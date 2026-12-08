@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import * as Linking from "expo-linking";
 import { requireSupabase } from "./supabase";
 import { normalizeUsername, USERNAME_RULE, validUsername } from "@/src/domain/auth/authRules";
-import { AuthOperationError, authFailureDetails } from "./authErrors";
+import { AuthOperationError, authFailureDetails, LOGIN_FAILURE, loginFailureMessage, usernameLoginCategory } from "./authErrors";
 import { authDiagnostic, finishAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { buildAuthCallback, validateGoogleAuthorizationUrl } from "./authRedirect";
 import { authOAuthContext, authOAuthGeneration, beginGoogleAuthOperation, finishAuthOAuthOperation, isCurrentGoogleAuthOperation } from "@/src/utils/authOAuthDiagnostics";
@@ -36,13 +36,11 @@ export async function loginWithIdentifier(identifier: string, password: string, 
     return;
   }
   const username = handle ?? name;
-  if (!validUsername(username)) throw new Error("Não foi possível entrar. Confira os dados e tente novamente.");
+  if (!validUsername(username)) throw new Error(LOGIN_FAILURE);
   const { data, error } = await client.functions.invoke("username-login", {
     body: { username: normalizeUsername(username), password },
   });
-  if (error || !data?.access_token || !data?.refresh_token) {
-    throw new Error("Não foi possível entrar. Confira os dados e tente novamente.");
-  }
+  if (error || !data?.access_token || !data?.refresh_token) throw new Error(loginFailureMessage(usernameLoginCategory(error)));
   const result = await client.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
   if (result.error) throw new Error("Não foi possível iniciar a sessão. Tente novamente.");
 }

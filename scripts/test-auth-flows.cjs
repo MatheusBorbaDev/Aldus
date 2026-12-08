@@ -29,6 +29,7 @@ function harness(options = {}) {
       signInWithPassword: async () => {
         events.push('signIn');
         if (options.invalid) return { data: { session: null, user: null }, error: { code: 'invalid_credentials', status: 400 } };
+        if (options.signInError) return { data: { session: null, user: null }, error: options.signInError };
         currentSession = session; callback?.('SIGNED_IN', session); events.push('SIGNED_IN');
         return { data: { session, user: session.user }, error: null };
       },
@@ -234,6 +235,18 @@ async function run() {
   h = harness(); await h.service.loginWithIdentifier('leitor_1', 'synthetic-only'); assert.equal(h.events.find(event => Array.isArray(event))[2].username, 'leitor_1');
   h = harness(); await assert.rejects(h.service.loginWithIdentifier('@a', 'synthetic-only'), /Confira os dados/); assert.equal(h.events.length, 0, 'nome curto não chega ao servidor');
   console.log('PASS login M26: @usuario entra pelo nome de usuário');
+  // Motivo da falha ao entrar (auditoria 08/12/2026, M27): email, falta de internet, excesso de tentativas e serviço fora do ar têm aviso
+  // próprio; senha errada continua com a frase de sempre, nos dois caminhos.
+  for (const [failure, pattern] of [[{ code: 'email_not_confirmed', status: 400 }, /email ainda não foi confirmado/], [{ code: 'over_request_rate_limit', status: 429 }, /Muitas tentativas/],
+    [{ name: 'AuthRetryableFetchError', status: 0 }, /Confira a internet/], [{ code: 'unexpected_failure', status: 500 }, /mais tarde/], [{ code: 'invalid_credentials', status: 400 }, /Confira os dados/]]) {
+    h = harness({ signInError: failure }); await assert.rejects(h.service.loginWithIdentifier('reader@example.invalid', 'synthetic-only'), pattern);
+  }
+  for (const [failure, pattern] of [[{ name: 'FunctionsFetchError', context: {} }, /Confira a internet/], [{ name: 'FunctionsHttpError', context: { status: 429 } }, /Muitas tentativas/],
+    [{ name: 'FunctionsHttpError', context: { status: 503 } }, /mais tarde/], [{ name: 'FunctionsHttpError', context: { status: 401 } }, /Confira os dados/]]) {
+    h = harness({ invoke: () => ({ data: null, error: failure }) }); await assert.rejects(h.service.loginWithIdentifier('leitor_1', 'synthetic-only'), pattern);
+    assert.equal(h.events.includes('setSession'), false);
+  }
+  console.log('PASS login M27: email não confirmado, internet, tentativas e serviço fora do ar com aviso próprio; senha errada igual');
 
   for (const [username,email,password,pattern] of [
     ['ab','reader@example.invalid','synthetic-only',/3 a 24/],

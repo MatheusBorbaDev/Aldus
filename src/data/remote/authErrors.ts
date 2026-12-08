@@ -33,6 +33,28 @@ export function authFailureDetails(failure: unknown): { code: string; status: nu
   return { code, status, category };
 }
 
+/**
+ * Login (auditoria 08/12/2026, M27): email não confirmado, excesso de tentativas, falta de internet e serviço fora do ar têm aviso próprio.
+ * Senha errada, conta inexistente e o resto continuam com a mesma frase, para não revelar se a conta existe.
+ */
+export const LOGIN_FAILURE = "Não foi possível entrar. Confira os dados e tente novamente.";
+const loginMessages: Partial<Record<AuthErrorCategory, string>> = {
+  confirmation: "Seu email ainda não foi confirmado. Abra o link que enviamos para ele e tente de novo.",
+  rate_limit: "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.",
+  network: "Não foi possível conectar ao serviço. Confira a internet e tente de novo.",
+  backend: "O serviço não conseguiu concluir a entrada agora. Tente novamente mais tarde.",
+};
+export function loginFailureMessage(category: AuthErrorCategory): string { return loginMessages[category] ?? LOGIN_FAILURE; }
+/** Falha da entrada por nome de usuário: a função do servidor só distingue excesso de tentativas (429) e indisponibilidade (5xx). */
+export function usernameLoginCategory(failure: unknown): AuthErrorCategory {
+  const value = failure && typeof failure === "object" ? failure as { name?: unknown; context?: { status?: unknown } | null } : {};
+  if (value.name === "FunctionsFetchError") return "network";
+  const status = typeof value.context?.status === "number" ? value.context.status : null;
+  if (status === 429) return "rate_limit";
+  if (status !== null && status >= 500) return "backend";
+  return "unknown";
+}
+
 export class AuthOperationError extends Error {
   readonly code: string;
   readonly status: number | null;
@@ -52,7 +74,7 @@ export class AuthOperationError extends Error {
     };
     super(operation === "signup"
       ? signupMessages[details.category] ?? "Não foi possível concluir o cadastro. Se já possui conta, entre ou recupere o acesso."
-      : "Não foi possível entrar. Confira os dados e tente novamente.");
+      : loginFailureMessage(details.category));
     this.name = "AuthOperationError";
     this.code = details.code; this.status = details.status; this.category = details.category;
   }
