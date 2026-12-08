@@ -3,7 +3,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextIn
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { isRecordBook, LibraryBook } from "@/src/domain/entities/LibraryBook";
-import { BookOrganization, readingStatuses, ReadingStatus } from "@/src/domain/types/libraryOrganization";
+import { BookOrganization, readingStatuses, ReadingStatus, splitNameList } from "@/src/domain/types/libraryOrganization";
 import { libraryOrganization } from "@/src/presentation/services/dependencies";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
@@ -48,10 +48,9 @@ export function BookOrganizationModal({ book, record, onClose, onSaved }: { book
   const save = async () => {
     setSaving(true); setError(null);
     try {
-      const split = (text: string) => text.split(",").map(v => v.trim()).filter(Boolean);
       if (volume.trim() && !/^\d+(?:[.,]\d+)?$/.test(volume.trim())) throw new Error("Informe um volume positivo, como 1 ou 2,5.");
       // Starts from the saved record so fields this sheet does not show (rating, review, manual progress) are kept.
-      await libraryOrganization.save({ ...(record ?? {}), bookId: book.id, title: title.trim(), author: author.trim(), favorite, wantToRead: wantToRead ? true : undefined, rating: rating ?? undefined, review: review.trim() || undefined, manualProgress: isRecordBook(book) ? readManualProgress() : record?.manualProgress, collections: split(collections), tags: split(tags), series: series.trim(), volume: volume.trim() ? Number(volume.replace(",", ".")) : null, readingStatus: status,
+      await libraryOrganization.save({ ...(record ?? {}), bookId: book.id, title: title.trim(), author: author.trim(), favorite, wantToRead: wantToRead ? true : undefined, rating: rating ?? undefined, review: review.trim() || undefined, manualProgress: isRecordBook(book) ? readManualProgress() : record?.manualProgress, collections: splitNameList(collections, record?.collections ?? []), tags: splitNameList(tags, record?.tags ?? []), series: series.trim(), volume: volume.trim() ? Number(volume.replace(",", ".")) : null, readingStatus: status,
         coverImagePath: cover.trim() ? cover.trim() : undefined, updatedAt: Date.now(), revision: (record?.revision ?? 0) + 1 });
       await onSaved(); onClose();
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Não foi possível salvar. Tente novamente."); }

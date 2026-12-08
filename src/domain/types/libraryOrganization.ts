@@ -120,3 +120,24 @@ export function parseOrganizationBackup(text: string): OrganizationRecords {
 export function exportOrganizationBackup(records: OrganizationRecords): string {
   return JSON.stringify({ format: "kindle-library-organization", version: 1, exportedAt: new Date().toISOString(), records: Object.values(records).map(parseOrganizationRecord) }, null, 2);
 }
+
+/**
+ * Campo "separadas por vírgula" de coleções e tags (auditoria 08/12/2026, M20): um nome que o livro já tem e que contém vírgula volta
+ * inteiro, em vez de virar dois ao salvar; o resto é dividido pelas vírgulas, como antes.
+ */
+export function splitNameList(text: string, known: readonly string[]): string[] {
+  const squeeze = (value: string) => value.split(",").map(part => part.trim()).join(",");
+  const withComma = new Map(known.filter(name => name.includes(",")).map(name => [squeeze(name), name.trim()]));
+  const parts = text.split(","), names: string[] = [];
+  for (let start = 0; start < parts.length; start++) {
+    let end = parts.length;
+    for (; end > start + 1; end--) {
+      const name = withComma.get(squeeze(parts.slice(start, end).join(",")));
+      if (name) { names.push(name); break; }
+    }
+    if (end > start + 1) { start = end - 1; continue; }
+    const value = parts[start].trim();
+    if (value) names.push(value);
+  }
+  return names;
+}

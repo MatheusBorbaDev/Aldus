@@ -55,6 +55,16 @@ const record = { bookId: 'b1', favorite: false, collections: ['Clássicos'], tag
   await act(async () => linkButton.props.onPress());
   assert.deepEqual(routes.at(-1), { pathname: '/catalog', params: { link: 'b1', q: 'Dom Casmurro' } });
   await act(async () => tree.unmount());
+  // Coleção e tag com vírgula no nome (auditoria 08/12/2026, M20): salvar sem mexer mantém o nome inteiro; nome novo digitado no campo
+  // continua separado pelas vírgulas.
+  await act(async () => { tree = create(h(BookOrganizationModal, { book, record: { ...record, collections: ['Contos, crônicas', 'Clássicos'], tags: ['séc. XIX,Brasil'] }, onClose: () => {}, onSaved: async () => {} })); });
+  const field = label => tree.root.findAll(node => node.type === 'TextInput' && node.props.accessibilityLabel === label)[0];
+  const saveSheet = async () => { await act(async () => { await tree.root.findAll(node => node.type === 'Pressable' && textOf(node).includes('Salvar'))[0].props.onPress(); }); };
+  assert.equal(field('Coleções').props.value, 'Contos, crônicas, Clássicos');
+  await saveSheet(); assert.deepEqual([saved.at(-1).collections, saved.at(-1).tags], [['Contos, crônicas', 'Clássicos'], ['séc. XIX,Brasil']], 'nomes com vírgula inteiros');
+  await act(async () => field('Coleções').props.onChangeText('Clássicos,  Contos ,crônicas, Machado, Rio'));
+  await saveSheet(); assert.deepEqual(saved.at(-1).collections, ['Clássicos', 'Contos, crônicas', 'Machado', 'Rio'], 'o nome conhecido é reconhecido mesmo com espaços; o novo divide');
+  await act(async () => tree.unmount());
   // A book without a file has no "Ligar ao catálogo" (it already came from the catalog).
   await act(async () => { tree = create(h(BookOrganizationModal, { book: { ...book, id: 'record-x', kind: 'record' }, record: undefined, onClose: () => {}, onSaved: async () => {} })); });
   assert.equal(tree.root.findAll(node => node.type === 'Pressable' && textOf(node).includes('Ligar ao catálogo')).length, 0);
