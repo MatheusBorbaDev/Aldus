@@ -1,4 +1,4 @@
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export interface LoadingQuote { lines: readonly string[]; author: string; source: string }
 
@@ -32,6 +32,8 @@ export const LOADING_QUOTE: LoadingQuote = pickLoadingQuote();
 export function AppLoadingScreen({ onContinue }: { onContinue?: () => void } = {}) {
   return (
     <View accessibilityLabel={onContinue ? undefined : "Abrindo o Aldus"} style={styles.screen}>
+      {/* Rola quando não cabe (auditoria 08/12/2026, M34): com fonte grande ou tela baixa, o "Continuar" ficava fora da tela e o app travava aqui. */}
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} bounces={false}>
       <Image source={require("../../../assets/brand/medalha-noite.png")} style={styles.medal} accessibilityIgnoresInvertColors accessible={false} />
       <Text style={styles.name}>Aldus</Text>
       <View style={styles.quote} accessibilityRole="text" accessibilityLabel={`${LOADING_QUOTE.lines.join(" ")} ${LOADING_QUOTE.author}, ${LOADING_QUOTE.source}.`}>
@@ -44,12 +46,15 @@ export function AppLoadingScreen({ onContinue }: { onContinue?: () => void } = {
           <Text style={styles.continueText}>Continuar</Text>
         </Pressable>
       ) : <ActivityIndicator color="#E59A76" style={styles.spinner} />}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#1B1C30", alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },
+  screen: { flex: 1, backgroundColor: "#1B1C30" },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, paddingVertical: 32 },
   medal: { width: 96, height: 96 },
   name: { color: "#EFE6D6", fontFamily: "serif", fontSize: 30, marginTop: 14, letterSpacing: 0.5 },
   quote: { marginTop: 36, alignItems: "center", maxWidth: 340 },

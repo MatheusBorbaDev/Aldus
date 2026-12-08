@@ -80,6 +80,10 @@ const flush = () => act(async () => { for (let i = 0; i < 5; i++) await Promise.
   assert.equal(tree.root.findAllByType('Spinner').length, 0);
   const go = tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === 'Continuar');
   assert.ok(go, 'Continuar button'); assert.ok(go.props.style.minHeight >= 44, 'touch target');
+  // Fonte grande ou tela baixa (auditoria 08/12/2026, M34): a abertura rola, então o "Continuar" sempre pode ser alcançado; quando cabe, fica centrada.
+  const scroll = tree.root.findAllByType('ScrollView')[0];
+  assert.ok(scroll, 'a abertura rola'); assert.ok(scroll.findAllByType('Pressable').includes(go), 'o Continuar está dentro da rolagem');
+  assert.equal(scroll.props.contentContainerStyle.flexGrow, 1, 'centrada quando cabe');
   assert.equal(continued, 0, 'never continues by itself'); await act(async () => go.props.onPress()); assert.equal(continued, 1);
   await act(async () => tree.unmount());
   // The layout keeps the quote over the loaded app until Continuar, and shows the release notes only after it.
