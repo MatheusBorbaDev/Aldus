@@ -178,6 +178,9 @@ ao CI, use um clone limpo em pasta temporária (`git clone -c core.autocrlf=fals
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
+- **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
+  (G = grave, M = médio, B = baixo). O dono escolheu corrigir primeiro os graves, G1 a G5, um commit por item. Os demais esperam a vez.
+
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
   Fase 3 (OK do dono 07/12): Hoje e Caderno do livro FEITOS (Android NÃO TESTADO). Commit local do Caderno ainda sem push.

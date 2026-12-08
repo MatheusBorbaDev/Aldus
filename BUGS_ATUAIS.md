@@ -1,5 +1,109 @@
 # Aldus Reader — Bugs Atuais
 
+## AUDITORIA 08/12/2026 — 88 problemas confirmados no código. Status: ABERTOS (G1 a G5 em correção)
+
+Auditoria somente leitura de `5aa0a80`, em 12 áreas. Cada área teve um auditor e um verificador cético, que conferiu cada achado no código atual e, em alguns casos, simulou a lógica em script.
+**NÃO TESTADO** em aparelho ou navegador. O relatório completo, com cenário, impacto e correção sugerida, foi entregue ao dono fora do repositório; aqui fica a lista para retomar.
+Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui com o commit.
+
+**Graves**
+- **G1** “Voltar à biblioteca” empilha a Biblioteca por cima do leitor, que continua montado por trás (`src/presentation/screens/ReaderScreen.tsx:1345`; Android e site).
+- **G2** Cada sincronização regrava o estado inteiro do Sync uma vez por item da biblioteca (custo quadrático) e trava o app de quem tem muitos grifos (`src/data/library/LibrarySyncService.ts:86`; Android e site).
+- **G3** Sync baixa a biblioteca inteira quatro vezes por rodada e reaplica cada linha sem mudança no banco local (`src/data/library/LibrarySyncService.ts:217`; Android e site).
+- **G4** Professor no Android não consegue enviar arquivo EPUB/PDF para a turma (upload com Blob no React Native) (`src/data/schools/SchoolClassRepository.ts:73`; Android).
+- **G5** Excluir turma, sair, tirar aluno, excluir deck e tirar livro apagam dados com um toque, sem confirmação (`app/schools/class/[id].tsx:46`; Android e site).
+
+**Médios**
+- **M1** Atalhos de teclado do leitor escondido continuam ativos na Biblioteca (`src/presentation/hooks/useReaderShortcuts.ts:126`; site).
+- **M2** Brilho do leitor e estilo da barra de status continuam valendo na Biblioteca (`src/presentation/hooks/useNativeReaderBrightness.ts:248`; Android).
+- **M3** Leitor escondido credita tempo de leitura a cada volta ao primeiro plano (`src/presentation/hooks/useReadingSession.ts:1`; Android e site).
+- **M4** Aviso de posição de outro aparelho mostra 38% ou o % do livro anterior durante a abertura (`src/presentation/components/reader/ReaderSyncStatus.tsx:34`; Android e site).
+- **M5** Trocar página Única/Dupla no PDF Original volta à posição de abertura (`src/presentation/screens/ReaderScreen.tsx:827`; Android e site).
+- **M6** Rota aldus://reader/web abre qualquer endereço numa WebView do app, sem validação (`app/reader/web.tsx:1`; Android).
+- **M7** Tag <a id="…"/> de EPUB XHTML vira um link que envolve o resto do livro (sublinhado, 85% de opacidade, clique do PC desativado) (`src/domain/reader/sanitizeBookHtml.ts:89`; Android e site).
+- **M8** No modo Rolagem, o fim do livro nunca chega à última página nem a 100% (o livro não fica 'Concluído') (`src/presentation/components/EpubReaderDocument.ts:346`; Android e site).
+- **M9** No modo Rolagem, links internos do livro (sumário da Leitura Livre, índice do EPUB) não levam ao capítulo (`src/presentation/components/EpubReaderDocument.ts:1083`; Android e site).
+- **M10** Virar a página enquanto o livro restaura a posição deixa o leitor preso: o progresso não é salvo e grifos e 'Ver no livro' ficam bloqueados (`src/presentation/screens/ReaderScreen.tsx:911`; Android e site).
+- **M11** Busca no livro e notas de rodapé (#id) podem rolar o viewport por dentro no modo Páginas e desalinhar as colunas (Android e site no celular) (`src/presentation/components/EpubReaderDocument.ts:789`; Android e site).
+- **M12** OCR falha no livro inteiro quando o PDF digitalizado tem uma página em branco ou só com imagem (`src/data/local/pdfOcrPolicy.ts:53`; Android).
+- **M13** PDF Original no Android trava a interface ao abrir PDF grande (base64, atob e pdf-lib no JS) (`src/presentation/components/PdfPageViewer.native.tsx:58`; Android).
+- **M14** Restaurar cópia de segurança com grifo ou marcador já excluído é desfeito na sincronização seguinte (`src/presentation/components/StudyHighlightsPanel.tsx:102`; Android e site).
+- **M15** Nota digitada é descartada sem aviso ao fechar o painel ou tocar “Selecionar outro trecho” (`src/presentation/components/StudyHighlightsPanel.tsx:71`; Android e site).
+- **M16** Cópia de segurança pelo compartilhamento do Android falha com muitos grifos e mostra erro em inglês (`src/presentation/components/StudyHighlightsPanel.tsx:44`; Android).
+- **M17** Sessão não termina ao voltar do segundo plano: a leitura de vários dias vai para o dia em que o livro foi aberto e a sequência zera (`src/presentation/hooks/useReadingSession.ts:85`; Android e site).
+- **M18** Data de conclusão inferida pela última sessão muda ou some ao reabrir o livro concluído, alterando a meta do ano (`src/domain/reader/readingGoal.ts:36`; Android e site).
+- **M19** Diário e Estatísticas dizem que as sessões ficam neste aparelho, mas elas são sincronizadas com o servidor (`src/presentation/screens/ReadingDiaryScreen.tsx:73`; Android e site).
+- **M20** Salvar em “Organizar livro” divide coleções e tags cujo nome tem vírgula (`src/presentation/components/BookOrganizationModal.tsx:54`; Android e site).
+- **M21** Importar do Goodreads conta todos os livros “lidos” como concluídos hoje na meta do ano (`src/domain/types/libraryOrganization.ts:103`; Android e site).
+- **M22** O leitor mostra 'Erro ao sincronizar' em todos os livros quando o arquivo de um único livro não sobe (franquia ou rede) (`src/data/library/LibrarySyncCoordinator.ts:119`; Android e site).
+- **M23** Título de PDF importado vira “Mem_rias_P_stumas” (acentos e espaços trocados por _ ou -) (`src/data/imports/LocalBookImportService.ts:86`; Android e site).
+- **M24** “Carregar mais” de catálogo OPDS falha sempre com “Invalid URL” quando o link next é relativo (`src/data/scraping/UserSourceSearchPlugin.ts:48`; Android e site).
+- **M25** Segundo “Abrir com” durante uma importação deixa a tela presa em “Importando…” (`app/open-file.tsx:25`; Android).
+- **M26** Entrar digitando “@usuario” falha sempre e manda conferir os dados (`src/data/remote/authService.ts:22`; Android e site).
+- **M27** Login dá “Confira os dados” para email não confirmado, falta de internet e excesso de tentativas (`src/data/remote/authErrors.ts:55`; Android e site).
+- **M28** Estudar um deck aplica o SM-2 em todos os flashcards, mesmo os que não venceram; repetir no mesmo dia infla os intervalos (`src/data/local/FlashcardRepository.ts:155`; Android e site).
+- **M29** Não há como apagar um flashcard nem um deck na interface (`app/decks/[deckId].tsx:102`; Android e site).
+- **M30** Toque duplo em "Salvar rascunhos" cria dois decks com os mesmos flashcards (`app/(tabs)/study.tsx:453`; Android e site).
+- **M31** Painel do professor nunca mostra a posição de leitura do aluno (sempre “posição sem medida”) (`supabase/migrations/20261203190000_school_classes.sql:383`; Android e site).
+- **M32** Estudar outro deck no meio de um estudo continua a contagem do deck anterior e envia resultado errado ao professor (`app/schools/class/[id].tsx:118`; Android e site).
+- **M33** Tocar no lembrete de revisão com o app fechado não abre o Estudo (`src/presentation/hooks/useReviewReminderNavigation.ts:22`; Android).
+- **M34** Abertura com a frase não rola: com fonte grande ou tela baixa o botão Continuar fica fora da tela e o app trava (`src/presentation/components/AppLoadingScreen.tsx:34`; Android e site).
+- **M35** Aba do site aberta antes de uma publicação não abre PDF nem converte livros até recarregar (`src/presentation/components/pdfjsRuntime.web.ts:14`; site).
+- **M36** PDF no Android depende do cdnjs: sem internet (e sem cache) não abre e a mensagem culpa o aparelho (`src/presentation/components/PdfPageViewer.native.tsx:234`; Android).
+
+**Baixos**
+- **B1** Plural errado no aviso das marcações (“1 grifos … 1 ambíguos”) (`src/presentation/screens/ReaderScreen.tsx:184`; Android e site).
+- **B2** “Ver no livro” é perdido sem aviso se a abertura do livro levar mais de 2 minutos (`src/presentation/services/readerJump.ts:1`; Android e site).
+- **B3** Object URL vaza ao sair do leitor no site enquanto o arquivo ainda está sendo lido (`src/presentation/screens/ReaderScreen.tsx:404`; site).
+- **B4** Em página só de imagem, o progresso é salvo com a âncora de texto antiga; ao reabrir, o livro volta para trás (`src/presentation/screens/ReaderScreen.tsx:989`; Android e site).
+- **B5** Uma falha ao desenhar uma página deixa o aviso de erro fixo no livro todo (`src/presentation/components/PdfPageViewer.web.tsx:201`; Android e site).
+- **B6** Android não diz que o PDF tem senha ou está danificado, e a mensagem do Reflow sai duplicada (`src/presentation/components/PdfReflowProcessor.native.tsx:228`; Android).
+- **B7** Na prévia aberta, um PDF que precisa de OCR fica eternamente em “Extraindo página 0 de N” (`src/presentation/components/PdfReflowProcessorProps.ts:30`; Android e site).
+- **B8** Contador de ilustrações mostra só as da página atual e diz “1 ilustrações” (`src/presentation/components/PdfReflowProcessorProps.ts:30`; Android e site).
+- **B9** Cada abertura de PDF no site cria um Worker do pdf.js que nunca é encerrado (`src/presentation/components/PdfPageViewer.web.tsx:68`; site).
+- **B10** Capítulo do grifo e do flashcard vem do capítulo atual do leitor, não da âncora (`src/presentation/screens/ReaderScreen.tsx:1196`; Android e site).
+- **B11** Restaurar cópia perde o “Fixado” dos grifos (`src/domain/usecases/StudyHighlights.ts:32`; Android e site).
+- **B12** Compartilhar cartão de foco ou de marcos não faz nada no site sem Web Share (`src/presentation/screens/ReaderScreen.tsx:1485`; site).
+- **B13** Voltar do Android com o pop-up do grifo aberto sai do livro (`src/presentation/screens/ReaderScreen.tsx:1394`; Android).
+- **B14** Ordem dos marcadores difere entre Android e site; o painel lateral do PC não põe fixados no topo (`src/data/repositories/IndexedDbRepositories.ts:48`; site).
+- **B15** “Todas as anotações” e o Caderno ignoram o título do livro editado em Organizar (`src/presentation/screens/AllAnnotationsScreen.tsx:35`; Android e site).
+- **B16** Marcador de página do PDF aparece como cartão vazio em “Todas as anotações” (`src/domain/study/allAnnotations.ts:41`; Android e site).
+- **B17** “Todas as anotações” não atualiza ao voltar do livro (`src/presentation/screens/AllAnnotationsScreen.tsx:45`; Android e site).
+- **B18** Plurais errados e sucesso mostrado como alerta de erro nos painéis de grifos e marcadores (`src/presentation/components/StudyHighlightsPanel.tsx:103`; Android e site).
+- **B19** Ritmo de leitura é do aparelho, não da conta: a conta B vê o ritmo da conta A e compartilha estimativa com ele (`src/presentation/hooks/useChapterTimeLeft.ts:6`; Android e site).
+- **B20** Meta do ano: 'Faltam 1' e 'por mês até dezembro' mesmo em dezembro (`src/presentation/components/ReadingGoalCard.tsx:55`; Android e site).
+- **B21** Histórico de sessões cortado em 2000 sem aviso, com sessões antigas sumindo das estatísticas (`src/data/local/ReadingSessionStore.ts:63`; Android e site).
+- **B22** Aba Descobrir não recarrega a biblioteca: livro removido continua “Na sua biblioteca” (`src/presentation/screens/CatalogScreen.tsx:43`; Android e site).
+- **B23** Busca do catálogo sem rede mostra “Catálogo indisponível” junto com os resultados da busca anterior (`src/presentation/screens/CatalogScreen.tsx:128`; Android e site).
+- **B24** Renomear coleção para nome igual a outro com outra caixa ou acento cria duplicata, ao contrário do texto (`src/presentation/components/LibraryBulkModal.tsx:65`; Android e site).
+- **B25** “Continue lendo” mostra porcentagem e barra mesmo com “Ocultar porcentagem e páginas” (`app/(tabs)/library.tsx:428`; Android e site).
+- **B26** Plural errado na barra de seleção (“1 selecionados”) (`app/(tabs)/library.tsx:396`; Android e site).
+- **B27** Ordenar por Progresso ignora o progresso manual dos livros sem arquivo (`app/(tabs)/library.tsx:211`; Android e site).
+- **B28** Falha de rede no envio ou download de arquivo mostra mensagem em inglês ('Failed to fetch') (`src/data/library/SupabaseBookFileDriver.ts:78`; Android e site).
+- **B29** Plurais errados no painel de sincronização ('Confirmar vínculo de 1 livros', 'reservados em 1 envios') (`src/presentation/components/LibrarySyncControls.tsx:44`; Android e site).
+- **B30** Depois de resolver a última escolha, a janela 'Escolhas pendentes' fica aberta e vazia (`src/presentation/components/LibrarySyncControls.tsx:45`; Android e site).
+- **B31** “Abrir com Aldus” sem sessão descarta o arquivo em silêncio após o login (`src/presentation/components/AuthGuard.tsx:20`; Android).
+- **B32** Exclusão de conta diz “Nada foi excluído” depois de apagar parte dos livros da nuvem (`src/domain/account/accountDeletion.ts:33`; Android e site).
+- **B33** Cadastro com email que já tem conta diz que um link foi enviado, mas nada chega (`app/auth/signup.tsx:48`; Android e site).
+- **B34** “Voltar aos Ajustes” do Meu Plano empilha a aba Conta em vez de voltar (`src/presentation/saas/PlanScreens.tsx:43`; Android e site).
+- **B35** Alterar senha e Editar perfil terminam sem confirmação e, no site sem histórico, a tela não fecha (`app/account/change-password.tsx:17`; site).
+- **B36** Tela “Conta indisponível”: “Sair” falha sem aviso e as ações não são anunciadas como botões (`src/presentation/components/AccountEntry.tsx:16`; Android e site).
+- **B37** Sessão de deck retomada usa o gabarito antigo depois de editar o flashcard e penaliza o agendamento (`src/data/local/FlashcardRepository.ts:149`; Android e site).
+- **B38** Caderno do livro não atualiza ao voltar da revisão ou do leitor (`src/presentation/screens/BookNotebookScreen.tsx:79`; Android e site).
+- **B39** Tela Hoje deixada aberta passa da meia-noite com o dia velho e "Revisar mais" ignora o limite do novo dia (`src/presentation/screens/FlashcardStudyScreen.tsx:42`; Android e site).
+- **B40** Batalha mostra erros de rede e de JSON em inglês (`src/data/remote/FlashcardBattleRepository.ts:31`; Android e site).
+- **B41** Plurais errados no Estudo: "1 flashcards completos", "1 respostas · 1 acertos · 1 erros", "1 flashcards" (`src/presentation/screens/FlashcardStudyScreen.tsx:193`; Android e site).
+- **B42** Lembrete diário de revisão continua disparando depois de sair da conta e vale para qualquer conta do aparelho (`src/presentation/services/reviewReminder.ts:9`; Android).
+- **B43** Recusas do servidor das turmas aparecem como “Não foi possível falar com o servidor” (`src/data/schools/SchoolClassRepository.ts:25`; Android e site).
+- **B44** Admin > Professores: trocar de aba rápido pode mostrar a lista da aba anterior (`src/admin/presentation/AdminTeachers.tsx:21`; site).
+- **B45** Texto branco sobre a cor de destaque no modo escuro fica ilegível (Ajuda e feedback, Minhas bibliotecas) (`app/support.tsx:29`; Android e site).
+- **B46** Rota inexistente mostra a tela padrão do expo-router em inglês ("Unmatched Route", "Sitemap") (`app/_layout.tsx:116`; Android e site).
+- **B47** No site, "Conforto durante a leitura" oferece o modo anti-enjoo e mostra mensagem técnica "expo-sensors" (`src/presentation/components/MotionCuesControl.tsx:12`; site).
+
+**Incertos, a conferir:** a superfície do texto do leitor fica com 65% de opacidade no site em celular, por causa do brilho padrão (`ReaderScreen.tsx:746`), e pode baixar o contraste;
+em tópicos e clubes com mais de 500 mensagens, as mais novas ficam de fora (`supabase/migrations/*community_moderation.sql`, `limit 500`).
+
+
 ## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS E NO AR no site (Android só num APK novo); PDF WEB 04 ABERTO
 
 Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictícios e o Supabase simulado, no Chrome 158 e no Edge 158 (mesmos resultados).
