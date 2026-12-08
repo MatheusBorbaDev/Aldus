@@ -128,5 +128,39 @@ const kind = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-' ? 'pdf
   assert.match(describe, /if \(file\.scheme != ContentResolver\.SCHEME_CONTENT\) throw/); assert.doesNotMatch(describe, /open(?:Input|Output)|delete|insert|update\(/);
   assert.match(kotlin, /AsyncFunction\("describeFile"\)/); assert.match(fs.readFileSync('src/data/imports/incomingFiles.native.ts', 'utf8'), /AldusFolders\?\.describeFile === "function"/, 'an older install keeps working');
 
+  // Outro "Abrir com" durante a importação (auditoria 08/12/2026, M25): a tela real cancela a anterior e importa o novo arquivo.
+  {
+    const React = require('../.expo/auth-test-tools/node_modules/react'), { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
+    global.IS_REACT_ACT_ENVIRONMENT = true;
+    const h = React.createElement, started = [], routes = [];
+    let params = { uri: 'content://docs/primeiro.epub' };
+    const screen = require('./community-test-loader.cjs')({
+      react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
+      'react-native': { View: 'View', ActivityIndicator: 'Spinner', StyleSheet: { create: x => x } },
+      'expo-router': { router: { replace: to => routes.push(to) }, useLocalSearchParams: () => params },
+      '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
+      '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { background: '#111', accent: '#e59a76' } }) },
+      '@/src/presentation/stores/libraryStore': { useLibraryStore: { getState: () => ({ refresh: async () => undefined }) } },
+      '@/src/presentation/services/dependencies': { appDependencies: { incomingBooks: { import: (uri, options) => new Promise((resolve, reject) => {
+        started.push({ uri, signal: options.signal, resolve });
+        options.signal.addEventListener('abort', () => reject(Object.assign(Error('cancelado'), { name: 'AbortError' })));
+      }) } } },
+      '@/src/ui': { AppText: ({ children }) => h('Text', null, children), Button: props => h('Pressable', props, props.label),
+        EmptyState: ({ title, description, children }) => h('Empty', null, title, ' ', description, children), space: { sm: 8, xxl: 32 } },
+    });
+    const OpenFile = screen('app/open-file.tsx').default, text = node => typeof node === 'string' ? node : (node.children ?? []).map(text).join('');
+    const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0)); });
+    let tree; await act(async () => { tree = create(h(OpenFile)); });
+    assert.deepEqual(started.map(item => item.uri), ['content://docs/primeiro.epub']); assert.match(text(tree.root), /Importando.*primeiro\.epub/);
+    params = { uri: 'content://docs/segundo.pdf' }; await act(async () => tree.update(h(OpenFile))); await settle();
+    assert.deepEqual(started.map(item => item.uri), ['content://docs/primeiro.epub', 'content://docs/segundo.pdf'], 'o segundo arquivo começa');
+    assert.equal(started[0].signal.aborted, true, 'o primeiro é cancelado'); assert.match(text(tree.root), /Importando.*segundo\.pdf/); assert.doesNotMatch(text(tree.root), /Não foi possível/);
+    await act(async () => started[1].resolve({ id: 'livro-2' })); await settle();
+    assert.deepEqual(routes, [{ pathname: '/reader/[bookId]', params: { bookId: 'livro-2' } }], 'abre o segundo livro');
+    params = { uri: 'https://exemplo.invalid/livro.epub' }; await act(async () => tree.update(h(OpenFile)));
+    assert.match(text(tree.root), /não pode ser aberto pelo Aldus/, 'endereço recusado: aviso, não "Importando…" para sempre'); assert.equal(started.length, 2);
+    await act(async () => tree.unmount());
+  }
+
   console.log('PASS open with Aldus: content:// only, clean names, EPUB/PDF unchanged, FB2/DOCX/MOBI/AZW3/CBZ with or without a name and TXT by extension or type (real converter), refusals, copies removed on success, failure, cancel and account change (A→B→A), one MIME list for the manifest and app.json without catch-alls. Android delivery NOT TESTED.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { AuthGuard } from "@/src/presentation/components/AuthGuard";
@@ -9,6 +9,8 @@ import { friendlyImportError } from "@/src/domain/import/importErrors";
 import { incomingFileName, incomingFileUri } from "@/src/domain/library/incomingFile";
 import { AppText, Button, EmptyState, space } from "@/src/ui";
 
+const UNSUPPORTED = "Este arquivo não pode ser aberto pelo Aldus.";
+
 /** Importa o livro recebido de outro app ("Abrir com Aldus"), convertendo quando preciso, e abre no Reader. Onda C3. */
 export default function OpenFile() {
   return <AuthGuard><OpenFileContent /></AuthGuard>;
@@ -18,12 +20,17 @@ function OpenFileContent() {
   const { uri: raw } = useLocalSearchParams<{ uri?: string }>();
   const { palette } = useAppTheme();
   const uri = incomingFileUri(typeof raw === "string" ? raw : null);
-  const [error, setError] = useState<string | null>(uri ? null : "Este arquivo não pode ser aberto pelo Aldus.");
+  const [error, setError] = useState<string | null>(uri ? null : UNSUPPORTED);
   const [name, setName] = useState(uri ? incomingFileName(uri) : "");
-  const started = useRef(false);
+  // Outro "Abrir com" com esta tela aberta troca o endereço (auditoria 08/12/2026, M25): a importação anterior é cancelada e a do
+  // novo arquivo começa. Antes, a anterior era cancelada, a nova nunca começava e a tela ficava em "Importando…".
   useEffect(() => {
-    if (!uri || started.current) return;
-    started.current = true;
+    if (!uri) {
+      setError(UNSUPPORTED);
+      return;
+    }
+    setError(null);
+    setName(incomingFileName(uri));
     const controller = new AbortController();
     void appDependencies.incomingBooks.import(uri, {
       signal: controller.signal,
