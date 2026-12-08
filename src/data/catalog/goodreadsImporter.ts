@@ -20,6 +20,8 @@ export async function importGoodreadsCandidates(
         ...base, wantToRead: candidate.start === "want" ? true : undefined,
         readingStatus: candidate.start === "interrupted" ? "interrupted" : base.readingStatus,
         collections: candidate.collections, rating: candidate.rating ?? undefined, review: candidate.review ?? undefined,
+        // Lido no Goodreads: a data do CSV, ou nenhuma (null), nunca a de hoje (auditoria 08/12/2026, M21).
+        ...(candidate.start === "completed" ? { completedAt: candidate.completedAt } : {}),
       };
       await deps.books.save(book);
       await deps.organization.save(organization);

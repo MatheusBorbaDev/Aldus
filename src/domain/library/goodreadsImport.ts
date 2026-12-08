@@ -17,6 +17,8 @@ export interface GoodreadsCandidate {
   rating: number | null;
   review: string | null;
   start: RecordBookStart | "interrupted";
+  /** Livro lido: o "Date Read" do CSV (meio-dia local do dia). Sem data, ou data inválida, null: o livro fica concluído sem data. */
+  completedAt: number | null;
   collections: string[];
   /** Já existe livro com o mesmo título e autor: começa desmarcado. */
   inLibrary: boolean;
@@ -52,12 +54,12 @@ const SHELF_STARTS: Record<string, GoodreadsCandidate["start"]> = { "to-read": "
 const EXCLUSIVE = new Set(["to-read", "currently-reading", "read"]);
 
 /** Lê o CSV do Goodreads. Exige as colunas Title e Exclusive Shelf; linhas sem título ficam de fora. */
-export function parseGoodreadsCsv(text: string, library: LibraryBook[]): GoodreadsCandidate[] {
+export function parseGoodreadsCsv(text: string, library: LibraryBook[], now = Date.now()): GoodreadsCandidate[] {
   if (text.length > GOODREADS_MAX_BYTES) throw new Error("O arquivo passa de 5 MB.");
   const [header, ...rows] = parseCsv(text);
   const column = (name: string) => header?.findIndex(value => value.trim().toLowerCase() === name.toLowerCase()) ?? -1;
   const at = { title: column("Title"), author: column("Author"), isbn: column("ISBN"), isbn13: column("ISBN13"), rating: column("My Rating"),
-    pages: column("Number of Pages"), shelf: column("Exclusive Shelf"), shelves: column("Bookshelves"), review: column("My Review"), id: column("Book Id") };
+    pages: column("Number of Pages"), shelf: column("Exclusive Shelf"), shelves: column("Bookshelves"), review: column("My Review"), id: column("Book Id"), dateRead: column("Date Read") };
   if (at.title < 0 || at.shelf < 0) throw new Error("Este arquivo não parece uma exportação do Goodreads (faltam as colunas Title e Exclusive Shelf).");
   const owned = new Set(library.filter(book => !book.isDeleted).map(book => `${catalogKey(book.title)}|${catalogKey(book.author)}`));
   const ownedTitles = new Set(library.filter(book => !book.isDeleted).map(book => catalogKey(book.title)));
@@ -86,12 +88,24 @@ export function parseGoodreadsCsv(text: string, library: LibraryBook[]): Goodrea
       pages: Number.isInteger(pagesValue) && pagesValue > 0 && pagesValue < 100000 ? pagesValue : null,
       rating: Number.isInteger(ratingValue) && ratingValue >= 1 && ratingValue <= 5 ? ratingValue : null,
       review: get(at.review).replace(/<br\s*\/?>/gi, "\n").slice(0, 20000) || null,
-      start,
+      start, completedAt: start === "completed" ? goodreadsReadDate(get(at.dateRead), now) : null,
       collections: [...new Set(shelves.filter(name => !EXCLUSIVE.has(name.toLowerCase()) && !/^(interrompido|abandoned|did-not-finish|dnf)$/i.test(name)))].slice(0, 20).map(name => name.slice(0, 120)),
       inLibrary: owned.has(key) || (!author && ownedTitles.has(catalogKey(title))),
     });
   }
   return out;
+}
+
+/**
+ * "Date Read" do Goodreads (aaaa/mm/dd; auditoria 08/12/2026, M21). Meio-dia local do dia, para o ano da meta não mudar com o fuso.
+ * Vazia, inválida ou no futuro: null (não se inventa a data; antes, todos os lidos entravam como concluídos hoje).
+ */
+export function goodreadsReadDate(text: string, now: number): number | null {
+  const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(text.trim());
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number), date = new Date(year, month - 1, day, 12);
+  if (year < 1900 || date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return date.getTime() > now + 86_400_000 ? null : date.getTime();
 }
 
 /** Item de catálogo mínimo para o livro sem arquivo: ISBN quando o CSV traz, senão o número do Goodreads; sem capa nem categoria inventadas. */

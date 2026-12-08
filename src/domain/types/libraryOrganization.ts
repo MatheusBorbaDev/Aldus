@@ -24,8 +24,11 @@ export interface BookOrganization {
    * total 100). Só o que ela digitou; nada é estimado.
    */
   manualProgress?: ManualProgress;
-  /** Quando a pessoa marcou "Concluído" (03/12/2026), para a meta do ano. Sai ao trocar o estado; nunca é estimado. */
-  completedAt?: number;
+  /**
+   * Quando a pessoa marcou "Concluído" (03/12/2026), para a meta do ano. Sai ao trocar o estado; nunca é estimado. Ao salvar, `null`
+   * diz "concluído em data que não se sabe" (importação sem data, auditoria 08/12/2026, M21): fica sem data em vez de ganhar a de hoje.
+   */
+  completedAt?: number | null;
   updatedAt: number;
   revision: number;
 }
@@ -100,6 +103,7 @@ export function parseOrganizationRecord(value: unknown): BookOrganization {
 export function stampCompletion(next: BookOrganization, previous: BookOrganization | undefined, now: number): BookOrganization {
   const { completedAt: _drop, ...rest } = next;
   if (next.readingStatus !== "completed") return rest;
+  if (next.completedAt === null) return rest;
   const kept = next.completedAt ?? (previous?.readingStatus === "completed" ? previous.completedAt : now);
   return kept ? { ...rest, completedAt: kept } : rest;
 }

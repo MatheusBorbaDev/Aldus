@@ -36,6 +36,11 @@ const EXPORT = [HEADER,
   assert.equal(dropped.start, 'interrupted'); assert.deepEqual(dropped.collections, []);
   assert.deepEqual([candidateCatalogItem(dom).id, candidateCatalogItem(quoted).id], ['isbn:9788535902778', 'gr:789']);
   assert.deepEqual(candidateCatalogItem(dom).categories, [], 'no category invented');
+  // "Date Read" (audit 08/12/2026, M21): the read book keeps the CSV date; no date, an invalid one or one in the future stays null.
+  assert.deepEqual([dom.completedAt, torto.completedAt, dropped.completedAt], [new Date(2025, 0, 2, 12).getTime(), null, null]);
+  const readRow = (title, date) => row(['1', title, 'Z', '', '', '', '', '', '', '', '', '', '', '', date, '', '', '', 'read', '', '', '', '1', '0']);
+  const dates = parseGoodreadsCsv([HEADER, readRow('Sem data', ''), readRow('Dia que não existe', '2025/02/30'), readRow('Futuro', '2999/01/01'), readRow('Com hífen', '2024-12-31')].join('\n'), []);
+  assert.deepEqual(dates.map(item => item.completedAt), [null, null, null, new Date(2024, 11, 31, 12).getTime()]);
   // 3. Round trip with the Aldus export.
   const csv = a.load('src/domain/library/goodreadsCsv.ts');
   const back = parseGoodreadsCsv(csv.goodreadsCsv([{ title: 'T, x', author: 'A', addedDate: null, status: 'completed', collections: ['C'], rating: 4, review: 'R "q"' }]), []);
@@ -51,7 +56,15 @@ const EXPORT = [HEADER,
   const org = await a.org.list(), byTitle = title => org[books.find(book => book.title === title).id];
   assert.deepEqual([byTitle('Dom Casmurro').readingStatus, byTitle('Dom Casmurro').rating, byTitle('Dom Casmurro').review], ['completed', 5, 'Capitu\nolhos de ressaca']);
   assert.equal(byTitle('Abandonado').readingStatus, 'interrupted'); assert.equal(byTitle('Abandonado').wantToRead, undefined);
-  assert.equal(a.sync.status.pending, 6, 'three books and their organization are journaled for the account (migration 20261118120000)');
+  // The year goal counts the read book in the year it was read; a read book without a date is counted apart, never as read today.
+  await importGoodreadsCandidates({ books: a.books, organization: a.org, newId: () => `gr-test-${++n}0000` }, [dates[0]], 'ebook');
+  const allOrg = await a.org.list(), allBooks = await a.books.listActive(), undatedId = allBooks.find(book => book.title === 'Sem data').id;
+  assert.deepEqual([allOrg[undatedId].readingStatus, 'completedAt' in allOrg[undatedId]], ['completed', false], 'concluído sem data');
+  assert.equal(byTitle('Dom Casmurro').completedAt, new Date(2025, 0, 2, 12).getTime(), 'concluído na data do Goodreads');
+  const { goalProgress } = a.load('src/domain/reader/readingGoal.ts');
+  assert.deepEqual(goalProgress(allBooks, allOrg, [], 2025), { done: 1, undated: 1 });
+  assert.deepEqual(goalProgress(allBooks, allOrg, [], new Date().getFullYear()), new Date().getFullYear() === 2025 ? { done: 1, undated: 1 } : { done: 0, undated: 1 }, 'nada conta como lido hoje');
+  assert.equal(a.sync.status.pending, 8, 'four books and their organization are journaled for the account (migration 20261118120000)');
   let failAt = 2, m = 0;
   await assert.rejects(importGoodreadsCandidates({ books: { save: async () => { if (++m === failAt) throw Error('disco cheio'); } }, organization: { save: async () => {} }, newId: () => `gr-fail-${m}0000` }, [dom, torto, quoted], 'physical'),
     /1 livro entrou; os demais não puderam ser gravados \(disco cheio\)/);
