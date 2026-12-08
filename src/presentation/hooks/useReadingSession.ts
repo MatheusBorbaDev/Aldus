@@ -8,6 +8,7 @@ import {
   ReadingSessionClock, ReadingSessionRecord, sessionRecord, startReadingClock,
 } from "@/src/domain/reader/readingSession";
 import { appDependencies } from "@/src/presentation/services/dependencies";
+import { localDayKey } from "@/src/domain/reader/readingDiary";
 
 /** Preferência deste aparelho: mostrar o resumo ao terminar o foco (padrão: sim). */
 export const FOCUS_SUMMARY_KEY = "@aldus/focus-summary.v1";
@@ -82,11 +83,14 @@ export function useReadingSession({ bookId, format, ready, page }: {
     const subscription = AppState.addEventListener("change", state => {
       if (!clock.current) return;
       const now = Date.now();
-      if (state === "active") clock.current = readingForeground(clock.current, now);
-      else { clock.current = readingBackground(clock.current, now); persist(now); }
+      if (state !== "active") { clock.current = readingBackground(clock.current, now); persist(now); return; }
+      // Volta ao app em outro dia (auditoria 08/12/2026, M17): a sessão gravada ao sair fica no dia dela e começa outra agora. Antes,
+      // a leitura de vários dias ia para o dia em que o livro foi aberto e a sequência de dias zerava.
+      if (!clock.current.foreground && localDayKey(clock.current.startedAt) !== localDayKey(now)) begin(now, null);
+      else clock.current = readingForeground(clock.current, now);
     });
     return () => subscription.remove();
-  }, [persist]);
+  }, [persist, begin]);
 
   const finishFocus = useCallback((now: number) => {
     const value = persist(now);

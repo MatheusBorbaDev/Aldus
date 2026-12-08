@@ -133,6 +133,14 @@ const MIN = 60000;
     await act(async () => api.endFocus());
     const early = saved.at(-1).record; assert.deepEqual([early.focusGoalMinutes, early.focusGoalReached], [25, false]); assert.equal(api.summary, null);
     await act(async () => api.startFocus(null)); assert.equal(api.focusGoal, null, '"Ler em foco" sem tempo só esconde os controles');
+    // Volta ao app em outro dia (auditoria 08/12/2026, M17): a sessão gravada ao sair fica no dia dela e uma nova começa; a leitura do
+    // dia seguinte não vai para o dia em que o livro foi aberto.
+    now += MIN; await render({ ...base, page: 16 }); await setApp('background'); const yesterday = saved.at(-1).record;
+    now += 24 * 60 * MIN; await setApp('active'); now += MIN; await render({ ...base, page: 17 }); now += MIN; await setApp('background');
+    const today = saved.at(-1).record, day = time => new Date(time).toDateString();
+    assert.notEqual(today.id, yesterday.id, 'outro dia, outra sessão'); assert.notEqual(day(today.startedAt), day(yesterday.startedAt), 'a nova começa no dia em que a leitura voltou');
+    assert.equal(saved.filter(entry => entry.record.id === yesterday.id).at(-1).record.endedAt, yesterday.endedAt, 'a de ontem não muda');
+    await setApp('active');
 
     // Conta trocada no meio: nada é gravado ao sair.
     const before = saved.length; now += 2 * MIN; await render({ ...base, page: 15 });
