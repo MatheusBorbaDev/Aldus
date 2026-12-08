@@ -32,6 +32,7 @@ function harness(options = {}) {
         currentSession = session; callback?.('SIGNED_IN', session); events.push('SIGNED_IN');
         return { data: { session, user: session.user }, error: null };
       },
+      setSession: async () => { events.push('setSession'); return { data: {}, error: null }; },
       signUp: async () => {
         events.push('signUp');
         return options.signupError ? { data: { session: null, user: null }, error: options.signupError }
@@ -39,6 +40,8 @@ function harness(options = {}) {
       },
       signOut: async () => { currentSession = null; callback?.('SIGNED_OUT', null); return { error: null }; },
     },
+    functions: { invoke: async (name, request) => { events.push(['invoke', name, request.body]);
+      return options.invoke ? options.invoke(name, request.body) : { data: { access_token: 'fixture-access', refresh_token: 'fixture-refresh' }, error: null }; } },
     from: table => ({ select: () => ({ eq: (_column,id) => table === 'profiles'
       ? { single: async () => options.profileById ? options.profileById(id) : options.profileGate ? options.profileGate.promise : options.profileError
         ? { data: null, error: { code: '42501', status: 403 } }
@@ -223,6 +226,14 @@ async function run() {
     const error = new AuthOperationError('signup', { name:'AuthRetryableFetchError', message:'PRIVATE_BACKEND_DETAIL' });
     assert.equal(authFailureDetails(error).category,'network'); assert.match(error.message,/conexão/);
   }
+
+  // Entrar com "@usuario" (auditoria 08/12/2026, M26): vai pelo nome de usuário, sem o @, e não vira tentativa de email.
+  h = harness(); await h.service.loginWithIdentifier(' @Leitor_1 ', 'synthetic-only');
+  assert.deepEqual(h.events.find(event => Array.isArray(event) && event[0] === 'invoke'), ['invoke', 'username-login', { username: 'leitor_1', password: 'synthetic-only' }]);
+  assert.equal(h.events.includes('signIn'), false, '@usuario não é email'); assert.ok(h.events.includes('setSession'));
+  h = harness(); await h.service.loginWithIdentifier('leitor_1', 'synthetic-only'); assert.equal(h.events.find(event => Array.isArray(event))[2].username, 'leitor_1');
+  h = harness(); await assert.rejects(h.service.loginWithIdentifier('@a', 'synthetic-only'), /Confira os dados/); assert.equal(h.events.length, 0, 'nome curto não chega ao servidor');
+  console.log('PASS login M26: @usuario entra pelo nome de usuário');
 
   for (const [username,email,password,pattern] of [
     ['ab','reader@example.invalid','synthetic-only',/3 a 24/],

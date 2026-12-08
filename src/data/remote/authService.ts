@@ -19,7 +19,9 @@ export async function loginWithIdentifier(identifier: string, password: string, 
   const client = requireSupabase();
   const name = identifier.trim();
   if (!name || !password) throw new Error("Informe usuário ou email e senha.");
-  if (name.includes("@")) {
+  // "@usuario" é o nome de usuário com o @ da Comunidade, não um email (auditoria 08/12/2026, M26).
+  const handle = name.startsWith("@") ? name.slice(1) : null;
+  if (handle === null && name.includes("@")) {
     try {
       const { data, error } = await client.auth.signInWithPassword({ email: name.toLowerCase(), password });
       if (error) throw new AuthOperationError("login", error);
@@ -33,9 +35,10 @@ export async function loginWithIdentifier(identifier: string, password: string, 
     }
     return;
   }
-  if (!validUsername(name)) throw new Error("Não foi possível entrar. Confira os dados e tente novamente.");
+  const username = handle ?? name;
+  if (!validUsername(username)) throw new Error("Não foi possível entrar. Confira os dados e tente novamente.");
   const { data, error } = await client.functions.invoke("username-login", {
-    body: { username: normalizeUsername(name), password },
+    body: { username: normalizeUsername(username), password },
   });
   if (error || !data?.access_token || !data?.refresh_token) {
     throw new Error("Não foi possível entrar. Confira os dados e tente novamente.");

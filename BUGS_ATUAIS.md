@@ -39,7 +39,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **M23** Título de PDF importado vira “Mem_rias_P_stumas” (acentos e espaços trocados por _ ou -) (`src/data/imports/LocalBookImportService.ts:86`; Android e site).
 - **M24** “Carregar mais” de catálogo OPDS falha sempre com “Invalid URL” quando o link next é relativo (`src/data/scraping/UserSourceSearchPlugin.ts:48`; Android e site).
 - **M25** Segundo “Abrir com” durante uma importação deixa a tela presa em “Importando…” (`app/open-file.tsx:25`; Android).
-- **M26** Entrar digitando “@usuario” falha sempre e manda conferir os dados (`src/data/remote/authService.ts:22`; Android e site).
+- **M26** Entrar digitando “@usuario” falha sempre e manda conferir os dados (`src/data/remote/authService.ts:22`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** (o @ do começo é tirado e a entrada vai pelo nome de usuário; `test-auth-flows`). Sem push; NÃO TESTADO no aparelho nem com o servidor real.
 - **M27** Login dá “Confira os dados” para email não confirmado, falta de internet e excesso de tentativas (`src/data/remote/authErrors.ts:55`; Android e site).
 - **M28** Estudar um deck aplica o SM-2 em todos os flashcards, mesmo os que não venceram; repetir no mesmo dia infla os intervalos (`src/data/local/FlashcardRepository.ts:155`; Android e site).
 - **M29** Não há como apagar um flashcard nem um deck na interface (`app/decks/[deckId].tsx:102`; Android e site).
