@@ -20,5 +20,18 @@ const {LocalFlashcardRepository}=load('src/data/local/FlashcardRepository.ts',{'
  await repo.answerStudy(session.id,'second','CHECK');resumed=await repo.advanceStudy(session.id,'second');assert.equal(resumed.completed,true);assert.equal(resumed.score,-5);assert.equal(resumed.answers.length,2);
  assert.equal((await repo.studySession('deck')).completed,true);assert.equal((await other.load()).sessions,undefined);assert.equal((await other.load()).cards.length,0);
  const restart=await repo.studySession('deck',true);assert.notEqual(restart.id,session.id);assert.equal(restart.score,0);assert.equal(restart.answers.length,0);assert.equal(restart.cards[0].isTrue,true);
- console.log('PASS study: atomic/idempotent answers and advance, negative scores, frozen snapshots, remount persistence, storage failure, legacy eligibility, isolated accounts and restart.');
+ // Deck inteiro é treino (auditoria 08/12/2026, M28): só o que vence hoje segue o SM-2; acertar antes da hora não mexe na agenda
+ // (nem repetir no mesmo dia), errar traz de volta para amanhã.
+ const later=Date.now()+20*86400000,answerAll=async(session,choice)=>{for(const card of session.cards){await repo.answerStudy(session.id,card.id,choice(card.id));await repo.advanceStudy(session.id,card.id);}};
+ await repo.createDeck({...deck,id:'deck2'});
+ await repo.createCards([{...base,id:'early',deckId:'deck2',isTrue:true,interval:20,repetition:3,dueAt:later},{...base,id:'due',deckId:'deck2',isTrue:true,interval:1,repetition:1,dueAt:0}]);
+ const reviewsBefore=(await repo.load()).reviews.length,cardOf=async id=>(await repo.load()).cards.find(c=>c.id===id);
+ await answerAll(await repo.studySession('deck2'),()=>'CHECK');
+ assert.deepEqual(await cardOf('early').then(c=>[c.interval,c.repetition,c.dueAt]),[20,3,later],'acerto antes da hora: agenda igual');
+ assert.deepEqual(await cardOf('due').then(c=>[c.interval,c.repetition]),[6,2],'o que venceu segue o SM-2');
+ assert.equal((await repo.load()).reviews.length,reviewsBefore+1,'só a revisão do que venceu conta');
+ await answerAll(await repo.studySession('deck2',true),id=>id==='early'?'XX':'DOUBLE_CHECK');
+ assert.deepEqual(await cardOf('due').then(c=>[c.interval,c.repetition]),[6,2],'repetir no mesmo dia não infla o intervalo');
+ const wrong=await cardOf('early');assert.deepEqual([wrong.interval,wrong.repetition],[1,0],'errar antes da hora traz de volta');assert.ok(wrong.dueAt<later);
+ console.log('PASS study: atomic/idempotent answers and advance, negative scores, frozen snapshots, remount persistence, storage failure, legacy eligibility, isolated accounts and restart; whole-deck study is practice for cards not yet due (M28).');
 })().catch(e=>{console.error(e);process.exitCode=1;});

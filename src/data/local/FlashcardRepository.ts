@@ -16,7 +16,7 @@ import { computeFlashcardSrs } from "@/src/domain/study/flashcardSrs";
 import { FLASHCARD_SCORING_VERSION } from "@/src/domain/study/flashcardScoring";
 import { answerFlashcard, normalizeResponse, sessionCopy } from "@/src/domain/study/flashcardAnswers";
 import { withChapterSentence } from "@/src/domain/study/bookNotebook";
-import { MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, isCurrentSession, localDayKey, todayPlan, todaySessionCards, validDailyLimit } from "@/src/domain/study/todayQueue";
+import { MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, isCurrentSession, localDayKey, startOfNextLocalDay, todayPlan, todaySessionCards, validDailyLimit } from "@/src/domain/study/todayQueue";
 
 export const FLASHCARD_STORAGE_KEY = "@kindle/flashcards.v1";
 const emptySnapshot = (): FlashcardSnapshot => ({
@@ -256,12 +256,16 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       session.answers.push({ ...answer, cardId, answeredAt: Date.now() });
       session.score += answer.points;
       const current = snapshot.cards.find((c) => c.id === cardId);
-      if (current) {
+      const reviewedAt = Date.now();
+      // Estudar o deck inteiro é treino (auditoria 08/12/2026, M28): só o flashcard que vence até o fim de hoje segue o SM-2. Acertar
+      // antes da hora não muda a data (repetir no mesmo dia inflava o intervalo); errar ou ficar em dúvida (nota 1 ou 2) traz o
+      // flashcard de volta para amanhã.
+      if (current && (current.dueAt < startOfNextLocalDay(reviewedAt) || rating <= 2)) {
         const event: FlashcardReviewEvent = {
           id: `${session.id}:${cardId}`,
           cardId,
           rating,
-          reviewedAt: Date.now(),
+          reviewedAt,
           durationMs: measuredDuration(durationMs),
         };
         Object.assign(
