@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 
@@ -17,6 +17,20 @@ export function SchoolButton({ label, onPress, disabled = false, kind = 'primary
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={{ minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: background, borderWidth: kind === 'primary' ? 0 : 1, borderColor: palette.border }}>
     <Text style={{ color, fontWeight: '700' }}>{label}</Text></Pressable>;
+}
+
+/**
+ * Botão que apaga dados (auditoria 08/12/2026, G5): o primeiro toque só mostra, no lugar do botão, o aviso do que sai, com "Sim" e
+ * "Cancelar"; nada é apagado sem o segundo toque. Sem janela por cima: o aviso fica na ordem de leitura da tela.
+ */
+export function SchoolConfirmButton({ label, warning, confirmLabel, onConfirm, disabled = false, kind = 'danger' }: { label: string; warning: string; confirmLabel: string; onConfirm: () => void; disabled?: boolean; kind?: 'secondary' | 'danger' }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <SchoolButton label={label} kind={kind} disabled={disabled} onPress={() => setAsking(true)} />;
+  return <View style={{ gap: 8 }}>
+    <SchoolText role="alert">{warning}</SchoolText>
+    <SchoolButton label={confirmLabel} kind="danger" disabled={disabled} onPress={() => { setAsking(false); onConfirm(); }} />
+    <SchoolButton label="Cancelar" kind="secondary" onPress={() => setAsking(false)} />
+  </View>;
 }
 
 export function SchoolBox({ title, children }: { title?: string; children: ReactNode }) {

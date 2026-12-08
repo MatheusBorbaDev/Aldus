@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AuthGuard } from '@/src/presentation/components/AuthGuard';
 import { SettingsLayout } from '@/src/presentation/components/SettingsLayout';
-import { SchoolBox, SchoolButton, SchoolCheck, SchoolChoice, SchoolField, SchoolText } from '@/src/presentation/components/schools/SchoolUi';
+import { SchoolBox, SchoolButton, SchoolCheck, SchoolChoice, SchoolConfirmButton, SchoolField, SchoolText } from '@/src/presentation/components/schools/SchoolUi';
 import { schoolClasses } from '@/src/data/schools/SchoolClassRepository';
 import { appDependencies } from '@/src/presentation/services/dependencies';
 import { importClassBook } from '@/src/presentation/services/classBookImport';
@@ -43,8 +43,12 @@ export function ClassScreen({ id }: { id: string }) {
     <Championships detail={detail} busy={busy} run={run} />
     {teacher && report ? <Students detail={detail} report={report} busy={busy} run={run} /> : null}
     <SchoolBox>
-      {teacher ? <SchoolButton label="Excluir a turma" kind="danger" disabled={busy} onPress={() => void run(async () => { await schoolClasses.remove(id); router.replace('/schools' as never); })} />
-        : <SchoolButton label="Sair da turma" kind="danger" disabled={busy} onPress={() => void run(async () => { await schoolClasses.leave(id); router.replace('/schools' as never); })} />}
+      {teacher ? <SchoolConfirmButton label="Excluir a turma" confirmLabel="Sim, excluir a turma" disabled={busy}
+          warning="Excluir a turma para todos? Saem os livros, os arquivos enviados, os decks, os campeonatos e os resultados dos alunos. Não dá para desfazer."
+          onConfirm={() => void run(async () => { await schoolClasses.remove(id); router.replace('/schools' as never); })} />
+        : <SchoolConfirmButton label="Sair da turma" confirmLabel="Sim, sair da turma" disabled={busy}
+          warning="Sair da turma? Seus resultados e respostas nesta turma são apagados, e o professor deixa de ver sua leitura. Os livros continuam na sua biblioteca. Para voltar, você vai precisar do código da turma."
+          onConfirm={() => void run(async () => { await schoolClasses.leave(id); router.replace('/schools' as never); })} />}
       <SchoolText muted>{teacher ? 'Excluir apaga livros, decks, campeonatos e os arquivos enviados.' : 'Ao sair, o professor deixa de ver seus dados nesta turma.'}</SchoolText>
     </SchoolBox>
   </SettingsLayout>;
@@ -73,7 +77,9 @@ function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
     {detail.books.map(book => <View key={book.id} style={{ gap: 6 }}>
       <SchoolText>{`${book.title}${book.author ? ` — ${book.author}` : ''}`}</SchoolText>
       <SchoolText muted>{book.source === 'upload' ? 'Arquivo enviado pelo professor' : 'Do acervo: procure o livro e ponha na sua biblioteca'}</SchoolText>
-      {teacher ? <SchoolButton label={`Tirar ${book.title} da turma`} kind="secondary" disabled={busy} onPress={() => void run(async () => { await schoolClasses.removeBook(book.id, book.filePath); return 'Livro tirado da turma.'; })} /> : <>
+      {teacher ? <SchoolConfirmButton label={`Tirar ${book.title} da turma`} kind="secondary" confirmLabel={`Sim, tirar ${book.title} da turma`} disabled={busy}
+        warning={`Tirar ${book.title} da turma? Os alunos deixam de vê-lo e o acompanhamento de leitura dele sai do painel.${book.filePath ? ' O arquivo enviado é apagado.' : ''} Quem já tem o livro na biblioteca continua com ele.`}
+        onConfirm={() => void run(async () => { await schoolClasses.removeBook(book.id, book.filePath); return 'Livro tirado da turma.'; })} /> : <>
         <SchoolText muted>{book.linkedBookId ? 'Na sua biblioteca: o professor acompanha este livro.' : 'Ainda não está na sua biblioteca.'}</SchoolText>
         {book.filePath && !book.linkedBookId ? <SchoolButton label={`Baixar ${book.title} para a biblioteca`} disabled={busy} onPress={() => void run(async () => {
           abort.current = new AbortController();
@@ -112,7 +118,9 @@ function Decks({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
     {detail.decks.length === 0 ? <SchoolText muted>Nenhum deck ainda.</SchoolText> : null}
     {detail.decks.map(deck => <View key={deck.id} style={{ gap: 6 }}>
       <SchoolText>{`${deck.title} · ${deck.size} ${deck.size === 1 ? 'afirmação' : 'afirmações'}`}</SchoolText>
-      {teacher ? <SchoolButton label={`Excluir o deck ${deck.title}`} kind="secondary" disabled={busy} onPress={() => void run(async () => { await schoolClasses.removeDeck(deck.id); return 'Deck excluído.'; })} />
+      {teacher ? <SchoolConfirmButton label={`Excluir o deck ${deck.title}`} kind="secondary" confirmLabel={`Sim, excluir o deck ${deck.title}`} disabled={busy}
+        warning={`Excluir o deck ${deck.title}? Saem também os resultados dos alunos e os campeonatos com este deck. Não dá para desfazer.`}
+        onConfirm={() => void run(async () => { await schoolClasses.removeDeck(deck.id); return 'Deck excluído.'; })} />
         : deck.cards ? <SchoolButton label={`Estudar ${deck.title}`} kind="secondary" disabled={busy} onPress={() => setStudying(deck)} />
         : <SchoolText muted>Há um campeonato com este deck: ele volta depois que o campeonato terminar.</SchoolText>}
     </View>)}
@@ -186,7 +194,9 @@ function Students({ detail, report, busy, run }: { detail: ClassDetail; report: 
       {student.books.map(book => <SchoolText key={book.classBookId} muted>{`${bookTitle(book.classBookId)}: ${bookReportText(book, formatActiveTime)}`}</SchoolText>)}
       {student.decks.map(deck => <SchoolText key={deck.deckId} muted>{`${deckTitle(deck.deckId)}: ${deck.attempts ? `melhor ${deck.best} de ${deck.total} (${deck.attempts} ${deck.attempts === 1 ? 'vez' : 'vezes'})` : 'ainda não estudou'}`}</SchoolText>)}
       {student.championships.filter(c => c.answered).map(c => <SchoolText key={c.championshipId} muted>{`Campeonato: ${c.correct} de ${c.answered} certas`}</SchoolText>)}
-      <SchoolButton label={`Tirar ${student.name} da turma`} kind="secondary" disabled={busy} onPress={() => void run(async () => { await schoolClasses.removeMember(detail.id, student.userId); return `${student.name} saiu da turma.`; })} />
+      <SchoolConfirmButton label={`Tirar ${student.name} da turma`} kind="secondary" confirmLabel={`Sim, tirar ${student.name} da turma`} disabled={busy}
+        warning={`Tirar ${student.name} da turma? Os resultados, as respostas e o acompanhamento de leitura de ${student.name} nesta turma são apagados. Para voltar, é preciso o código da turma.`}
+        onConfirm={() => void run(async () => { await schoolClasses.removeMember(detail.id, student.userId); return `${student.name} saiu da turma.`; })} />
     </View>)}
   </SchoolBox>;
 }

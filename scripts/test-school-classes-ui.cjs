@@ -27,6 +27,8 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
     join: async (code, age, guardian) => { calls.push(['join', code, age, guardian]); return 'c1'; },
     detail: async () => detail, report: async () => report,
     linkBook: async (book, lib) => { calls.push(['link', book, lib]); }, removeMember: async (c, u) => { calls.push(['removeMember', u]); },
+    remove: async c => { calls.push(['remove', c]); }, leave: async c => { calls.push(['leave', c]); },
+    removeBook: async (book, path) => { calls.push(['removeBook', book, path]); }, removeDeck: async deck => { calls.push(['removeDeck', deck]); },
     submitResult: async (deck, correct, total) => { calls.push(['result', deck, correct, total]); },
     addDeck: async (c, title, cards) => { calls.push(['deck', title, cards]); return 'd2'; },
     addBook: async (c, input) => { calls.push(['addBook', c, input]); return 'b2'; },
@@ -74,13 +76,19 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
   // Turma do professor: painel só com números.
   const ClassScreen = load()('app/schools/class/[id].tsx').ClassScreen;
   const cards = [{ statement: 'Capitu tem olhos de ressaca.', isTrue: true, explanation: 'Capítulo XXXII.' }, { statement: 'Bentinho vira padre.', isTrue: false, explanation: '' }];
-  detail = { id: 'c1', name: '8º ano A', role: 'teacher', teacher: 'Prof.', inviteCode: 'ABCD2345', books: [{ id: 'b1', title: 'Dom Casmurro', author: 'Machado', source: 'acervo', filePath: null, linkedBookId: null }],
+  detail = { id: 'c1', name: '8º ano A', role: 'teacher', teacher: 'Prof.', inviteCode: 'ABCD2345', books: [{ id: 'b1', title: 'Dom Casmurro', author: 'Machado', source: 'acervo', filePath: null, linkedBookId: null },
+      { id: 'b3', title: 'Caderno de leitura', author: '', source: 'upload', filePath: 'c1/caderno.pdf', linkedBookId: null }],
     decks: [{ id: 'd1', title: 'Dom Casmurro', size: 2, cards }], championships: [{ id: 'ch1', deckId: 'd1', mode: 'live', status: 'open', endsAt: null }] };
   report = [{ userId: 'u1', name: 'Ana', joinedAt: 'x', books: [{ classBookId: 'b1', linked: true, progress: 0.42, seconds: 900, highlights: 2 }], decks: [{ deckId: 'd1', best: 2, total: 2, attempts: 1 }], championships: [{ championshipId: 'ch1', correct: 1, answered: 2 }] }];
   await render(React.createElement(ClassScreen, { id: 'c1' }));
   assert.match(text(), /Código para os alunos entrarem: ABCD2345/); assert.match(text(), /Dom Casmurro: 42% · 15 min · 2 grifos/); assert.match(text(), /melhor 2 de 2 \(1 vez\)/);
   assert.match(text(), /Campeonato: 1 de 2 certas/); assert.match(text(), /Nunca o trecho grifado nem as notas/);
-  await press('Tirar Ana da turma'); assert.deepEqual(calls.at(-1), ['removeMember', 'u1']);
+  // Apagar pede confirmação (auditoria 08/12, G5): o primeiro toque só mostra o aviso do que sai; "Cancelar" não apaga nada.
+  const erased = () => calls.filter(c => ['remove', 'leave', 'removeBook', 'removeDeck', 'removeMember'].includes(c[0]));
+  await press('Tirar Ana da turma'); assert.equal(erased().length, 0, 'o primeiro toque não apaga');
+  assert.match(text(), /Os resultados, as respostas e o acompanhamento de leitura de Ana nesta turma são apagados/);
+  await press('Cancelar'); assert.equal(erased().length, 0, 'cancelar não apaga'); assert.ok(!by('Sim, tirar Ana da turma'), 'cancelar fecha o aviso');
+  await press('Tirar Ana da turma'); await press('Sim, tirar Ana da turma'); assert.deepEqual(calls.at(-1), ['removeMember', 'u1']);
   // Arquivo do professor no Android (auditoria 08/12, G4): vai o endereço do arquivo no aparelho, sem montar Blob.
   picked = { canceled: false, assets: [{ name: 'Apostila.pdf', uri: 'file:///data/cache/Apostila.pdf' }] };
   await press('Enviar arquivo (EPUB ou PDF, opcional)'); picked = { canceled: true };
@@ -91,6 +99,17 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
   await act(async () => by('Título do deck').props.onChangeText('Quincas Borba')); await act(async () => by('Afirmação').props.onChangeText('Rubião herda a fortuna.'));
   await press('Verdadeira'); await press('Pôr a afirmação no deck'); await press('Criar deck');
   assert.deepEqual(calls.at(-1), ['deck', 'Quincas Borba', [{ statement: 'Rubião herda a fortuna.', isTrue: true, explanation: '' }]]);
+  // Livro, deck e turma: cada um só sai depois do "Sim", com o aviso do que vai junto.
+  await press('Tirar Dom Casmurro da turma'); assert.equal(erased().length, 1, 'o primeiro toque não tira o livro');
+  assert.match(text(), /Quem já tem o livro na biblioteca continua com ele/); assert.ok(!/O arquivo enviado é apagado/.test(text()), 'livro do acervo não tem arquivo');
+  await press('Sim, tirar Dom Casmurro da turma'); assert.deepEqual(calls.at(-1), ['removeBook', 'b1', null]);
+  await press('Tirar Caderno de leitura da turma'); assert.match(text(), /O arquivo enviado é apagado/); assert.equal(erased().length, 2);
+  await press('Sim, tirar Caderno de leitura da turma'); assert.deepEqual(calls.at(-1), ['removeBook', 'b3', 'c1/caderno.pdf'], 'o arquivo também sai');
+  await press('Excluir o deck Dom Casmurro'); assert.equal(erased().length, 3, 'o primeiro toque não exclui o deck');
+  assert.match(text(), /resultados dos alunos e os campeonatos com este deck/); await press('Sim, excluir o deck Dom Casmurro'); assert.deepEqual(calls.at(-1), ['removeDeck', 'd1']);
+  await press('Excluir a turma'); assert.equal(erased().length, 4, 'o primeiro toque não exclui a turma'); assert.match(text(), /Excluir a turma para todos\?.*Não dá para desfazer/);
+  await press('Cancelar'); assert.equal(erased().length, 4); assert.ok(!routes.includes('/schools'), 'cancelar fica na turma');
+  await press('Excluir a turma'); await press('Sim, excluir a turma'); assert.deepEqual(calls.at(-1), ['remove', 'c1']); assert.equal(routes.at(-1), '/schools');
 
   // Turma do aluno: ligar um livro da biblioteca; estudar o deck; deck travado durante campeonato.
   detail = { ...detail, role: 'student', inviteCode: null, books: [{ id: 'b1', title: 'Dom Casmurro', author: 'Machado', source: 'upload', filePath: 'c1/x.pdf', linkedBookId: null }] };
@@ -103,6 +122,9 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
   assert.deepEqual(calls.find(c => c[0] === 'result'), ['result', 'd1', 1, 2]);
   detail = { ...detail, decks: [{ id: 'd1', title: 'Dom Casmurro', size: 2, cards: null }] }; await render(React.createElement(ClassScreen, { id: 'c1' }));
   assert.match(text(), /volta depois que o campeonato terminar/);
+  routes.length = 0; await press('Sair da turma'); assert.ok(!calls.some(c => c[0] === 'leave'), 'o primeiro toque não sai'); assert.match(text(), /Os livros continuam na sua biblioteca/);
+  await press('Cancelar'); assert.ok(!calls.some(c => c[0] === 'leave')); assert.equal(routes.length, 0, 'cancelar fica na turma');
+  await press('Sair da turma'); await press('Sim, sair da turma'); assert.deepEqual(calls.at(-1), ['leave', 'c1']); assert.equal(routes.at(-1), '/schools');
 
   // Campeonato por período: responde cada pergunta uma vez; ranking só no fim.
   const Champ = load()('app/schools/championship/[id].tsx');
@@ -129,5 +151,5 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
   await render(React.createElement(About.default)); assert.match(text(), /Para escolas públicas, é de graça/); assert.match(text(), /nunca vê o que cada um grifou ou anotou, só quantas vezes/);
   await press('Quero ser professor no Aldus'); assert.equal(routes.at(-1), '/schools/teacher');
   await act(async () => tree.unmount());
-  console.log('PASS school classes (telas): entrar com código, 13+, responsável e consentimento; criar só com aprovação; painel do professor só com números; aluno baixa e liga livro, estuda deck (resultado vai ao professor), deck travado no campeonato; período com uma resposta por pergunta; ao vivo consulta a cada 2 s e o professor controla; chave desligada não chama o servidor.');
+  console.log('PASS school classes (telas): apagar turma, livro, deck ou aluno e sair da turma só depois do aviso e do "Sim" (G5); entrar com código, 13+, responsável e consentimento; criar só com aprovação; painel do professor só com números; aluno baixa e liga livro, estuda deck (resultado vai ao professor), deck travado no campeonato; período com uma resposta por pergunta; ao vivo consulta a cada 2 s e o professor controla; chave desligada não chama o servidor.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
