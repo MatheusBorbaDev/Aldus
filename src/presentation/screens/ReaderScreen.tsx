@@ -556,6 +556,9 @@ export function ReaderScreen({ bookId, onPositionRestored }: Props) {
   }, [bookId, isPdf, pdfReaderSettings, pdfSettingsBookId, trackPdfSettingsSave]);
 
   const handlePdfSettingsChange = useCallback((nextSettings: PdfReaderSettings) => {
+    // Única/Dupla recarrega o PDF com outra contagem de páginas (auditoria 08/12/2026, M5): a página restaurada é a da leitura atual,
+    // não a da abertura.
+    if (nextSettings.mode === "original" && nextSettings.originalProgress !== null) initialPdfProgress.current = nextSettings.originalProgress;
     setPdfReaderSettings(nextSettings);
     setPdfPageMode(nextSettings.layout);
   }, []);

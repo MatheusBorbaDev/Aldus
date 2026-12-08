@@ -54,6 +54,11 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
   await act(async()=>getDoc().props.onLongPressText(1,2));await act(async()=>getDoc().props.onPdfWord(getDoc().props.pdfWordRequest.id,{word:null,context:'',empty:true}));
   assert.match(popups()[0].props.error,/Leitura Livre/);assert.equal(popups()[0].props.lookup,null);await act(async()=>popups()[0].props.onCancel());
   assert.strictEqual(getDoc(),docBefore);assert.equal(getDoc().props.pdfPage,21);assert.equal(writes.length,writesBefore,'looking up a word saves nothing');}
+ // Única/Dupla (auditoria 08/12/2026, M5): o PDF recarrega com outra contagem de páginas e fica na página da leitura atual, não na da abertura.
+ {const layout=async value=>{const panel=renderer.root.findByType('ReaderSettingsPanel');await act(async()=>panel.props.onPdfSettingsChange({...panel.props.pdfSettings,layout:value}));};
+  await act(async()=>getDoc().props.onPdfScrollPage(51));assert.equal(reader.progress,.5);
+  await layout('double');await act(async()=>getDoc().props.onPdfTotalPages(202));assert.equal(getDoc().props.pdfPage,102,'Dupla: a página da leitura atual, não a 41 da abertura');
+  await layout('single');await act(async()=>getDoc().props.onPdfTotalPages(101));assert.equal(getDoc().props.pdfPage,51,'e de volta à Única');}
  await act(async()=>renderer.unmount());
  for(const terminal of ['onCancel','onError','onComplete']) {
    await act(async()=>{renderer=create(React.createElement(ReaderScreen,{bookId:'terminal-'+terminal}));});
