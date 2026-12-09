@@ -718,13 +718,14 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   }, [returnToOriginal]);
 
   useEffect(() => {
-    if (Platform.OS === "web" || !reflowPreparing) return;
+    // Com outra tela por cima (M2), o voltar do Android é dela, não cancela a preparação da Leitura Livre.
+    if (Platform.OS === "web" || !reflowPreparing || !focused) return;
     const listener = BackHandler.addEventListener("hardwareBackPress", () => {
       if (previewOpen) setPreviewOpen(false); else handleCancelReflow();
       return true;
     });
     return () => listener.remove();
-  }, [reflowPreparing, previewOpen, handleCancelReflow]);
+  }, [reflowPreparing, previewOpen, handleCancelReflow, focused]);
 
   const handleToggleFullscreen = useCallback(() => {
     if (Platform.OS !== "web") return;
@@ -844,7 +845,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
     [setProgress]
   );
 
-  useNativeReaderBrightness({ bookId, ready: bookStatus === "ready", brightness: settings.brightness, useSystemBrightness: settings.useSystemBrightness });
+  // Outra tela aberta por cima do leitor (auditoria 08/12/2026, M2): o brilho do sistema volta; de volta ao leitor, o dele volta.
+  useNativeReaderBrightness({ bookId, ready: focused && bookStatus === "ready", brightness: settings.brightness, useSystemBrightness: settings.useSystemBrightness });
 
   const handleProgress = (nextProgress: number, origin: ReaderNavigationOrigin = "SLIDER_COMMIT") => {
     if (studySelecting) return;
@@ -1380,9 +1382,10 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
         { backgroundColor: dimColor(activePalette.background, pageLight) },
       ]}
     >
-      <StatusBar
+      {/* Outra tela aberta por cima do leitor (auditoria 08/12/2026, M2): a barra de status volta a ser a dela. */}
+      {focused ? <StatusBar
         barStyle={["dark", "black"].includes(pdfReaderSettings ? pdfTheme(pdfReaderSettings.theme) : settings.theme) ? "light-content" : "dark-content"}
-      />
+      /> : null}
 
       <View style={styles.reader}>
         {isReflowPdf ? (
