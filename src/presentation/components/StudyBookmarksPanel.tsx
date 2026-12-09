@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 import { desktopSheetStyles } from "@/src/presentation/layout/desktopSheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { Bookmark } from "@/src/domain/repositories/BookmarkRepository";
 import { ReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { encodeStudyLocation, exportStudyBookmarks, parseStudyBookmarksBackup, readStudyLocation } from "@/src/domain/usecases/StudyBookmarks";
 import { appDependencies } from "@/src/presentation/services/dependencies";
+import { shareTextFile } from "@/src/presentation/services/exportFile";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { StudyHighlightsPanel } from "@/src/presentation/components/StudyHighlightsPanel";
@@ -43,7 +44,8 @@ export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle
   const exportData = (format: "json" | "markdown" | "text") => run(async () => {
     const records = await appDependencies.bookmarkRepository.listByBookId(book.id); const text = exportStudyBookmarks(book, records, format);
     if (Platform.OS === "web") { const url = URL.createObjectURL(new Blob([text], { type: format === "json" ? "application/json" : "text/plain;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `marcadores.${format === "markdown" ? "md" : format === "json" ? "json" : "txt"}`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    else await Share.share({ title: "Marcadores e notas", message: text });
+    // Android (auditoria 08/12/2026, M16): vai como arquivo, como a cópia dos grifos.
+    else await shareTextFile(`marcadores.${format === "markdown" ? "md" : format === "json" ? "json" : "txt"}`, format === "json" ? "application/json" : format === "markdown" ? "text/markdown" : "text/plain", text);
     setBackup(text); setPreview(null);
   });
   const normalized = query.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

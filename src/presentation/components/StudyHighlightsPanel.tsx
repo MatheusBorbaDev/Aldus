@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { Highlight, HighlightColor } from "@/src/domain/repositories/HighlightRepository";
 import { TextReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { exportStudyHighlights, HighlightReaderMode, parseStudyHighlightsBackup, readHighlightLocation, StudyHighlightLocation } from "@/src/domain/usecases/StudyHighlights";
 import { appDependencies } from "@/src/presentation/services/dependencies";
+import { shareTextFile } from "@/src/presentation/services/exportFile";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { PassageFlashcardComposer, StudyPassage } from "@/src/presentation/components/flashcards/PassageFlashcardComposer";
@@ -41,7 +42,9 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
   const saveBackup = () => run(async () => {
     const text = exportStudyHighlights(book, await appDependencies.highlightRepository.listByBookId(book.id));
     if (Platform.OS === "web") { const url = URL.createObjectURL(new Blob([text], { type: "application/json" })); const link = document.createElement("a"); link.href = url; link.download = "grifos.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    else await Share.share({ title: "Grifos e notas", message: text });
+    // Android (auditoria 08/12/2026, M16): a cópia vai como arquivo. Como texto, passava do limite do compartilhamento com muitos grifos
+    // e aparecia "Failed to open share dialog".
+    else await shareTextFile("grifos.json", "application/json", text);
     setBackup(text); setPreview(null);
   });
   // Estudo 2.0, fase 2 (07/12/2026): o grifo abre o editor com o trecho como lacuna (antes virava um V/F automático "representa
