@@ -51,6 +51,16 @@ if(require.main===module)(async()=>{
  await b.marks.save({...mark('mark-a'),note:'Edited on B'});await b.synchronize();await a.synchronize();assert.equal((await a.marks.findById('mark-a')).note,'Edited on B');
  await a.highlights.save({id:'highlight-a',bookId:book.id,chapterId:'book-x:chapter',startCfi:JSON.stringify({comment:'Comment remains inside existing anchor payload'}),endCfi:'end',highlightedText:'Text',colorLabel:'yellow',createdAt:1});await a.synchronize();await b.synchronize();assert.ok((await b.highlights.findById('highlight-a')).startCfi.includes('Comment remains'));
  remote.offline(true);await b.marks.remove('mark-b');await b.highlights.remove('highlight-a');await assert.rejects(b.synchronize(),/offline/);remote.offline(false);await b.synchronize();await a.synchronize();assert.equal(await a.marks.findById('mark-b'),null);assert.equal(await a.highlights.findById('highlight-a'),null);
+ // Restoring a backup (audit 08/12/2026, M14): what was deleted in the account comes back with a new identity and stays after syncing;
+ // before, the tombstone deleted it again on the next sync. Records that still exist are preserved; the rest reaches the other device.
+ {const highlight={id:'highlight-a',bookId:book.id,chapterId:'book-x:chapter',startCfi:'restored',endCfi:'end',highlightedText:'Text',colorLabel:'yellow',createdAt:1};
+  assert.deepEqual(await a.highlights.importPreservingExisting(book.id,[highlight]),{imported:1,skipped:0});
+  assert.deepEqual(await a.marks.importPreservingExisting(book.id,[mark('mark-b'),mark('mark-a')]),{imported:1,skipped:1});
+  await a.synchronize();await b.synchronize();await a.synchronize();
+  const kept=await a.highlights.listByBookId(book.id);assert.equal(kept.length,1,'the restored highlight stays after syncing');assert.notEqual(kept[0].id,'highlight-a','with a new identity');assert.equal(kept[0].startCfi,'restored');
+  const marks=(await a.marks.listByBookId(book.id)).filter(m=>m.id!=='mark-a');assert.equal(marks.length,1,'the restored bookmark stays');assert.notEqual(marks[0].id,'mark-b');
+  assert.equal((await b.highlights.listByBookId(book.id))[0]?.id,kept[0].id,'and both reach the other device');assert.ok(await b.marks.findById(marks[0].id));
+  await a.highlights.save({...kept[0],colorLabel:'blue'});await a.synchronize();await b.synchronize();assert.equal((await b.highlights.findById(kept[0].id)).colorLabel,'blue','and can be edited');}
  const record={bookId:book.id,favorite:true,collections:['Classics'],tags:['study'],series:'Series',volume:2,readingStatus:'reading',updatedAt:1,revision:1};
  await a.org.save(record);await a.synchronize();await b.synchronize();assert.equal((await b.org.list())[book.id].favorite,true);assert.deepEqual((await b.org.list())[book.id].tags,['study']);
  const beforeConflict=await a.persistence.read(A);await assert.rejects(a.org.save({...record,tags:['stale']}),/outra janela/);assert.deepEqual((await a.persistence.read(A)).entries,beforeConflict.entries,'optimistic conflict never becomes a replayable write');

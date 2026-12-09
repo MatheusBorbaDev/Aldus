@@ -1,4 +1,4 @@
-import { LibraryEntityKind } from '@/src/domain/types/librarySync';
+import { LibraryEntityKind, syncKey } from '@/src/domain/types/librarySync';
 import { isRecordBookId, RECORD_BOOKS_SYNC_ENABLED } from '@/src/domain/entities/LibraryBook';
 import { LibraryOrganizationRepository, parseOrganizationRecord } from '@/src/domain/types/libraryOrganization';
 import { LibrarySyncService } from './LibrarySyncService';
@@ -20,6 +20,13 @@ export function journalReadingData<T extends object>(repository: T, kind: Librar
       } else if(property==='remove' && (kind==='bookmark'||kind==='highlight')) {
         const item=await (target as any).findById(args[0]);run.check();if(!item)return;
         await sync.change(kind,item.id,item.bookId,item,true,async()=>{result=await member.apply(target,args);});
+      } else if(property==='importPreservingExisting' && (kind==='bookmark'||kind==='highlight')) {
+        // Restaurar uma cópia (auditoria 08/12/2026, M14): o item já excluído na conta (lápide, enviada ou não) volta com identidade nova.
+        // Com a antiga, a sincronização seguinte o apagava de novo, e editar dava "Item removido da biblioteca da conta".
+        const state=await sync.snapshot();run.check();
+        const items=(args[1] as {id:string}[]).map(item=>{const entry=state?.entries[syncKey(kind,item.id)];
+          return entry?.deleted||entry?.shadow?.deleted_at?{...item,id:`${kind}-${Date.now()}-${Math.random().toString(36).slice(2)}`}:item;});
+        result=await member.apply(target,[args[0],items]);
       } else { result=await member.apply(target,args); }
       run.check();if(['save','remove','importPreservingExisting'].includes(String(property)))libraryMutationEvents.notify();
       return result;
