@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
+import { workerFailure } from "@/src/core/utils/appUpdate";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { loadedPdfJs, loadPdfJs, PdfJsModule } from "./pdfjsRuntime.web";
@@ -56,7 +57,11 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
       } catch {
         /* Fall back to PDF.js worker configuration. */
       }
-      if (worker) worker.onerror = () => fail("O motor PDF falhou. O PDF Original continua disponível.");
+      // Worker que não carrega numa aba aberta antes de uma publicação: a frase pede para recarregar (auditoria 08/12/2026, M35).
+      if (worker) {
+        const engineFailed = "O motor PDF falhou. O PDF Original continua disponível.";
+        void workerFailure(worker, engineFailed).catch((reason: unknown) => fail(pdfFailureMessage(reason, engineFailed)));
+      }
       task = module.getDocument({
         url: uri,
         cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.3.289/cmaps/",

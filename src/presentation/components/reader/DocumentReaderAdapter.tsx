@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
@@ -137,6 +137,9 @@ export function DocumentReaderAdapter({
   onPdfVisiblePages,
 }: DocumentReaderAdapterProps) {
   const renderCount = useRef(0);
+  // Aviso de site atualizado no PDF Original (Web): sem as zonas de toque por cima, o botão Recarregar recebe o clique (auditoria
+  // 08/12/2026, M35); tocar fora dele mostra os controles, pelo próprio visualizador.
+  const [pdfReloadPrompt, setPdfReloadPrompt] = useState(false);
   const previousEpubProps = useRef<{
     chapters: StoredChapter[];
     epubPage: number;
@@ -213,6 +216,7 @@ export function DocumentReaderAdapter({
             onTurn={direction => direction > 0 ? onNextPage() : onPreviousPage()}
             wheelTurns={!panelOpen}
             scrollRequest={scrollRequest}
+            onReloadPrompt={setPdfReloadPrompt}
           />
         </View>
       ) : isEpub || (isPdf && pdfReadingMode === "reflow") ? (
@@ -261,7 +265,7 @@ export function DocumentReaderAdapter({
       )}
 
       {/* Unified touch zones overlay: Left 30% prev, Center 40% toggle, Right 30% next */}
-      {!(desktop && !(isPdf && pdfReadingMode === "original")) && !studySelecting && (!panelOpen || textGesture) && !(isPdf && pdfReadingMode === "original" && pdfFlow === "scroll") && !((isEpub || (isPdf && pdfReadingMode === "reflow")) && settings.readingFlow === "scroll") ? <ReadingTouchZones
+      {!(desktop && !(isPdf && pdfReadingMode === "original")) && !studySelecting && (!panelOpen || textGesture) && !(isPdf && pdfReadingMode === "original" && (pdfFlow === "scroll" || pdfReloadPrompt)) && !((isEpub || (isPdf && pdfReadingMode === "reflow")) && settings.readingFlow === "scroll") ? <ReadingTouchZones
         onPreviousPage={onPreviousPage}
         onNextPage={onNextPage}
         onToggleControls={onToggleControls}

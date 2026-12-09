@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { throwIfAborted, withAbort } from "@/src/core/utils/cancellation";
+import { explainLoadFailure, isAppUpdated } from "@/src/core/utils/appUpdate";
 import { PickedBookFile } from "@/src/data/imports/LocalBookImportService";
 import { BookFormatError, ConvertibleFormat, convertibleFromName, sniffFormat, storedFormat, stripBookExtension } from "@/src/domain/import/bookFormats";
 import type { ToJpeg } from "./comicPdf";
@@ -29,7 +30,10 @@ export interface PreparedBook {
 async function loadReaders() {
   try {
     return await import("./readers");
-  } catch {
+  } catch (error) {
+    // Aba aberta antes de uma publicação: o conversor antigo saiu do ar e só recarregar resolve (auditoria 08/12/2026, M35).
+    const reason = await explainLoadFailure(error);
+    if (isAppUpdated(reason)) throw reason;
     throw new BookFormatError("Não foi possível carregar o conversor. Confira a internet e tente de novo.");
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
-import { ActivityIndicator, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { needsReload, reloadPage, workerFailure } from "@/src/core/utils/appUpdate";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "./pdfjsRuntime.web";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
@@ -30,7 +31,7 @@ const wordTools = () => loadedWordTools ??= new Function(`${PDF_WORD_SOURCE}; re
 
 type PdfPage = Awaited<ReturnType<PDFDocumentProxy["getPage"]>>;
 
-export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, desktop = false, spread = false, onVisiblePages, onTurn, wheelTurns = true, scrollRequest }: PdfPageViewerProps) {
+export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, desktop = false, spread = false, onVisiblePages, onTurn, wheelTurns = true, scrollRequest, onReloadPrompt }: PdfPageViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const secondRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<View>(null);
@@ -48,6 +49,16 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   const [failure, setFailure] = useState<string | null>(null);
   const failed = failure !== null;
   const setFailed = (value: unknown) => setFailure(value === false ? null : pdfFailureMessage(value === true ? null : value, "Não foi possível abrir este PDF."));
+  // Aviso de site atualizado (auditoria 08/12/2026, M35): o botão recarrega e o leitor tira as zonas de toque de cima dele.
+  const reloadPrompt = needsReload(failure);
+  const reloadPromptCallback = useRef(onReloadPrompt);
+  reloadPromptCallback.current = onReloadPrompt;
+  useEffect(() => {
+    if (!reloadPrompt) return;
+    const callback = reloadPromptCallback.current;
+    callback?.(true);
+    return () => callback?.(false);
+  }, [reloadPrompt]);
 
   useEffect(() => {
     totalPagesCallback.current = onTotalPages;
@@ -64,8 +75,12 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     void loadPdfJs()
       .then(({ getDocument, GlobalWorkerOptions }) => {
         if (!active) return null;
+        // Worker que não carrega (aba aberta antes de uma publicação): antes o pdf.js esperava por ele para sempre (M35).
+        let workerFailed: Promise<never> | null = null;
         try {
-          GlobalWorkerOptions.workerPort = new Worker(new URL("./pdfjs.worker.ts", import.meta.url));
+          const worker = new Worker(new URL("./pdfjs.worker.ts", import.meta.url));
+          GlobalWorkerOptions.workerPort = worker;
+          workerFailed = workerFailure(worker, "Não foi possível abrir este PDF.");
         } catch {
           /* Fall back to PDF.js worker configuration. */
         }
@@ -74,7 +89,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
           cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
           cMapPacked: true,
         });
-        return task.promise;
+        return workerFailed ? Promise.race([task.promise, workerFailed]) : task.promise;
       })
       .then((pdf) => {
         if (!active || !pdf) return;
@@ -298,7 +313,13 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
       ) : null}
       {failed ? (
         <View style={[styles.status, styles.failure]} accessibilityRole="alert">
+          {reloadPrompt ? <Pressable accessible={false} style={styles.failureTap} onPress={() => scrollCallbacks.current.onTap?.()} /> : null}
           <Text style={[styles.message, styles.failureText]}>{failure}</Text>
+          {reloadPrompt ? (
+            <Pressable accessibilityRole="button" onPress={reloadPage} style={styles.reload}>
+              <Text style={styles.reloadText}>Recarregar</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -327,6 +348,10 @@ const styles = StyleSheet.create({
   },
   failure: { top: 0, left: 0, right: 0, bottom: 0, justifyContent: "center", padding: 24, backgroundColor: "#F4F1EA" },
   failureText: { fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 420, color: "#3A3A3A" },
+  // Sem as zonas de toque por cima, tocar fora do botão mostra os controles do leitor, como antes.
+  failureTap: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  reload: { minHeight: 44, minWidth: 148, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: "#3A3A3A", alignItems: "center", justifyContent: "center" },
+  reloadText: { color: "#3A3A3A", fontSize: 15, fontWeight: "700" },
 });
 
 // PC: barras só quando há o que rolar; `margin: auto` centraliza sem cortar o começo da página ampliada.

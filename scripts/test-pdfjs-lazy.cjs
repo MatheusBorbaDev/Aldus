@@ -6,6 +6,6 @@ walk('src'); walk('app');
 const offenders = files.filter(file => /^\s*import\s+(?!type\b)[^;]*from\s+["']pdfjs-dist["']/m.test(fs.readFileSync(file, 'utf8')));
 assert.deepEqual(offenders, [], 'no static value import of pdfjs-dist');
 const runtime = fs.readFileSync('src/presentation/components/pdfjsRuntime.web.ts', 'utf8');
-assert.match(runtime, /import\("pdfjs-dist"\)/); assert.match(runtime, /\.catch\(error => \{ loading = null; throw error; \}\)/, 'a failed load is retried next time');
+assert.match(runtime, /import\("pdfjs-dist"\)/); assert.match(runtime, /\.catch\(async error => \{ loading = null; throw await explainLoadFailure\(error\); \}\)/, 'a failed load is retried next time (M35: a stale tab gets the reload notice)');
 for (const file of ['src/presentation/components/PdfPageViewer.web.tsx', 'src/presentation/components/PdfReflowProcessor.web.tsx', 'src/presentation/services/PdfThumbnailGenerator.web.ts']) assert.match(fs.readFileSync(file, 'utf8'), /loadPdfJs/, file + ' loads on demand');
 console.log('PASS pdf.js lazy: no static pdfjs-dist value imports, single on-demand loader with retry, used by viewer/reflow/thumbnails.');

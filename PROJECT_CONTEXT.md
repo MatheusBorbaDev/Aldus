@@ -105,6 +105,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
 | Textura de papel e paletas (6; Vinho, Floresta e Âmbar são Pro, `PRO_APP_PALETTES`, 03/12) | `dom/reader/paperTexture.ts`, `src/theme/tokens.ts` (`appPalettes`, `readerChromePalette`); regra do Pro no beta em `dom/saas/proFeatures.ts` (`PRO_FREE_DURING_BETA`) | `updateSurface` em `EpubReaderDocument.ts`, `src/presentation/contexts/AppThemeContext.tsx`, `app/preferences.tsx` | paper-texture, app-design |
 | Rolagem contínua (PDF Original) | `dom/reader/pdfScroll.ts` (`createPdfScroller`) | `comp/PdfPageViewer.{web,native}.tsx` | pdf-scroll, `test:reader:pdf:web` |
+| Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
 | **Leitor no PC** (30/11): mouse, roda, atalhos, ajuda, foco, painel lateral, linha e luz; não chega ao Android | documento `comp/ReaderDesktopDocument.ts` (só na Web, `desktopInput`); atalhos `dom/reader/readerShortcuts.ts` e `src/presentation/hooks/useReaderShortcuts.ts`; ações em `ReaderScreen.tsx` (`rg -n "runShortcut\|runDesktopInput"`) | roda `dom/reader/wheelTurn.ts`; `comp/reader/{ReaderShortcutsModal,ReaderSidePanel,ReaderFocusStyles}`; linha e luz em `desktopReaderFrame.ts`; PDF em dupla e com zoom em `PdfPageViewer.web.tsx`; detalhes e roteiro no fim de `docs/context/reader.md` | reader-desktop, `test:reader:desktop:web` (base `scripts/reader-pc-harness.cjs`: app exportado com conta fictícia) |
@@ -180,9 +181,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 7. Pendências
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
   (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios
-  corrigidos no código em 08 e 09/12, um commit cada (sem push; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M35 (aviso para
-  recarregar o site, decidido pelo dono em 09/12), e M13 e M36 (PDF no Android), que ficam para uma fase própria que termina com teste no Redmi (decisão do
-  dono). Baixos esperam a vez; recomendado tratar os do Estudo (B2, B15, B38, B39, B41) antes de publicar a fase 3.
+  corrigidos no código em 08 e 09/12, um commit cada (sem push; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M13 e M36 (PDF no
+  Android), que ficam para uma fase própria que termina com teste no Redmi (decisão do dono).
+  Baixos esperam a vez; recomendado tratar os do Estudo (B2, B15, B38, B39, B41) antes de publicar a fase 3.
 
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
@@ -313,9 +314,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **08–09/12** — Médios da auditoria, um commit cada (o commit de cada um está no `BUGS_ATUAIS.md`): 34 corrigidos no código, com o
+- **08–09/12** — Médios da auditoria, um commit cada (o commit de cada um está no `BUGS_ATUAIS.md`): 35 corrigidos no código, com o
   M37 (busca no EPUB), achado ao corrigir o M11; sem push e NÃO TESTADOS no aparelho. Decisões do dono: textos do M19, M31 aplicado no servidor
-  (ledger `20261208131224`), rota do M6 removida, M13 e M36 em fase própria com teste no Redmi; M18 e M35 decididos em 09/12. 186/186 críticos, export ok.
+  (ledger `20261208131224`), rota do M6 removida, M13 e M36 em fase própria com teste no Redmi; M18 e M35 feitos como o dono decidiu em 09/12. 187/187 críticos.
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
   incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. 182/182 críticos, export ok; sem push.

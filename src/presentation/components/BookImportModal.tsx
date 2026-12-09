@@ -2,6 +2,7 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "rea
 import { BookImportState, bookImportPhaseLabel, isBookImportTerminal } from "@/src/domain/types/bookImport";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { needsReload, reloadPage } from "@/src/core/utils/appUpdate";
 
 interface Props {
   state: BookImportState;
@@ -69,7 +70,13 @@ export function BookImportModal({ state, onCancel, onClose, onOpenBook, onFindIn
           {state.phase === "success" && onFindInCatalog ? (
             <Action label="Buscar informações no catálogo" onPress={onFindInCatalog} color={palette.accent} border={palette.separator} />
           ) : null}
-          {state.phase === "error" || state.phase === "cancelled" ? (
+          {state.phase === "error" && needsReload(state.error) ? (
+            // Aba aberta antes de uma publicação: recarregar traz o conversor da versão nova (auditoria 08/12/2026, M35).
+            <View style={styles.actions}>
+              <Action label="Recarregar" onPress={reloadPage} color={palette.accent} border={palette.separator} />
+              <Action label="Fechar" onPress={onClose} color={palette.text} border={palette.separator} />
+            </View>
+          ) : state.phase === "error" || state.phase === "cancelled" ? (
             <View style={styles.actions}>
               <Action label="Importar outro" onPress={onImportAnother} color={palette.accent} border={palette.separator} />
               <Action label="Fechar" onPress={onClose} color={palette.text} border={palette.separator} />
