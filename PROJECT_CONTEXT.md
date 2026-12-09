@@ -105,6 +105,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
 | Textura de papel e paletas (6; Vinho, Floresta e Âmbar são Pro, `PRO_APP_PALETTES`, 03/12) | `dom/reader/paperTexture.ts`, `src/theme/tokens.ts` (`appPalettes`, `readerChromePalette`); regra do Pro no beta em `dom/saas/proFeatures.ts` (`PRO_FREE_DURING_BETA`) | `updateSurface` em `EpubReaderDocument.ts`, `src/presentation/contexts/AppThemeContext.tsx`, `app/preferences.tsx` | paper-texture, app-design |
 | Rolagem contínua (PDF Original) | `dom/reader/pdfScroll.ts` (`createPdfScroller`) | `comp/PdfPageViewer.{web,native}.tsx` | pdf-scroll, `test:reader:pdf:web` |
+| Paleta de comandos (09/12, A1 do plano Bitlab): Ctrl/Cmd+K e "Ir para…" (barra do PC, aba Descobrir); 30 destinos curados, Admin só com o servidor, recentes por conta; fora do leitor | `comp/CommandPalette.tsx` (provider montado em `app/_layout.tsx`) | índice e busca `dom/navigation/commandPalette.ts`; recentes `data/local/PaletteRecentsStore.ts` (`@aldus/palette-recents.v1:<conta>`); botões em `comp/desktop/DesktopSidebar.tsx` e `screens/CatalogScreen.tsx` | command-palette, `test:desktop:web` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
@@ -179,9 +180,13 @@ ao CI, use um clone limpo em pasta temporária (`git clone -c core.autocrlf=fals
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
+- **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) FEITA no código
+  em 09/12, sem push, NÃO TESTADA no Android. Próximas da Onda 1: A2 (ajuda em cada tela; textos passam pelo dono), A3 (central de avisos local), A4 (recentes no PC).
+  Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
+
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
   (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios
-  corrigidos no código em 08 e 09/12, um commit cada (sem push; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M13 e M36 (PDF no
+  corrigidos no código em 08 e 09/12, um commit cada (no site desde 09/12, `1f07d16`; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M13 e M36 (PDF no
   Android), que ficam para uma fase própria que termina com teste no Redmi (decisão do dono).
   Baixos esperam a vez; recomendado tratar os do Estudo (B2, B15, B38, B39, B41) antes de publicar a fase 3.
 
@@ -314,8 +319,11 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **09/12** — Site publicado com os médios da auditoria (`1f07d16`; CI e Workers Builds verdes, build-info conferido). Plano Bitlab, A1: paleta de
+  comandos (Ctrl/Cmd+K, "Ir para…"), 30 destinos com rota existente, Admin pelo servidor, recentes por conta; teste do PC no navegador voltou a
+  montar (faltavam simulações de `expo-modules-core`, `expo-constants` e `process`). Sem push; Android NÃO TESTADO.
 - **08–09/12** — Médios da auditoria, um commit cada (o commit de cada um está no `BUGS_ATUAIS.md`): 35 corrigidos no código, com o
-  M37 (busca no EPUB), achado ao corrigir o M11; sem push e NÃO TESTADOS no aparelho. Decisões do dono: textos do M19, M31 aplicado no servidor
+  M37 (busca no EPUB), achado ao corrigir o M11; no site desde 09/12 e NÃO TESTADOS no aparelho. Decisões do dono: textos do M19, M31 aplicado no servidor
   (ledger `20261208131224`), rota do M6 removida, M13 e M36 em fase própria com teste no Redmi; M18 e M35 feitos como o dono decidiu em 09/12. 187/187 críticos, export ok.
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
@@ -326,6 +334,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **07/12** — Estudo 2.0 fase 3a, "Hoje": fila única com o que vence até o fim do dia em todos os decks, limite diário (10–100, padrão 20),
   sessão retomável no dia e refeita no seguinte, "revisar mais" só pedindo; deck e porquê de cada flashcard; tempo medido por resposta e
   estimativa só com 10+ medidas. Sessões `@hoje`/`@livro:<id>` no mesmo armazenamento. `test-study-today`; capturas 320/390.
-- **07/12** — Estudo 2.0 fase 2: "Estudar" no pop-up do trecho e "Criar flashcard" do grifo abrem o editor com o trecho como lacuna e a origem
-  com âncora (deck "Grifos: livro" só nasce ao salvar); "Ver no livro" no verso vai ao trecho depois de restaurar a posição, com aviso se sumiu
-  ou se repete. Sai o V/F automático do grifo. Pop-up: 4 ações só texto no celular, quebra de linha com texto ampliado. Capturas 320–440 px.

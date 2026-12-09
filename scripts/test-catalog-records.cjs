@@ -78,8 +78,10 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
     search: (text, signal) => { if (text.startsWith('subject:')) { shelfRequests.push(text); return Promise.resolve(text === 'subject:fantasy' ? shelfBooks : []); } searches.push(text); if (fail) return Promise.reject(fail); return new Promise(resolve => { resolveSearch = () => resolve([dom, { ...dom, id: 'ol:OL2W', title: 'Memórias póstumas', coverUrl: null, categories: [], subjects: [] }]); }); } };
   const { CatalogUnavailableError } = a.load('src/data/catalog/catalogSources.ts');
   const h = React.createElement, Plain = type => props => h(type, props, props.children);
+  const paletteState = { available: true, opened: 0, open() { paletteState.opened++; } };
   const ui = {
-    AppText: Plain('Text'), Screen: ({ header, children }) => h('Screen', null, header, children), ScreenHeader: ({ title }) => h('Text', null, title),
+    AppText: Plain('Text'), Screen: ({ header, children }) => h('Screen', null, header, children), ScreenHeader: ({ title, actions }) => h('Header', null, h('Text', null, title), actions ?? null),
+    IconButton: props => h('Pressable', { ...props, accessibilityLabel: props.label }),
     SearchField: props => h('Search', props), Button: props => h('Pressable', { ...props, accessibilityLabel: props.label }, props.label),
     Chip: props => h('Pressable', { ...props, accessibilityLabel: props.label, accessibilityState: { selected: props.selected } }, props.label),
     EmptyState: ({ title, description, children }) => h('Empty', null, title, ' ', description, children),
@@ -88,6 +90,7 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
   const load = require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Image: 'Image', Modal: ({ children }) => h('Modal', null, children), Linking: { openURL: async url => opened.push(url) }, StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } },
+    '@/src/presentation/components/CommandPalette': { useCommandPalette: () => paletteState },
     '@/src/ui': ui, '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { separator: '#ccc', panel: '#fff', border: '#ddd', surfaceSecondary: '#eee' } }) },
     '@/src/presentation/services/dependencies': { appDependencies: { bookRepository: { listActive: async () => library, findById: async id => library.find(book => book.id === id) ?? null, save: async book => { saved.push(book); library = [...library.filter(item => item.id !== book.id), book]; } } }, libraryOrganization: { save: async value => organized.push(value), list: async () => organizationRecords } },
     '@/src/data/catalog/catalogDependencies': { catalog }, '@/src/data/catalog/catalogSources': { CatalogUnavailableError },
@@ -194,6 +197,9 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
   await act(async () => { tree = create(h(CatalogScreen, { tab: true })); }); await flush();
   assert.match(text(tree.root), /Descobrir/); assert.doesNotMatch(text(tree.root), /Buscar livros/);
   assert.equal(tree.root.findAll(n => n.type === 'YourSources').length, 1, 'Suas fontes at the end of the tab');
+  // A1 (09/12/2026): on the phone the Discover tab carries the command palette ("Ir para uma tela").
+  const goTo = tree.root.findAll(n => n.type === 'Pressable' && n.props.accessibilityLabel === 'Ir para uma tela');
+  assert.equal(goTo.length, 1); await act(async () => goTo[0].props.onPress()); assert.equal(paletteState.opened, 1, 'the button opens the palette');
   assert.doesNotMatch(text(tree.root), /Gutendex|Gutenberg|BibliON|MEC Livros/, 'the old public catalogs and digital libraries are gone');
   await press('Sortear um livro');
   assert.match(text(tree.root), /Como você tem este livro?/, 'the drawn book opens its sheet');

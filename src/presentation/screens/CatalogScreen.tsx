@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { AppText, Button, Chip, EmptyState, Screen, ScreenHeader, SearchField } from "@/src/ui";
+import { AppText, Button, Chip, EmptyState, IconButton, Screen, ScreenHeader, SearchField } from "@/src/ui";
+import { useCommandPalette } from "@/src/presentation/components/CommandPalette";
+import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
 import { catalog, catalogSourcesLabel } from "@/src/data/catalog/catalogDependencies";
@@ -24,6 +26,8 @@ import { YourSources } from "@/src/presentation/components/catalog/YourSources";
  */
 /** `tab`: a aba Descobrir (19/11/2026, dono: "troca essa aba descobrir pelo catalogo estilo netflix"), sem voltar e com Suas fontes no fim. */
 export function CatalogScreen({ tab = false }: { tab?: boolean } = {}) {
+  const commands = useCommandPalette();
+  const desktop = useFormFactor() === "desktop";
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CatalogBook[] | null>(null);
   const [heading, setHeading] = useState<string | null>(null);
@@ -99,7 +103,8 @@ export function CatalogScreen({ tab = false }: { tab?: boolean } = {}) {
 
   return (
     <Screen inTabs={tab} header={tab
-      ? <ScreenHeader title="Descobrir" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." large />
+      ? <ScreenHeader title="Descobrir" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." large
+          actions={commands.available && !desktop ? <IconButton icon="navigate-outline" label="Ir para uma tela" appearance="tonal" onPress={commands.open} /> : undefined} />
       : <ScreenHeader title="Buscar livros" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." back />}>
       <View style={styles.searchRow}>
         <View style={{ flex: 1 }}><SearchField value={query} onChangeText={setQuery} placeholder="Título, autor ou ISBN" label="Buscar no catálogo" onSubmit={search} /></View>

@@ -5,6 +5,7 @@ const React = require('../.expo/auth-test-tools/node_modules/react');
 const { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const pushed = [];
+const commands = { available: true, opened: 0, open() { commands.opened++; } };
 const sync = { status: { running: false, pendingFiles: 0, error: null }, engine: { status: { pending: 0, lastSync: null, error: null } } };
 const load = require('./community-test-loader.cjs')({
   react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
@@ -13,6 +14,7 @@ const load = require('./community-test-loader.cjs')({
   'expo-router': { router: { push: route => pushed.push(route) } },
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { tabBar: '#FBF9F4', border: '#ddd', text: '#203B32', secondaryText: '#5C6A63', accent: '#8F4528', accentSoft: '#F6E9E1', input: '#fff', surfaceSecondary: '#EDEFE5' } }) },
   '@/src/presentation/components/LibrarySyncControls': { useLibrarySync: () => sync },
+  '@/src/presentation/components/CommandPalette': { useCommandPalette: () => commands },
   '@/src/presentation/i18n/ptBR': { numberLabel: n => String(n) },
   '@/src/utils/epubOpenMetrics': { epubDiagnosticConsole: { log() {} } },
   '@/src/presentation/layout/useFormFactor': { useFormFactor: () => globalThis.__formFactor || 'phone' },
@@ -154,10 +156,19 @@ const load = require('./community-test-loader.cjs')({
   await act(async () => input.props.onChangeText('a'));await act(async () => input.props.onSubmitEditing());assert.equal(pushed.length, 0, 'one letter does not search');
   await act(async () => input.props.onChangeText('  Dom Casmurro '));await act(async () => input.props.onSubmitEditing());
   assert.deepEqual(pushed.at(-1), { pathname: '/catalog', params: { q: 'Dom Casmurro' } });
-  const syncButton = tree.root.findAllByType('Pressable').find(p => p.props.accessibilityRole === 'button');
+  // A1 (09/12/2026): "Ir para…" opens the command palette, which owns Ctrl+K now.
+  const goTo = tree.root.findAllByType('Pressable').find(p => p.props.accessibilityLabel === 'Ir para uma tela');
+  assert.equal(goTo.props.accessibilityHint, 'Atalho: Ctrl+K');
+  await act(async () => goTo.props.onPress());assert.equal(commands.opened, 1, '"Ir para…" opens the palette');
+  assert.equal(input.props.accessibilityHint, undefined, 'the book search no longer claims Ctrl+K');
+  const syncButton = tree.root.findAllByType('Pressable').find(p => p.props.accessibilityRole === 'button' && p.props.accessibilityLabel !== 'Ir para uma tela');
   assert.equal(syncButton.props.accessibilityLabel, 'Ainda não sincronizada. Abrir sincronização na Conta');
   assert.equal(syncButton.props.accessibilityHint, 'Com o site aberto, a biblioteca busca mudanças sozinha a cada 90 segundos.');
   await act(async () => syncButton.props.onPress());assert.equal(pushed.at(-1), '/settings');
+  await act(async () => tree.unmount());
+  commands.available = false;
+  await act(async () => { tree = create(React.createElement(DesktopSidebar, { state: { index: 0, routes }, descriptors, navigation })); });
+  assert.equal(tree.root.findAllByType('Pressable').filter(p => p.props.accessibilityLabel === 'Ir para uma tela').length, 0, 'no button where the palette is off');
   await act(async () => tree.unmount());
   // 25/11/2026 (owner's screenshot): on the PC the reader opened two pages inside the 430 px phone frame. The frame is for non-PC windows only.
   assert.match(require('fs').readFileSync('app/_layout.tsx','utf8'), /usePhoneFrame = Platform\.OS === "web" && width > 480 && formFactor !== "desktop" && String\(segments\[0\]\) === 'reader'/);

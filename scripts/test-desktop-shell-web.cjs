@@ -63,13 +63,35 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    target.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:data}));await new Promise(r=>setTimeout(r,250));return {overlay,after:document.body.innerText.includes('Solte para importar'),dropped:window.fixture.dropped||[],text:document.body.innerText}})()`);
   const epub=await drop('Dom Casmurro.epub','application/epub+zip');assert.equal(epub.overlay,true,'dragging a file shows where to drop');assert.equal(epub.after,false);assert.deepEqual(epub.dropped,['Dom Casmurro.epub']);
   const txt=await drop('notas.rtf','application/rtf');assert.deepEqual(txt.dropped,['Dom Casmurro.epub'],'other file types are not imported');assert.match(txt.text,/Solte um arquivo EPUB, PDF, MOBI, AZW3, FB2, DOCX, TXT ou CBZ para importar/);
-  // Ctrl+K focuses the search; Enter with two or more letters opens the catalog search.
-  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'k',code:'KeyK',modifiers:2,windowsVirtualKeyCode:75});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'k',code:'KeyK',modifiers:2,windowsVirtualKeyCode:75});
-  assert.equal(await evaluate(`document.activeElement.getAttribute('aria-label')`),'Buscar livros no catálogo','Ctrl+K focuses the search');
+  // A1 (09/12/2026): Ctrl+K opens the command palette; typing without accents and Enter opens the screen; Esc closes and gives focus back.
+  const ctrlK=async()=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key:'k',code:'KeyK',modifiers:2,windowsVirtualKeyCode:75});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'k',code:'KeyK',modifiers:2,windowsVirtualKeyCode:75});await wait(350);};
+  const dialogOpen=()=>evaluate(`!!document.querySelector('[role="dialog"][aria-label="Ir para"]')`);
+  await evaluate(`document.querySelector('[aria-label="Ir para uma tela"]').focus()`);
+  await ctrlK();assert.equal(await dialogOpen(),true,'Ctrl+K opens the palette');
+  assert.equal(await evaluate(`document.activeElement.getAttribute('aria-label')`),'Ir para uma tela ou buscar livros','the palette field takes the focus');
+  const palettePanel=await evaluate(`(()=>{const r=document.querySelector('[role="dialog"][aria-label="Ir para"]').getBoundingClientRect();const options=[...document.querySelectorAll('[role="option"]')].map(o=>o.getBoundingClientRect().height);return{width:r.width,left:r.left,right:r.right,options:options.length,minOption:Math.min(...options)}})()`);
+  assert.ok(palettePanel.width<=560&&palettePanel.options>=20&&palettePanel.minOption>=44,'560 px panel with 44 px options: '+JSON.stringify(palettePanel));
+  await screenshot('palette-1440-light');
+  await send('Input.insertText',{text:'estatistica'});await wait(200);
+  assert.match(await evaluate(`document.querySelector('[role="option"][aria-selected="true"]').getAttribute('aria-label')`),/^Estatísticas de leitura/,'first result without accents');
+  await key('Enter','Enter',13);await wait(300);
+  assert.equal(await evaluate('window.fixture.route'),'/stats','Enter opens the screen');assert.equal(await dialogOpen(),false,'choosing closes');
+  await ctrlK();assert.match(await evaluate(`document.querySelector('[role="option"]').getAttribute('aria-label')`),/^Estatísticas de leitura/,'the recent comes first');
+  await key('Escape','Escape',27);await wait(300);assert.equal(await dialogOpen(),false,'Esc closes');
+  assert.equal(await evaluate(`document.activeElement&&document.activeElement.getAttribute('aria-label')`),'Ir para uma tela','focus goes back');
+  await ctrlK();await send('Input.insertText',{text:'Dom Casmurro'});await wait(200);await key('Enter','Enter',13);await wait(300);
+  assert.deepEqual(await evaluate('window.fixture.route'),{pathname:'/catalog',params:{q:'Dom Casmurro'}},'no screen matches: Enter searches the book');
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:760,deviceScaleFactor:1,mobile:false});await wait(300);await ctrlK();
+  const narrow=await evaluate(`(()=>{const r=document.querySelector('[role="dialog"][aria-label="Ir para"]').getBoundingClientRect();return{left:r.left,right:r.right,scroll:document.documentElement.scrollWidth}})()`);
+  assert.ok(narrow.left>=0&&narrow.right<=390&&narrow.scroll<=390,'390 px: the palette fits '+JSON.stringify(narrow));await screenshot('palette-390-light');
+  await key('Escape','Escape',27);await wait(200);await send('Emulation.setDeviceMetricsOverride',{width:1440,height:860,deviceScaleFactor:1,mobile:false});await wait(300);
+  // The sidebar book search still searches the catalog with Enter.
+  await evaluate('window.fixture.route=null');
+  await evaluate(`document.querySelector('[aria-label="Buscar livros no catálogo"]').focus()`);
   await send('Input.insertText',{text:'Dom Casmurro'});await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await wait(150);
   assert.deepEqual(await evaluate('window.fixture.route'),{pathname:'/catalog',params:{q:'Dom Casmurro'}});
   await evaluate(`[...document.querySelectorAll('[role="link"]')].find(e=>e.getAttribute('aria-label')==='Comunidade').click()`);assert.equal(await evaluate('window.fixture.route'),'community');
   assert.deepEqual(errors,[]);
-  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
+  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K command palette (opens, accent-free search, Enter opens, recent first, Esc gives focus back, book search when nothing matches, fits 390 px); sidebar book search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
  }finally{ws?.close();chrome.kill();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

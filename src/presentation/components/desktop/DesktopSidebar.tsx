@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, TextInput, View, type PressableStateCallbackType } from "react-native";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControls";
+import { useCommandPalette } from "@/src/presentation/components/CommandPalette";
 import { numberLabel } from "@/src/presentation/i18n/ptBR";
 import { radius, space, typography } from "@/src/ui";
 
@@ -39,27 +40,15 @@ export function sidebarSyncLabel(status: { running: boolean; pending: number; la
 }
 
 /**
- * Navegação do PC: marca, busca de livros (Ctrl+K), as cinco seções com rótulo e o estado do sincronismo no rodapé.
+ * Navegação do PC: marca, "Ir para…" (a paleta de comandos, Ctrl+K, desde 09/12), busca de livros, as cinco seções com rótulo e o estado do sincronismo no rodapé.
  * Substitui só a barra de abas; cada tela continua a mesma rota, com os mesmos dados.
  */
 export function DesktopSidebar(props: DesktopSidebarProps) {
   const { palette } = useAppTheme();
   const [query, setQuery] = useState("");
-  const input = useRef<TextInput>(null);
+  const commands = useCommandPalette();
   const routes = visibleSidebarRoutes(props);
   const activeKey = props.state.routes[props.state.index]?.key;
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const focusSearch = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        input.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", focusSearch);
-    return () => window.removeEventListener("keydown", focusSearch);
-  }, []);
 
   const search = () => {
     const text = query.trim();
@@ -74,12 +63,23 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
   return (
     <View role="navigation" aria-label="Seções do Aldus" style={[styles.bar, { backgroundColor: palette.tabBar, borderRightColor: palette.border }]}>
       <Text accessibilityRole="header" style={[typography.title, styles.brand, { color: palette.text }]}>Aldus</Text>
+      {commands.available ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ir para uma tela"
+          accessibilityHint="Atalho: Ctrl+K"
+          onPress={commands.open}
+          style={state => [styles.goTo, { borderColor: palette.border }, isHovered(state) ? { backgroundColor: palette.surfaceSecondary } : null]}
+        >
+          <Ionicons name="navigate-outline" size={16} color={palette.secondaryText} />
+          <Text style={[typography.bodySmall, styles.goToText, { color: palette.text }]}>Ir para…</Text>
+          <Text style={[typography.caption, { color: palette.secondaryText }]}>Ctrl K</Text>
+        </Pressable>
+      ) : null}
       <View style={[styles.search, { backgroundColor: palette.input, borderColor: palette.border }]}>
         <Ionicons name="search" size={16} color={palette.secondaryText} />
         <TextInput
-          ref={input}
           accessibilityLabel="Buscar livros no catálogo"
-          accessibilityHint="Atalho: Ctrl+K"
           value={query}
           onChangeText={setQuery}
           onSubmitEditing={search}
@@ -89,7 +89,6 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
           autoCorrect={false}
           style={[typography.bodySmall, styles.searchInput, { color: palette.text }]}
         />
-        <Text style={[typography.caption, { color: palette.secondaryText }]}>Ctrl K</Text>
       </View>
       <View style={styles.nav}>
         {routes.map(route => {
@@ -151,6 +150,8 @@ const styles = StyleSheet.create({
   brand: { paddingHorizontal: space.xl, marginBottom: space.lg },
   search: { flexDirection: "row", alignItems: "center", gap: space.sm, marginHorizontal: space.md, marginBottom: space.lg, paddingHorizontal: space.md, minHeight: 40, borderRadius: radius.md, borderWidth: 1 },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: space.sm },
+  goTo: { flexDirection: "row", alignItems: "center", gap: space.sm, marginHorizontal: space.md, marginBottom: space.sm, paddingHorizontal: space.md, minHeight: 44, borderRadius: radius.md, borderWidth: 1 },
+  goToText: { flex: 1 },
   nav: { flex: 1, gap: space.xxs, paddingHorizontal: space.md },
   item: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md },
   sync: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.lg, borderTopWidth: 1, minHeight: 56 },

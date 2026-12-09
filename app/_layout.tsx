@@ -1,7 +1,7 @@
 import { router, Stack, useSegments, type ErrorBoundaryProps } from "expo-router";
 import { ErrorScreen } from "@/src/ui/ErrorScreen";
 import Head from "expo-router/head";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppState, DimensionValue, Linking, Platform, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import { addNetworkStateListener } from 'expo-network';
 import { appDependencies } from '@/src/presentation/services/dependencies';
@@ -12,7 +12,11 @@ import { ReaderSettingsProvider } from "@/src/presentation/contexts/ReaderSettin
 import { AppThemeProvider, useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { AccountThemeSync } from "@/src/presentation/components/AccountThemeSync";
 import { AuthProvider, useAuth } from "@/src/presentation/contexts/AuthContext";
-import { PublicSettingsProvider } from "@/src/presentation/contexts/PublicSettingsContext";
+import { PublicSettingsProvider, usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
+import { CommandPaletteProvider, defaultCommandPaletteDependencies } from "@/src/presentation/components/CommandPalette";
+import { paletteRecentsStore } from "@/src/data/local/PaletteRecentsStore";
+import { adminRepository } from "@/src/admin/data/AdminRepository";
+import { SCHOOL_CLASSES_ENABLED, SCHOOLS_ENABLED } from "@/src/domain/schools/schoolsFeature";
 import { authDiagnostic, correlatedAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { useReviewReminderNavigation } from "@/src/presentation/hooks/useReviewReminderNavigation";
 import { AppLoadingScreen } from "@/src/presentation/components/AppLoadingScreen";
@@ -83,6 +87,11 @@ function AppShell() {
   useReviewReminderNavigation(appReady && segments.length > 0);
   // Uma vez por abertura do app: a frase de abertura espera o toque em Continuar.
   const [welcomed, setWelcomed] = useState(false);
+  // Paleta de comandos (A1, 09/12/2026): fora do leitor, da abertura e das páginas públicas; Admin só com o servidor dizendo que sim.
+  const { settings: publicSettings } = usePublicSettings();
+  const paletteEnabled = appReady && welcomed && !publicLanding && String(segments[0]) !== "reader";
+  const paletteAccess = useMemo(() => ({ community: publicSettings.communityEnabled, schools: SCHOOLS_ENABLED, classes: SCHOOLS_ENABLED && SCHOOL_CLASSES_ENABLED, android: Platform.OS === "android" }), [publicSettings.communityEnabled]);
+  const paletteDependencies = useMemo(() => defaultCommandPaletteDependencies(signal => adminRepository.session(signal).then(() => true, () => false), paletteRecentsStore), []);
   useEffect(()=>{
     if(!appReady||publicLanding)return;
     const sync=appDependencies.librarySync;sync.start();
@@ -113,6 +122,7 @@ function AppShell() {
             } : { backgroundColor: palette.background },
           ]}
         >
+          <CommandPaletteProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} access={paletteAccess} dependencies={paletteDependencies}>
           {loading && !publicLanding ? <AppLoadingScreen /> :
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
@@ -145,6 +155,7 @@ function AppShell() {
                 <Stack.Screen name="admin/index" />
               </Stack.Protected>
             </Stack>}
+          </CommandPaletteProvider>
           {/* A frase fica por cima do app já carregado até a pessoa tocar em Continuar (o app, os links e o login seguem por baixo). */}
           {!loading && !publicLanding && !publicDocument && !welcomed ? <View style={StyleSheet.absoluteFill}><AppLoadingScreen onContinue={() => setWelcomed(true)} /></View> : null}
           {appReady && !publicLanding && !loading && welcomed ? <ReleaseNotesModal /> : null}
