@@ -110,9 +110,14 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  writes.length=0;await act(async()=>{renderer=create(React.createElement(ReaderScreen,{bookId:'anchor-cold'}));});
  await report(1,101,true);if(!baseline&&!finalizationBaseline)assert.notEqual(getDoc().props.studyRequest?.type,'studyNavigate','the jump waits for the saved position');assert.deepEqual(getDoc().props.restoreTextAnchor,anchor);assert.equal(writes.length,0);assert.equal(getDoc().props.restoreTargetReady,true);
  await act(async()=>getDoc().props.onEpubPageInfo({pageNumber:1,totalPages:101,chapterIndex:0,layoutReady:true,origin:'LAYOUT_RECALC',operationId:0}));assert.equal(writes.length,0);
+ // Virar a página antes de a posição salva ser aplicada (auditoria 08/12/2026, M10): o toque, o controle deslizante e o sumário esperam;
+ // antes, a virada cancelava a restauração no documento e o leitor ficava preso, sem gravar nada.
+ if(!baseline&&!finalizationBaseline){const pending=getDoc().props.epubNavigationRequest;await act(async()=>getDoc().props.onNextPage());await act(async()=>getDoc().props.onProgressChange(.9));
+  assert.strictEqual(getDoc().props.epubNavigationRequest,pending,'no navigation while the saved position is being applied');assert.equal(getDoc().props.initialRestorePending,true);}
  const restored={pageNumber:37,totalPages:101,chapterIndex:0,layoutReady:true,origin:'RESTORE',operationId:0,readingAnchor:anchor,anchorRestoreStatus:'exact'};
  await act(async()=>getDoc().props.onEpubPageInfo(restored));assert.equal(getDoc().props.epubPage,37);assert.equal(getDoc().props.initialRestorePending,false);assert.equal(writes.at(-1).cfiPosition,location);
  const committed=writes.length;for(let i=0;i<4;i++)await act(async()=>getDoc().props.onEpubPageInfo({...restored,origin:'LAYOUT_RECALC'}));assert.equal(writes.length,committed);
+ if(!baseline&&!finalizationBaseline){await act(async()=>getDoc().props.onNextPage());assert.equal(getDoc().props.epubNavigationRequest?.direction,1,'restored: turning the page works again (M10)');}
  if(!baseline&&!finalizationBaseline){const go=getDoc().props.studyRequest;assert.equal(go.type,'studyNavigate');assert.deepEqual(go.anchor,jumpAnchor);assert.equal(jump.takeReaderJump('anchor-cold'),null,'one jump only');
   await act(async()=>getDoc().props.onStudyResult({id:go.id,status:'missing'}));const warned=renderer.root.findByType('StudyBookmarksPanel');assert.match(warned.props.feedback,/Este trecho não foi encontrado nesta edição/,'a missing trecho warns and does not move');assert.equal(getDoc().props.epubPage,37);
   await act(async()=>warned.props.onClose());}

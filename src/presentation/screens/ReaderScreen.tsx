@@ -847,7 +847,8 @@ export function ReaderScreen({ bookId, onPositionRestored }: Props) {
   const handleProgress = (nextProgress: number, origin: ReaderNavigationOrigin = "SLIDER_COMMIT") => {
     if (studySelecting) return;
     if (isEpub || isReflowPdf) {
-      if (epubTotalPages < 1) return;
+      // O controle deslizante e o sumário também esperam a posição salva ser aplicada (auditoria 08/12/2026, M10).
+      if (epubTotalPages < 1 || reflowRestoreState !== "inactive") return;
       const target = Math.max(1, Math.min(epubTotalPages, Math.round(nextProgress * (epubTotalPages - 1)) + 1));
       const id = ++epubNavigationRequestId.current;
       requestedNavigationId.current = id;
@@ -1024,6 +1025,9 @@ export function ReaderScreen({ bookId, onPositionRestored }: Props) {
 
   const changePage = (nextPage: number, origin?: ReaderNavigationOrigin) => {
     if (studySelecting) return;
+    // Enquanto a posição salva é aplicada (auditoria 08/12/2026, M10), virar a página é ignorado. A virada cancelava a restauração no
+    // documento e o leitor ficava preso: não gravava a posição e grifos e "Ver no livro" ficavam bloqueados até reabrir o livro.
+    if ((isEpub || isReflowPdf) && reflowRestoreState !== "inactive") return;
     const pageCount = isPdf && !isReflowPdf
       ? pdfTotalPages
       : isEpub || isReflowPdf
