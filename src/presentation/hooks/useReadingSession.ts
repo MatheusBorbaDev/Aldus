@@ -20,8 +20,10 @@ const FOCUS_TICK_MS = 15000;
  * mede para o foco mas não grava. "Ler em foco por X min" começa uma sessão própria; ao atingir a meta (tempo ativo,
  * não relógio) ou ao encerrar, mostra um resumo que pode ser desligado. Não toca posição, documento nem progresso.
  */
-export function useReadingSession({ bookId, format, ready, page }: {
+export function useReadingSession({ bookId, format, ready, page, visible = true }: {
   bookId: string; format: ReadingSessionRecord["format"]; ready: boolean; page: number;
+  /** false com outra tela aberta por cima do leitor (auditoria 08/12/2026, M3). */
+  visible?: boolean;
 }) {
   const clock = useRef<ReadingSessionClock | null>(null);
   const sessionId = useRef<string | null>(null);
@@ -70,7 +72,8 @@ export function useReadingSession({ bookId, format, ready, page }: {
     if (!ready) return;
     begin(Date.now(), null);
     return () => {
-      persist(Date.now());
+      // Fora de vista ou em segundo plano, a sessão já foi gravada ao sair (M3): gravar de novo levaria o tempo escondido para o fim dela.
+      if (clock.current?.foreground) persist(Date.now());
       clock.current = null; sessionId.current = null; goal.current = null;
     };
   }, [ready, bookId, format, begin, persist]);
@@ -79,18 +82,43 @@ export function useReadingSession({ bookId, format, ready, page }: {
     if (clock.current && page > 0) clock.current = readingActivity(clock.current, Date.now());
   }, [page]);
 
+  // Sair da leitura: o app vai para segundo plano ou outra tela abre por cima do leitor (auditoria 08/12/2026, M3). A sessão é gravada uma
+  // vez, ao sair, e nada conta até voltar.
+  const pause = useCallback((now: number) => {
+    if (!clock.current?.foreground) return;
+    clock.current = readingBackground(clock.current, now);
+    persist(now);
+  }, [persist]);
+  // Voltar à leitura conta como sinal de leitura. Em outro dia (auditoria 08/12/2026, M17), a sessão gravada ao sair fica no dia dela e
+  // começa outra agora. Antes, a leitura de vários dias ia para o dia em que o livro foi aberto e a sequência de dias zerava.
+  const resume = useCallback((now: number) => {
+    if (!clock.current) return;
+    if (!clock.current.foreground && localDayKey(clock.current.startedAt) !== localDayKey(now)) begin(now, null);
+    else clock.current = readingForeground(clock.current, now);
+  }, [begin]);
+  const appActive = useRef(true);
+  const visibleNow = useRef(visible);
+  visibleNow.current = visible;
+
   useEffect(() => {
     const subscription = AppState.addEventListener("change", state => {
+      appActive.current = state === "active";
       if (!clock.current) return;
       const now = Date.now();
-      if (state !== "active") { clock.current = readingBackground(clock.current, now); persist(now); return; }
-      // Volta ao app em outro dia (auditoria 08/12/2026, M17): a sessão gravada ao sair fica no dia dela e começa outra agora. Antes,
-      // a leitura de vários dias ia para o dia em que o livro foi aberto e a sequência de dias zerava.
-      if (!clock.current.foreground && localDayKey(clock.current.startedAt) !== localDayKey(now)) begin(now, null);
-      else clock.current = readingForeground(clock.current, now);
+      if (state !== "active") pause(now);
+      // Leitor escondido atrás de outra tela (M3): a volta ao app não é volta à leitura.
+      else if (visibleNow.current) resume(now);
     });
     return () => subscription.remove();
-  }, [persist, begin]);
+  }, [pause, resume]);
+
+  // Outra tela por cima do leitor (M3) é como sair do app; voltar a ele, como voltar ao app. Antes, o leitor escondido recebia tempo a
+  // cada volta ao primeiro plano.
+  useEffect(() => {
+    const now = Date.now();
+    if (!visible) pause(now);
+    else if (appActive.current) resume(now);
+  }, [visible, ready, pause, resume]);
 
   const finishFocus = useCallback((now: number) => {
     const value = persist(now);

@@ -802,7 +802,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   // Ritmo por página e tempo para terminar o livro (EPUB e Leitura Livre, que têm páginas medidas). Só exibição; não toca posição nem documento.
   const timeLeftLabel = useReadingTimeLeft({ enabled: bookStatus === "ready" && (isEpub || isReflowPdf) && !studySelecting, page: epubPage, totalPages: epubTotalPages });
   // Sessão de leitura medida e "Ler em foco por X min" (Fase 2). Só mede; não toca posição, documento nem progresso.
-  const readingSession = useReadingSession({ bookId, format: isReflowPdf ? "reflow" : isPdf ? "pdf" : "epub", ready: bookStatus === "ready", page: pageNumber });
+  const readingSession = useReadingSession({ bookId, format: isReflowPdf ? "reflow" : isPdf ? "pdf" : "epub", ready: bookStatus === "ready", page: pageNumber, visible: focused });
   const focusLabel = readingSession.focusLeft !== null ? `foco: ${readingSession.focusLeft} min` : null;
   // Marcos de leitura locais (FASE 5b): por conta e por livro, só neste aparelho; o rótulo some com as contagens.
   const [milestonePlan, setMilestonePlan] = useState<MilestonePlan | null>(null);

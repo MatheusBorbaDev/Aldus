@@ -142,6 +142,16 @@ const MIN = 60000;
     assert.equal(saved.filter(entry => entry.record.id === yesterday.id).at(-1).record.endedAt, yesterday.endedAt, 'a de ontem não muda');
     await setApp('active');
 
+    // Outra tela aberta por cima do leitor (auditoria 08/12/2026, M3): é como sair do app; o leitor escondido não ganha tempo quando o
+    // app volta ao primeiro plano, e voltar a ele retoma a mesma sessão. Antes, cada volta ao app creditava até 3 min ao leitor escondido.
+    now += MIN; await render({ ...base, page: 18 }); now += MIN; await render({ ...base, page: 19, visible: false });
+    const hidden = saved.at(-1).record, hiddenSaves = saved.length;
+    for (let i = 0; i < 3; i++) { now += 10 * MIN; await setApp('background'); now += MIN; await setApp('active'); }
+    assert.equal(saved.length, hiddenSaves, 'escondido: nada conta nem é gravado de novo');
+    now += MIN; await render({ ...base, page: 19 }); now += MIN; await render({ ...base, page: 20 }); now += MIN; await setApp('background');
+    const shown = saved.at(-1).record;
+    assert.equal(shown.id, hidden.id, 'a mesma sessão'); assert.equal(shown.activeSeconds - hidden.activeSeconds, 120, 'só os 2 min depois de voltar ao leitor');
+    await setApp('active');
     // Conta trocada no meio: nada é gravado ao sair.
     const before = saved.length; now += 2 * MIN; await render({ ...base, page: 15 });
     libraryAccountScope.set('user-B'); await act(async () => tree.unmount());
@@ -149,13 +159,18 @@ const MIN = 60000;
     // Sem conta: mede para o foco, mas não grava.
     libraryAccountScope.set(null); tree = null; await render({ ...base, page: 1 }); now += 2 * MIN; await render({ ...base, page: 2 });
     await act(async () => tree.unmount()); assert.equal(saved.length, before);
+    // Leitor fechado enquanto escondido (M3): a sessão termina quando ele saiu de vista; o tempo escondido não vira tempo com o livro aberto.
+    libraryAccountScope.set('user-A'); tree = null; const other = { ...base, bookId: 'book-2' };
+    await render({ ...other, page: 1 }); now += MIN; await render({ ...other, page: 2 }); now += MIN; await render({ ...other, page: 2, visible: false });
+    const left = saved.at(-1).record; assert.equal(left.bookId, 'book-2');
+    now += 60 * MIN; await act(async () => tree.unmount()); assert.equal(saved.at(-1).record.endedAt, left.endedAt, 'o fim é quando o leitor saiu de vista');
   } finally {
     Date.now = realNow; global.setInterval = realSetInterval; global.clearInterval = realClearInterval;
   }
 
   // Integração: Reader mede EPUB/PDF/Leitura Livre pela página exibida; os minutos do foco seguem "Ocultar porcentagem e páginas".
   const screen = fs.readFileSync('src/presentation/screens/ReaderScreen.tsx', 'utf8');
-  assert.match(screen, /useReadingSession\(\{ bookId, format: isReflowPdf \? "reflow" : isPdf \? "pdf" : "epub", ready: bookStatus === "ready", page: pageNumber \}\)/);
+  assert.match(screen, /useReadingSession\(\{ bookId, format: isReflowPdf \? "reflow" : isPdf \? "pdf" : "epub", ready: bookStatus === "ready", page: pageNumber, visible: focused \}\)/);
   assert.match(screen, /onOpenDoNotDisturb=\{Platform\.OS === "android" \?/);
   assert.match(screen, /hideReadingCounts: settings\.hideReadingCounts,\s*timeLeftLabel: \[timeLeftLabel, focusLabel[,\]]/);
   console.log('PASS reading session: tempo ativo (3 min de inatividade, segundo plano), foco 10/15/25/45 por tempo ativo, resumo desligável, gravação por conta (A≠B, sem conta não grava, <10 s descartado, ilegível preservado), Não perturbe só Android sem permissão. Sem aparelho.');
