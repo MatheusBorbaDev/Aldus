@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { Highlight, HighlightColor } from "@/src/domain/repositories/HighlightRepository";
@@ -15,7 +15,7 @@ import { HighlightExportModal } from "@/src/presentation/components/HighlightExp
 import { StudyAction, StudyDisclosure, StudyQuote, studyColorNames as colors, studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
 import { isPinned, orderHighlights, withPinned } from "@/src/domain/study/pinnedHighlights";
 
-export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highlights, onSaved, onSelect, onNavigate, onCaptureConsumed, onBusyChange, onCompose }: { book: LibraryBook; mode?: HighlightReaderMode; capture: TextReadingAnchor | null; chapterTitle: string; highlights: Highlight[]; onSaved: () => Promise<void>; onSelect: () => void; onNavigate: (anchor: TextReadingAnchor) => void; onCaptureConsumed?: () => void; onBusyChange?: (busy: boolean) => void; onCompose?: () => void }) {
+export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highlights, onSaved, onSelect, onNavigate, onCaptureConsumed, onBusyChange, onCompose, onDraftChange }: { book: LibraryBook; mode?: HighlightReaderMode; capture: TextReadingAnchor | null; chapterTitle: string; highlights: Highlight[]; onSaved: () => Promise<void>; onSelect: () => void; onNavigate: (anchor: TextReadingAnchor) => void; onCaptureConsumed?: () => void; onBusyChange?: (busy: boolean) => void; onCompose?: () => void; onDraftChange?: (draft: boolean) => void }) {
   const { palette } = useAppTheme();
   const { user, canUse } = useAuth();
   const [color, setColor] = useState<HighlightColor>("yellow"); const [filter, setFilter] = useState<HighlightColor | "all">("all");
@@ -60,6 +60,11 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
   const normalize = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const visible = orderHighlights(highlights).filter(h => (filter === "all" || h.colorLabel === filter) && normalize(`${h.highlightedText} ${readHighlightLocation(h)?.note ?? ""}`).includes(normalize(query)));
   const selected = editing ? readHighlightLocation(editing)?.anchor : capture;
+  // Nota digitada e ainda não salva (auditoria 08/12/2026, M15): o painel de marcações pergunta antes de fechar, trocar de aba ou
+  // selecionar outro trecho, em vez de descartá-la sem aviso.
+  const draft = Boolean(selected) && note.trim() !== (editing ? readHighlightLocation(editing)?.note ?? "" : "").trim();
+  useEffect(() => { onDraftChange?.(draft); }, [draft, onDraftChange]);
+  useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
   return <View style={styles.content}>
     {error ? <Text accessibilityRole="alert" style={{ color: palette.text }}>{error}</Text> : null}
     {selected ? <View style={styles.content}>

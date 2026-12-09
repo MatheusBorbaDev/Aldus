@@ -1,5 +1,5 @@
 // Painel de marcações (auditoria 08/12/2026). Componentes reais (painel, aba de grifos e controles); repositórios, compartilhamento e tema
-// controlados, como no Android. Cópia de segurança vai como arquivo (M16). Sem aparelho.
+// controlados, como no Android. Cópia de segurança vai como arquivo (M16); texto digitado não some sem aviso (M15). Sem aparelho.
 const assert = require('node:assert/strict');
 const React = require('../.expo/auth-test-tools/node_modules/react');
 const { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
@@ -53,5 +53,24 @@ for (let i = 0; i < 300; i++) highlights.push({ id: `h${i}`, bookId: 'b', chapte
   }
   assert.equal(shared.length, 4); assert.ok(!/Failed to open share dialog/.test(text()));
   await act(async () => tree.unmount());
-  console.log('PASS study panels: cópia de segurança de grifos e marcadores no Android vai como arquivo, com 300 grifos (M16).');
+  // Nota digitada e não salva (M15): fechar (X, "Voltar à leitura", voltar do Android), trocar de aba e "Selecionar outro trecho"
+  // perguntam antes de descartar; "Continuar escrevendo" mantém o texto. Sem texto, nada é perguntado.
+  const open = async extra => { closed = 0; selected = 0; await act(async () => { tree = create(React.createElement(StudyBookmarksPanel, props(extra))); }); };
+  const input = label => tree.root.findAll(node => node.type === 'TextInput' && node.props.accessibilityLabel === label)[0];
+  const asked = () => /Descartar o texto que você digitou\?/.test(text()), back = () => act(async () => tree.root.findByType('Modal').props.onRequestClose());
+  await open({ capture: anchor, selectionCaptured: true }); await act(async () => input('Nota do grifo').props.onChangeText('Bentinho mente?'));
+  for (const leave of [() => press('Fechar marcações'), () => press('Voltar à leitura'), back, () => press('Selecionar outro trecho'), () => press('Marcadores')]) {
+    await leave(); assert.ok(asked(), 'pergunta antes de descartar'); assert.deepEqual([closed, selected], [0, 0], 'nada sai antes da resposta');
+    await press('Continuar escrevendo'); assert.ok(!asked()); assert.equal(input('Nota do grifo').props.value, 'Bentinho mente?', 'o texto continua');
+  }
+  await press('Selecionar outro trecho'); await press('Descartar'); assert.equal(selected, 1, 'descartar segue para a seleção'); await act(async () => tree.unmount());
+  await open({ capture: anchor, selectionCaptured: true }); await act(async () => input('Nota do grifo').props.onChangeText('Capitu'));
+  await press('Fechar marcações'); await press('Descartar'); assert.equal(closed, 1, 'descartar fecha'); await act(async () => tree.unmount());
+  // Sem texto, fecha na hora. O rascunho do marcador também pergunta ao fechar, e trocar para Grifos não o perde.
+  await open({}); await press('Fechar marcações'); assert.equal(closed, 1); assert.ok(!asked());
+  await press('Marcadores'); await act(async () => input('Nota do marcador').props.onChangeText('Página do enterro'));
+  await press('Grifos'); assert.ok(!asked(), 'o rascunho do marcador fica no painel'); await press('Marcadores'); assert.equal(input('Nota do marcador').props.value, 'Página do enterro');
+  await press('Voltar à leitura'); assert.ok(asked()); assert.equal(closed, 1); await press('Descartar'); assert.equal(closed, 2);
+  await act(async () => tree.unmount());
+  console.log('PASS study panels: cópia de segurança de grifos e marcadores no Android vai como arquivo, com 300 grifos (M16); nota e marcador digitados perguntam antes de descartar ao fechar, trocar de aba ou selecionar outro trecho (M15).');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -3,7 +3,10 @@ const fs=require('fs'),path=require('path'),cp=require('child_process');
 const out=path.resolve('.expo/study-panel-web');fs.mkdirSync(out,{recursive:true});
 const mocks={
  'react-native-safe-area-context':`export const useSafeAreaInsets=()=>({top:8,bottom:8});`,
- 'expo-router':`export const router={back(){},canGoBack:()=>false,replace(){},push(){}};`,
+ 'expo-router':`export const router={back(){},canGoBack:()=>false,replace(){},push(){}};export const useNavigation=()=>({addListener:()=>()=>{},dispatch(){}});`,
+ // Editor de flashcards (chega pelo painel desde 07/12): seletor de arquivo e arquivos do aparelho não são usados aqui.
+ 'expo-document-picker':`export const getDocumentAsync=async()=>({canceled:true,assets:null});`,
+ 'expo-file-system/legacy':`export const readAsStringAsync=async()=>{throw Error('Not used in this fixture')};export const EncodingType={Base64:'base64',UTF8:'utf8'};`,
  '@expo/vector-icons':`import React from'react';export const Ionicons=({name,size,color})=>React.createElement('span',{'aria-hidden':true,style:{fontSize:size,color}},name==='close'?'×':name==='checkmark'?'✓':name==='ellipsis-horizontal'?'•••':name?.includes('chevron')?'⌄':name?.includes('bookmark')?'▱':'✎');`,
  '@/src/presentation/contexts/AuthContext':`export const useAuth=()=>({user:null,canUse:()=>false});`,
  '@/src/data/local/FlashcardRepository':`export const createFlashcardDeckId=()=>'';export const createFlashcardId=()=>'';export const flashcardsForUser=()=>{throw Error('Not used in this fixture')};`,
