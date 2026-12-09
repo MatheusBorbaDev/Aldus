@@ -41,8 +41,8 @@ async function reader() {
   sync.choice = { here: null, there: 0.7 }; store.progress = 0.3; ready = true; await render(); assert.deepEqual(buttons().map(b => b.props.accessibilityLabel), ['Ir para 70%', 'Ficar em 30%'], 'restaurado: compara com a tela');
   store.progress = 0.7; await render(); assert.equal(buttons().length, 0); await act(async () => tree.unmount());
   // A rota: o aviso só compara com a tela depois que o leitor restaurou este livro; "Ir para" reabre o livro uma vez e o aviso espera de novo.
-  const screens = [], notices = []; let mounts = 0;
-  const routeLoad = makeLoader({ ...runtime, 'react-native': { View: 'View' }, 'expo-router': { useLocalSearchParams: () => ({ bookId: 'b' }) }, '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
+  const screens = [], notices = []; let mounts = 0, routeFocused = true;
+  const routeLoad = makeLoader({ ...runtime, 'react-native': { View: 'View' }, 'expo-router': { useLocalSearchParams: () => ({ bookId: 'b' }), useIsFocused: () => routeFocused }, '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
     '@/src/presentation/screens/ReaderScreen': { ReaderScreen: props => { React.useEffect(() => { mounts++; }, []); screens.push(props); return null; } },
     '@/src/presentation/components/reader/ReaderSyncStatus': { ReaderSyncStatus: props => { notices.push(props); return null; } } });
   const Route = routeLoad('app/reader/[bookId].tsx').default; let page;
@@ -51,6 +51,10 @@ async function reader() {
   await act(async () => screens.at(-1).onPositionRestored('b')); assert.equal(notices.at(-1).ready, true, 'restaurado: compara');
   await act(async () => notices.at(-1).onReload()); assert.equal(mounts, 2, '"Ir para" reabre o livro uma vez'); assert.equal(notices.at(-1).ready, false, 'e o aviso espera de novo');
   await act(async () => screens.at(-1).onPositionRestored('b')); assert.equal(notices.at(-1).ready, true);
+  // Outra tela aberta por cima do leitor (auditoria 08/12/2026, M1 a M3): a rota avisa o leitor, sem reabrir o livro.
+  assert.equal(screens.at(-1).focused, true); routeFocused = false; await act(async () => page.update(React.createElement(Route)));
+  assert.equal(screens.at(-1).focused, false, 'outra tela por cima: o leitor sabe'); assert.equal(mounts, 2, 'sem reabrir o livro');
+  routeFocused = true; await act(async () => page.update(React.createElement(Route))); assert.equal(screens.at(-1).focused, true);
   await act(async () => page.unmount());
 }
 

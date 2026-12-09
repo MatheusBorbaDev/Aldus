@@ -75,6 +75,8 @@ export interface DocumentReaderAdapterProps {
   onZoneLongPressText?: (x: number, y: number) => void;
   /** PC (30/11/2026): mouse e teclado. Ausente (celular, tablet, Android) = tudo como antes. */
   desktop?: { letters: boolean } | null;
+  /** Teclas do leitor no site; false com outra tela aberta por cima dele (auditoria 08/12/2026, M1). */
+  keyboard?: boolean;
   onDesktopInput?: (input: ReaderDesktopInput) => void;
   scrollRequest?: ReaderScrollRequest | null;
   /** PC: duas páginas do PDF Original lado a lado, quando cabem; o visualizador diz quantas está mostrando. */
@@ -128,6 +130,7 @@ export function DocumentReaderAdapter({
   textGesture,
   onZoneLongPressText,
   desktop = null,
+  keyboard = true,
   onDesktopInput,
   scrollRequest,
   pdfSpread,
@@ -265,6 +268,7 @@ export function DocumentReaderAdapter({
         onLongPressText={onZoneLongPressText ?? onLongPressText}
         onDragText={onDragText}
         desktop={desktop !== null}
+        keyboard={keyboard}
       /> : null}
     </View>
   );

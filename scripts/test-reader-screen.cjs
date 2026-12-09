@@ -28,6 +28,10 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  await report(1,101,true);assert.equal(getDoc().props.epubPage,51);assert.equal(getDoc().props.restoreTargetReady,true);assert.equal(writes.length,0);
  await report(51,101,true);await flushTimers();assert.equal(getDoc().props.initialRestorePending,false);assert.equal(writes.at(-1).pageNumber,51);assert.equal(writes.at(-1).percentage,.5);
  const instance=getDoc();for(let i=0;i<10;i++)await act(async()=>reader.toggleControls());assert.strictEqual(getDoc(),instance);assert.equal(getDoc().props.epubPage,51);
+ // Outra tela aberta por cima do leitor (auditoria 08/12/2026, M1): as teclas ficam com ela; de volta ao leitor, voltam, sem reabrir o livro.
+ const showReader=async focused=>act(async()=>renderer.update(React.createElement(ReaderScreen,{bookId:'reflow',onPositionRestored:id=>restoredPositions.push([id,reader.progress]),focused})));
+ await showReader(false);assert.equal(getDoc().props.keyboard,false,'escondido: as teclas ficam com a tela de cima');assert.strictEqual(getDoc(),instance,'sem reabrir o livro');
+ await showReader(true);assert.equal(getDoc().props.keyboard,true,'de volta ao leitor');assert.strictEqual(getDoc(),instance);assert.equal(getDoc().props.epubPage,51);
  await act(async()=>renderer.root.findByType('ReaderControls').props.onSettings());assert.strictEqual(getDoc(),instance);assert.equal(getDoc().props.epubPage,51);
  await act(async()=>renderer.root.findByType('ReaderControls').props.onBack());assert.deepEqual(navigation,[['dismissTo','/(tabs)/library']],'Leaving the reader pops it off the stack instead of pushing the Library over a mounted reader');navigation.length=0;
  hideReadingCounts=true;await act(async()=>setReader({controlsVisible:true}));assert.equal(renderer.root.findByType('ReaderControls').props.hideReadingCounts,true);assert.strictEqual(getDoc(),instance);assert.equal(getDoc().props.epubPage,51);

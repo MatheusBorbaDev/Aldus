@@ -313,7 +313,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **08/12** — Médios da auditoria, um commit cada. Decisões do dono: textos do M19, aplicar o M31 no servidor (aplicado, ledger `20261208131224`), M13 e M36 (PDF no Android)
-  em fase própria com teste no Redmi, remover a rota do M6. Corrigidos no código: M6, M32, M26, M27, M23, M24, M30, M20, M34, M19, M31, M33, M17, M21, M22, M25, M7, M12, M28, M29, M4, M5, M8, M9, M11, M37, M10, M14, M16, M15. Sem push; NÃO TESTADOS no aparelho.
+  em fase própria com teste no Redmi, remover a rota do M6. Corrigidos no código: M6, M32, M26, M27, M23, M24, M30, M20, M34, M19, M31, M33, M17, M21, M22, M25, M7, M12, M28, M29, M4, M5, M8, M9, M11, M37, M10, M14, M16, M15, M1. Sem push; NÃO TESTADOS no aparelho.
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
   incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. 182/182 críticos, export ok; sem push.

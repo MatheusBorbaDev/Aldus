@@ -53,7 +53,7 @@ const load = require('./community-test-loader.cjs')({
 
   // Fase 3: atalhos do leitor no PC (Espaço/Page Down avançam, Shift+Espaço/Page Up voltam; nada enquanto se digita).
   const listeners = {};
-  global.window = { addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: () => {} };
+  global.window = { addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: (type, fn) => { if (listeners[type] === fn) delete listeners[type]; } };
   const { ReadingTouchZones } = load('src/presentation/components/reader/ReadingTouchZones.tsx');
   const turns = [];
   let zones;
@@ -62,6 +62,14 @@ const load = require('./community-test-loader.cjs')({
   press(' '); press('PageDown'); press('ArrowRight'); press(' ', { shiftKey: true }); press('PageUp'); press('ArrowLeft'); press('Escape');
   press(' ', { target: { closest: () => ({}) } }); press('PageDown', { ctrlKey: true });
   assert.deepEqual(turns, ['next', 'next', 'next', 'prev', 'prev', 'prev', 'controls'], 'Space/PageDown forward, Shift+Space/PageUp back; typing or Ctrl does not turn');
+  await act(async () => zones.unmount());
+  // Outra tela aberta por cima do leitor (auditoria 08/12/2026, M1): as teclas ficam com ela; de volta ao leitor, voltam.
+  const zoneProps = keyboard => ({ onPreviousPage: () => turns.push('prev'), onNextPage: () => turns.push('next'), onToggleControls: () => turns.push('controls'), keyboard });
+  assert.equal(listeners.keydown, undefined, 'sair do leitor tira as teclas');
+  await act(async () => { zones = create(React.createElement(ReadingTouchZones, zoneProps(true))); }); assert.ok(listeners.keydown);
+  await act(async () => zones.update(React.createElement(ReadingTouchZones, zoneProps(false)))); assert.equal(listeners.keydown, undefined, 'escondido: nenhuma tecla do leitor');
+  await act(async () => zones.update(React.createElement(ReadingTouchZones, zoneProps(true)))); turns.length = 0; press('PageDown');
+  assert.deepEqual(turns, ['next'], 'de volta ao leitor, as teclas voltam');
   await act(async () => zones.unmount());
   delete global.window;
 

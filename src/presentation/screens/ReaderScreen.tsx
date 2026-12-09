@@ -109,6 +109,8 @@ interface Props {
   bookId: string;
   /** A posição deste livro foi restaurada e já está no `progress` do leitor (auditoria 08/12/2026, M4): o aviso de posição passa a comparar com ela. */
   onPositionRestored?: (bookId: string) => void;
+  /** false com outra tela aberta por cima do leitor (auditoria 08/12/2026, M1 a M3): o documento fica como está, sem teclas. */
+  focused?: boolean;
 }
 
 /** Abaixo disso, mesmo no PC, cada página ficaria estreita demais para duas colunas confortáveis. */
@@ -118,7 +120,7 @@ export const SPREAD_MIN_WIDTH = 1100;
 const SIDE_PANEL_WIDTH = 340;
 const SHORTCUT_COLORS: Record<string, HighlightColor> = { color1: "yellow", color2: "green", color3: "blue", color4: "pink", color5: "purple" };
 
-export function ReaderScreen({ bookId, onPositionRestored }: Props) {
+export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Props) {
   const renderCount = useRef(0);
   const positionRestored = useRef(onPositionRestored);
   positionRestored.current = onPositionRestored;
@@ -1087,7 +1089,7 @@ export function ReaderScreen({ bookId, onPositionRestored }: Props) {
     || (pdfModeChooserVisible && isPdf) || reflowPreparing || previewOpen;
   const letters = settings.letterShortcuts ?? true;
   const desktopKey = useReaderShortcuts({
-    enabled: desktopReader && bookStatus === "ready" && !windowOpen,
+    enabled: focused && desktopReader && bookStatus === "ready" && !windowOpen,
     context: {
       text: textReader, letters,
       vertical: settings.readingFlow === "scroll" || (isPdf && !isReflowPdf),
@@ -1334,6 +1336,7 @@ export function ReaderScreen({ bookId, onPositionRestored }: Props) {
         onDragText={dragTextTo}
         textGesture={textGesture}
         desktop={desktopInput}
+        keyboard={focused}
         onDesktopInput={handleDesktopInput}
         scrollRequest={scrollRequest}
         pdfSpread={pdfSpread}

@@ -12,11 +12,13 @@ interface Props {
   onDragText?: (x: number, y: number, final: boolean, moved: boolean) => void;
   /** PC (30/11/2026): altura toda, sem cobrir as barras de rolagem; o teclado fica com `useReaderShortcuts`. */
   desktop?: boolean;
+  /** Teclas no site; false com outra tela aberta por cima do leitor (auditoria 08/12/2026, M1). */
+  keyboard?: boolean;
 }
 
 interface TextDrag { offsetX: number; offsetY: number; startX: number; startY: number; moved: boolean; sentAt: number }
 
-export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls, onLongPressText, onDragText, desktop = false }: Props) {
+export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls, onLongPressText, onDragText, desktop = false, keyboard = true }: Props) {
   const layout = useRef<LayoutRectangle | null>(null);
   const drag = useRef<TextDrag | null>(null);
   // Cada zona começa numa fração da largura (30% · 40% · 30%); o ponto vai para o contêiner somando a posição da faixa.
@@ -46,7 +48,7 @@ export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls
   };
   const dragProps = onDragText ? { onTouchMove: dragMove, onTouchEnd: dragEnd, onTouchCancel: dragEnd } : {};
   useEffect(() => {
-    if (desktop || Platform.OS !== "web" || typeof window === "undefined") return;
+    if (!keyboard || desktop || Platform.OS !== "web" || typeof window === "undefined") return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -74,7 +76,7 @@ export function ReadingTouchZones({ onPreviousPage, onNextPage, onToggleControls
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [desktop, onNextPage, onPreviousPage, onToggleControls]);
+  }, [keyboard, desktop, onNextPage, onPreviousPage, onToggleControls]);
 
   return (
     <View style={[styles.overlay, desktop ? styles.desktop : null]} pointerEvents="box-none" onLayout={event => { layout.current = event.nativeEvent.layout; }}>
