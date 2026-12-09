@@ -357,6 +357,25 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
   }
   // Na rolagem, o trecho da âncora vai para o topo da tela (sem deriva ao alternar os modos).
   function topForRect(rect) { return Math.max(0, rect.top + viewport.scrollTop - 8); }
+  // Modo Páginas (auditoria 08/12/2026, M11): a página vem só do deslocamento das colunas. A busca do navegador e um link #id rolavam
+  // o viewport por dentro e desalinhavam as colunas; essa rolagem volta a zero antes de medir.
+  function resetPagedScroll() {
+    if (isScrollFlow()) return;
+    if (viewport.scrollLeft || viewport.scrollTop) { viewport.scrollLeft = 0; viewport.scrollTop = 0; }
+    var root = document.scrollingElement || document.documentElement;
+    if (root && (root.scrollLeft || root.scrollTop)) { root.scrollLeft = 0; root.scrollTop = 0; }
+  }
+  // Destino de um link #id (auditoria 08/12/2026, M11), como o navegador o acharia: o elemento com esse id ou, em livros antigos, a
+  // âncora com esse name. Só dentro do livro.
+  function fragmentTarget(id) {
+    if (!id) return null;
+    var found = document.getElementById(id);
+    if (!found) {
+      var named = document.getElementsByName(id);
+      for (var i = 0; i < named.length && !found; i++) if (named[i].localName === "a") found = named[i];
+    }
+    return found && content.contains(found) ? found : null;
+  }
   function postReader(message) {
     var text = JSON.stringify(message);
     if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) window.ReactNativeWebView.postMessage(text);
@@ -794,6 +813,7 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
     if (!term) return;
     var found = window.find(term, false, false, true, false, false, false);
     if (found) {
+      resetPagedScroll();
       var selection = window.getSelection();
       var rect = selection && selection.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
       var page = rect ? Math.max(1, pageForRect(rect)) : currentPage;
@@ -1080,11 +1100,15 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
     var href = anchor.getAttribute("href") || anchor.getAttribute("xlink:href") || "";
     // Links para fora do livro não navegam o Reader: ele não é um navegador e a página de destino tomaria o lugar da leitura.
     if (href && href.charAt(0) !== "#") { event.preventDefault(); return; }
-    var link = href.indexOf("#epub-chapter-") === 0 ? anchor : null;
-    if (!link) return;
-    var chapter = document.getElementById(href.slice(1));
-    if (!chapter) return;
+    // Capítulo, nota de rodapé ou outro link #id do livro (auditoria 08/12/2026, M11): o leitor vai à página do destino. O salto padrão
+    // do navegador rolava o viewport por dentro e desalinhava as colunas; link sem destino no livro não faz nada.
+    if (!href) return;
     event.preventDefault();
+    var id = href.slice(1);
+    try { id = decodeURIComponent(id); } catch (error) {}
+    var chapter = fragmentTarget(id);
+    if (!chapter) return;
+    resetPagedScroll();
     var rect = chapter.getBoundingClientRect();
     // Rolagem (auditoria 08/12/2026, M9): o capítulo vai para o topo da tela. Antes, a conta por colunas do modo Páginas deixava a
     // leitura onde estava.

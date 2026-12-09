@@ -289,6 +289,26 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
    anchor.remove();target.removeAttribute('id');window.updateFlow({flow:'paged'});await sleep(500);return {top,scrollTop,H};})()`);
   assert.ok(link.scrollTop>link.H&&Math.abs(link.top)<link.H*0.2,'the chapter is at the top of the screen: '+JSON.stringify(link));
   console.log('PASS chapter link in Rolagem goes to the chapter (M9)',JSON.stringify(link));
+  // Search and footnotes in Páginas (audit 08/12/2026, M11): the page comes from the column offset only; the viewport keeps no inner
+  // scroll, so the found text and the note are on the page shown. A note marked the old way (<a name>) is found too. The search runs with
+  // selectable text, as in Leitura Livre: with the EPUB's text not selectable, Chromium finds without selecting (separate defect, M37).
+  const paged=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');
+   const inside=r=>{const b=v.getBoundingClientRect();return !!r&&r.width>0&&r.left>=b.left-1&&r.right<=b.right+1;};
+   const select=document.createElement('style');select.textContent='html.m11-select, html.m11-select body { user-select: text !important; -webkit-user-select: text !important; }';document.head.appendChild(select);document.documentElement.classList.add('m11-select');
+   window.goToPage(2);await sleep(300);window.searchText('Parágrafo 150.');await sleep(500);const sel=getSelection();
+   const found={text:String(sel).trim(),scroll:[v.scrollLeft,v.scrollTop],page:pages().at(-1).pageNumber,visible:sel.rangeCount?inside(sel.getRangeAt(0).getBoundingClientRect()):null};sel.removeAllRanges();document.documentElement.classList.remove('m11-select');select.remove();
+   const ps=document.querySelectorAll('#reader-content p'),note=ps[200],anchor=document.createElement('a');note.id='m11-note';anchor.href='#m11-note';anchor.textContent='1';
+   window.goToPage(1);await sleep(300);ps[0].prepend(anchor);anchor.click();await sleep(500);
+   const footnote={scroll:[v.scrollLeft,v.scrollTop],page:pages().at(-1).pageNumber,visible:inside(note.getClientRects()[0])};anchor.remove();note.removeAttribute('id');
+   const old=ps[120],named=document.createElement('a'),back=document.createElement('a');named.setAttribute('name','m11-old');old.prepend(named);back.href='#m11-old';back.textContent='2';
+   window.goToPage(1);await sleep(300);ps[0].prepend(back);back.click();await sleep(500);
+   const legacy={scroll:[v.scrollLeft,v.scrollTop],page:pages().at(-1).pageNumber,visible:inside(old.getClientRects()[0])};back.remove();named.remove();
+   window.goToPage(1);await sleep(300);return {found,footnote,legacy};})()`);
+  assert.equal(paged.found.text,'Parágrafo 150.','the search selects the passage '+JSON.stringify(paged));assert.ok(paged.found.page>2,'and turns to its page '+JSON.stringify(paged));
+  assert.deepEqual(paged.found.scroll,[0,0],'search leaves no inner scroll '+JSON.stringify(paged));assert.equal(paged.found.visible,true,'the found text is on the page shown '+JSON.stringify(paged));
+  assert.deepEqual(paged.footnote.scroll,[0,0],'a #id link leaves no inner scroll '+JSON.stringify(paged));assert.ok(paged.footnote.page>1&&paged.footnote.visible,'the note is on the page shown '+JSON.stringify(paged));
+  assert.deepEqual(paged.legacy.scroll,[0,0],'an <a name> link leaves no inner scroll '+JSON.stringify(paged));assert.ok(paged.legacy.page>1&&paged.legacy.visible,'the <a name> note is on the page shown '+JSON.stringify(paged));
+  console.log('PASS search and footnotes in Páginas keep the columns aligned (M11)',JSON.stringify(paged));
   // Back to the trecho the typography check expects. By the trecho, not the page number: the scroll pass loaded images that were
   // offscreen in the paged layout, which can move later pages (the app follows the anchor, so readers are not affected).
   await evaluate(`new Promise(resolve=>{window.readerStudy({type:'studyNavigate',id:98,anchor:${JSON.stringify(before.anchor)}});requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)));})`);
