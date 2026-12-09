@@ -93,7 +93,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Tempo por página e para terminar (rodapé) | `dom/reader/readingPace.ts` | `src/presentation/hooks/useChapterTimeLeft.ts`, `comp/BottomFooter.tsx` | reading-pace |
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Mensagens de PDF com senha ou danificado (03/12, PDF WEB 04) | `dom/reader/pdfFailure.ts` | usado por `PdfPageViewer.web.tsx`, `PdfReflowProcessor.web.tsx` e `ReaderScreen.tsx` (volta ao Original) | pdf-failure |
-| Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
+| Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`); chegar ao fim ou reabrir já no fim grava “Concluído” (`finishedBookRecord`, `UpdateReadingProgressUseCase`, `OpenBookUseCase`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
 | Escolas, etapas 2 a 8 (03–04/12): turmas, livros, painel do professor, decks, campeonatos | `app/schools/index.tsx`, `app/schools/class/[id].tsx`, `app/schools/championship/[id].tsx`, `app/schools/about.tsx`; peças em `components/schools/SchoolUi.tsx` (apagar só depois do aviso: `SchoolConfirmButton`); chave `SCHOOL_CLASSES_ENABLED` | `dom/schools/classes.ts`, `data/schools/SchoolClassRepository.ts` (arquivos apagados pela API do Storage; no Android o arquivo do professor sobe do aparelho em envio binário), `services/classBookImport{,.native}.ts`; migrations `20261203190000_school_classes.sql` (bucket `aldus-school-files`) e `20261208120000_school_report_progress.sql` (o painel lê a posição do item `progress`) | school-classes, school-classes-ui, school-upload |
@@ -180,8 +180,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 7. Pendências
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
   (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios
-  corrigidos no código em 08 e 09/12, um commit cada (sem push; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M18 e
-  M35, que esperam decisão do dono, e M13 e M36 (PDF no Android), que ficam para uma fase própria que termina com teste no Redmi (decisão do
+  corrigidos no código em 08 e 09/12, um commit cada (sem push; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M35 (aviso para
+  recarregar o site, decidido pelo dono em 09/12), e M13 e M36 (PDF no Android), que ficam para uma fase própria que termina com teste no Redmi (decisão do
   dono). Baixos esperam a vez; recomendado tratar os do Estudo (B2, B15, B38, B39, B41) antes de publicar a fase 3.
 
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
@@ -313,9 +313,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **08–09/12** — Médios da auditoria, um commit cada (o commit de cada um está no `BUGS_ATUAIS.md`): 33 corrigidos no código, com o
+- **08–09/12** — Médios da auditoria, um commit cada (o commit de cada um está no `BUGS_ATUAIS.md`): 34 corrigidos no código, com o
   M37 (busca no EPUB), achado ao corrigir o M11; sem push e NÃO TESTADOS no aparelho. Decisões do dono: textos do M19, M31 aplicado no servidor
-  (ledger `20261208131224`), rota do M6 removida, M13 e M36 em fase própria com teste no Redmi; M18 e M35 esperam decisão. 186/186 críticos, export ok.
+  (ledger `20261208131224`), rota do M6 removida, M13 e M36 em fase própria com teste no Redmi; M18 e M35 decididos em 09/12. 186/186 críticos, export ok.
 - **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
   `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
   incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. 182/182 críticos, export ok; sem push.

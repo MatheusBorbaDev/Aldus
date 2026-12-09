@@ -108,6 +108,18 @@ export function stampCompletion(next: BookOrganization, previous: BookOrganizati
   return kept ? { ...rest, completedAt: kept } : rest;
 }
 
+/**
+ * Livro terminado (auditoria 08/12/2026, M18; decisão do dono em 09/12/2026): passa a "Concluído", uma vez só, para a data da meta do
+ * ano não mudar nem sumir quando ele é reaberto. `completedAt`: omitida, o repositório grava a de agora (chegou ao fim agora); número, a
+ * data já conhecida; `null`, concluído em data que não se sabe. Devolve o registro a gravar, ou null quando o livro já está concluído.
+ */
+export function finishedBookRecord(bookId: string, record: BookOrganization | undefined, completedAt: number | null | undefined, now: number): BookOrganization | null {
+  if (record?.readingStatus === "completed") return null;
+  const base: BookOrganization = record ?? { bookId, favorite: false, collections: [], tags: [], series: "", volume: null, readingStatus: null, revision: 0, updatedAt: 0 };
+  const next = parseOrganizationRecord({ ...base, readingStatus: "completed", completedAt: typeof completedAt === "number" ? completedAt : undefined, updatedAt: now, revision: base.revision + 1 });
+  return completedAt === null ? { ...next, completedAt: null } : next;
+}
+
 export function parseOrganizationBackup(text: string): OrganizationRecords {
   if (text.length > 20_000_000) throw new Error("O backup de organização excede 20 MB.");
   let data: any;

@@ -1,6 +1,7 @@
 // Meta do ano e sequência de dias (03/12/2026, pedido do dono, grátis): só dados medidos ou marcados. A sequência conta dias com sessão
 // medida; a meta conta livros concluídos com data conhecida (data gravada ao marcar "Concluído" ou fim da última sessão); sem data, à parte.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const React = require('../.expo/auth-test-tools/node_modules/react');
 const { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -62,6 +63,65 @@ assert.throws(() => org.parseOrganizationRecord(record('x', { readingStatus: 'co
   assert.equal('completedAt' in stored.p, false); assert.equal(stored.q.completedAt, 999);
   Date.now = realNow;
 
+  // Livro terminado (auditoria 08/12/2026, M18; decisão do dono em 09/12): "Concluído" gravado, uma vez só. Antes, a data da meta vinha
+  // sempre da última sessão: reabrir o livro levava a data para o dia da nova leitura (às vezes outro ano), e voltar algumas páginas
+  // tirava o livro da meta.
+  const { OpenBookUseCase } = plain('src/domain/usecases/OpenBookUseCase.ts');
+  const { UpdateReadingProgressUseCase } = plain('src/domain/usecases/UpdateReadingProgressUseCase.ts');
+  assert.equal(goal.lastSessionEndOf([session('a', 'x', at(2025, 12, 1)), session('b', 'x', at(2025, 12, 20)), session('c', 'y', at(2026, 1, 2))], 'x'), at(2025, 12, 20) + 600000);
+  assert.equal(goal.lastSessionEndOf([session('c', 'y', at(2026, 1, 2))], 'x'), undefined);
+  {
+    const kept = {}, shelf = new Set(['fim', 'antigo', 'sem-sessao', 'escolhido', 'relendo', 'meio', 'falha']);
+    const orgStorage = { list: async () => ({ ...kept }), save: async value => { kept[value.bookId] = value; }, saveMany: async () => { throw new Error('não usado'); } };
+    const organization = new AccountOrganizationRepository(orgStorage, { scope, findById: async id => shelf.has(id) ? { id } : null, listActive: async () => [...shelf].map(id => ({ id })) });
+    const saved = new Map(), progressRepo = { findByBookId: async id => saved.get(id) ?? null, save: async value => { saved.set(value.bookId, value); } };
+    const update = new UpdateReadingProgressUseCase(progressRepo, organization);
+    const write = (bookId, percentage) => update.execute({ bookId, currentChapterId: null, percentage, pageNumber: 1 });
+
+    // Chegou ao fim lendo: "Concluído" com a data do dia. Continuar no fim, voltar páginas ou chegar ao fim de novo não muda a data.
+    Date.now = () => at(2026, 3, 10); await write('fim', 0.6); assert.equal(kept.fim, undefined, 'no meio, nada muda');
+    await write('fim', 1); assert.deepEqual([kept.fim.readingStatus, kept.fim.completedAt, kept.fim.revision], ['completed', at(2026, 3, 10), 1]);
+    Date.now = () => at(2027, 1, 2); await write('fim', 1); await write('fim', 0.3); await write('fim', 1);
+    assert.equal(kept.fim.completedAt, at(2026, 3, 10), 'uma vez só');
+    assert.equal(org.inferredReadingStatus(book('fim', 0.3), kept.fim), 'completed', 'voltar páginas não tira o livro da meta');
+
+    // Estado escolhido pela pessoa: reabrir já no fim não troca a escolha (releitura marcada como "Lendo"); chegar ao fim vindo de antes, sim.
+    kept.escolhido = record('escolhido', { readingStatus: 'reading', favorite: true, collections: ['Clássicos'], revision: 4 }); saved.set('escolhido', { bookId: 'escolhido', percentage: 1 });
+    await write('escolhido', 1); assert.equal(kept.escolhido.readingStatus, 'reading', 'já estava no fim');
+    await write('escolhido', 0.2); await write('escolhido', 1);
+    assert.deepEqual([kept.escolhido.readingStatus, kept.escolhido.completedAt, kept.escolhido.favorite, kept.escolhido.collections, kept.escolhido.revision], ['completed', at(2027, 1, 2), true, ['Clássicos'], 5]);
+
+    // Reaberto já no fim, sem estado escolhido: guarda o fim da última sessão de antes de reabrir; sem sessão, fica concluído sem data.
+    const ends = { antigo: at(2025, 12, 20) }, asked = [];
+    const open = new OpenBookUseCase({ findById: async id => book(id, 0) }, { listByBookId: async () => [] }, progressRepo, organization, undefined, undefined, async id => { asked.push(id); return ends[id]; });
+    saved.set('antigo', { bookId: 'antigo', percentage: 1 }); saved.set('sem-sessao', { bookId: 'sem-sessao', percentage: 1 }); saved.set('meio', { bookId: 'meio', percentage: 0.5 });
+    Date.now = () => at(2026, 1, 5);
+    assert.equal((await open.execute('antigo')).progress.percentage, 1);
+    assert.deepEqual([kept.antigo.readingStatus, kept.antigo.completedAt], ['completed', at(2025, 12, 20)]);
+    await write('antigo', 1); await write('antigo', 0.4);
+    const relido = [session('s0', 'antigo', at(2025, 12, 20) - 600000), session('s9', 'antigo', at(2026, 1, 5))];
+    assert.deepEqual(goal.goalProgress([book('antigo', 0.4)], { antigo: kept.antigo }, relido, 2025), { done: 1, undated: 0 }, 'a data fica em 2025');
+    assert.deepEqual(goal.goalProgress([book('antigo', 0.4)], { antigo: kept.antigo }, relido, 2026), { done: 0, undated: 0 }, 'e não vai para 2026');
+    await open.execute('sem-sessao'); assert.equal(kept['sem-sessao'].readingStatus, 'completed'); assert.equal('completedAt' in kept['sem-sessao'], false, 'sem sessão, sem data inventada');
+    await open.execute('meio'); assert.equal(kept.meio, undefined, 'livro no meio não muda');
+    kept.relendo = record('relendo', { readingStatus: 'reading', revision: 2 }); saved.set('relendo', { bookId: 'relendo', percentage: 1 });
+    const before = asked.length; await open.execute('antigo'); await open.execute('relendo');
+    assert.equal(asked.length, before, 'já concluído ou com estado escolhido: nem procura a sessão'); assert.equal(kept.relendo.revision, 2, 'a escolha fica');
+
+    // Falhas: abrir o livro e gravar o progresso vêm primeiro.
+    const failing = new OpenBookUseCase({ findById: async id => book(id, 1) }, { listByBookId: async () => [] }, { findByBookId: async () => null }, organization, undefined, undefined, async () => { throw new Error('sessões ilegíveis'); });
+    assert.ok(await failing.execute('falha')); assert.equal(kept.falha, undefined, 'sem a última sessão, não grava');
+    const refused = new UpdateReadingProgressUseCase(progressRepo, { list: async () => ({}), save: async () => { throw new Error('conta trocada'); } });
+    await refused.execute({ bookId: 'quebra', currentChapterId: null, percentage: 1, pageNumber: 9 }); assert.equal(saved.get('quebra').pageNumber, 9);
+    const unread = new UpdateReadingProgressUseCase({ findByBookId: async () => { throw new Error('ilegível'); }, save: async value => { saved.set(value.bookId, value); } }, organization);
+    await unread.execute({ bookId: 'falha', currentChapterId: null, percentage: 1, pageNumber: 3 }); assert.equal(saved.get('falha').pageNumber, 3); assert.equal(kept.falha, undefined, 'sem o progresso de antes, não marca');
+    Date.now = realNow;
+  }
+  // O app liga as duas pontas: a última sessão vem da conta, e o progresso grava pela organização da conta.
+  const composition = fs.readFileSync('src/presentation/services/dependencies.ts', 'utf8');
+  assert.match(composition, /markPositionSeen\(id\)\.catch\(\(\)=>undefined\), bookLastSessionEnd\)/);
+  assert.match(composition, /new UpdateReadingProgressUseCase\(readingProgressRepository, libraryOrganization\)/);
+
   // Meta guardada por conta.
   const kv = new Map(); const goals = new ReadingGoalStore({ getItem: async k => kv.get(k) ?? null, setItem: async (k, v) => { kv.set(k, v); }, removeItem: async k => { kv.delete(k); } });
   await goals.set('A', { year: 2026, books: 12 }); assert.deepEqual(await goals.get('A'), { year: 2026, books: 12 }); assert.equal(await goals.get('B'), null, 'conta B não vê a meta de A');
@@ -102,5 +162,5 @@ assert.throws(() => org.parseOrganizationRecord(record('x', { readingStatus: 'co
   saved = { year: 2025, books: 5 }; await act(async () => tree.unmount()); await act(async () => { tree = create(React.createElement(ReadingGoalCard)); }); await flush();
   assert.match(text(), /Defina quantos livros quer ler em 2026/, 'meta de outro ano não vale para este');
   await act(async () => tree.unmount()); Date.now = realNow;
-  console.log('PASS reading goal: sequência de dias medidos (hoje ou ontem), meta do ano só com livros de data conhecida (marcada ou última sessão), sem data à parte, ritmo por mês, data de conclusão gravada/mantida/removida no repositório, meta por conta, cartão no diário. Sem aparelho.');
+  console.log('PASS reading goal: sequência de dias medidos (hoje ou ontem), meta do ano só com livros de data conhecida (marcada ou última sessão), sem data à parte, ritmo por mês, data de conclusão gravada/mantida/removida no repositório, "Concluído" ao chegar ao fim e ao reabrir já no fim, uma vez só (M18), meta por conta, cartão no diário. Sem aparelho.');
 })().catch(error => { console.error(error); process.exit(1); });

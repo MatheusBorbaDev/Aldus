@@ -28,12 +28,20 @@ export function readingStreak(sessions: ReadingSessionRecord[], now: number): nu
 
 /**
  * Quando o livro foi concluído: a data gravada ao marcar "Concluído"; sem ela, o fim da última sessão medida do livro.
- * Sem nenhuma das duas, null (não se inventa uma data).
+ * Sem nenhuma das duas, null (não se inventa uma data). Desde a auditoria 08/12/2026 (M18), chegar ao fim ou reabrir o livro já no fim
+ * grava a data (`finishedBookRecord`); a última sessão só vale para o livro concluído que não foi reaberto desde então.
  */
 export function completionTime(book: LibraryBook, record: BookOrganization | undefined, lastSessionEnd: number | undefined): number | null {
   if (inferredReadingStatus(book, record) !== "completed") return null;
   if (record?.completedAt) return record.completedAt;
   return lastSessionEnd ?? null;
+}
+
+/** Fim da última sessão medida do livro, a mesma que a meta usa (auditoria 08/12/2026, M18); undefined sem sessão. */
+export function lastSessionEndOf(sessions: ReadingSessionRecord[], bookId: string): number | undefined {
+  let end: number | undefined;
+  for (const session of sessions) if (session.bookId === bookId && (end === undefined || session.endedAt > end)) end = session.endedAt;
+  return end;
 }
 
 export interface GoalProgress { done: number; undated: number }
