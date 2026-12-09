@@ -18,6 +18,10 @@ assert.match(html, /if \(isScrollFlow\(\)\) \{ scrollTargetTop = topForRect\(rec
 assert.match(html, /if \(found\) \{\s*resetPagedScroll\(\);/, 'search resets the inner scroll');
 assert.match(html, /var chapter = fragmentTarget\(id\);\s*if \(!chapter\) return;\s*resetPagedScroll\(\);/, '#id links go through the reader');
 assert.match(html, /var named = document\.getElementsByName\(id\);/, 'old <a name> notes are found too');
+// Busca no EPUB (auditoria 08/12/2026, M37): só durante a busca o texto aceita seleção; provado no Chromium (test:reader:browser).
+assert.match(html, /html\.reader-searching, html\.reader-searching body, html\.reader-searching #reader-content, html\.reader-searching #reader-content \* \{\s*user-select: text !important;/, 'search can select the text');
+assert.match(html, /root\.classList\.add\("reader-searching"\);\s*try \{\s*found = window\.find\(term/, 'only while searching');
+assert.match(html, /\} finally \{\s*root\.classList\.remove\("reader-searching"\);\s*\}/, 'and not selectable again afterwards');
 // Generated script must still parse.
 const scripts = [...html.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)].map(x => x[1]); assert.ok(scripts.length);
 for (const code of scripts) new Function(code);

@@ -15,8 +15,9 @@ const html = options => createEpubReaderDocument(chapters, options).replace(/\r\
 // 08/12/2026: de novo para o M8 da auditoria (só `scrollCurrentPage`: o fim da rolagem é a última página; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
 // 08/12/2026: M9 (só o link de capítulo na Rolagem, que leva o capítulo ao topo da tela; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
 // 09/12/2026: M11 (só `resetPagedScroll` e `fragmentTarget`: busca e links #id sem rolagem interna no modo Páginas; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
-assert.equal(hash(html(base)), '9743d0f911876b6919e47198950f92d6c07d1b32869708704494112102347e6b', 'the Android document is the same, byte by byte');
-assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), 'c42818b070d2f19faffdd64014a77f66af37da4ec97bb3733e2b430248b39310', 'with every option too');
+// 09/12/2026: M37 (só a classe `reader-searching`: o texto aceita seleção durante a busca; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
+assert.equal(hash(html(base)), 'd96ec1f073d6c439f809bc48f14220f6c0b1a658ad7069d49a25e2241b784b5a', 'the Android document is the same, byte by byte');
+assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), '36f0cfc724ee70b4afb228c688be9514476f0fe1c66f04e9f6b28741132b8d45', 'with every option too');
 assert.ok(!/desktop(?:Input|On|Wheel|Scroll)|reader-desktop|createWheelTurner/.test(html(base)), 'nothing of the PC reaches Android');
 assert.ok(!/desktopInput|\bspread\b/.test(require('node:fs').readFileSync('src/presentation/components/EpubPageViewer.native.tsx', 'utf8')), 'the Android viewer never asks for it');
 const web = html({ ...base, desktopInput: true }); assert.match(web, /updateDesktop/); assert.match(web, /html\.reader-desktop/);

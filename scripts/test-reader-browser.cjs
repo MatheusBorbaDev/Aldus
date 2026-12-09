@@ -291,7 +291,7 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   console.log('PASS chapter link in Rolagem goes to the chapter (M9)',JSON.stringify(link));
   // Search and footnotes in Páginas (audit 08/12/2026, M11): the page comes from the column offset only; the viewport keeps no inner
   // scroll, so the found text and the note are on the page shown. A note marked the old way (<a name>) is found too. The search runs with
-  // selectable text, as in Leitura Livre: with the EPUB's text not selectable, Chromium finds without selecting (separate defect, M37).
+  // selectable text, as in Leitura Livre; the EPUB's text, not selectable, is the M37 check below.
   const paged=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');
    const inside=r=>{const b=v.getBoundingClientRect();return !!r&&r.width>0&&r.left>=b.left-1&&r.right<=b.right+1;};
    const select=document.createElement('style');select.textContent='html.m11-select, html.m11-select body { user-select: text !important; -webkit-user-select: text !important; }';document.head.appendChild(select);document.documentElement.classList.add('m11-select');
@@ -309,6 +309,23 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   assert.deepEqual(paged.footnote.scroll,[0,0],'a #id link leaves no inner scroll '+JSON.stringify(paged));assert.ok(paged.footnote.page>1&&paged.footnote.visible,'the note is on the page shown '+JSON.stringify(paged));
   assert.deepEqual(paged.legacy.scroll,[0,0],'an <a name> link leaves no inner scroll '+JSON.stringify(paged));assert.ok(paged.legacy.page>1&&paged.legacy.visible,'the <a name> note is on the page shown '+JSON.stringify(paged));
   console.log('PASS search and footnotes in Páginas keep the columns aligned (M11)',JSON.stringify(paged));
+  // Search in the EPUB (audit 08/12/2026, M37): its text is not selectable, and Chromium found the passage without selecting it, so the
+  // reader stayed on the page saying it had found it. The search now turns to the passage, searching again goes on to the next one, and
+  // the text is not selectable again afterwards.
+  const epubSearch=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');
+   const inside=r=>{const b=v.getBoundingClientRect();return !!r&&r.width>0&&r.left>=b.left-1&&r.right<=b.right+1;},style=()=>{const s=getComputedStyle(document.body);return s.getPropertyValue('user-select')||s.getPropertyValue('-webkit-user-select');};
+   const look=async()=>{window.searchText('Parágrafo 15');await sleep(500);const sel=getSelection(),r=sel.rangeCount?sel.getRangeAt(0):null,p=r&&r.startContainer.parentElement.closest('p');
+    return {found:messages.filter(m=>m.type==='searchResult').at(-1).found,page:pages().at(-1).pageNumber,paragraph:p?p.textContent.slice(0,14):null,visible:r?inside(r.getBoundingClientRect()):null};};
+   const before=style();getSelection().removeAllRanges();window.goToPage(1);await sleep(300);const first=await look(),second=await look();
+   const after=style(),searching=document.documentElement.classList.contains('reader-searching');getSelection().removeAllRanges();window.goToPage(1);await sleep(300);
+   return {first,second,before,after,searching};})()`);
+  assert.equal(epubSearch.before,'none','the fixture is an EPUB: text not selectable '+JSON.stringify(epubSearch));
+  assert.deepEqual([epubSearch.first.found,epubSearch.first.paragraph,epubSearch.first.visible],[true,'Parágrafo 15. ',true],'the search turns to the passage '+JSON.stringify(epubSearch));
+  assert.ok(epubSearch.first.page>1,'on its page '+JSON.stringify(epubSearch));
+  assert.deepEqual([epubSearch.second.paragraph,epubSearch.second.visible],['Parágrafo 150.',true],'searching again goes on to the next one '+JSON.stringify(epubSearch));
+  assert.ok(epubSearch.second.page>epubSearch.first.page,'further in the book '+JSON.stringify(epubSearch));
+  assert.deepEqual([epubSearch.after,epubSearch.searching],['none',false],'and the text is not selectable again '+JSON.stringify(epubSearch));
+  console.log('PASS search in the EPUB turns to the passage and goes on to the next one (M37)',JSON.stringify(epubSearch));
   // Back to the trecho the typography check expects. By the trecho, not the page number: the scroll pass loaded images that were
   // offscreen in the paged layout, which can move later pages (the app follows the anchor, so readers are not affected).
   await evaluate(`new Promise(resolve=>{window.readerStudy({type:'studyNavigate',id:98,anchor:${JSON.stringify(before.anchor)}});requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)));})`);

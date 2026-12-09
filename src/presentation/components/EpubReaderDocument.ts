@@ -94,6 +94,11 @@ export function createEpubReaderDocument(chapters: StoredChapter[], options: Rea
     color: ${safeTextColor} !important;
     touch-action: pan-y;
   }
+  /* Busca no livro (auditoria 08/12/2026, M37): só durante a busca o texto aceita seleção, para o navegador marcar o trecho achado. */
+  html.reader-searching, html.reader-searching body, html.reader-searching #reader-content, html.reader-searching #reader-content * {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
   #reader-viewport {
     position: absolute !important;
     top: 0 !important;
@@ -811,11 +816,22 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
   window.searchText = function(query) {
     var term = String(query || "").trim();
     if (!term) return;
-    var found = window.find(term, false, false, true, false, false, false);
+    // Texto que não se seleciona, como o do EPUB (auditoria 08/12/2026, M37): o Chromium achava o trecho sem selecioná-lo, e o leitor
+    // ficava na mesma página dizendo que achou. Durante a busca o texto aceita seleção; o trecho achado continua selecionado, e a
+    // busca seguinte segue dele.
+    var root = document.documentElement, found = false, rect = null;
+    root.classList.add("reader-searching");
+    try {
+      found = window.find(term, false, false, true, false, false, false);
+      if (found) {
+        resetPagedScroll();
+        var selection = window.getSelection();
+        rect = selection && selection.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
+      }
+    } finally {
+      root.classList.remove("reader-searching");
+    }
     if (found) {
-      resetPagedScroll();
-      var selection = window.getSelection();
-      var rect = selection && selection.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
       var page = rect ? Math.max(1, pageForRect(rect)) : currentPage;
       if (rect && isScrollFlow()) scrollTargetTop = topForRect(rect);
       window.goToPage(page);
