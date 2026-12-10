@@ -35,6 +35,13 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
   await assert.rejects(() => repo.get(), e => !e.message.includes('SECRET_CANARY') && /conta/.test(e.message));
   global.fetch = async () => Response.json({ code: 'PGRST202' }, { status: 404 });
   await assert.rejects(() => repo.get(), /não está disponível/);
+  // B40 (auditoria 08/12/2026): sem rede e resposta que não é JSON, avisos em português, nunca a mensagem da plataforma.
+  global.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(() => repo.get(), error => error.message === 'Sem conexão com o servidor da batalha. Consulte a partida quando a rede voltar.');
+  global.fetch = async () => new Response('<html>Bad gateway</html>', { status: 502 });
+  await assert.rejects(() => repo.get(), error => /^Não foi possível concluir a operação/.test(error.message) && !/Unexpected|JSON/.test(error.message));
+  global.fetch = async () => new Response('não é json', { status: 200 });
+  await assert.rejects(() => repo.get(), /Resposta da batalha inválida/);
   scope.set(null); await assert.rejects(() => repo.get(), /Entre/);
   console.log('PASS battle client: frozen JWT across upload/join, A/B/ABA and ignored-abort response rejection, owner validation and sanitized errors. No remote multiplayer claim.');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => { global.fetch = oldFetch; });

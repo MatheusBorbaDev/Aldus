@@ -28,9 +28,22 @@ export class RemoteFlashcardBattleRepository {
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
       const unsubscribe = libraryAccountScope.subscribe(() => controller.abort());
       try {
-        const response = await withAbort(fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/flashcard_battle`,
-          { method: "POST", headers, body: JSON.stringify({ action, payload }), signal: controller.signal }), controller.signal);
-        const result = await withAbort(response.json(), controller.signal);
+        // Rede, tempo esgotado e resposta que não é JSON viram avisos em português (auditoria 08/12/2026, B40); antes apareciam
+        // "Failed to fetch", "Aborted" ou "Unexpected token". Troca de conta continua a recusa da conta (scope.check).
+        const unreachable = () => {
+          scope.check();
+          return new Error(controller.signal.aborted
+            ? "O servidor da batalha não respondeu a tempo. Consulte a partida antes de tentar novamente."
+            : "Sem conexão com o servidor da batalha. Consulte a partida quando a rede voltar.");
+        };
+        let response: Response;
+        try {
+          response = await withAbort(fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/flashcard_battle`,
+            { method: "POST", headers, body: JSON.stringify({ action, payload }), signal: controller.signal }), controller.signal);
+        } catch { throw unreachable(); }
+        let result: any;
+        try { result = await withAbort(response.json(), controller.signal); }
+        catch { if (controller.signal.aborted) throw unreachable(); result = null; }
         scope.check();
         if (!response.ok) {
           if (["PGRST202", "42883"].includes(result?.code)) throw new Error("A batalha ainda não está disponível no servidor. Tente novamente após a habilitação pelo administrador.");
