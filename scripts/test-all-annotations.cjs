@@ -73,6 +73,10 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
   await act(async () => open.props.onPress()); assert.deepEqual(navigations.at(-1), { pathname: '/reader/[bookId]', params: { bookId: 'b1' } });
   await act(async () => tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === 'Exportar grifos e notas de todos os livros').props.onPress());
   assert.equal(tree.root.findByType('HighlightExportModal').props.bookId, null, 'exports every book');
+  // B17: voltar do livro (a tela recebe o foco de novo) mostra o grifo feito lá.
+  library.A.highlights.b1.push(hl('h9', 'b1', 'Grifo feito agora', 9));
+  await act(async () => { for (const callback of [...focusCallbacks]) callback(); }); await flush(); assert.match(text(), /Grifo feito agora/, 'B17: relê ao voltar');
+  library.A.highlights.b1.pop();
   const search = tree.root.findByType('TextInput'); await act(async () => search.props.onChangeText('batata')); assert.match(text(), /Nenhuma anotação corresponde/);
   await act(async () => tree.unmount());
   account = 'B'; await act(async () => { tree = create(React.createElement(AllAnnotationsScreen)); }); await flush();

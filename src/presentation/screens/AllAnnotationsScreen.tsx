@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { AppText, Button, Chip, ChipRow, EmptyState, Screen, ScreenHeader, SearchField } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -50,7 +50,8 @@ export function AllAnnotationsScreen() {
       if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível carregar as anotações.");
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  // Voltar do livro reabre a tela: relê grifos e marcadores (auditoria 08/12/2026, B17).
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const visible = items ? filterAnnotations(items, query, filter) : [];
   return (
