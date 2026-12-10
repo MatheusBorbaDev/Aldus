@@ -52,6 +52,9 @@ function setup(ids = ['a', 'b', 'c']) {
     // Deleting a collection never deletes a book or the other collections.
     await s.create('Outra', ['a']); assert.equal(await s.remove('VAZIA'), 3);
     assert.deepEqual([await s.of('a'), await s.of('b'), Object.keys(await s.repository.list()).sort()], [['Outra'], [], ['a', 'b', 'c']]);
+    // B24 (auditoria 08/12/2026): outro nome que só muda maiúsculas ou acento reúne na coleção que já existe, sem duplicata.
+    await s.create('Poesia', ['b']); await s.rename('Outra', '  POÉSIA '); assert.deepEqual([await s.of('a'), await s.of('b')], [['Poesia'], ['Poesia']]);
+    await s.rename('Poesia', 'poesia'); assert.deepEqual(await s.of('a'), ['poesia'], 'a própria coleção pode mudar só a caixa'); await s.remove('poesia'); await s.create('Outra', ['a']);
     await s.create('Só nome'); assert.equal(await s.remove('Só nome'), 0); assert.deepEqual(await s.empty.list(), []);
     // The existing bulk action and the editor agree on the same collection.
     await s.bulk.organizeLibrarySelection(s.repository, ['b'], { kind: 'add-collection', name: 'Outra' }); await s.edit('Outra', { remove: ['a'] }); assert.deepEqual(await s.of('b'), ['Outra']);

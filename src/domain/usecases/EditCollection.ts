@@ -43,10 +43,17 @@ export async function editCollection(repository: LibraryOrganizationRepository, 
   return name;
 }
 
-/** Com livros, usa a mudança de nome de sempre (um nome que já existe reúne as duas); vazia, muda só o nome guardado neste aparelho. */
+/**
+ * Com livros, usa a mudança de nome de sempre (um nome que já existe reúne as duas); vazia, muda só o nome guardado neste aparelho.
+ * "Já existe" ignora maiúsculas e acentos, como ao criar (auditoria 08/12/2026, B24): "poesia" vira a coleção "Poesia" que já
+ * existe, em vez de uma segunda. Mudar só a caixa ou o acento da própria coleção continua valendo.
+ */
 export async function renameCollection(repository: LibraryOrganizationRepository, empty: EmptyCollections, from: string, to: string, check: () => void): Promise<number> {
-  const name = cleanCollectionName(to);
-  const members = membersOf(await repository.list(), from); check();
+  const typed = cleanCollectionName(to);
+  const current = await repository.list(), vacant = await empty.list(); check();
+  const existing = allCollections(Object.values(current).flatMap(record => record.collections), vacant).find(other => other !== from && sameCollectionName(other, typed));
+  const name = existing ?? typed;
+  const members = membersOf(current, from);
   const changed = members.length ? await organizeLibrarySelection(repository, members, { kind: "rename-collection", name: from, replacement: name }, check) : 0;
   const target = membersOf(await repository.list(), name); check();
   await empty.change(target.length ? { remove: [from, name] } : { add: name, remove: [from] });
