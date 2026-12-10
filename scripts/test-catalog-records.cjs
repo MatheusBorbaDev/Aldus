@@ -86,7 +86,7 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
     Chip: props => h('Pressable', { ...props, accessibilityLabel: props.label, accessibilityState: { selected: props.selected } }, props.label),
     EmptyState: ({ title, description, children }) => h('Empty', null, title, ' ', description, children),
   };
-  const opened = [];
+  const opened = [], focusCallbacks = new Set();
   const load = require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Image: 'Image', Modal: ({ children }) => h('Modal', null, children), Linking: { openURL: async url => opened.push(url) }, StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } },
@@ -95,7 +95,8 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
     '@/src/presentation/services/dependencies': { appDependencies: { bookRepository: { listActive: async () => library, findById: async id => library.find(book => book.id === id) ?? null, save: async book => { saved.push(book); library = [...library.filter(item => item.id !== book.id), book]; } } }, libraryOrganization: { save: async value => organized.push(value), list: async () => organizationRecords } },
     '@/src/data/catalog/catalogDependencies': { catalog }, '@/src/data/catalog/catalogSources': { CatalogUnavailableError },
     '@/src/presentation/components/BookCover': { BookCover: props => h('Cover', props) },
-    'expo-router': { router: { back: () => routes.push('back'), push: route => routes.push(route) }, useLocalSearchParams: () => params },
+    'expo-router': { router: { back: () => routes.push('back'), push: route => routes.push(route) }, useLocalSearchParams: () => params,
+      useFocusEffect: callback => { React.useEffect(() => { focusCallbacks.add(callback); callback(); return () => { focusCallbacks.delete(callback); }; }, [callback]); } },
     '@/src/presentation/components/catalog/YourSources': { YourSources: () => h('YourSources') },
   });
   const { CatalogScreen } = load('src/presentation/screens/CatalogScreen.tsx');
@@ -131,6 +132,11 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
   await press('Ver a fonte destas informações no Open Library'); assert.deepEqual(opened, [dom.sourceUrl]);
   await press('Fechar'); assert.match(text(tree.root), /Dom Casmurro, Machado de Assis · 1899, na sua biblioteca|Na sua biblioteca/);
   assert.ok(tree.root.findAll(n => String(n.props.accessibilityLabel ?? '').endsWith('na sua biblioteca')).length === 1, 'the row says it is in the library');
+  // B22 (auditoria 08/12/2026): o livro removido na Biblioteca deixa de aparecer "na sua biblioteca" ao voltar à aba.
+  const kept = library; library = library.filter(book => book.id !== saved[0].id);
+  await act(async () => { for (const callback of [...focusCallbacks]) callback(); }); await flush();
+  assert.equal(tree.root.findAll(n => String(n.props.accessibilityLabel ?? '').endsWith('na sua biblioteca')).length, 0, 'B22: reloads on focus');
+  library = kept; await act(async () => { for (const callback of [...focusCallbacks]) callback(); }); await flush();
   // Errors: the source's own message, a retry, and no stack or private detail.
   fail = new CatalogUnavailableError('O catálogo está indisponível agora.');
   await act(async () => field().props.onChangeText('outro livro')); await act(async () => field().props.onSubmit()); await flush();

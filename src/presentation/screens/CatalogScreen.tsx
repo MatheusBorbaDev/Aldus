@@ -15,7 +15,7 @@ import { createRecordBook, libraryMatchesForCatalog, RECORD_FORMAT_LABELS, RECOR
 import { newLibraryId } from "@/src/domain/entities/libraryId";
 import { isRecordBook, LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { BookCover } from "@/src/presentation/components/BookCover";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { linkFileToCatalog } from "@/src/data/catalog/catalogLinking";
 import { YourSources } from "@/src/presentation/components/catalog/YourSources";
 
@@ -48,7 +48,9 @@ export function CatalogScreen({ tab = false }: { tab?: boolean } = {}) {
     appDependencies.bookRepository.listActive().then(setLibrary).catch(() => setLibrary([]));
     libraryOrganization.list().then(setOrganization).catch(() => setOrganization({}));
   }, []);
-  useEffect(() => { loadLibrary(); return () => request.current?.abort(); }, [loadLibrary]);
+  useEffect(() => () => request.current?.abort(), []);
+  // Voltar à aba relê a biblioteca: um livro removido deixa de aparecer como "Na sua biblioteca" (auditoria 08/12/2026, B22).
+  useFocusEffect(useCallback(() => { loadLibrary(); }, [loadLibrary]));
 
   const run = (text: string, label: string | null) => {
     request.current?.abort();
