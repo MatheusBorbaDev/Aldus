@@ -30,7 +30,9 @@ export function accountDeleteMessage(code: AccountDeleteError | string | null | 
     case "session": return "Sua sessão expirou. Entre de novo e repita a exclusão.";
     case "confirmation": return `Digite ${ACCOUNT_DELETE_CONFIRMATION} para confirmar.`;
     case "admin": return "Contas da administração do Aldus não podem ser excluídas pelo app. Fale com o responsável pelo serviço.";
-    case "files": return "Não foi possível remover os arquivos da conta agora. Nada foi excluído; tente de novo em alguns minutos.";
+    // O servidor remove os arquivos em lotes: quando um lote falha, os anteriores já saíram (auditoria 08/12/2026, B32). A conta e o
+    // resto dos dados continuam; repetir termina a remoção.
+    case "files": return "Não foi possível remover todos os arquivos da conta agora. Parte dos livros guardados na nuvem pode já ter sido removida; a conta e os outros dados continuam. Tente de novo em alguns minutos para concluir a exclusão.";
     case "delete": return "Os arquivos foram removidos, mas a conta ainda não foi excluída. Tente de novo; se continuar, fale com o suporte.";
     case "network": return "Sem conexão com o servidor. Nada foi excluído; tente quando estiver on-line.";
     default: return "A exclusão de conta está indisponível no momento. Nada foi excluído; tente mais tarde ou fale com o suporte.";

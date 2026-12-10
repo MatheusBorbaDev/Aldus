@@ -54,9 +54,9 @@ const httpError = code => ({ data: null, error: { name: 'FunctionsHttpError', co
   await type('excluir minha conta'); assert.equal(calls.length, 0, 'typing sends nothing');
 
   // Server refusals keep the account signed in and show the matching message.
-  for (const [code, fragment] of [['files', 'Nada foi excluído'], ['admin', 'administração'], ['session', 'sessão expirou'], ['delete', 'ainda não foi excluída']]) {
+  for (const [code, fragment] of [['files', 'Parte dos livros guardados na nuvem pode já ter sido removida'], ['admin', 'administração'], ['session', 'sessão expirou'], ['delete', 'ainda não foi excluída']]) {
     reply = httpError(code); await press('Confirmar: excluir minha conta');
-    assert.ok(text(tree.root).includes(fragment), code + ' message'); assert.equal(signOuts, 0, code + ': still signed in'); assert.deepEqual(navigation, []);
+    assert.ok(text(tree.root).includes(fragment), code + ' message'); if (code === 'files') assert.ok(!text(tree.root).includes('Nada foi excluído'), 'B32: lotes já removidos não viram "nada foi excluído"'); assert.equal(signOuts, 0, code + ': still signed in'); assert.deepEqual(navigation, []);
   }
   reply = new Error('offline'); await press('Confirmar: excluir minha conta'); assert.ok(text(tree.root).includes('Sem conexão'), 'network message');
   reply = { data: null, error: { name: 'FunctionsFetchError' } }; await press('Confirmar: excluir minha conta'); assert.ok(text(tree.root).includes('Sem conexão'), 'fetch error message');
