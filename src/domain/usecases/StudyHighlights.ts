@@ -55,6 +55,15 @@ export function createStudyHighlight(input: { bookId: string; anchor: TextReadin
   return { id: input.id ?? `highlight-${now}-${Math.random().toString(36).slice(2)}`, bookId: input.bookId, chapterId: input.anchor.chapterId, startCfi: encoded, endCfi: encoded, highlightedText: input.anchor.quote, colorLabel: input.color, createdAt: now, pinned: false };
 }
 
+/**
+ * Capítulo de um trecho: o da âncora, pela lista de capítulos do livro (auditoria 08/12/2026, B10). O título mostrado no leitor
+ * é o da página aberta e pode ser outro (seleção que começa no fim de um capítulo, livro de rolagem). Sem o capítulo na lista, o da tela.
+ */
+export function anchorChapterTitle(anchor: TextReadingAnchor, chapters: readonly { id: string; title: string }[], shown: string | null): string | null {
+  const title = chapters.find(chapter => chapter.id === anchor.chapterId)?.title.trim();
+  return title || shown;
+}
+
 /** Grifos que este modo de leitura sabe mostrar: a Leitura Livre só os seus; o EPUB os sem modo (inclusive os antigos sem localização). */
 export function highlightsForReaderMode(highlights: Highlight[], mode: HighlightReaderMode): Highlight[] {
   return highlights.filter(highlight => {

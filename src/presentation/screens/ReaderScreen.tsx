@@ -20,7 +20,7 @@ import { readableQuote } from "@/src/domain/reader/quoteCard";
 import { LookupActions } from "@/src/presentation/components/reader/LookupActions";
 import { DEFAULT_TRANSLATE_TO } from "@/src/domain/reader/textLookup";
 import { PdfWordFound, pdfWordMessage, PdfWordRequest } from "@/src/domain/reader/pdfWord";
-import { createStudyHighlight, highlightsForReaderMode } from "@/src/domain/usecases/StudyHighlights";
+import { anchorChapterTitle, createStudyHighlight, highlightsForReaderMode } from "@/src/domain/usecases/StudyHighlights";
 import { studyColorNames } from "@/src/presentation/components/StudyPanelControls";
 import type { HighlightColor } from "@/src/domain/repositories/HighlightRepository";
 import type { ReaderStudyAdjust } from "@/src/presentation/components/EpubPageViewerProps";
@@ -1241,11 +1241,14 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const lookupAnchor = selectionPopup?.anchor, lookupWord = selectionPopup?.pdfWord;
   const lookupText = lookupAnchor ? { text: readableQuote(lookupAnchor.quote, selectionPopup?.text), context: `${lookupAnchor.prefix}${lookupAnchor.quote}${lookupAnchor.suffix}` }
     : lookupWord?.word ? { text: lookupWord.word, context: lookupWord.context } : null;
+  // Capítulo do trecho pela âncora (B10); o título da tela só quando o capítulo não está na lista.
+  const shownChapter = chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null;
+  const chapterOf = (anchor: TextReadingAnchor) => anchorChapterTitle(anchor, isReflowPdf ? pdfReflowChapters : chapters, shownChapter);
   const saveSelection = async (color: HighlightColor) => {
     const anchor = selectionPopup?.anchor; if (!anchor || selectionPopup?.busy) return;
     setSelectionPopup({ anchor, error: null, busy: true });
     try {
-      await appDependencies.highlightRepository.save(createStudyHighlight({ bookId, anchor, chapterTitle, color, mode: highlightMode }));
+      await appDependencies.highlightRepository.save(createStudyHighlight({ bookId, anchor, chapterTitle: chapterOf(anchor) ?? "", color, mode: highlightMode }));
       closeSelectionPopup(); setSelectionNotice(`Grifo salvo em ${studyColorNames[color].toLowerCase()}.`);
       await reloadHighlights().catch(() => undefined);
     } catch (error) {
@@ -1271,7 +1274,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
     const anchor = selectionPopup?.anchor; if (!anchor || selectionPopup?.busy) return;
     const text = readableQuote(anchor.quote, selectionPopup?.text);
     closeSelectionPopup();
-    setFlashcardPassage({ anchor, text, chapterTitle: chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null });
+    setFlashcardPassage({ anchor, text, chapterTitle: chapterOf(anchor) });
   };
   const openMarkings = () => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyVisible(true); setStudyAnchor(null); setStudyFeedback(null); };
   const desktopTabs = sideTabs(readerChapterItems.length > 0, textReader);
@@ -1454,7 +1457,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
         {flashcardPassage && currentBook ? <PassageFlashcardComposer passage={flashcardPassage} book={{ id: currentBook.id, title: bookTitle }}
           onClose={() => setFlashcardPassage(null)} onDone={message => setSelectionNotice(message)} /> : null}
         {quoteCard !== null ? <QuoteCardModal quote={quoteCard} title={bookTitle} author={currentBook?.author ?? null} cover={currentBook?.coverImagePath ?? null} chapter={chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null} paletteName={appPaletteName ?? "classic"} palette={activePalette} onClose={() => setQuoteCard(null)} /> : null}
-        {studyVisible && currentBook ? <StudyBookmarksPanel book={currentBook} capture={studyAnchor} chapterTitle={chapterTitle} loading={studyLoading} feedback={studyStorageError ?? studyFeedback ?? studyRenderFeedback}
+        {studyVisible && currentBook ? <StudyBookmarksPanel book={currentBook} capture={studyAnchor} chapterTitle={studyAnchor?.kind === "epub-text" ? chapterOf(studyAnchor) ?? chapterTitle : chapterTitle} loading={studyLoading} feedback={studyStorageError ?? studyFeedback ?? studyRenderFeedback}
           highlights={modeHighlights} highlightMode={highlightMode} onHighlightsSaved={reloadHighlights}
           selectionCaptured={studySelectionCaptured} onCaptureConsumed={() => { setStudySelectionCaptured(false); setStudyAnchor(null); }}
           onSelectText={textReader ? () => { popupIntent.current = true; studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyVisible(false); setStudySelecting(true); setStudyFeedback(null); setStudyAnchor(null); setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: true }); } : undefined}

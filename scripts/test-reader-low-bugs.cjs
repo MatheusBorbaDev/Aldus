@@ -53,10 +53,18 @@ const passed = [];
     assert.match(web, /imagesSeen \+= content\.images\.length;\s*update\(\{ stage: "extracting", currentPage: pageNumber, totalPages: pdf\.numPages, imageCount: imagesSeen \}\)/, 'site: soma as páginas');
     passed.push('B8 ilustrações somadas e no singular');
   }
-  // B11: restaurar a cópia mantém o "Fixado".
+  // B10: o capítulo do grifo e do flashcard é o da âncora, não o da página aberta. B11: restaurar a cópia mantém o "Fixado".
   {
     const study = load('src/domain/usecases/StudyHighlights.ts');
+    const chapters = [{ id: 'c1', title: 'I · Do título' }, { id: 'c2', title: 'II · Do livro' }, { id: 'c3', title: '  ' }];
     const anchor = chapterId => ({ version: 1, kind: 'epub-text', chapterId, start: 0, end: 5, quote: 'olhos', prefix: '', suffix: '', path: [0] });
+    assert.equal(study.anchorChapterTitle(anchor('c1'), chapters, 'II · Do livro'), 'I · Do título', 'a âncora manda, não a tela');
+    assert.equal(study.anchorChapterTitle(anchor('fora'), chapters, 'II · Do livro'), 'II · Do livro', 'capítulo fora da lista: o da tela');
+    assert.equal(study.anchorChapterTitle(anchor('c3'), chapters, null), null, 'título vazio não conta');
+    const screen = read('src/presentation/screens/ReaderScreen.tsx');
+    assert.match(screen, /createStudyHighlight\(\{ bookId, anchor, chapterTitle: chapterOf\(anchor\) \?\? "", color/);
+    assert.match(screen, /setFlashcardPassage\(\{ anchor, text, chapterTitle: chapterOf\(anchor\) \}\)/);
+    passed.push('B10 capítulo pela âncora');
     const book = { id: 'b1', title: 'Dom Casmurro', author: 'Machado', fileHash: null };
     const pinned = study.createStudyHighlight({ bookId: 'b1', anchor: anchor('c1'), chapterTitle: 'I', color: 'yellow', id: 'h1', now: 1 });
     const plain = study.createStudyHighlight({ bookId: 'b1', anchor: anchor('c2'), chapterTitle: 'II', color: 'green', id: 'h2', now: 2 });
