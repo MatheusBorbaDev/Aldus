@@ -72,17 +72,20 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
 
     // pdf.js sob demanda (onda D1); mesma configuração de worker e documento de antes.
     let task: PDFDocumentLoadingTask | null = null;
+    // O Worker criado para este documento é encerrado ao fechar ou trocar de livro; antes ficava vivo para sempre (B9).
+    let worker: Worker | null = null;
     void loadPdfJs()
       .then(({ getDocument, GlobalWorkerOptions }) => {
         if (!active) return null;
         // Worker que não carrega (aba aberta antes de uma publicação): antes o pdf.js esperava por ele para sempre (M35).
         let workerFailed: Promise<never> | null = null;
         try {
-          const worker = new Worker(new URL("./pdfjs.worker.ts", import.meta.url));
+          worker = new Worker(new URL("./pdfjs.worker.ts", import.meta.url));
           GlobalWorkerOptions.workerPort = worker;
           workerFailed = workerFailure(worker, "Não foi possível abrir este PDF.");
         } catch {
-          /* Fall back to PDF.js worker configuration. */
+          // Fall back to PDF.js worker configuration; never to the port of a worker already terminated (B9).
+          GlobalWorkerOptions.workerPort = null;
         }
         task = getDocument({
           url: uri,
@@ -105,7 +108,9 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
 
     return () => {
       active = false;
-      if (task) void task.destroy();
+      const done = task ? task.destroy() : Promise.resolve();
+      const created = worker;
+      if (created) void Promise.resolve(done).catch(() => undefined).then(() => created.terminate());
     };
   }, [uri, pageMode]);
 

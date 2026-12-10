@@ -61,7 +61,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **B6** Android não diz que o PDF tem senha ou está danificado, e a mensagem do Reflow sai duplicada (`src/presentation/components/PdfReflowProcessor.native.tsx:228`; Android).
 - **B7** Na prévia aberta, um PDF que precisa de OCR fica eternamente em “Extraindo página 0 de N” (`src/presentation/components/PdfReflowProcessorProps.ts:30`; Android e site).
 - **B8** Contador de ilustrações mostra só as da página atual e diz “1 ilustrações” (`src/presentation/components/PdfReflowProcessorProps.ts:30`; Android e site).
-- **B9** Cada abertura de PDF no site cria um Worker do pdf.js que nunca é encerrado (`src/presentation/components/PdfPageViewer.web.tsx:68`; site).
+- **B9** Cada abertura de PDF no site cria um Worker do pdf.js que nunca é encerrado (`src/presentation/components/PdfPageViewer.web.tsx:68`; site). **10/12: CORRIGIDO NO CÓDIGO** (o Worker de cada documento é encerrado ao fechar ou trocar; teste `reader-low-bugs` e `pdf-viewer-browser` (Chromium).) NÃO TESTADO no aparelho.
 - **B10** Capítulo do grifo e do flashcard vem do capítulo atual do leitor, não da âncora (`src/presentation/screens/ReaderScreen.tsx:1196`; Android e site).
 - **B11** Restaurar cópia perde o “Fixado” dos grifos (`src/domain/usecases/StudyHighlights.ts:32`; Android e site).
 - **B12** Compartilhar cartão de foco ou de marcos não faz nada no site sem Web Share (`src/presentation/screens/ReaderScreen.tsx:1485`; site).

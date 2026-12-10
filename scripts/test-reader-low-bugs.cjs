@@ -29,5 +29,14 @@ const passed = [];
     assert.match(screen, /if \(objectUrl\) URL\.revokeObjectURL\(objectUrl\);/, 'a limpeza libera o que foi criado');
     passed.push('B3 sem endereço de arquivo criado depois de sair');
   }
+  // B9: o Worker do pdf.js de cada documento é encerrado.
+  {
+    const viewer = read('src/presentation/components/PdfPageViewer.web.tsx');
+    const documentEffect = viewer.slice(viewer.indexOf('let task: PDFDocumentLoadingTask'), viewer.indexOf('}, [uri, pageMode]);'));
+    assert.match(documentEffect, /worker = new Worker\(/, 'o Worker fica guardado no efeito do documento');
+    assert.match(documentEffect, /return \(\) => \{[\s\S]*task\.destroy\(\)[\s\S]*created\.terminate\(\)/, 'fechar ou trocar o documento encerra o Worker depois de destruir a tarefa');
+    assert.match(documentEffect, /catch \{[\s\S]*GlobalWorkerOptions\.workerPort = null;/, 'sem Worker novo, não reaproveita a porta de um encerrado');
+    passed.push('B9 Worker do pdf.js encerrado ao fechar');
+  }
   console.log(`PASS reader low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });
