@@ -6,6 +6,7 @@ import { FlashcardCardView, FlashcardShownAnswer } from "./FlashcardCardView";
 import { FlashcardConfidenceControls } from "./FlashcardConfidenceControls";
 import { FlashcardOptionControls, FlashcardSelfGradeControls } from "./FlashcardAnswerControls";
 import { FlashcardFlip } from "./FlashcardFlip";
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 
 /**
  * Um flashcard da sessão (estudo ou Batalha). V/F e alternativas: a resposta é gravada antes de virar a ficha. Pergunta e lacuna:
@@ -54,7 +55,7 @@ export function FlashcardSessionView({
           </Text>
           {showScore ? (
             <Text style={{ color: palette.text, fontWeight: "700" }}>
-              {score} pontos
+              {countLabel(score, "ponto", "pontos")}
             </Text>
           ) : null}
         </View>

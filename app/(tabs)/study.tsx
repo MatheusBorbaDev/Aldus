@@ -47,6 +47,7 @@ import { DesktopSplit } from '@/src/presentation/components/desktop/DesktopColum
 import { useFormFactor } from '@/src/presentation/layout/useFormFactor';
 import { getBookCover } from '@/src/utils/coverHelper';
 import { useSingleFlight } from '@/src/presentation/hooks/useSingleFlight';
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 
 export default function Study() {
   const { allowed } = useFeatureAccess("flashcards");
@@ -415,7 +416,7 @@ function StudyContent() {
             <View style={{ gap: 6, marginTop: 6, alignSelf: "stretch" }}>
               <AppText variant="label">Os que você mais erra</AppText>
               {history.missed.map(({ card, wrong, total }) => (
-                <ListRow key={card.id} title={card.title || "Flashcard sem título"} description={`${wrong} erros em ${total} revisões`} icon="alert-circle-outline" onPress={() => router.push(`/decks/${card.deckId}` as never)} />
+                <ListRow key={card.id} title={card.title || "Flashcard sem título"} description={`${countLabel(wrong, "erro", "erros")} em ${countLabel(total, "revisão", "revisões")}`} icon="alert-circle-outline" onPress={() => router.push(`/decks/${card.deckId}` as never)} />
               ))}
             </View>
           ) : null}
@@ -469,7 +470,7 @@ function StudyContent() {
               <ListRow
                 key={deck.id}
                 title={deck.title}
-                description={`${cardCount.get(deck.id) ?? 0} flashcards${review?.byDeck.get(deck.id) ? ` · ${review.byDeck.get(deck.id)} para hoje` : ""} · ${deck.category}${origin ? ` · ${origin}` : ""}`}
+                description={`${countLabel(cardCount.get(deck.id) ?? 0, "flashcard", "flashcards")}${review?.byDeck.get(deck.id) ? ` · ${review.byDeck.get(deck.id)} para hoje` : ""} · ${deck.category}${origin ? ` · ${origin}` : ""}`}
                 icon={deck.isGenerated ? "document-text-outline" : "albums-outline"}
                 onPress={() => router.push(`/decks/${deck.id}` as never)}
               />

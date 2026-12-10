@@ -2,6 +2,8 @@ import { featureLabels } from '@/src/domain/saas/planPresentation';
 
 /** Presentation only. Never translate IDs, persisted values or authorization decisions. */
 export const numberLabel = (value: number) => value.toLocaleString('pt-BR');
+/** "1 flashcard", "0 flashcards", "-1 ponto", "2 pontos" (auditoria 08/12/2026, B41): singular só para 1 e -1. */
+export const countLabel = (count: number, one: string, many: string) => `${numberLabel(count)} ${Math.abs(count) === 1 ? one : many}`;
 export function planLabel(id: string, name?: string): string {
   return id === 'free' && (!name || name.toLowerCase() === 'free') ? 'Gratuito' : id === 'pro' && (!name || name.toLowerCase() === 'pro') ? 'Pro' : name || 'Plano adicional';
 }

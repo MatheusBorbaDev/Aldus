@@ -20,6 +20,7 @@ import { requestReaderJump } from "@/src/presentation/services/readerJump";
 import { DAILY_LIMIT_OPTIONS, MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, estimateLabel, estimateMinutes, isCurrentSession, reviewReason, todayPlan } from "@/src/domain/study/todayQueue";
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
 import { AppText, Button, Chip, ChipRow, radius, Screen, ScreenHeader, space } from "@/src/ui";
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 
 /**
  * Estudo de um deck, ou (`today`) a fila "Hoje" entre decks — com `bookId` na rota, só os flashcards daquele livro (Estudo 2.0,
@@ -113,7 +114,7 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
   const answerLine = (a: FlashcardAnswerResult) => {
     if (a.kind === "question" || a.kind === "cloze")
       return FLASHCARD_SELF_GRADES.find((g) => g.rating === a.rating)?.label ?? "Respondido";
-    const result = `${a.isCorrect ? "Acerto" : "Erro"} · ${a.points > 0 ? "+" : ""}${a.points} pontos`;
+    const result = `${a.isCorrect ? "Acerto" : "Erro"} · ${a.points > 0 ? "+" : ""}${countLabel(a.points, "ponto", "pontos")}`;
     return a.kind === "multiple-choice" ? `${a.confidence === "HIGH" ? "Com certeza" : "Talvez"} · ${result}` : `${a.symbol} · ${result}`;
   };
   // Durante as perguntas a tela não rola: o cartão ocupa a altura e os botões de resposta ficam sempre ao alcance.
@@ -132,8 +133,8 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
           <AppText variant="title">{due.length ? `${due.length} ${due.length === 1 ? "flashcard vence" : "flashcards vencem"} hoje` : "Tudo em dia"}</AppText>
           {session?.completed ? (
             <AppText variant="bodySmall" tone="secondary">
-              Sessão concluída: {session.answers.length} {session.answers.length === 1 ? "resposta" : "respostas"}
-              {scored ? ` · ${session.score} pontos` : ""}.
+              Sessão concluída: {countLabel(session.answers.length, "resposta", "respostas")}
+              {scored ? ` · ${countLabel(session.score, "ponto", "pontos")}` : ""}.
             </AppText>
           ) : null}
           {plan && !bookId && plan.reviewed ? (
@@ -173,7 +174,7 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
           <AppText variant="bodySmall" tone="secondary">{FLASHCARD_SCORING_DESCRIPTION}</AppText>
           <AppText variant="bodySmall" tone="secondary">Pergunta e lacuna não valem pontos: depois de ver a resposta, você diz como foi lembrar.</AppText>
           <AppText variant="bodySmall" tone="secondary">
-            {playable} flashcards completos. A explicação aparece após responder. Você decide quando avançar.
+            {countLabel(playable, "flashcard completo", "flashcards completos")}. A explicação aparece após responder. Você decide quando avançar.
           </AppText>
           {deck ? (
             <View style={styles.actions}>
@@ -188,9 +189,9 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
         <>
           <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <AppText variant="overline" tone="secondary">Sessão concluída</AppText>
-            {scored ? <AppText variant="display">{session.score} pontos</AppText> : null}
+            {scored ? <AppText variant="display">{countLabel(session.score, "ponto", "pontos")}</AppText> : null}
             <AppText variant="bodySmall" tone="secondary">
-              {session.answers.length} respostas · {correct} acertos · {session.answers.length - correct} erros
+              {countLabel(session.answers.length, "resposta", "respostas")} · {countLabel(correct, "acerto", "acertos")} · {countLabel(session.answers.length - correct, "erro", "erros")}
             </AppText>
             <View style={styles.actions}>
               <Button label="Estudar novamente" variant="primary" disabled={busy} onPress={() => start(true)} />

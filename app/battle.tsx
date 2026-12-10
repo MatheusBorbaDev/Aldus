@@ -30,6 +30,7 @@ import {
 import { FLASHCARD_SCORING_DESCRIPTION } from "@/src/domain/study/flashcardScoring";
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
 import { Button, ScreenHeader, typography } from "@/src/ui";
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 
 export default function Battle() {
   const { allowed } = useFeatureAccess("flashcards");
@@ -337,8 +338,8 @@ function BattleContent() {
                 Você terminou
               </Text>
               <Text style={{ color: palette.text }}>
-                {state.me?.score} pontos · Aguardando {state.opponent?.name}:{" "}
-                {state.opponent?.answered}/{state.count} respostas.
+                {countLabel(state.me?.score ?? 0, "ponto", "pontos")} · Aguardando {state.opponent?.name}:{" "}
+                {state.opponent?.answered}/{countLabel(state.count ?? 0, "resposta", "respostas")}.
               </Text>
               <Text style={{ color: palette.secondaryText }}>
                 Pode sair e retomar depois. Uma desconexão não causa derrota.
@@ -370,10 +371,10 @@ function BattleContent() {
                     }}
                   >
                     <Text style={{ color: palette.text, fontWeight: "700" }}>
-                      {p.name} · {p.score} pontos
+                      {p.name} · {countLabel(p.score, "ponto", "pontos")}
                     </Text>
                     <Text style={{ color: palette.secondaryText }}>
-                      {p.correct} acertos · {p.answered - p.correct} erros
+                      {countLabel(p.correct, "acerto", "acertos")} · {countLabel(p.answered - p.correct, "erro", "erros")}
                     </Text>
                   </View>
                 ) : null,
@@ -399,7 +400,7 @@ function BattleContent() {
                   </Text>
                   <Text style={{ color: palette.text }}>
                     {r.answer.symbol} · {r.answer.isCorrect ? "Acerto" : "Erro"}{" "}
-                    · {r.answer.points} pontos
+                    · {countLabel(r.answer.points, "ponto", "pontos")}
                   </Text>
                   <Text style={{ color: palette.secondaryText }}>
                     Gabarito: {r.card.isTrue ? "Verdadeiro" : "Falso"}
