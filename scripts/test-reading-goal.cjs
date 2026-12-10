@@ -36,6 +36,12 @@ assert.deepEqual(goal.goalPace({ year: 2026, books: 12 }, 2, now), { remaining: 
 assert.deepEqual(goal.goalPace({ year: 2026, books: 12 }, 2, at(2026, 1, 15)), { remaining: 10, perMonth: 0.8 });
 assert.deepEqual(goal.goalPace({ year: 2026, books: 3 }, 5, now), { remaining: 0, perMonth: 0 });
 assert.equal(goal.goalPace({ year: 2025, books: 3 }, 1, now).perMonth, null, 'ano que não é o atual: sem ritmo');
+// B20 (auditoria 08/12/2026): singular, dezembro sem "por mês até dezembro", outro ano sem ritmo.
+assert.equal(goal.goalPaceText({ year: 2026, books: 12 }, 11, now), 'Falta 1 livro até o fim do ano.');
+assert.equal(goal.goalPaceText({ year: 2026, books: 12 }, 2, now), 'Faltam 10 livros até o fim do ano.');
+assert.equal(goal.goalPaceText({ year: 2026, books: 12 }, 2, at(2026, 1, 15)), 'Faltam 10 livros; cerca de 0,8 por mês até dezembro.');
+assert.equal(goal.goalPaceText({ year: 2026, books: 12 }, 11, at(2026, 1, 15)), 'Falta 1 livro; cerca de 0,1 por mês até dezembro.');
+assert.equal(goal.goalPaceText({ year: 2025, books: 3 }, 1, now), 'Faltam 2 livros.');assert.equal(goal.goalPaceText({ year: 2026, books: 3 }, 5, now), 'Meta cumprida.');
 for (const bad of [null, [], { year: 2026, books: 0 }, { year: 2026, books: 1001 }, { year: 2026, books: 2.5 }, { year: 1999, books: 3 }, { year: '2026', books: 3 }]) assert.equal(goal.parseReadingGoal(bad), null);
 assert.deepEqual(goal.parseReadingGoal({ year: 2026, books: 12, extra: 1 }), { year: 2026, books: 12 });
 
@@ -157,7 +163,7 @@ assert.throws(() => org.parseOrganizationRecord(record('x', { readingStatus: 'co
   const input = () => tree.root.findByType('TextInput');
   await act(async () => input().props.onChangeText('0')); assert.equal(tree.root.findAll(n => n.type === 'Pressable' && n.props.accessibilityLabel === 'Salvar meta')[0].props.disabled, true);
   await act(async () => input().props.onChangeText('12a')); await press('Salvar meta');
-  assert.deepEqual(saved, { year: 2026, books: 12 }); assert.match(text(), /Meta de 2026: 2 de 12 livros/); assert.match(text(), /Faltam 10; cerca de 10 por mês até dezembro/);
+  assert.deepEqual(saved, { year: 2026, books: 12 }); assert.match(text(), /Meta de 2026: 2 de 12 livros/); assert.match(text(), /Faltam 10 livros até o fim do ano\./);
   await press('Remover meta'); assert.equal(saved, null); assert.match(text(), /Definir meta do ano|Defina quantos livros/);
   saved = { year: 2025, books: 5 }; await act(async () => tree.unmount()); await act(async () => { tree = create(React.createElement(ReadingGoalCard)); }); await flush();
   assert.match(text(), /Defina quantos livros quer ler em 2026/, 'meta de outro ano não vale para este');

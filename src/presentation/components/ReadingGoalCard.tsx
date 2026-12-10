@@ -4,7 +4,7 @@ import { AppText, Button } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
-import { goalPace, goalProgress, GoalProgress, MAX_GOAL_BOOKS, ReadingGoal, readingStreak } from "@/src/domain/reader/readingGoal";
+import { goalPace, goalPaceText, goalProgress, GoalProgress, MAX_GOAL_BOOKS, ReadingGoal, readingStreak } from "@/src/domain/reader/readingGoal";
 
 /** Sequência de dias e meta do ano (03/12/2026, grátis). Fica no Diário; os números vêm do que o Aldus mediu ou você marcou. */
 export function ReadingGoalCard() {
@@ -52,7 +52,7 @@ export function ReadingGoalCard() {
       <AppText variant="caption" tone="secondary">Conta os dias em que o Aldus mediu leitura. Ler hoje mantém a sequência de ontem.</AppText>
       {goal && progress && pace && !editing ? <>
         <AppText variant="title">Meta de {year}: {progress.done} de {goal.books} {goal.books === 1 ? "livro" : "livros"}</AppText>
-        <AppText tone="secondary">{pace.remaining === 0 ? "Meta cumprida." : `Faltam ${pace.remaining}; cerca de ${String(pace.perMonth).replace(".", ",")} por mês até dezembro.`}</AppText>
+        <AppText tone="secondary">{goalPaceText(goal, progress.done, Date.now())}</AppText>
       </> : null}
       {!goal && !editing ? <AppText tone="secondary">Defina quantos livros quer ler em {year} e veja se está no ritmo.</AppText> : null}
       {progress && progress.undated > 0 ? <AppText variant="caption" tone="secondary">{progress.undated === 1 ? "1 livro concluído não tem data e fica fora da meta." : `${progress.undated} livros concluídos não têm data e ficam fora da meta.`} A data passa a ser guardada quando você marca um livro como concluído.</AppText> : null}

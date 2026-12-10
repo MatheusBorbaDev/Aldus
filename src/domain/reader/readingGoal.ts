@@ -58,6 +58,19 @@ export function goalProgress(books: LibraryBook[], records: OrganizationRecords,
   return { done, undated };
 }
 
+/**
+ * A frase do ritmo da meta (auditoria 08/12/2026, B20): "Falta 1 livro", no singular; em dezembro, "até o fim do ano" em vez de
+ * "por mês até dezembro"; meta de outro ano, sem ritmo por mês.
+ */
+export function goalPaceText(goal: ReadingGoal, done: number, now: number): string {
+  const { remaining, perMonth } = goalPace(goal, done, now);
+  if (remaining === 0) return "Meta cumprida.";
+  const missing = remaining === 1 ? "Falta 1 livro" : `Faltam ${remaining} livros`;
+  if (perMonth === null) return `${missing}.`;
+  if (new Date(now).getMonth() === 11) return `${missing} até o fim do ano.`;
+  return `${missing}; cerca de ${String(perMonth).replace(".", ",")} por mês até dezembro.`;
+}
+
 /** Quanto falta e quantos livros por mês até 31/12, contando o mês atual. Só para o ano em curso. */
 export function goalPace(goal: ReadingGoal, done: number, now: number): { remaining: number; perMonth: number | null } {
   const remaining = Math.max(0, goal.books - done), today = new Date(now);
