@@ -13,6 +13,11 @@ export function backupImportResult(imported: number, skipped: number, one: strin
   return `${countLabel(imported, `${one} recuperado`, `${many} recuperados`)}; ${countLabel(skipped, "já existia e foi preservado", "já existiam e foram preservados")}.`;
 }
 
+/** Aviso do histórico de sessões cortado pelo limite do aparelho (auditoria 08/12/2026, B21). */
+export function historyLimitNotice(since: number, limit: number): string {
+  return `O aparelho guarda as ${numberLabel(limit)} sessões mais recentes: as contas começam em ${new Date(since).toLocaleDateString("pt-BR")}.`;
+}
+
 /** Aviso dos grifos que o leitor não conseguiu pôr no texto (auditoria 08/12/2026, B1): plural certo e só as partes que existem. */
 export function highlightPlacementNotice(missing: number, ambiguous: number): string | null {
   const parts = [missing > 0 ? countLabel(missing, "grifo sem trecho", "grifos sem trecho") : null,

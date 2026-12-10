@@ -80,6 +80,10 @@ const MIN = 60000;
   await assert.rejects(store.save('C', rec), /ilegível/); assert.equal(kv.get(readingSessionsKey('C')), '{quebrado', 'não grava por cima');
   for (let i = 0; i < MAX_STORED_READING_SESSIONS + 3; i++) await store.save('D', { ...rec, id: 'x' + i, startedAt: i * 100000, endedAt: i * 100000 + 400000 });
   const kept = await store.list('D'); assert.equal(kept.length, MAX_STORED_READING_SESSIONS); assert.equal(kept[0].id, 'x3', 'sai a mais antiga');
+  // B21: o corte fica registrado (início da mais antiga que ficou) e só avança; merge e save o preservam.
+  assert.equal(await store.historyStart('D'), 300000); assert.equal(await store.historyStart('E'), null, 'sem corte, sem aviso');
+  await store.merge('D', [{ ...rec, id: 'velha', startedAt: 1, endedAt: 400001 }]); assert.equal(await store.historyStart('D'), 300000, 'sessão antiga vinda do Sync não recua o início');
+  await store.save('D', { ...rec, id: 'nova', startedAt: 9e11, endedAt: 9e11 + 400000 }); assert.equal(await store.historyStart('D'), 400000); await store.save('D', { ...rec, id: 'nova', startedAt: 9e11, endedAt: 9e11 + 500000, activeSeconds: rec.activeSeconds + 5 }); assert.equal(await store.historyStart('D'), 400000, 'regravar sem corte mantém o início');
 
   // Atalho Não perturbe: só Android, sem permissão, tenta telas públicas em ordem.
   const hook = load('src/presentation/hooks/useReadingSession.ts');

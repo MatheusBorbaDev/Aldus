@@ -36,6 +36,7 @@ assert.equal(stats.bestStreak(['2026-12-31', '2027-01-01']), 2); assert.equal(st
 const empty = stats.readingStats([], [], {}, new Map(), now); assert.equal(empty.totalSeconds, 0); assert.equal(empty.firstMeasuredAt, null); assert.equal(empty.averagePerReadingDay, 0);
 const removed = stats.readingStats([session('x', 'sumiu', at(2026, 12, 3), 60)], [], {}, new Map(), now); assert.equal(removed.books[0].title, 'Livro removido da biblioteca');
 
+let historyStart = null;
 (async () => {
   const realNow = Date.now; Date.now = () => now;
   let hide = false;
@@ -46,8 +47,9 @@ const removed = stats.readingStats([session('x', 'sumiu', at(2026, 12, 3), 60)],
     'react-native': { View: 'View', StyleSheet: { create: x => x, hairlineWidth: 1 } }, '@/src/ui': ui,
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { border: '#ddd', surface: '#fff', surfaceSecondary: '#eee', accent: '#a00' } }) },
     '@/src/presentation/contexts/ReaderSettingsContext': { useReaderSettings: () => ({ hideReadingCounts: hide }) },
-    '@/src/presentation/services/dependencies': { libraryOrganization: { list: async () => records }, appDependencies: { readingSessions: { list: async () => sessions }, bookRepository: { listActive: async () => books.map(b => ({ ...b, title: { b1: 'Dom Casmurro', b2: 'Quincas Borba', b3: 'Helena', b4: 'Iaiá' }[b.id] })) } } },
+    '@/src/presentation/services/dependencies': { libraryOrganization: { list: async () => records }, appDependencies: { readingSessions: { list: async () => sessions, historyStart: async () => historyStart }, bookRepository: { listActive: async () => books.map(b => ({ ...b, title: { b1: 'Dom Casmurro', b2: 'Quincas Borba', b3: 'Helena', b4: 'Iaiá' }[b.id] })) } } },
     '@/src/presentation/services/bookDisplay': { readableBookTitle: book => book.title },
+    '@/src/data/local/ReadingSessionStore': { MAX_STORED_READING_SESSIONS: 2000 },
     '@/src/data/library/LibraryAccountScope': { libraryAccountScope: { capture: () => ({ userId: 'A', check: () => undefined }) } },
   });
   const { ReadingStatsScreen } = load('src/presentation/screens/ReadingStatsScreen.tsx');
@@ -62,6 +64,9 @@ const removed = stats.readingStats([session('x', 'sumiu', at(2026, 12, 3), 60)],
   assert.ok(labels().includes('dezembro: 1 h, 1 livro concluído') && labels().includes('janeiro: sem leitura medida'), 'mês sem leitura não vira "menos de 1 min"'); assert.ok(labels().some(l => l.startsWith('junho: 20 min, 1 livro concluído')));
   assert.equal(labels().filter(l => /^(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro):/.test(l)).length, 12, 'meses até o atual');
   assert.match(text(), /Quincas Borba · 3 h 20 min em 3 dias/);
+  assert.ok(!/sessões mais recentes/.test(text()), 'histórico inteiro: sem aviso');
+  // B21 (auditoria 08/12/2026): com o histórico cortado pelo limite do aparelho, a tela diz desde quando as contas começam.
+  historyStart = new Date(2024, 2, 5, 12).getTime(); await render(); assert.match(text(), /O aparelho guarda as 2\.000 sessões mais recentes: as contas começam em 05\/03\/2024\./); historyStart = null;
   hide = true; await render();
   assert.ok(!/\d+ min|\d+ h/.test(text() + labels().join('\n')), 'minutos ocultos em tudo'); assert.match(text(), /Os minutos estão ocultos/); assert.match(text(), /Quincas Borba · 3 dias/);
   await act(async () => tree.unmount()); Date.now = realNow;

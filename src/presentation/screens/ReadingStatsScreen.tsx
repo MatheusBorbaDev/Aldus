@@ -9,6 +9,8 @@ import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { formatActiveTime } from "@/src/domain/reader/readingDiary";
 import { MONTH_SHORT, readingStats, ReadingStats } from "@/src/domain/reader/readingStats";
 import { PRO_BETA_LABEL } from "@/src/domain/saas/proFeatures";
+import { historyLimitNotice } from "@/src/presentation/i18n/ptBR";
+import { MAX_STORED_READING_SESSIONS } from "@/src/data/local/ReadingSessionStore";
 
 const MONTH_NAMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const days = (count: number) => count === 1 ? "1 dia" : `${count} dias`;
@@ -24,12 +26,16 @@ export function ReadingStatsScreen() {
   const run = useRef(0);
   const showTime = !settings.hideReadingCounts;
 
+  // Histórico cortado pelo limite do aparelho (B21): a tela diz desde quando conta.
+  const [historyStart, setHistoryStart] = useState<number | null>(null);
   const load = useCallback(async () => {
     const current = ++run.current, account = libraryAccountScope.capture();
     if (!account.userId) { setStats(null); return; }
     try {
-      const [sessions, books, records] = await Promise.all([appDependencies.readingSessions.list(account.userId), appDependencies.bookRepository.listActive(), libraryOrganization.list()]);
+      const [sessions, books, records, start] = await Promise.all([appDependencies.readingSessions.list(account.userId), appDependencies.bookRepository.listActive(), libraryOrganization.list(),
+        appDependencies.readingSessions.historyStart(account.userId).catch(() => null)]);
       account.check();
+      if (run.current === current) setHistoryStart(start);
       if (run.current === current) setStats(readingStats(sessions, books, records, new Map(books.map(book => [book.id, readableBookTitle(book)])), Date.now()));
     } catch (failure) {
       if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível calcular as estatísticas.");
@@ -44,6 +50,7 @@ export function ReadingStatsScreen() {
   return (
     <Screen header={<ScreenHeader title="Estatísticas de leitura" subtitle={PRO_BETA_LABEL} back />}>
       <AppText variant="caption" tone="secondary">Só o tempo de leitura ativa que o Aldus mediu e os livros que você concluiu com data. Não é comparado com ninguém.</AppText>
+      {historyStart !== null ? <AppText variant="caption" tone="secondary">{historyLimitNotice(historyStart, MAX_STORED_READING_SESSIONS)}</AppText> : null}
       {error ? <EmptyState icon="alert-circle-outline" title="Não foi possível calcular" description={error} /> : null}
       {!error && !stats ? <AppText tone="secondary">Calculando…</AppText> : null}
       {stats && stats.totalSeconds === 0 && stats.finishedThisYear === 0 ? <EmptyState icon="stats-chart-outline" title="Ainda sem leitura medida" description="As estatísticas aparecem depois que você lê um livro no Aldus." /> : null}
