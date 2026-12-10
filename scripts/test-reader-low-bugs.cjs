@@ -41,5 +41,12 @@ const passed = [];
     assert.match(documentEffect, /catch \{[\s\S]*GlobalWorkerOptions\.workerPort = null;/, 'sem Worker novo, não reaproveita a porta de um encerrado');
     passed.push('B9 Worker do pdf.js encerrado ao fechar');
   }
+  // B7: prévia aberta com o PDF esperando OCR diz o que fazer.
+  {
+    const { reflowProgressLabel } = load('src/presentation/components/PdfReflowProcessorProps.ts');
+    const waiting = reflowProgressLabel({ stage: 'awaiting-ocr', currentPage: 0, totalPages: 12 });
+    assert.doesNotMatch(waiting, /Extraindo página 0/); assert.match(waiting, /reconhecimento de texto/);
+    passed.push('B7 prévia esperando OCR');
+  }
   console.log(`PASS reader low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });

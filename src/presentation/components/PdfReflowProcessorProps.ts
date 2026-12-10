@@ -23,6 +23,8 @@ export function reflowProgressLabel(progress: PdfReflowProgress) {
   if (progress.stage === "ocr") return progress.totalPages > 0
     ? `Reconhecendo texto: página ${progress.currentPage} de ${progress.totalPages} (${Math.floor(progress.currentPage / progress.totalPages * 100)}%)`
     : "Iniciando reconhecimento de texto...";
+  // Prévia aberta e o PDF precisa de OCR (auditoria 08/12/2026, B7): antes ficava em "Extraindo página 0 de N" para sempre.
+  if (progress.stage === "awaiting-ocr") return "Algumas páginas precisam de reconhecimento de texto. Feche a prévia para escolher como continuar.";
   if (progress.stage === "building") return "Montando documento...";
   if (progress.stage === "validating") return "Validando texto extraído...";
   if (progress.stage === "finalizing") return "Finalizando leitura livre...";
