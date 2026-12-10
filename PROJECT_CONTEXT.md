@@ -329,7 +329,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **10/12** — Demais baixos da auditoria (42), um commit cada: leitor e PDF (B1, B3–B14), anotações/ritmo/meta (B16–B21), Biblioteca, Descobrir
   e Sync (B22–B30), conta, Estudo, turmas e visual (B31–B37, B40, B42–B47); B19/B42 deixam ritmo e lembrete por conta. Suítes novas
-  `reader-`, `library-` e `account-low-bugs`. 195/195 críticos; mutações pegas. Sem push; Android NÃO TESTADO.
+  `reader-`, `library-` e `account-low-bugs`. 195/195 críticos; mutações pegas. Sem push; APK 25 (`71fb19e`, chave do dono) no Drive; Android NÃO TESTADO.
 - **10/12** — Baixos do Estudo, um commit cada: B41 plurais (`countLabel`), B15 título editado em Organizar nas anotações e no Caderno, B38 Caderno
   relê ao voltar, B39 tela Hoje passa para o dia novo na meia-noite (`useLocalDayNow`), B2 "Ver no livro" pego ao abrir o leitor. 192/192 críticos;
   mutações pegas. Publicado em `164a9e7` (CI e Workers Builds verdes); Android NÃO TESTADO.
