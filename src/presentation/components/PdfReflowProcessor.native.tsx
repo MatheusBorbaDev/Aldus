@@ -14,6 +14,7 @@ import { reflowDiagnostic } from "@/src/utils/reflowDiagnostics";
 import { newLibraryId } from "@/src/domain/entities/libraryId";
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
 import { appThemeTokens } from "@/src/theme/tokens";
+import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 
 // O painel do OCR fica sempre sobre um véu escuro: usa o par destaque/texto do tema escuro do app (7,66:1; antes #B65F42 + branco, 4,46:1).
 const OCR_ACCENT = appThemeTokens.dark.accent, OCR_ON_ACCENT = appThemeTokens.dark.onAccent;
@@ -230,7 +231,9 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
           });
         }
       } else if (message.type === "error") {
-        fail("Não foi possível extrair o conteúdo deste PDF. O PDF Original continua disponível.");
+        // Senha e arquivo danificado têm frase própria; o resto fica só com a frase do leitor, que já diz que voltou ao PDF Original
+        // (auditoria 08/12/2026, B6: antes o aviso repetia "O PDF Original continua disponível").
+        fail(pdfFailureMessage({ name: message.errorName, message: message.message }, ""));
       }
     } catch {
       if (messageRun === operation.current && messageRun?.active) fail("O processador PDF retornou dados inválidos.");

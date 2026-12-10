@@ -47,6 +47,14 @@ const message=payload=>({nativeEvent:{data:JSON.stringify({operationId:1,...payl
    else{assert.equal(failed,null,'a página em branco não derruba o livro');assert.ok(completed&&completed.characterCount>500,'o livro abre com o texto reconhecido');assert.deepEqual(completed.derivation?.ocrPages,[1],'só a página reconhecida conta como OCR')}
    await act(async()=>scanRenderer.unmount());
  }
+ // B6 (auditoria 08/12/2026): no Android, senha e PDF danificado têm frase própria; o resto não repete "o PDF Original continua disponível",
+ // que o leitor já diz ao voltar a ele.
+ for(const [failure,expected] of [[{errorName:'PasswordException',message:'No password given'},'Este PDF tem senha.'],[{errorName:'InvalidPDFException',message:'Invalid PDF structure.'},'Este PDF está danificado'],[{errorName:'Error',message:'Unexpected token'},'']]){
+   let failed=null,errorRenderer;await act(async()=>{errorRenderer=create(React.createElement(PdfReflowProcessor,{uri:'https://fixture.invalid/error.pdf',onProgress(){},onCancel(){},onError(text){failed=text},onComplete(){throw Error('no')}}))});
+   await act(async()=>{await errorRenderer.root.findByType('WebView').props.onMessage(message({type:'error',...failure}))});
+   if(expected)assert.ok(failed.startsWith(expected),failed);else assert.equal(failed,'','generic failure: only the reader sentence, no duplicate');
+   assert.doesNotMatch(failed,/PDF Original continua disponível/);await act(async()=>errorRenderer.unmount());
+ }
  global.fetch=originalFetch;delete global.FileReader;
- console.log('PASS actual Native processor: commit lease, cancel in final 1%, unmount, cache failure, single terminal, extraction release and late OCR temp cleanup; a blank scanned page no longer fails OCR of the whole book (M12). Controlled bridge/IO, not device validation.');
+ console.log('PASS actual Native processor: password/damaged reasons and no duplicate message (B6), commit lease, cancel in final 1%, unmount, cache failure, single terminal, extraction release and late OCR temp cleanup; a blank scanned page no longer fails OCR of the whole book (M12). Controlled bridge/IO, not device validation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
