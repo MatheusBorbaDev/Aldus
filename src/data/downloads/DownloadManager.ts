@@ -12,6 +12,7 @@ import type { PdfFileImporter } from "@/src/data/local/PdfFileImporter";
 import { DriveError } from "@/src/data/drive/DriveErrors";
 import type { BookConversionService } from "@/src/data/formats/BookConversionService";
 import { BookFormatError, convertibleFromName } from "@/src/domain/import/bookFormats";
+import { importDoneNotice, importFailedNotice, noticeEvents } from "@/src/domain/notices/notices";
 
 interface DownloadRequest { url: string; headers: Record<string, string>; }
 export interface DownloadRequestResolver {
@@ -62,6 +63,9 @@ export class DownloadManager {
       const key = `${updated.status}:${phase}`;
       if (key !== diagnosticKey) {
         diagnosticKey = key;
+        // Central de avisos (A3, 10/12/2026): download de catálogo ou do Drive que terminou ou falhou; cancelar não é aviso.
+        if (updated.status === "completed" && updated.importedBookId) noticeEvents.record(importDoneNotice(operationId, updated.importedBookId, updated.fileName, Date.now()));
+        else if (updated.status === "failed") noticeEvents.record(importFailedNotice(operationId, updated.fileName, updated.error || "Não foi possível baixar o livro.", Date.now()));
         importDiagnostic({
           operationId,
           source: "remote",

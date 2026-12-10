@@ -17,6 +17,10 @@ import { CommandPaletteProvider, defaultCommandPaletteDependencies } from "@/src
 import { paletteRecentsStore } from "@/src/data/local/PaletteRecentsStore";
 import { pinnedPlacesStore } from "@/src/data/local/PinnedPlacesStore";
 import { placeForRoute } from "@/src/domain/navigation/workspacePlaces";
+import { NoticeCenterProvider } from "@/src/presentation/components/NoticeCenter";
+import { noticeStore } from "@/src/data/local/NoticeStore";
+import { flashcardsForUser } from "@/src/data/local/FlashcardRepository";
+import { todayPlan } from "@/src/domain/study/todayQueue";
 import { ScreenHelpProvider } from "@/src/presentation/components/HelpPanel";
 import { helpKeyForRoute } from "@/src/help/screenHelp";
 import { adminRepository } from "@/src/admin/data/AdminRepository";
@@ -95,6 +99,12 @@ function AppShell() {
   const { settings: publicSettings } = usePublicSettings();
   const paletteEnabled = appReady && welcomed && !publicLanding && String(segments[0]) !== "reader";
   const paletteAccess = useMemo(() => ({ community: publicSettings.communityEnabled, schools: SCHOOLS_ENABLED, classes: SCHOOLS_ENABLED && SCHOOL_CLASSES_ENABLED, android: Platform.OS === "android" }), [publicSettings.communityEnabled]);
+  // Central de avisos (A3, 10/12/2026): revisões que vencem hoje contadas no aparelho, como no Estudo.
+  const noticeDependencies = useMemo(() => ({
+    store: noticeStore,
+    reviewsDue: async (userId: string) => todayPlan(await flashcardsForUser(userId).load(), Date.now()).due.length,
+    now: () => Date.now(),
+  }), []);
   const paletteDependencies = useMemo(() => defaultCommandPaletteDependencies(signal => adminRepository.session(signal).then(() => true, () => false), paletteRecentsStore, pinnedPlacesStore), []);
   useEffect(()=>{
     if(!appReady||publicLanding)return;
@@ -127,6 +137,7 @@ function AppShell() {
           ]}
         >
           <CommandPaletteProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} access={paletteAccess} dependencies={paletteDependencies} place={placeForRoute(segments.map(String))}>
+          <NoticeCenterProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} routeKey={segments.join("/")} dependencies={noticeDependencies}>
           <ScreenHelpProvider enabled={paletteEnabled} routeKey={helpKeyForRoute(segments.map(String))} navigate={href => router.navigate(href as never)}>
           {loading && !publicLanding ? <AppLoadingScreen /> :
             <Stack screenOptions={{ headerShown: false }}>
@@ -161,6 +172,7 @@ function AppShell() {
               </Stack.Protected>
             </Stack>}
           </ScreenHelpProvider>
+          </NoticeCenterProvider>
           </CommandPaletteProvider>
           {/* A frase fica por cima do app já carregado até a pessoa tocar em Continuar (o app, os links e o login seguem por baixo). */}
           {!loading && !publicLanding && !publicDocument && !welcomed ? <View style={StyleSheet.absoluteFill}><AppLoadingScreen onContinue={() => setWelcomed(true)} /></View> : null}

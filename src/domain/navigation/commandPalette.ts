@@ -47,6 +47,7 @@ export const PALETTE_DESTINATIONS: readonly PaletteDestination[] = [
   { id: "sync", title: "Sincronização", description: "Estado da sincronização entre aparelhos", group: "Organizar", href: "/preferences?section=sync", keywords: ["sincronizar", "nuvem", "aparelhos", "backup"] },
   { id: "app-theme", title: "Tema do aplicativo", description: "Claro, escuro e paleta de cores", group: "Organizar", href: "/preferences?section=appearance", keywords: ["escuro", "claro", "cores", "aparencia", "modo noturno"] },
   { id: "comfort", title: "Conforto durante a leitura", description: "Sinais de movimento durante a leitura", group: "Organizar", href: "/preferences?section=comfort", keywords: ["movimento", "carro", "onibus", "sensores"], requires: "android" },
+  { id: "notices", title: "Avisos", description: "Sincronização, importações e revisões do dia", group: "Conta", href: "/notices", keywords: ["notificacoes", "alertas", "sino", "importacao", "pendencias"] },
   { id: "account-hub", title: "Conta", description: "Todos os ajustes da sua conta", group: "Conta", href: "/settings", keywords: ["ajustes", "configuracoes", "preferencias"] },
   { id: "account", title: "Minha conta", description: "Perfil, nome de usuário e e-mail", group: "Conta", href: "/account", keywords: ["perfil", "usuario", "email"] },
   { id: "edit-profile", title: "Editar perfil", description: "Nome, foto e apresentação", group: "Conta", href: "/account/edit-profile", keywords: ["foto", "nome", "bio"] },

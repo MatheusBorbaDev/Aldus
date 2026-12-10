@@ -9,6 +9,7 @@ import { BookImportState, idleBookImportState, isBookImportTerminal } from "@/sr
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { appDependencies } from "@/src/presentation/services/dependencies";
 import { importDiagnostic } from "@/src/utils/importDiagnostics";
+import { importDoneNotice, importFailedNotice, noticeEvents } from "@/src/domain/notices/notices";
 
 /** Resposta ao aviso de duplicado: abrir o livro que já existe ou importar outra cópia (cancelar usa `cancel`). */
 export type DuplicateImportChoice = "open" | "import" | "cancel";
@@ -62,6 +63,7 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
           setImportedBook(book);
           setRestored(true);
           lifecycle.succeed(operation.operationId, book.id);
+          noticeEvents.record(importDoneNotice(operation.operationId, book.id, book.title, Date.now()));
           void appDependencies.importDuplicates.remember(duplicateCheck, book.id).catch(() => undefined);
           void reloadLibrary().catch(() => undefined);
           return;
@@ -91,6 +93,7 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
         if (!lifecycle.transition(operation.operationId, { phase: "finalizing", cancellable: false })) return;
         setImportedBook(book);
         lifecycle.succeed(operation.operationId, book.id);
+        noticeEvents.record(importDoneNotice(operation.operationId, book.id, book.title, Date.now()));
         void appDependencies.importDuplicates.remember(duplicateCheck, book.id).catch(() => undefined);
         importDiagnostic({ operationId: operation.operationId, source: "local", format: lifecycle.current().format, phase: "success", event: "success", startedAt, fileSize: lifecycle.current().fileSize, uri: asset.uri });
         void reloadLibrary().catch(() => undefined);
@@ -98,6 +101,7 @@ export function useBookImport(reloadLibrary: () => Promise<void>, openBook?: (bo
         if (operation.signal.aborted || !lifecycle.isCurrent(operation.operationId) || lifecycle.current().phase === "cancelled") return;
         const message = friendlyImportError(error);
         lifecycle.fail(operation.operationId, message);
+        noticeEvents.record(importFailedNotice(operation.operationId, asset.name, message, Date.now()));
         importDiagnostic({ operationId: operation.operationId, source: "local", format: lifecycle.current().format, phase: "error", event: "error", startedAt, fileSize: lifecycle.current().fileSize, uri: asset.uri });
       } finally {
         void prepared?.dispose();

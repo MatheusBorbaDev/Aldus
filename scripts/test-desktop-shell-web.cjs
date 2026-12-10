@@ -28,7 +28,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
      search:!!nav.querySelector('[aria-label="Buscar livros no catálogo"]'),sync:nav.textContent.includes('Ainda não sincronizada'),cardLeft:card&&Math.round(card.getBoundingClientRect().left),cards:document.querySelectorAll('[aria-label^="Mostrar Livro sintético"]').length};})()`);
    assert.equal(state.overflow,false,'no horizontal scroll at '+width+': '+JSON.stringify(state.wide));
    assert.equal(state.sidebar,248);assert.equal(state.height,860,'the sidebar fills the window height');
-   assert.deepEqual(state.links,['Biblioteca','Descobrir','Estudo','Comunidade','Conta']);assert.deepEqual(state.selected,['Biblioteca']);
+   assert.deepEqual(state.links,['Biblioteca','Descobrir','Estudo','Comunidade','Conta','Avisos: 1 não lido'],'five sections, then the notice center (4 reviews due today)');assert.deepEqual(state.selected,['Biblioteca']);
    assert.ok(state.linkHeights.every(h=>h>=44),'44 px targets: '+state.linkHeights);assert.deepEqual(state.clipped,[],'no clipped label');
    assert.equal(state.search,true);assert.equal(state.sync,true);assert.ok(state.cards>0&&state.cardLeft>=248,'the library sits to the right of the sidebar');
    results.push({width,dark,cards:state.cards});await screenshot('desktop-'+width+'-'+(dark?'dark':'light'));
@@ -128,7 +128,33 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   assert.equal(await groupLinks('Fixados'),null,'Enter on the pin button unpins');
   await evaluate(`[...document.querySelectorAll('[role="group"][aria-label="Últimos lugares"] [role="link"]')].find(e=>e.getAttribute('aria-label')==='Estatísticas de leitura').click()`);
   assert.equal(await evaluate('window.fixture.route'),'/stats','a place opens its screen');
+  // A3 (10/12/2026): the notice center. A failed import is saved for the account, 4 reviews are due today; the bell and the sidebar count them.
+  const seedAt=Date.now();
+  await evaluate(`localStorage.setItem('@aldus/notices.v1:fixture-user',JSON.stringify({events:[{key:'import:op-x',kind:'import-failed',title:'A importação falhou',detail:'arquivo.mobi: O arquivo está protegido contra cópia (DRM) e não pode ser aberto.',href:'/library',linkLabel:'Tentar de novo na Biblioteca',at:${seedAt-3600000}},{key:'import:op-y',kind:'import-done',title:'Livro importado',detail:'Memórias Póstumas de Brás Cubas',href:'/reader/b1',linkLabel:'Abrir o livro',at:${seedAt-2*86400000}}],read:['import:op-y']}))`);
+  await openAt('library');
+  const bellLabel=()=>evaluate(`(()=>{const b=[...document.querySelectorAll('[role="button"],button')].find(e=>/^Avisos/.test(e.getAttribute('aria-label')||''));return b?b.getAttribute('aria-label'):null})()`);
+  const sideLabel=()=>evaluate(`(()=>{const b=[...document.querySelectorAll('[role="link"],a')].find(e=>/^Avisos/.test(e.getAttribute('aria-label')||''));return b?b.getAttribute('aria-label'):null})()`);
+  assert.deepEqual([await bellLabel(),await sideLabel()],['Avisos: 2 não lidos','Avisos: 2 não lidos'],'the bell and the sidebar count the unread notices');
+  await screenshot('notices-bell-1440-light');
+  const noticeItems=()=>evaluate(`[...document.querySelectorAll('[role="listitem"]')].map(e=>e.innerText.split('\\n').filter(Boolean).slice(0,2).join(' | '))`);
+  await send('Page.navigate',{url:base+'/?screen=notices'});await wait(1800);
+  const opened=await noticeItems();
+  assert.equal(opened.length,3,'reviews today, the failed import and the read import: '+JSON.stringify(opened));
+  assert.ok(/^Revisões de hoje \| Novo · agora/.test(opened[0])&&/^A importação falhou \| Novo · há 1 h/.test(opened[1])&&/^Livro importado \| ontem|^Livro importado \| há 2 dias/.test(opened[2]),'new ones marked: '+JSON.stringify(opened));
+  assert.equal(await sideLabel(),'Avisos','opening the center marks them read');
+  await screenshot('notices-1440-light');
+  await send('Page.navigate',{url:base+'/?screen=notices'});await wait(1800);
+  assert.ok(!(await noticeItems()).some(text=>text.includes('Novo')),'read survives a reload');
+  for(const narrowWidth of [390,320]){
+   await send('Emulation.setDeviceMetricsOverride',{width:narrowWidth,height:760,deviceScaleFactor:1,mobile:false});
+   await evaluate(`localStorage.setItem('@aldus/notices.v1:fixture-user',JSON.stringify({...JSON.parse(localStorage.getItem('@aldus/notices.v1:fixture-user')),read:[]}))`);
+   await send('Page.navigate',{url:base+'/?screen=notices&phone=1'});await wait(1800);
+   const fit=await evaluate(`(()=>{const clipped=[...document.querySelectorAll('div[dir="auto"]')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.slice(0,30));return{scroll:document.documentElement.scrollWidth,items:document.querySelectorAll('[role="listitem"]').length,clipped}})()`);
+   assert.deepEqual(fit,{scroll:narrowWidth,items:3,clipped:[]},narrowWidth+' px: the center fits');
+   await screenshot('notices-'+narrowWidth+'-light');
+  }
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:860,deviceScaleFactor:1,mobile:false});
   assert.deepEqual(errors,[]);
-  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K command palette (opens, accent-free search, Enter opens, recent first, Esc gives focus back, book search when nothing matches, fits 390 px); visited places and up to five pins in the sidebar (survive a reload, the open one marked, Enter unpins); F1 and the ? button open the screen help (420 px side panel; fits 390 and 320 px); sidebar book search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
+  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K command palette (opens, accent-free search, Enter opens, recent first, Esc gives focus back, book search when nothing matches, fits 390 px); notice center (bell and sidebar count, opening marks read and it survives a reload, fits 390 and 320 px); visited places and up to five pins in the sidebar (survive a reload, the open one marked, Enter unpins); F1 and the ? button open the screen help (420 px side panel; fits 390 and 320 px); sidebar book search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
  }finally{ws?.close();chrome.kill();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

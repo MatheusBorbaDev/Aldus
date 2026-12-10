@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type Pressabl
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControls";
 import { useCommandPalette } from "@/src/presentation/components/CommandPalette";
+import { useNoticeCenter } from "@/src/presentation/contexts/NoticeCenterContext";
 import { numberLabel } from "@/src/presentation/i18n/ptBR";
 import { PINNED_PLACES_LIMIT, WORKSPACE_PLACES_ENABLED, pinnedPlaces, recentPlaces } from "@/src/domain/navigation/workspacePlaces";
 import type { PaletteDestination } from "@/src/domain/navigation/commandPalette";
@@ -114,6 +115,7 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
         })}
         {WORKSPACE_PLACES_ENABLED && commands.available ? <SidebarPlaces /> : null}
       </ScrollView>
+      <SidebarNotices />
       <SidebarSyncStatus />
     </View>
   );
@@ -179,6 +181,22 @@ function PlaceGroup({ title, places, pinned, full }: { title: string; places: Pa
   );
 }
 
+/** Central de avisos (A3, 10/12/2026) no PC: uma linha acima do sincronismo, com o número de não lidos. */
+function SidebarNotices() {
+  const { palette } = useAppTheme();
+  const notices = useNoticeCenter();
+  if (!notices.available) return null;
+  const label = notices.unread ? `Avisos: ${notices.unread} ${notices.unread === 1 ? "não lido" : "não lidos"}` : "Avisos";
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={() => router.push("/notices" as never)}
+      style={state => [styles.notices, { borderTopColor: palette.border }, isHovered(state) ? { backgroundColor: palette.surfaceSecondary } : null]}>
+      <Ionicons name={notices.unread ? "notifications" : "notifications-outline"} size={18} color={notices.unread ? palette.accent : palette.secondaryText} />
+      <Text style={[typography.label, styles.syncText, { color: palette.text }]}>Avisos</Text>
+      {notices.unread ? <Text style={[typography.caption, styles.count, { color: palette.onAccent, backgroundColor: palette.accent }]}>{notices.unread > 9 ? "9+" : String(notices.unread)}</Text> : null}
+    </Pressable>
+  );
+}
+
 function SidebarSyncStatus() {
   const { palette } = useAppTheme();
   const sync = useLibrarySync();
@@ -221,4 +239,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md },
   sync: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.lg, borderTopWidth: 1, minHeight: 56 },
   syncText: { flex: 1 },
+  notices: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xl, minHeight: 44, borderTopWidth: 1 },
+  count: { minWidth: 20, paddingHorizontal: 6, borderRadius: 10, textAlign: "center", fontWeight: "700", overflow: "hidden" },
 });

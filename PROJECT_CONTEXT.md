@@ -107,6 +107,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Rolagem contínua (PDF Original) | `dom/reader/pdfScroll.ts` (`createPdfScroller`) | `comp/PdfPageViewer.{web,native}.tsx` | pdf-scroll, `test:reader:pdf:web` |
 | Paleta de comandos (09/12, A1 do plano Bitlab): Ctrl/Cmd+K e "Ir para…" (barra do PC, aba Descobrir); 30 destinos curados, Admin só com o servidor, recentes por conta; fora do leitor | `comp/CommandPalette.tsx` (provider montado em `app/_layout.tsx`) | índice e busca `dom/navigation/commandPalette.ts`; recentes `data/local/PaletteRecentsStore.ts` (`@aldus/palette-recents.v1:<conta>`); botões em `comp/desktop/DesktopSidebar.tsx` e `screens/CatalogScreen.tsx` | command-palette, `test:desktop:web` |
 | Retomada no PC (10/12, A4 do plano Bitlab): "Fixados" (até 5) e "Últimos lugares" na barra lateral do PC; visitas entram nos recentes da paleta (no celular, aparecem no Ctrl+K/Ir para); por conta, no aparelho; nunca o leitor, rota com id, Admin ou tela só do Android; interruptor `WORKSPACE_PLACES_ENABLED` | regra `src/domain/navigation/workspacePlaces.ts`; fixados `data/local/PinnedPlacesStore.ts` (`@aldus/pinned-places.v1:`) | estado no `CommandPaletteProvider` (prop `place`), barra `desktop/DesktopSidebar.tsx` | workspace-places, `test:desktop:web` |
+| Central de avisos (10/12, A3 do plano Bitlab; escopo escolhido pelo dono): tela `/notices` com sincronização (erro, escolhas pendentes, franquia), importação concluída/falha (arquivo e download), revisões do dia e avisos do painel; lido/não lido; sino com número no topo das abas (cabeçalho grande) e "Avisos" na barra do PC; destino `notices` no Ir para. Por conta, no aparelho; sem push nem servidor | regra `src/domain/notices/notices.ts` (inclui o canal `noticeEvents`); guardado `data/local/NoticeStore.ts` (`@aldus/notices.v1:`); provider `comp/NoticeCenter.tsx` (em `app/_layout.tsx`) | tela `screens/NoticesScreen.tsx`, rota `app/notices.tsx`; contexto `contexts/NoticeCenterContext.ts` (sino em `src/ui/Screen.tsx`); eventos em `hooks/useBookImport.ts` e `data/downloads/DownloadManager.ts` | notice-center, `test:desktop:web` |
 | Ajuda de cada tela (10/12, A2 do plano Bitlab; textos aprovados pelo dono): botão ? no cabeçalho (`ScreenHeader help=`) e F1 no PC; Biblioteca, Descobrir, Estudo, Todas as anotações, Conta e Admin; fora do leitor | textos `src/help/screenHelp.ts` (cada rótulo citado é conferido no teste); painel `comp/HelpPanel.tsx` (provider em `app/_layout.tsx`) | contexto `contexts/ScreenHelpContext.ts` (separado para `src/ui/Screen.tsx` não importar o painel) | screen-help, `test:desktop:web` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
@@ -184,7 +185,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 7. Pendências
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
-  A4 (retomada no PC) FEITA no código em 10/12, sem push. Todas NÃO TESTADAS no Android. Próxima da Onda 1: A3 (central de avisos local).
+  A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) FEITA no código em 10/12, sem push.
+  Onda 1 completa no código; todas NÃO TESTADAS no Android. Próximas: Onda 2 (B1 vistas salvas, B3, B5, B6), só com pedido do dono.
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
@@ -322,8 +324,10 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **10/12** — Plano Bitlab, A3: central de avisos (`/notices`) com sincronização, importação, revisões do dia e painel; sino nas abas e na barra do PC.
+  A4 publicado (`edf15cc`, CI e Workers Builds verdes). 191/191 críticos; Chromium em 1440/390/320 px. Sem push; Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, A4: "Fixados" e "Últimos lugares" na barra lateral do PC, por conta e no aparelho (sobrevivem a recarregar); as visitas
-  entram nos recentes da paleta. 190/190 críticos; Chromium: recarregar mantém o fixado, Enter desafixa. Sem push; Android NÃO TESTADO.
+  entram nos recentes da paleta. 190/190 críticos; Chromium: recarregar mantém o fixado, Enter desafixa. Publicado em `edf15cc`; Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, A2: ajuda de cada tela (botão ? e F1 no PC) em 6 telas, textos aprovados pelo dono; o teste confere que cada rótulo
   citado existe na tela. Publicado em `320e9d7` (CI e Workers Builds verdes, build-info conferido). 189/189 críticos, Chromium em 1440/390/320 px. Android NÃO TESTADO.
 - **09/12** — Site publicado com os médios da auditoria (`1f07d16`; CI e Workers Builds verdes, build-info conferido). Plano Bitlab, A1: paleta de
@@ -332,6 +336,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **08–09/12** — Médios da auditoria, um commit cada (o commit de cada um está no `BUGS_ATUAIS.md`): 35 corrigidos no código, com o
   M37 (busca no EPUB), achado ao corrigir o M11; no site desde 09/12 e NÃO TESTADOS no aparelho. Decisões do dono: textos do M19, M31 aplicado no servidor
   (ledger `20261208131224`), rota do M6 removida, M13 e M36 em fase própria com teste no Redmi; M18 e M35 feitos como o dono decidiu em 09/12. 187/187 críticos, export ok.
-- **08/12** — Auditoria (somente leitura; 12 áreas, auditor e verificador cético): 88 problemas no código, NÃO TESTADOS em aparelho, no topo do
-  `BUGS_ATUAIS.md` (G/M/B). Graves, um commit cada: G1 sair do leitor usa `dismissTo`; G2 recuperação do Sync lê o estado uma vez; G3 pull
-  incremental (`pullCursor`); G4 envio do arquivo do professor no Android; G5 apagar na turma só depois do aviso. 182/182 críticos, export ok; sem push.

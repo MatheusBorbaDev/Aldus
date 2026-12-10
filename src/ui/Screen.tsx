@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useScreenHelp } from "@/src/presentation/contexts/ScreenHelpContext";
 import type { HelpKey } from "@/src/help/screenHelp";
+import { useNoticeCenter } from "@/src/presentation/contexts/NoticeCenterContext";
 import { IconButton } from "./Button";
 import { AppText } from "./Text";
 import { layout, space } from "./tokens";
@@ -84,6 +85,9 @@ export function ScreenHeader({ title, subtitle, back = false, backLabel = "Volta
   const helpButton = help && screenHelp.available
     ? <IconButton icon="help-circle-outline" label={`Ajuda: o que a tela ${title} faz`} onPress={() => screenHelp.open(help)} />
     : null;
+  // Central de avisos (A3, 10/12/2026): o sino fica no topo das abas (cabeçalho grande), com o número de não lidos.
+  const notices = useNoticeCenter();
+  const bell = large && notices.available ? <NoticeBell unread={notices.unread} /> : null;
   return (
     <View style={styles.header}>
       {back ? (
@@ -98,7 +102,25 @@ export function ScreenHeader({ title, subtitle, back = false, backLabel = "Volta
         <AppText variant={large ? "display" : "title"}>{title}</AppText>
         {subtitle ? <AppText variant="bodySmall" tone="secondary">{subtitle}</AppText> : null}
       </View>
-      {actions || helpButton ? <View style={styles.actions}>{helpButton}{actions}</View> : null}
+      {actions || helpButton || bell ? <View style={styles.actions}>{bell}{helpButton}{actions}</View> : null}
+    </View>
+  );
+}
+
+/** "9+" acima de nove: o número exato está na central. */
+export const unreadBadge = (unread: number) => unread > 9 ? "9+" : String(unread);
+
+function NoticeBell({ unread }: { unread: number }) {
+  const { palette } = useAppTheme();
+  const label = unread ? `Avisos: ${unread} ${unread === 1 ? "não lido" : "não lidos"}` : "Avisos";
+  return (
+    <View>
+      <IconButton icon={unread ? "notifications" : "notifications-outline"} label={label} onPress={() => router.push("/notices" as never)} />
+      {unread ? (
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.badge, { backgroundColor: palette.accent }]}>
+          <AppText variant="caption" style={[styles.badgeText, { color: palette.onAccent }]}>{unreadBadge(unread)}</AppText>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -125,6 +147,8 @@ const styles = StyleSheet.create({
   back: { marginLeft: -space.md + 2 },
   titles: { flex: 1, minWidth: 0, gap: space.xxs },
   actions: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  badge: { position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: "700" },
   section: { gap: space.md },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: space.sm },
 });
