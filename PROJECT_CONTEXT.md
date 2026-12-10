@@ -196,7 +196,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   corrigidos no código em 08 e 09/12, um commit cada (no site desde 09/12, `1f07d16`; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M13 e M36 (PDF no
   Android), que ficam para uma fase própria que termina com teste no Redmi (decisão do dono).
   Baixos: os 47 corrigidos no código em 10/12, um commit cada (NÃO TESTADOS no aparelho). Os do Estudo (B2, B15, B38, B39, B41) estão no
-  site desde 10/12 (`164a9e7`); os outros 42 estão sem push. Falta: testar no aparelho e publicar.
+  site desde 10/12 (`164a9e7`); os outros 42 desde 10/12 (`8042be0`). Falta: testar no aparelho (APK 25 no Drive).
 
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
@@ -329,7 +329,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **10/12** — Demais baixos da auditoria (42), um commit cada: leitor e PDF (B1, B3–B14), anotações/ritmo/meta (B16–B21), Biblioteca, Descobrir
   e Sync (B22–B30), conta, Estudo, turmas e visual (B31–B37, B40, B42–B47); B19/B42 deixam ritmo e lembrete por conta. Suítes novas
-  `reader-`, `library-` e `account-low-bugs`. 195/195 críticos; mutações pegas. Sem push; APK 25 (`71fb19e`, chave do dono) no Drive; Android NÃO TESTADO.
+  `reader-`, `library-` e `account-low-bugs`. 195/195 críticos; mutações pegas. Publicado em `8042be0` (CI e Workers Builds verdes); APK 25 (`71fb19e`) no Drive; Android NÃO TESTADO.
 - **10/12** — Baixos do Estudo, um commit cada: B41 plurais (`countLabel`), B15 título editado em Organizar nas anotações e no Caderno, B38 Caderno
   relê ao voltar, B39 tela Hoje passa para o dia novo na meia-noite (`useLocalDayNow`), B2 "Ver no livro" pego ao abrir o leitor. 192/192 críticos;
   mutações pegas. Publicado em `164a9e7` (CI e Workers Builds verdes); Android NÃO TESTADO.
