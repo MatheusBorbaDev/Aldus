@@ -55,7 +55,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 **Baixos**
 - **B1** Plural errado no aviso das marcações (“1 grifos … 1 ambíguos”) (`src/presentation/screens/ReaderScreen.tsx:184`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (`highlightPlacementNotice` em `i18n/ptBR.ts`: plural certo e só as partes que existem); teste `reader-low-bugs`. NÃO TESTADO no aparelho.
 - **B2** “Ver no livro” é perdido sem aviso se a abertura do livro levar mais de 2 minutos (`src/presentation/services/readerJump.ts:1`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (o leitor pega o pedido ao abrir e o aplica depois de restaurar a posição; o prazo só vale para o livro que não chegou a abrir); teste `reader-screen`. NÃO TESTADO no aparelho.
-- **B3** Object URL vaza ao sair do leitor no site enquanto o arquivo ainda está sendo lido (`src/presentation/screens/ReaderScreen.tsx:404`; site).
+- **B3** Object URL vaza ao sair do leitor no site enquanto o arquivo ainda está sendo lido (`src/presentation/screens/ReaderScreen.tsx:404`; site). **10/12: CORRIGIDO NO CÓDIGO** (o endereço do arquivo só é criado com o leitor ainda aberto; teste `reader-low-bugs`.) NÃO TESTADO no aparelho.
 - **B4** Em página só de imagem, o progresso é salvo com a âncora de texto antiga; ao reabrir, o livro volta para trás (`src/presentation/screens/ReaderScreen.tsx:989`; Android e site).
 - **B5** Uma falha ao desenhar uma página deixa o aviso de erro fixo no livro todo (`src/presentation/components/PdfPageViewer.web.tsx:201`; Android e site).
 - **B6** Android não diz que o PDF tem senha ou está danificado, e a mensagem do Reflow sai duplicada (`src/presentation/components/PdfReflowProcessor.native.tsx:228`; Android).

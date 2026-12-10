@@ -408,6 +408,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
           if (Platform.OS !== "web") throw new Error("O EPUB salvo no navegador não está disponível neste dispositivo.");
           const file = await appDependencies.webBookFileStore.get(result.book.id);
           if (!file) throw new Error("O arquivo EPUB salvo neste navegador não foi encontrado.");
+          // Saiu do leitor enquanto o arquivo era lido: a limpeza já rodou e não liberaria este endereço (auditoria 08/12/2026, B3).
+          if (!active) return;
           objectUrl = URL.createObjectURL(file);
           filePath = objectUrl;
         } else if (filePath.startsWith("bundled-pdf://")) {
@@ -416,6 +418,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
           if (Platform.OS !== "web") throw new Error("O PDF salvo no navegador não está disponível neste dispositivo.");
           const file = await appDependencies.webBookFileStore.get(result.book.id);
           if (!file) throw new Error("O arquivo PDF salvo neste navegador não foi encontrado.");
+          // Saiu do leitor enquanto o arquivo era lido: a limpeza já rodou e não liberaria este endereço (auditoria 08/12/2026, B3).
+          if (!active) return;
           objectUrl = URL.createObjectURL(file);
           filePath = objectUrl;
         }

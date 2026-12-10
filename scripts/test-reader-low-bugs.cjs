@@ -20,5 +20,14 @@ const passed = [];
     passed.push('B1 plural do aviso dos grifos');
   }
 
+  // B3: o endereço do arquivo só é criado se o leitor ainda estiver aberto; a limpeza, que já rodou, não o liberaria.
+  {
+    const screen = read('src/presentation/screens/ReaderScreen.tsx');
+    const creations = [...screen.matchAll(/URL\.createObjectURL\(file\)/g)];
+    assert.equal(creations.length, 2, 'EPUB e PDF guardados no navegador');
+    for (const match of creations) assert.match(screen.slice(match.index - 60, match.index), /if \(!active\) return;\s*objectUrl = $/, 'checa se o leitor ainda está aberto logo antes de criar');
+    assert.match(screen, /if \(objectUrl\) URL\.revokeObjectURL\(objectUrl\);/, 'a limpeza libera o que foi criado');
+    passed.push('B3 sem endereço de arquivo criado depois de sair');
+  }
   console.log(`PASS reader low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });
