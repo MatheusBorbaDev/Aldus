@@ -141,9 +141,11 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | --- | --- | --- | --- |
 | Google Drive pelo link público (sem conta Google; chave `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY`), atalhos | `data/drive/GoogleDriveService.ts` | `data/drive/{driveFolder,DriveDownloadResolver,DriveErrors,driveDependencies}.ts`, `comp/SourceManagerModal.tsx` | `test:drive`, source-ui, source-preparation; `docs/context/sources-drive.md` |
 | Suas fontes / catálogos OPDS | `comp/SourceLibraryScreen.tsx`, `app/sources/*` | `data/sources/*`, `data/scraping/*`, `src/presentation/hooks/useSource*.ts`, `comp/catalog/YourSources.tsx`; busca e próxima página `dom/usecases/SearchBooksUseCase.ts` | source-ui, opds-next-page, `test:source-library:browser` |
-| Login, cadastro, Google, username | `src/presentation/contexts/AuthContext.tsx`, `comp/AuthForm.tsx`; destino após entrar: `comp/AccountEntry.tsx` (Android em `/`, site em `/auth/continue`, via `homeAfterAuth` de `publicWebRoutes.ts`) | `data/remote/auth*.ts`, `dom/auth/authRules.ts`, `app/auth/*`, `supabase/functions/username-login` | auth, marketing, release-notes, `test:auth:web`; `docs/context/auth.md` |
+| Login, cadastro, Google, username | `src/presentation/contexts/AuthContext.tsx`, `comp/AuthForm.tsx`; destino após entrar: `comp/AccountEntry.tsx` (Android em `/`, site em `/auth/continue`, via `homeAfterAuth` de `publicWebRoutes.ts`; volta ao arquivo do "Abrir com" pedida em `src/presentation/services/afterLogin.ts`); sair de senha/perfil: `services/leaveScreen.ts` | `data/remote/auth*.ts`, `dom/auth/authRules.ts`, `app/auth/*`, `supabase/functions/username-login` | auth, marketing, release-notes, open-with, account-low-bugs, `test:auth:web`; `docs/context/auth.md` |
 | E-mails do Auth (cadastro, senha, link, troca, convite, código) | `scripts/write-email-templates.cjs` → `supabase/templates/*.html` + `subjects.json` | medalha `public/email/aldus-medalha.png`; APLICADOS 25/11 no painel Supabase → Auth → Emails (mudou o texto: rodar o script e colar de novo) | email-templates |
 | Conta, excluir conta | `app/account/*` | `data/remote/accountDeletionService.ts`, `dom/account/accountDeletion.ts`, `supabase/functions/account-delete` | account-delete |
+| Rota inexistente (página em português, 10/12) | `app/+not-found.tsx` | — | account-low-bugs |
+| Baixos da auditoria de 08/12, testes por grupo (um bloco por item; o mapa B→teste está no topo de cada arquivo) | — | — | reader-low-bugs, study-low-bugs, library-low-bugs, account-low-bugs |
 | Ajustes, preferências, versão | `src/presentation/screens/SettingsScreen.tsx`, `app/(tabs)/settings.tsx`, `app/preferences.tsx` | versão/commit `src/legal/appMetadata.ts` | settings-navigation, preference-persistence |
 | Abertura do app (frases), aviso de boas-vindas da beta (guia "Como o Aldus funciona", antes novidades), página da beta | `comp/AppLoadingScreen.tsx`, `comp/ReleaseNotesModal.tsx`, `app/beta.tsx`; quais páginas do site abrem sem a frase: `src/presentation/services/publicWebRoutes.ts` (legal, beta, auth) | `dom/brand/releaseNotes.ts`, `src/legal/beta{Feedback,Limitations}.ts` | release-notes, beta-preparation |
 | Navegação, abas, design system | `app/(tabs)/_layout.tsx`, `src/ui/*` (`Screen` com `StatusBarScrim`) | `src/theme/{tokens,appUi}.ts`, `comp/{AppUi,SettingsLayout,TopHeader}.tsx` | ui-primitives, app-design; `docs/context/design-system.md` |
@@ -193,8 +195,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios
   corrigidos no código em 08 e 09/12, um commit cada (no site desde 09/12, `1f07d16`; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), salvo M13 e M36 (PDF no
   Android), que ficam para uma fase própria que termina com teste no Redmi (decisão do dono).
-  Baixos do Estudo (B2, B15, B38, B39, B41) corrigidos no código em 10/12, um commit cada (sem push; NÃO TESTADOS no aparelho; commits no
-  `BUGS_ATUAIS.md`). Os demais baixos esperam a vez.
+  Baixos: os 47 corrigidos no código em 10/12, um commit cada (NÃO TESTADOS no aparelho). Os do Estudo (B2, B15, B38, B39, B41) estão no
+  site desde 10/12 (`164a9e7`); os outros 42 estão sem push. Falta: testar no aparelho e publicar.
 
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
@@ -325,15 +327,15 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **10/12** — Demais baixos da auditoria (42), um commit cada: leitor e PDF (B1, B3–B14), anotações/ritmo/meta (B16–B21), Biblioteca, Descobrir
+  e Sync (B22–B30), conta, Estudo, turmas e visual (B31–B37, B40, B42–B47); B19/B42 deixam ritmo e lembrete por conta. Suítes novas
+  `reader-`, `library-` e `account-low-bugs`. 195/195 críticos; mutações pegas. Sem push; Android NÃO TESTADO.
 - **10/12** — Baixos do Estudo, um commit cada: B41 plurais (`countLabel`), B15 título editado em Organizar nas anotações e no Caderno, B38 Caderno
   relê ao voltar, B39 tela Hoje passa para o dia novo na meia-noite (`useLocalDayNow`), B2 "Ver no livro" pego ao abrir o leitor. 192/192 críticos;
-  mutações pegas. Sem push; Android NÃO TESTADO.
+  mutações pegas. Publicado em `164a9e7` (CI e Workers Builds verdes); Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, A3: central de avisos (`/notices`) com sincronização, importação, revisões do dia e painel; sino nas abas e na barra do PC.
   A4 publicado (`edf15cc`, CI e Workers Builds verdes). 191/191 críticos; Chromium em 1440/390/320 px. Publicado em `df520a1` (CI e Workers Builds verdes); Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, A4: "Fixados" e "Últimos lugares" na barra lateral do PC, por conta e no aparelho (sobrevivem a recarregar); as visitas
   entram nos recentes da paleta. 190/190 críticos; Chromium: recarregar mantém o fixado, Enter desafixa. Publicado em `edf15cc`; Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, A2: ajuda de cada tela (botão ? e F1 no PC) em 6 telas, textos aprovados pelo dono; o teste confere que cada rótulo
   citado existe na tela. Publicado em `320e9d7` (CI e Workers Builds verdes, build-info conferido). 189/189 críticos, Chromium em 1440/390/320 px. Android NÃO TESTADO.
-- **09/12** — Site publicado com os médios da auditoria (`1f07d16`; CI e Workers Builds verdes, build-info conferido). Plano Bitlab, A1: paleta de
-  comandos (Ctrl/Cmd+K, "Ir para…"), 30 destinos com rota existente, Admin pelo servidor, recentes por conta; teste do PC no navegador voltou a
-  montar (faltavam simulações de `expo-modules-core`, `expo-constants` e `process`). Publicado em `75cabc3`; Android NÃO TESTADO.
