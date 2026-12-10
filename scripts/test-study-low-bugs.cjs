@@ -59,5 +59,18 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.doesNotMatch(screen, /const \[now\] = useState/, "nenhum agora congelado na montagem");
   }
 
-  console.log('PASS study low bugs: B41 plurais (1 ponto, 1 flashcard, 1 resposta); B39 a tela Hoje passa para o dia novo na meia-noite e ao voltar ao app.');
+  // B18: importar a cópia dos grifos ou marcadores diz o resultado com plural certo, como confirmação (não como alerta de erro).
+  {
+    const { backupImportResult } = load('src/presentation/i18n/ptBR.ts');
+    assert.equal(backupImportResult(1, 0, 'grifo', 'grifos'), '1 grifo recuperado; 0 já existiam e foram preservados.');
+    assert.equal(backupImportResult(3, 1, 'marcador', 'marcadores'), '3 marcadores recuperados; 1 já existia e foi preservado.');
+    for (const file of ['src/presentation/components/StudyHighlightsPanel.tsx', 'src/presentation/components/StudyBookmarksPanel.tsx']) {
+      const panel = read(file);
+      assert.doesNotMatch(panel, /setError\(`\$\{result\.imported\}/, `${file}: sucesso não vai para o alerta de erro`);
+      assert.match(panel, /setMessage\(backupImportResult\(result\.imported, result\.skipped,/);
+      assert.match(panel, /\{countLabel\(preview\.length, "(grifo|marcador) válido", "(grifos|marcadores) válidos"\)\}/);
+      assert.match(panel, /\{message \? <Text accessibilityLiveRegion="polite"/, 'a mensagem é anunciada sem tom de erro');
+    }
+  }
+  console.log('PASS study low bugs: B41 plurais (1 ponto, 1 flashcard, 1 resposta); B18 resultado da importação da cópia; B39 a tela Hoje passa para o dia novo na meia-noite e ao voltar ao app.');
 })().catch(error => { console.error(error); process.exit(1); });

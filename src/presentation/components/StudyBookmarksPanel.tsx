@@ -16,6 +16,7 @@ import { HighlightReaderMode } from "@/src/domain/usecases/StudyHighlights";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { Ionicons } from "@expo/vector-icons";
 import { StudyAction, StudyDisclosure, StudyQuote } from "@/src/presentation/components/StudyPanelControls";
+import { backupImportResult, countLabel } from "@/src/presentation/i18n/ptBR";
 
 export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle, loading, feedback, onCapture, onNavigate, onClose, highlights, onHighlightsSaved, onSelectText, selectionCaptured = false, onCaptureConsumed }: { book: LibraryBook; highlightMode?: HighlightReaderMode; capture: ReadingAnchor | null; chapterTitle: string; loading: boolean; feedback: string | null; onCapture: () => void; onNavigate: (anchor: ReadingAnchor) => void; onClose: () => void; highlights?: Highlight[]; onHighlightsSaved?: () => Promise<void>; onSelectText?: () => void; selectionCaptured?: boolean; onCaptureConsumed?: () => void }) {
   const { palette } = useAppTheme(); const insets = useSafeAreaInsets();
@@ -83,9 +84,9 @@ export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle
     <StudyDisclosure title="Restaurar uma cópia de segurança">
     <TextInput accessibilityLabel="Backup JSON dos marcadores" placeholder="Cole o JSON deste livro para restaurar" placeholderTextColor={palette.secondaryText} value={backup} onChangeText={v => { setBackup(v); setPreview(null); }} multiline style={[styles.input, { color: palette.text, borderColor: palette.separator, minHeight: 100 }]} />
     {button("Conferir marcadores importados", () => { try { setPreview(parseStudyBookmarksBackup(backup, book)); setError(null); } catch (e) { setPreview(null); setError(e instanceof Error ? e.message : "Backup inválido."); } })}
-    {preview ? <><Text style={{ color: palette.text }}>{preview.length} marcadores válidos. Identificadores já existentes serão preservados. Se um registro existir em outro livro, a importação será recusada.</Text>{button("Importar preservando os existentes", () => void run(async () => {
+    {preview ? <><Text style={{ color: palette.text }}>{countLabel(preview.length, "marcador válido", "marcadores válidos")}. Identificadores já existentes serão preservados. Se um registro existir em outro livro, a importação será recusada.</Text>{button("Importar preservando os existentes", () => void run(async () => {
       const result = await appDependencies.bookmarkRepository.importPreservingExisting(book.id, preview);
-      await load(); setPreview(null); setError(`${result.imported} marcadores recuperados; ${result.skipped} existentes foram preservados.`);
+      await load(); setPreview(null); setMessage(backupImportResult(result.imported, result.skipped, "marcador", "marcadores"));
     }))}</> : null}
     </StudyDisclosure></StudyDisclosure>
     </>}

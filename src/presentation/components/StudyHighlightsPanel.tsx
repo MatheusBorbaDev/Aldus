@@ -14,6 +14,7 @@ import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { StudyAction, StudyDisclosure, StudyQuote, studyColorNames as colors, studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
 import { isPinned, orderHighlights, withPinned } from "@/src/domain/study/pinnedHighlights";
+import { backupImportResult, countLabel } from "@/src/presentation/i18n/ptBR";
 
 export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highlights, onSaved, onSelect, onNavigate, onCaptureConsumed, onBusyChange, onCompose, onDraftChange }: { book: LibraryBook; mode?: HighlightReaderMode; capture: TextReadingAnchor | null; chapterTitle: string; highlights: Highlight[]; onSaved: () => Promise<void>; onSelect: () => void; onNavigate: (anchor: TextReadingAnchor) => void; onCaptureConsumed?: () => void; onBusyChange?: (busy: boolean) => void; onCompose?: () => void; onDraftChange?: (draft: boolean) => void }) {
   const { palette } = useAppTheme();
@@ -106,9 +107,9 @@ export function StudyHighlightsPanel({ book, capture, mode, chapterTitle, highli
     <StudyDisclosure title="Restaurar uma cópia de segurança">
     <TextInput accessibilityLabel="Backup JSON dos grifos" value={backup} onChangeText={v => { setBackup(v); setPreview(null); }} multiline placeholder="Cole o JSON dos grifos deste livro" placeholderTextColor={palette.secondaryText} style={[styles.input, { color: palette.text, borderColor: palette.separator, minHeight: 100 }]} />
     {button("Conferir grifos importados", () => { try { setPreview(parseStudyHighlightsBackup(backup, book)); setError(null); } catch (e) { setPreview(null); setError(e instanceof Error ? e.message : "Backup inválido."); } })}
-    {preview ? <><Text style={{ color: palette.text }}>{preview.length} grifos válidos. Identificadores existentes serão preservados.</Text>{button("Importar grifos preservando os existentes", () => void run(async () => {
+    {preview ? <><Text style={{ color: palette.text }}>{countLabel(preview.length, "grifo válido", "grifos válidos")}. Identificadores existentes serão preservados.</Text>{button("Importar grifos preservando os existentes", () => void run(async () => {
       const result = await appDependencies.highlightRepository.importPreservingExisting(book.id, preview);
-      await onSaved(); setPreview(null); setError(`${result.imported} grifos recuperados; ${result.skipped} existentes foram preservados.`);
+      await onSaved(); setPreview(null); setMessage(backupImportResult(result.imported, result.skipped, "grifo", "grifos"));
     }))}</> : null}
     </StudyDisclosure></StudyDisclosure>
   </View>;

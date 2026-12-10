@@ -5,6 +5,14 @@ export const numberLabel = (value: number) => value.toLocaleString('pt-BR');
 /** "1 flashcard", "0 flashcards", "-1 ponto", "2 pontos" (auditoria 08/12/2026, B41): singular só para 1 e -1. */
 export const countLabel = (count: number, one: string, many: string) => `${numberLabel(count)} ${Math.abs(count) === 1 ? one : many}`;
 
+/**
+ * Resultado da importação de uma cópia (auditoria 08/12/2026, B18): plural certo. É uma confirmação, não um erro; quem mostra usa
+ * a mensagem educada, não o alerta.
+ */
+export function backupImportResult(imported: number, skipped: number, one: string, many: string): string {
+  return `${countLabel(imported, `${one} recuperado`, `${many} recuperados`)}; ${countLabel(skipped, "já existia e foi preservado", "já existiam e foram preservados")}.`;
+}
+
 /** Aviso dos grifos que o leitor não conseguiu pôr no texto (auditoria 08/12/2026, B1): plural certo e só as partes que existem. */
 export function highlightPlacementNotice(missing: number, ambiguous: number): string | null {
   const parts = [missing > 0 ? countLabel(missing, "grifo sem trecho", "grifos sem trecho") : null,
