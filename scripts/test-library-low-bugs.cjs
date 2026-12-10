@@ -1,5 +1,5 @@
 // Baixos da Biblioteca, do Descobrir e do Sync da auditoria de 08/12/2026 (B25 a B30), um bloco por item. Sem rede, sem aparelho.
-// B22 e B23 ficam em `catalog-records` (a tela do catálogo montada) e B24 em `collections`.
+// B22 e B23 ficam em `catalog-records` (a tela do catálogo montada), B24 em `collections` e B28 em `saas-quota-driver`.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

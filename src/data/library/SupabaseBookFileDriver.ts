@@ -17,6 +17,19 @@ import { nativeFileHasher } from './nativeFileHasher';
 import { BookFileDriver, BookFileReference } from './PrivateBookFileService';
 
 const BUCKET = 'aldus-private-library';
+
+/**
+ * Falha de rede no envio ou download vira aviso em português (auditoria 08/12/2026, B28): o navegador diz "Failed to fetch" e o
+ * Android, "Network request failed". Cancelamento continua cancelamento; o erro original fica em `cause`.
+ */
+export const OFFLINE_FILE_MESSAGE = 'Sem conexão com o servidor de arquivos. Tente de novo quando a rede voltar.';
+function offline<T>(work: Promise<T>, signal: AbortSignal | null | undefined): Promise<T> {
+  return work.catch(error => {
+    if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw error;
+    throw Object.assign(new Error(OFFLINE_FILE_MESSAGE), { cause: error });
+  });
+}
+const send = (input: string, init: RequestInit) => offline(fetch(input, init), init.signal);
 /** Authenticated Storage only. JWT is frozen per operation and never persisted in a job. */
 export class SupabaseBookFileDriver implements BookFileDriver {
   constructor(private files: WebBookFileStore, private native: NativeFileHasher | null = nativeFileHasher) {}
@@ -50,7 +63,7 @@ export class SupabaseBookFileDriver implements BookFileDriver {
     signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();
     const timer=setTimeout(abort,30000);
     try {
-      const response=await withAbort(fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${name}`,{
+      const response=await withAbort(send(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${name}`,{
         method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal,
       }),controller.signal);
       const result=await withAbort(response.json(),controller.signal);
@@ -75,12 +88,12 @@ export class SupabaseBookFileDriver implements BookFileDriver {
       let status: number,errorBody='';
       if(Platform.OS==='web'){
         if(!file.blob)throw new Error('Arquivo local indisponível.');
-        const response=await fetch(url,{method:'POST',headers,body:file.blob,signal});
+        const response=await send(url,{method:'POST',headers,body:file.blob,signal});
         status=response.status;if(!response.ok)errorBody=await withAbort(response.text(),signal);
       }else{
         const task=FileSystem.createUploadTask(url,file.uri,{headers,httpMethod:'POST',uploadType:FileSystem.FileSystemUploadType.BINARY_CONTENT});
         const cancel=()=>{void task.cancelAsync().catch(()=>undefined);};signal.addEventListener('abort',cancel,{once:true});
-        try{const result=await withAbort(task.uploadAsync(),signal);if(!result)throw new Error('Upload cancelado.');status=result.status;errorBody=result.body??'';}
+        try{const result=await withAbort(offline(task.uploadAsync(),signal),signal);if(!result)throw new Error('Upload cancelado.');status=result.status;errorBody=result.body??'';}
         finally{signal.removeEventListener('abort',cancel);}
       }
       throwIfAborted(signal);
@@ -110,7 +123,7 @@ export class SupabaseBookFileDriver implements BookFileDriver {
   async download(owner: string, path: string, signal: AbortSignal): Promise<BookFileReference> {
     const headers = await this.headers(owner), url = this.url(path, owner, true); throwIfAborted(signal);
     if (Platform.OS === 'web') {
-      const response = await fetch(url, { headers, signal }); this.checkStatus(response.status);
+      const response = await send(url, { headers, signal }); this.checkStatus(response.status);
       const declared = Number(response.headers.get('content-length') || 0);
       if (declared > MAX_PRIVATE_BOOK_SIZE) throw new Error('Arquivo maior que o limite de 512 MiB.');
       // Enforce the size ceiling even if the server omitted Content-Length.
@@ -137,7 +150,7 @@ export class SupabaseBookFileDriver implements BookFileDriver {
     });
     const cancel = () => { void task.cancelAsync().catch(() => undefined); };
     signal.addEventListener('abort', cancel, { once: true });
-    const pending = task.downloadAsync();
+    const pending = offline(task.downloadAsync(), signal);
     try {
       const result = await withAbort(pending, signal); if (!result) throw new Error('Download cancelado.');
       this.checkStatus(result.status); throwIfAborted(signal);
@@ -186,7 +199,7 @@ export class SupabaseBookFileDriver implements BookFileDriver {
   }
   async removeRemote(owner: string, path: string, signal: AbortSignal) {
     this.url(path, owner);
-    const response = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/${BUCKET}`, {
+    const response = await send(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/${BUCKET}`, {
       method: 'DELETE', headers: { ...await this.headers(owner), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [path] }), signal,
     });
     if (response.status !== 404) this.checkStatus(response.status);
@@ -201,7 +214,7 @@ export class SupabaseBookFileDriver implements BookFileDriver {
     const paths:string[]=[],headers={...await this.headers(owner),'Content-Type':'application/json'};
     for(let page=0;page<20;page++){
       throwIfAborted(signal);
-      const response=await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,{method:'POST',headers,signal,body:JSON.stringify({prefix:`${owner}/${bookId}`,limit:100,offset:page*100,sortBy:{column:'name',order:'asc'}})});
+      const response=await send(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,{method:'POST',headers,signal,body:JSON.stringify({prefix:`${owner}/${bookId}`,limit:100,offset:page*100,sortBy:{column:'name',order:'asc'}})});
       this.checkStatus(response.status);const entries=await response.json();if(!Array.isArray(entries))throw new Error('Resposta privada inválida.');
       for(const entry of entries){if(typeof entry.name!=='string'||!/^[a-f0-9]{64}\.(epub|pdf)$/.test(entry.name))throw new Error('Referência privada inválida.');paths.push(`${owner}/${bookId}/${entry.name}`);}
       if(entries.length<100)return paths;

@@ -23,9 +23,15 @@ const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222
  mode='missing';requests=[];await assert.rejects(upload(),/servidor/);assert.equal(requests.length,1,'missing backend never uploads without reservation');
  mode='exists';requests=[];assert.equal(await upload(),'exists');assert.equal(requests.length,1,'same immutable object has no repeated transfer or charge');
  mode='success';requests=[];assert.equal(await upload(),'created');assert.equal(requests.length,3);assert.equal(JSON.parse(requests[2].body).p_cancel,false);
- mode='lost';requests=[];await assert.rejects(upload(),/lost response/);assert.equal(JSON.parse(requests.at(-1).body).p_cancel,true);assert.ok(stored,'lost response cleanup does not delete uploaded bytes');
+ mode='lost';requests=[];await assert.rejects(upload(),e=>/^Sem conexão com o servidor de arquivos\./.test(e.message)&&e.cause?.message==='lost response');assert.equal(JSON.parse(requests.at(-1).body).p_cancel,true);assert.ok(stored,'lost response cleanup does not delete uploaded bytes');
  mode='storage-quota';stored=false;await assert.rejects(upload(),e=>e.code==='quota');
  mode='success';requests=[];hold=new Promise(r=>release=r);const abort=new AbortController(),job=upload(abort.signal);job.catch(()=>{});await new Promise(setImmediate);abort.abort();user=B;release();await assert.rejects(job);assert.ok(requests.every(r=>r.auth==='Bearer jwt-'+A),'cleanup keeps frozen A JWT after account switch');assert.equal(JSON.parse(requests.at(-1).body).p_cancel,true);
- assert.ok(requests.every(r=>!String(r.url).includes('/DELETE')));global.fetch=old;
+ assert.ok(requests.every(r=>!String(r.url).includes('/DELETE')));
+ user=A;
+ // B28 (auditoria 08/12/2026): sem rede, o download também avisa em português; cancelar continua cancelamento, sem o aviso de rede.
+ global.fetch=async()=>{throw new TypeError('Failed to fetch');};
+ await assert.rejects(driver.download(A,p,new AbortController().signal),e=>e.message==='Sem conexão com o servidor de arquivos. Tente de novo quando a rede voltar.'&&!/Failed/.test(e.message));
+ {const stop=new AbortController();global.fetch=async()=>{stop.abort();throw Object.assign(new Error('The user aborted a request.'),{name:'AbortError'});};await assert.rejects(driver.download(A,p,stop.signal),e=>!/Sem conexão/.test(e.message));}
+ global.fetch=old;
  console.log('PASS actual Web upload driver with HTTP fixtures: reserve before bytes, quota/missing contract fail closed, existing object retry, actual finish, lost response, server quota error, cancellation/account switch and non-destructive reconciliation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
