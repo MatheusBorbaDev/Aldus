@@ -53,6 +53,17 @@ const passed = [];
     assert.match(web, /imagesSeen \+= content\.images\.length;\s*update\(\{ stage: "extracting", currentPage: pageNumber, totalPages: pdf\.numPages, imageCount: imagesSeen \}\)/, 'site: soma as páginas');
     passed.push('B8 ilustrações somadas e no singular');
   }
+  // B11: restaurar a cópia mantém o "Fixado".
+  {
+    const study = load('src/domain/usecases/StudyHighlights.ts');
+    const anchor = chapterId => ({ version: 1, kind: 'epub-text', chapterId, start: 0, end: 5, quote: 'olhos', prefix: '', suffix: '', path: [0] });
+    const book = { id: 'b1', title: 'Dom Casmurro', author: 'Machado', fileHash: null };
+    const pinned = study.createStudyHighlight({ bookId: 'b1', anchor: anchor('c1'), chapterTitle: 'I', color: 'yellow', id: 'h1', now: 1 });
+    const plain = study.createStudyHighlight({ bookId: 'b1', anchor: anchor('c2'), chapterTitle: 'II', color: 'green', id: 'h2', now: 2 });
+    const restored = study.parseStudyHighlightsBackup(study.exportStudyHighlights(book, [{ ...pinned, pinned: true }, { ...plain, pinned: 'sim' }]), book);
+    assert.deepEqual(restored.map(h => h.pinned), [true, undefined], 'fixado volta; valor estranho não vira fixado');
+    passed.push('B11 restaurar mantém Fixado');
+  }
   // B14: no site, marcadores e grifos na ordem do Android (mais recentes primeiro); o painel lateral do PC põe os fixados no topo.
   {
     const rows = { bookmarks: [{ id: 'm1', bookId: 'b1', createdAt: 1 }, { id: 'm3', bookId: 'b1', createdAt: 3 }, { id: 'x', bookId: 'b2', createdAt: 9 }, { id: 'm2', bookId: 'b1', createdAt: 2 }],

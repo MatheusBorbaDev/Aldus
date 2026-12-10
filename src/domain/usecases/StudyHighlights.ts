@@ -29,7 +29,8 @@ export function parseStudyHighlightsBackup(text: string, book: LibraryBook): Hig
   const ids = new Set();
   return value.highlights.map((h: any) => {
     if (!h || typeof h.id !== "string" || !h.id || h.id.length > 2000 || ids.has(h.id) || h.bookId !== book.id || typeof h.chapterId !== "string" || typeof h.highlightedText !== "string" || !h.highlightedText.trim() || h.highlightedText.length > 10000 || typeof h.startCfi !== "string" || h.startCfi.length > 200000 || typeof h.endCfi !== "string" || h.endCfi.length > 200000 || !["yellow", "green", "blue", "pink", "purple"].includes(h.colorLabel) || !Number.isSafeInteger(h.createdAt) || h.createdAt < 0) throw new Error("Grifo inválido ou duplicado.");
-    const result: Highlight = { id: h.id, bookId: h.bookId, chapterId: h.chapterId, startCfi: h.startCfi, endCfi: h.endCfi, highlightedText: h.highlightedText, colorLabel: h.colorLabel, createdAt: h.createdAt };
+    // O "Fixado" volta com a cópia (auditoria 08/12/2026, B11); só `true` vale, como em `isPinned`.
+    const result: Highlight = { id: h.id, bookId: h.bookId, chapterId: h.chapterId, startCfi: h.startCfi, endCfi: h.endCfi, highlightedText: h.highlightedText, colorLabel: h.colorLabel, createdAt: h.createdAt, ...(h.pinned === true ? { pinned: true } : {}) };
     const location = readHighlightLocation(result);
     if (!location) {
       let raw: any; try { raw = JSON.parse(result.startCfi); } catch { /* Preserve legacy CFI without interpreting it. */ }
