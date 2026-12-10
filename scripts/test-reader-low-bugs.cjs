@@ -41,12 +41,17 @@ const passed = [];
     assert.match(documentEffect, /catch \{[\s\S]*GlobalWorkerOptions\.workerPort = null;/, 'sem Worker novo, não reaproveita a porta de um encerrado');
     passed.push('B9 Worker do pdf.js encerrado ao fechar');
   }
-  // B7: prévia aberta com o PDF esperando OCR diz o que fazer.
+  // B7: prévia aberta com o PDF esperando OCR diz o que fazer; B8: ilustrações somadas até aqui, com plural certo.
   {
     const { reflowProgressLabel } = load('src/presentation/components/PdfReflowProcessorProps.ts');
     const waiting = reflowProgressLabel({ stage: 'awaiting-ocr', currentPage: 0, totalPages: 12 });
     assert.doesNotMatch(waiting, /Extraindo página 0/); assert.match(waiting, /reconhecimento de texto/);
     passed.push('B7 prévia esperando OCR');
+    assert.match(reflowProgressLabel({ stage: 'extracting', currentPage: 3, totalPages: 10, imageCount: 1 }), /· 1 ilustração até aqui$/);
+    assert.match(reflowProgressLabel({ stage: 'extracting', currentPage: 3, totalPages: 10, imageCount: 0 }), /· 0 ilustrações até aqui$/);
+    const web = read('src/presentation/components/PdfReflowProcessor.web.tsx');
+    assert.match(web, /imagesSeen \+= content\.images\.length;\s*update\(\{ stage: "extracting", currentPage: pageNumber, totalPages: pdf\.numPages, imageCount: imagesSeen \}\)/, 'site: soma as páginas');
+    passed.push('B8 ilustrações somadas e no singular');
   }
   console.log(`PASS reader low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });

@@ -1,5 +1,6 @@
 import { PdfReflowDocument } from "@/src/domain/types/pdfReader";
 import type { PdfReflowPreview } from "@/src/data/local/pdfReflowPreview";
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 
 export interface PdfReflowProgress {
   stage?: "opening" | "extracting" | "awaiting-ocr" | "ocr" | "building" | "validating" | "finalizing";
@@ -29,6 +30,6 @@ export function reflowProgressLabel(progress: PdfReflowProgress) {
   if (progress.stage === "validating") return "Validando texto extraído...";
   if (progress.stage === "finalizing") return "Finalizando leitura livre...";
   return progress.totalPages > 0
-    ? `Extraindo página ${progress.currentPage} de ${progress.totalPages} (${Math.min(99, Math.floor(progress.currentPage / progress.totalPages * 100))}%) · ${progress.imageCount ?? 0} ilustrações`
+    ? `Extraindo página ${progress.currentPage} de ${progress.totalPages} (${Math.min(99, Math.floor(progress.currentPage / progress.totalPages * 100))}%) · ${countLabel(progress.imageCount ?? 0, "ilustração", "ilustrações")} até aqui`
     : "Abrindo PDF para análise...";
 }

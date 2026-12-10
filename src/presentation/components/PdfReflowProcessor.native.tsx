@@ -24,6 +24,8 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
   const pages = useRef<PdfReflowPageData[]>([]);
   const generation = useRef(0);
   const operation = useRef<ReturnType<typeof createReflowOperation> | null>(null);
+  // Ilustrações achadas até a página atual; o processador manda só as de cada página (auditoria 08/12/2026, B8).
+  const imagesSeen = useRef(0);
   const started = useRef(false);
   const assembling = useRef(false);
   const temporaryOcrUri = useRef<string | null>(null);
@@ -43,6 +45,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     started.current = false;
     assembling.current = false;
     pages.current = [];
+    imagesSeen.current = 0;
     temporaryOcrUri.current = null;
     setOcrPlan(null);
     setProcessingState("TEXT_VALID");
@@ -205,10 +208,11 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
             .catch(() => undefined);
         }
       } else if (message.type === "progress") {
+        imagesSeen.current += message.imageCount ?? 0;
         const nextProgress = {
           currentPage: message.currentPage ?? 0,
           totalPages: message.totalPages ?? 0,
-          imageCount: message.imageCount ?? 0,
+          imageCount: imagesSeen.current,
         };
         update({ ...nextProgress, stage: "extracting" });
       } else if (message.type === "complete" && message.totalPages) {

@@ -73,6 +73,8 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     void opened
       .then(async (pdf) => {
         const pages: PdfReflowPageData[] = [];
+        // Ilustrações achadas até a página atual, não só as dela (auditoria 08/12/2026, B8).
+        let imagesSeen = 0;
         const store = createPictureStore();
         const fonts = new Map<string, FontStyle>();
         // O worker lê a próxima página enquanto esta é processada aqui.
@@ -112,7 +114,8 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
               .then(preview => { if (preview && operation.active) callbacks.current.onPreview?.(preview); })
               .catch(() => undefined);
           }
-          update({ stage: "extracting", currentPage: pageNumber, totalPages: pdf.numPages, imageCount: content.images.length });
+          imagesSeen += content.images.length;
+          update({ stage: "extracting", currentPage: pageNumber, totalPages: pdf.numPages, imageCount: imagesSeen });
           } finally { page.cleanup(); }
         }
         if (operation.active) {

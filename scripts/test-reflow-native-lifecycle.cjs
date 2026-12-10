@@ -47,6 +47,10 @@ const message=payload=>({nativeEvent:{data:JSON.stringify({operationId:1,...payl
    else{assert.equal(failed,null,'a página em branco não derruba o livro');assert.ok(completed&&completed.characterCount>500,'o livro abre com o texto reconhecido');assert.deepEqual(completed.derivation?.ocrPages,[1],'só a página reconhecida conta como OCR')}
    await act(async()=>scanRenderer.unmount());
  }
+ // B8: o Android soma as ilustrações das páginas já lidas; antes mostrava só as da página atual.
+ {let seen=[],countRenderer;await act(async()=>{countRenderer=create(React.createElement(PdfReflowProcessor,{uri:'https://fixture.invalid/count.pdf',onProgress(p){seen.push(p.imageCount)},onCancel(){},onError(){},onComplete(){}}))});
+  const countWeb=countRenderer.root.findByType('WebView');await act(async()=>{await countWeb.props.onMessage(message({type:'progress',currentPage:1,totalPages:3,imageCount:2}));await countWeb.props.onMessage(message({type:'progress',currentPage:2,totalPages:3,imageCount:0}));await countWeb.props.onMessage(message({type:'progress',currentPage:3,totalPages:3,imageCount:1}))});
+  assert.deepEqual(seen.filter(n=>n!==undefined).slice(-3),[2,2,3],'B8: running total');await act(async()=>countRenderer.unmount());}
  // B6 (auditoria 08/12/2026): no Android, senha e PDF danificado têm frase própria; o resto não repete "o PDF Original continua disponível",
  // que o leitor já diz ao voltar a ele.
  for(const [failure,expected] of [[{errorName:'PasswordException',message:'No password given'},'Este PDF tem senha.'],[{errorName:'InvalidPDFException',message:'Invalid PDF structure.'},'Este PDF está danificado'],[{errorName:'Error',message:'Unexpected token'},'']]){
