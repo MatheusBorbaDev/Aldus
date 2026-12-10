@@ -75,5 +75,17 @@ const passed = [];
     await act(async () => tree.unmount());
     passed.push('B36 "Conta indisponível" com botões anunciados e falha ao sair dita');
   }
+  // B43: recusa do servidor das turmas não vira "não foi possível falar com o servidor"; só a falha de rede vira.
+  {
+    const { schoolFailure } = require('./community-test-loader.cjs')({ 'react-native': { Platform: { OS: 'android' } }, 'expo-file-system/legacy': {}, '@/src/data/remote/supabase': { supabase: null } })('src/data/schools/SchoolClassRepository.ts');
+    assert.equal(schoolFailure('school: invite not found', 'P0001'), 'Nenhuma turma com esse código.');
+    assert.equal(schoolFailure('school: not found', 'P0001'), 'Esta turma ou este item não existe mais. Atualize a tela.');
+    assert.equal(schoolFailure('school: invalid answer', 'P0001'), 'Resposta inválida. Escolha uma das opções.');
+    assert.equal(schoolFailure('school: something new', 'P0001'), 'O servidor recusou este pedido. Atualize a tela e tente de novo.');
+    assert.equal(schoolFailure('permission denied for function x', '42501'), 'O servidor recusou este pedido. Atualize a tela e tente de novo.');
+    assert.equal(schoolFailure('TypeError: Failed to fetch', ''), 'Não foi possível falar com o servidor. Tente de novo.', 'sem código: rede');
+    assert.match(read('src/data/schools/SchoolClassRepository.ts'), /throw new Error\(schoolFailure\(error\.message, error\.code\)\)/);
+    passed.push('B43 recusas das turmas ditas como recusas, não como falta de conexão');
+  }
   console.log(`PASS account low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });

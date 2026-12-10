@@ -22,9 +22,19 @@ const FAILURES: Array<[RegExp, string]> = [
   [/championship closed/, "O campeonato já terminou."],
   [/not allowed/, "Você não tem acesso a esta turma."],
   [/active account/, "Sua conta precisa estar ativa."],
+  [/school: not found/, "Esta turma ou este item não existe mais. Atualize a tela."],
+  [/invalid answer/, "Resposta inválida. Escolha uma das opções."],
+  [/invalid (source|result|action)/, "O servidor recusou este pedido. Atualize a tela e tente de novo."],
 ];
-export function schoolFailure(message: string): string {
-  return FAILURES.find(([pattern]) => pattern.test(message))?.[1] ?? "Não foi possível falar com o servidor. Tente de novo.";
+/**
+ * Recusa do servidor não é falta de conexão (auditoria 08/12/2026, B43): uma recusa que a lista não conhece (vem com código do
+ * banco ou com o prefixo "school:") diz que o servidor recusou; só falha sem código, de rede, diz que não deu para falar com ele.
+ */
+export function schoolFailure(message: string, code?: string | null): string {
+  const known = FAILURES.find(([pattern]) => pattern.test(message))?.[1];
+  if (known) return known;
+  if (code || /^school:/.test(message)) return "O servidor recusou este pedido. Atualize a tela e tente de novo.";
+  return "Não foi possível falar com o servidor. Tente de novo.";
 }
 
 /** Arquivo que o professor escolheu: no Android, o endereço dele no aparelho (`uri`); no site, o próprio arquivo (`body`). */
@@ -37,7 +47,7 @@ export class SchoolClassRepository {
   private async call(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
     if (!this.client) throw new Error("Sem conexão com o servidor do Aldus.");
     const { data, error } = await this.client.rpc(name, args);
-    if (error) throw new Error(schoolFailure(error.message));
+    if (error) throw new Error(schoolFailure(error.message, error.code));
     return data;
   }
   private parsed<T>(value: T | null): T { if (value === null) throw new Error("Resposta inválida do servidor."); return value; }
