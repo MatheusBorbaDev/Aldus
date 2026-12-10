@@ -3,6 +3,8 @@ import { PropsWithChildren, ReactNode } from "react";
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { useScreenHelp } from "@/src/presentation/contexts/ScreenHelpContext";
+import type { HelpKey } from "@/src/help/screenHelp";
 import { IconButton } from "./Button";
 import { AppText } from "./Text";
 import { layout, space } from "./tokens";
@@ -73,9 +75,15 @@ export interface ScreenHeaderProps {
   actions?: ReactNode;
   /** Título grande (`display`) só nas raízes das abas. */
   large?: boolean;
+  /** Contrato de tela (A2, 09/12/2026): a chave da ajuda desta tela; mostra o botão "?" que abre o painel de ajuda. */
+  help?: HelpKey;
 }
 
-export function ScreenHeader({ title, subtitle, back = false, backLabel = "Voltar", fallbackHref = "/library", actions, large = false }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, back = false, backLabel = "Voltar", fallbackHref = "/library", actions, large = false, help }: ScreenHeaderProps) {
+  const screenHelp = useScreenHelp();
+  const helpButton = help && screenHelp.available
+    ? <IconButton icon="help-circle-outline" label={`Ajuda: o que a tela ${title} faz`} onPress={() => screenHelp.open(help)} />
+    : null;
   return (
     <View style={styles.header}>
       {back ? (
@@ -90,7 +98,7 @@ export function ScreenHeader({ title, subtitle, back = false, backLabel = "Volta
         <AppText variant={large ? "display" : "title"}>{title}</AppText>
         {subtitle ? <AppText variant="bodySmall" tone="secondary">{subtitle}</AppText> : null}
       </View>
-      {actions ? <View style={styles.actions}>{actions}</View> : null}
+      {actions || helpButton ? <View style={styles.actions}>{helpButton}{actions}</View> : null}
     </View>
   );
 }

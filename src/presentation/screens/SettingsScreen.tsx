@@ -25,7 +25,7 @@ export default function SettingsScreen() {
   const { communityEnabled, supportUrl } = usePublicSettings().settings;
   const go = (path: string) => router.push(path as never);
   const name = profile?.display_name || profile?.username || 'Leitor';
-  return <><SettingsLayout title="Conta" back={false}>
+  return <><SettingsLayout title="Conta" back={false} help="account">
     <View style={[styles.profile, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       <View style={[styles.avatar, { backgroundColor: palette.accentSoft }]}>
         <AppText variant="heading" tone="accent">{initials(profile?.display_name || profile?.username)}</AppText>

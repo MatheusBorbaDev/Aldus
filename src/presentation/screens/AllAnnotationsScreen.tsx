@@ -46,7 +46,7 @@ export function AllAnnotationsScreen() {
 
   const visible = items ? filterAnnotations(items, query, filter) : [];
   return (
-    <Screen header={<ScreenHeader title="Todas as anotações" subtitle="Grifos, notas e marcadores dos seus livros" back />}>
+    <Screen header={<ScreenHeader title="Todas as anotações" subtitle="Grifos, notas e marcadores dos seus livros" back help="annotations" />}>
       {error ? <EmptyState icon="alert-circle-outline" title="Não foi possível carregar" description={error} /> : null}
       {!error && items === null ? <AppText tone="secondary">Carregando anotações…</AppText> : null}
       {items && items.length === 0 ? <EmptyState icon="bookmark-outline" title="Nenhuma anotação ainda" description="Grife um trecho ou crie um marcador dentro de um livro e ele aparece aqui." /> : null}

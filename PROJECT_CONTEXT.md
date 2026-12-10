@@ -106,6 +106,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Textura de papel e paletas (6; Vinho, Floresta e Âmbar são Pro, `PRO_APP_PALETTES`, 03/12) | `dom/reader/paperTexture.ts`, `src/theme/tokens.ts` (`appPalettes`, `readerChromePalette`); regra do Pro no beta em `dom/saas/proFeatures.ts` (`PRO_FREE_DURING_BETA`) | `updateSurface` em `EpubReaderDocument.ts`, `src/presentation/contexts/AppThemeContext.tsx`, `app/preferences.tsx` | paper-texture, app-design |
 | Rolagem contínua (PDF Original) | `dom/reader/pdfScroll.ts` (`createPdfScroller`) | `comp/PdfPageViewer.{web,native}.tsx` | pdf-scroll, `test:reader:pdf:web` |
 | Paleta de comandos (09/12, A1 do plano Bitlab): Ctrl/Cmd+K e "Ir para…" (barra do PC, aba Descobrir); 30 destinos curados, Admin só com o servidor, recentes por conta; fora do leitor | `comp/CommandPalette.tsx` (provider montado em `app/_layout.tsx`) | índice e busca `dom/navigation/commandPalette.ts`; recentes `data/local/PaletteRecentsStore.ts` (`@aldus/palette-recents.v1:<conta>`); botões em `comp/desktop/DesktopSidebar.tsx` e `screens/CatalogScreen.tsx` | command-palette, `test:desktop:web` |
+| Ajuda de cada tela (10/12, A2 do plano Bitlab; textos aprovados pelo dono): botão ? no cabeçalho (`ScreenHeader help=`) e F1 no PC; Biblioteca, Descobrir, Estudo, Todas as anotações, Conta e Admin; fora do leitor | textos `src/help/screenHelp.ts` (cada rótulo citado é conferido no teste); painel `comp/HelpPanel.tsx` (provider em `app/_layout.tsx`) | contexto `contexts/ScreenHelpContext.ts` (separado para `src/ui/Screen.tsx` não importar o painel) | screen-help, `test:desktop:web` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
@@ -180,8 +181,8 @@ ao CI, use um clone limpo em pasta temporária (`git clone -c core.autocrlf=fals
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
-- **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) FEITA no código
-  em 09/12, sem push, NÃO TESTADA no Android. Próximas da Onda 1: A2 (ajuda em cada tela; textos passam pelo dono), A3 (central de avisos local), A4 (recentes no PC).
+- **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
+  A2 (ajuda de cada tela) FEITA no código em 10/12 com textos aprovados pelo dono. Ambas NÃO TESTADAS no Android. Próximas da Onda 1: A3 (central de avisos local), A4 (recentes no PC).
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
@@ -319,9 +320,11 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **10/12** — Plano Bitlab, A2: ajuda de cada tela (botão ? e F1 no PC) em 6 telas, textos aprovados pelo dono; o teste confere que cada rótulo
+  citado existe na tela. A1 publicado em 09/12 (`75cabc3`, CI e Workers Builds verdes). 189/189 críticos, Chromium em 1440/390/320 px. Android NÃO TESTADO.
 - **09/12** — Site publicado com os médios da auditoria (`1f07d16`; CI e Workers Builds verdes, build-info conferido). Plano Bitlab, A1: paleta de
   comandos (Ctrl/Cmd+K, "Ir para…"), 30 destinos com rota existente, Admin pelo servidor, recentes por conta; teste do PC no navegador voltou a
-  montar (faltavam simulações de `expo-modules-core`, `expo-constants` e `process`). Sem push; Android NÃO TESTADO.
+  montar (faltavam simulações de `expo-modules-core`, `expo-constants` e `process`). Publicado em `75cabc3`; Android NÃO TESTADO.
 - **08–09/12** — Médios da auditoria, um commit cada (o commit de cada um está no `BUGS_ATUAIS.md`): 35 corrigidos no código, com o
   M37 (busca no EPUB), achado ao corrigir o M11; no site desde 09/12 e NÃO TESTADOS no aparelho. Decisões do dono: textos do M19, M31 aplicado no servidor
   (ledger `20261208131224`), rota do M6 removida, M13 e M36 em fase própria com teste no Redmi; M18 e M35 feitos como o dono decidiu em 09/12. 187/187 críticos, export ok.
@@ -331,6 +334,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **07/12** — Estudo 2.0 fase 3b, Caderno do livro: por capítulo na ordem do livro, grifos e notas (tocar vai ao trecho), flashcards e "o capítulo
   em uma frase" (300 caracteres, no snapshot de estudo); "Revisar N de hoje" só do livro; "Seus livros" na aba Estudo. `test-book-notebook`;
   capturas 320/390. Revisão: ida ao trecho expira em 2 min (`readerJump`); avisos do leitor sem "flashcard". Sem push ainda.
-- **07/12** — Estudo 2.0 fase 3a, "Hoje": fila única com o que vence até o fim do dia em todos os decks, limite diário (10–100, padrão 20),
-  sessão retomável no dia e refeita no seguinte, "revisar mais" só pedindo; deck e porquê de cada flashcard; tempo medido por resposta e
-  estimativa só com 10+ medidas. Sessões `@hoje`/`@livro:<id>` no mesmo armazenamento. `test-study-today`; capturas 320/390.

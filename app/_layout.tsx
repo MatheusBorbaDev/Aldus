@@ -15,6 +15,8 @@ import { AuthProvider, useAuth } from "@/src/presentation/contexts/AuthContext";
 import { PublicSettingsProvider, usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
 import { CommandPaletteProvider, defaultCommandPaletteDependencies } from "@/src/presentation/components/CommandPalette";
 import { paletteRecentsStore } from "@/src/data/local/PaletteRecentsStore";
+import { ScreenHelpProvider } from "@/src/presentation/components/HelpPanel";
+import { helpKeyForRoute } from "@/src/help/screenHelp";
 import { adminRepository } from "@/src/admin/data/AdminRepository";
 import { SCHOOL_CLASSES_ENABLED, SCHOOLS_ENABLED } from "@/src/domain/schools/schoolsFeature";
 import { authDiagnostic, correlatedAuthDiagnostic } from "@/src/utils/authDiagnostics";
@@ -123,6 +125,7 @@ function AppShell() {
           ]}
         >
           <CommandPaletteProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} access={paletteAccess} dependencies={paletteDependencies}>
+          <ScreenHelpProvider enabled={paletteEnabled} routeKey={helpKeyForRoute(segments.map(String))} navigate={href => router.navigate(href as never)}>
           {loading && !publicLanding ? <AppLoadingScreen /> :
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
@@ -155,6 +158,7 @@ function AppShell() {
                 <Stack.Screen name="admin/index" />
               </Stack.Protected>
             </Stack>}
+          </ScreenHelpProvider>
           </CommandPaletteProvider>
           {/* A frase fica por cima do app já carregado até a pessoa tocar em Continuar (o app, os links e o login seguem por baixo). */}
           {!loading && !publicLanding && !publicDocument && !welcomed ? <View style={StyleSheet.absoluteFill}><AppLoadingScreen onContinue={() => setWelcomed(true)} /></View> : null}

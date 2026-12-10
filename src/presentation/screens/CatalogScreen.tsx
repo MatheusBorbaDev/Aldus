@@ -103,7 +103,7 @@ export function CatalogScreen({ tab = false }: { tab?: boolean } = {}) {
 
   return (
     <Screen inTabs={tab} header={tab
-      ? <ScreenHeader title="Descobrir" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." large
+      ? <ScreenHeader title="Descobrir" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." large help="discover"
           actions={commands.available && !desktop ? <IconButton icon="navigate-outline" label="Ir para uma tela" appearance="tonal" onPress={commands.open} /> : undefined} />
       : <ScreenHeader title="Buscar livros" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." back />}>
       <View style={styles.searchRow}>

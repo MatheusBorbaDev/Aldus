@@ -66,7 +66,7 @@ function VestibularEntry() {
 
 function StudyWithoutFlashcards() {
   return (
-    <Screen inTabs header={<ScreenHeader title="Estudo" subtitle="Leituras para provas e revisão do que você leu." large />}>
+    <Screen inTabs header={<ScreenHeader title="Estudo" subtitle="Leituras para provas e revisão do que você leu." large help="study" />}>
       <VestibularEntry />
       <AppText variant="bodySmall" tone="secondary">Flashcards não estão disponíveis para esta conta.</AppText>
     </Screen>
@@ -323,7 +323,7 @@ function StudyContent() {
   };
 
   return (
-    <Screen inTabs width={desktop ? "content" : "narrow"} header={<ScreenHeader title="Estudo" subtitle="Revise o que você leu, no seu ritmo." large />}>
+    <Screen inTabs width={desktop ? "content" : "narrow"} header={<ScreenHeader title="Estudo" subtitle="Revise o que você leu, no seu ritmo." large help="study" />}>
       <DesktopSplit desktop={desktop} main={<>
       <VestibularEntry />
       {review && snapshot?.decks.length ? (

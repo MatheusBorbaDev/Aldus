@@ -85,6 +85,22 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const narrow=await evaluate(`(()=>{const r=document.querySelector('[role="dialog"][aria-label="Ir para"]').getBoundingClientRect();return{left:r.left,right:r.right,scroll:document.documentElement.scrollWidth}})()`);
   assert.ok(narrow.left>=0&&narrow.right<=390&&narrow.scroll<=390,'390 px: the palette fits '+JSON.stringify(narrow));await screenshot('palette-390-light');
   await key('Escape','Escape',27);await wait(200);await send('Emulation.setDeviceMetricsOverride',{width:1440,height:860,deviceScaleFactor:1,mobile:false});await wait(300);
+  // A2 (09/12/2026): F1 opens this screen's help as a side panel; the ? button opens it too; it fits 390 and 320 px.
+  const helpOpen=()=>evaluate(`!!document.querySelector('[role="dialog"][aria-label="Ajuda"]')`);
+  await key('F1','F1',112);await wait(400);assert.equal(await helpOpen(),true,'F1 opens the help');
+  const helpPanel=await evaluate(`(()=>{const r=document.querySelector('[role="dialog"][aria-label="Ajuda"]').getBoundingClientRect();return{width:Math.round(r.width),right:Math.round(r.right),regions:[...document.querySelectorAll('[role="region"]')].map(e=>e.getAttribute('aria-label')),steps:document.querySelectorAll('[role="listitem"]').length}})()`);
+  assert.deepEqual([helpPanel.width<=420,helpPanel.right,helpPanel.regions,helpPanel.steps],[true,1440,['Biblioteca'],4],'side panel with the Library help: '+JSON.stringify(helpPanel));
+  await screenshot('help-1440-light');
+  await key('Escape','Escape',27);await wait(300);assert.equal(await helpOpen(),false,'Esc closes the help');
+  for(const narrowWidth of [390,320]){
+   await send('Emulation.setDeviceMetricsOverride',{width:narrowWidth,height:760,deviceScaleFactor:1,mobile:false});await wait(300);
+   await evaluate(`document.querySelector('[aria-label="Ajuda: o que a tela Biblioteca faz"]').click()`);await wait(500);
+   const fit=await evaluate(`(()=>{const d=document.querySelector('[role="dialog"][aria-label="Ajuda"]').getBoundingClientRect();const clipped=[...document.querySelectorAll('[role="dialog"] div[dir="auto"]')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.slice(0,30));return{left:d.left,right:Math.round(d.right),scroll:document.documentElement.scrollWidth,clipped}})()`);
+   assert.ok(fit.left>=0&&fit.right<=narrowWidth&&fit.scroll<=narrowWidth&&!fit.clipped.length,narrowWidth+' px: the help fits '+JSON.stringify(fit));
+   await screenshot('help-'+narrowWidth+'-light');
+   await evaluate(`document.querySelector('[role="dialog"][aria-label="Ajuda"] [aria-label="Fechar a ajuda"]').click()`);await wait(300);assert.equal(await helpOpen(),false);
+  }
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:860,deviceScaleFactor:1,mobile:false});await wait(300);
   // The sidebar book search still searches the catalog with Enter.
   await evaluate('window.fixture.route=null');
   await evaluate(`document.querySelector('[aria-label="Buscar livros no catálogo"]').focus()`);
@@ -92,6 +108,6 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   assert.deepEqual(await evaluate('window.fixture.route'),{pathname:'/catalog',params:{q:'Dom Casmurro'}});
   await evaluate(`[...document.querySelectorAll('[role="link"]')].find(e=>e.getAttribute('aria-label')==='Comunidade').click()`);assert.equal(await evaluate('window.fixture.route'),'community');
   assert.deepEqual(errors,[]);
-  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K command palette (opens, accent-free search, Enter opens, recent first, Esc gives focus back, book search when nothing matches, fits 390 px); sidebar book search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
+  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K command palette (opens, accent-free search, Enter opens, recent first, Esc gives focus back, book search when nothing matches, fits 390 px); F1 and the ? button open the screen help (420 px side panel; fits 390 and 320 px); sidebar book search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
  }finally{ws?.close();chrome.kill();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

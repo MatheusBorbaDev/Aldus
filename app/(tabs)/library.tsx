@@ -335,6 +335,7 @@ function LibraryContent() {
     <View style={styles.headerBlock}>
       <ScreenHeader
         title="Biblioteca"
+        help="library"
         subtitle={`${books.length} ${books.length === 1 ? "livro" : "livros"}${bookImport.busy ? " · importando…" : ""}`}
         large
         actions={<>

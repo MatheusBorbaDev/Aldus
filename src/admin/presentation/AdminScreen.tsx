@@ -5,6 +5,7 @@ import { ActivityIndicator,ScrollView,Text,useWindowDimensions,View } from 'reac
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
+import { useScreenHelp } from '@/src/presentation/contexts/ScreenHelpContext';
 import { dateInputToIsoDay,termLabel } from '@/src/presentation/i18n/ptBR';
 import { AdminError,adminRepository } from '../data/AdminRepository';
 import { AdminFilters,AdminResults,AdminSection,AdminSession,canAdmin,SECTION_PERMISSION } from '../domain/contracts';
@@ -62,6 +63,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
  const [filters,setFilters]=useState<AdminFilters>({}),[from,setFrom]=useState(''),[until,setUntil]=useState('');
  const [data,setData]=useState<AdminResults[keyof AdminResults]|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[reload,setReload]=useState(0);
  const [change,setChange]=useState<PendingChange|null>(null),[saved,setSaved]=useState(false),[selectedUser,setSelectedUser]=useState<string|null>(null);
+ const screenHelp=useScreenHelp();
  const [menuOpen,setMenuOpen]=useState(false),[collapsed,setCollapsed]=useState(false),[auditSearch,setAuditSearch]=useState(''),[periodOpen,setPeriodOpen]=useState(false);
  const {palette}=useAppTheme(),{width}=useWindowDimensions(),insets=useSafeAreaInsets();
  const desktop=width>=1040,permitted=canAdmin(session,SECTION_PERMISSION[section]);
@@ -98,7 +100,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
   <View style={{flex:1,minWidth:0}}>
    <View style={[rowStyle,{padding:desktop?24:16,borderBottomWidth:1,borderColor:palette.border,justifyContent:'space-between',backgroundColor:palette.surface}]}>
     <View style={{flex:1,minWidth:180}}><Text accessibilityRole="header" style={{fontSize:desktop?28:24,fontWeight:'700',color:palette.text}}>{current.label}</Text><Muted>{current.description}</Muted></View>
-    <View style={[rowStyle,{flexShrink:1}]}>{!desktop?<Button title={menuOpen?'Fechar navegação':'Abrir navegação'} expanded={menuOpen} icon="menu-outline" onPress={()=>setMenuOpen(v=>!v)}/>:null}<Button title="Voltar aos Ajustes" onPress={()=>router.replace('/settings' as never)}/></View>
+    <View style={[rowStyle,{flexShrink:1}]}>{!desktop?<Button title={menuOpen?'Fechar navegação':'Abrir navegação'} expanded={menuOpen} icon="menu-outline" onPress={()=>setMenuOpen(v=>!v)}/>:null}{screenHelp.available?<Button title="Ajuda" icon="help-circle-outline" onPress={()=>screenHelp.open('admin')}/>:null}<Button title="Voltar aos Ajustes" onPress={()=>router.replace('/settings' as never)}/></View>
    </View>
    <ScrollView contentContainerStyle={{padding:desktop?28:16,paddingBottom:Math.max(insets.bottom,28),width:'100%',gap:6}}>
     {!desktop&&menuOpen?<Card title="Navegação administrativa">{nav}</Card>:null}
