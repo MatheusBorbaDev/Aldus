@@ -29,5 +29,14 @@ const passed = [];
     assert.match(tab, /\{countLabel\(selectedIds\.length, "selecionado", "selecionados"\)\}/);
     passed.push('B26 "1 selecionado"');
   }
+  const panel = read('src/presentation/components/LibrarySyncControls.tsx');
+  const { countLabel } = load('src/presentation/i18n/ptBR.ts');
+  // B29: o painel de sincronização diz "1 livro" e "1 envio".
+  {
+    assert.match(panel, /label=\{`Confirmar vínculo de \$\{countLabel\(selected\.length,'livro','livros'\)\}`\}/);
+    assert.match(panel, /' reservados em '\+countLabel\(sync\.engine\.quota\.usage\.reservedUploads,'envio','envios'\)/);
+    assert.equal(countLabel(1, 'livro', 'livros'), '1 livro'); assert.equal(countLabel(1, 'envio', 'envios'), '1 envio');
+    passed.push('B29 plurais do painel de sincronização');
+  }
   console.log(`PASS library low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });
