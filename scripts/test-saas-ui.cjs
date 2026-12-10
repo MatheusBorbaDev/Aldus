@@ -9,10 +9,10 @@ global.IS_REACT_ACT_ENVIRONMENT=true;
  const account=(await f.db.query('select public.saas_account_snapshot() as r')).rows[0].r;
  const quota=(await f.db.query('select public.saas_quota_snapshot() as r')).rows[0].r;
  const rows=(await f.db.query('select * from public.saas_plans')).rows,features=(await f.db.query('select * from public.saas_plan_features')).rows;
- let state={data:{account,quota},loading:false,error:null,updatedAt:Date.now(),refresh:async()=>{}},renderer;const routes=[];
+ let canGoBack=true,state={data:{account,quota},loading:false,error:null,updatedAt:Date.now(),refresh:async()=>{}},renderer;const routes=[];
  const load=makeLoader({react:React,'react/jsx-runtime':require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
   'react-native':{View:'View',Text:'Text',ScrollView:'ScrollView',ActivityIndicator:'ActivityIndicator',Pressable:'Pressable',StyleSheet:{create:s=>s}},
-  'expo-router':{router:{push:p=>routes.push(p)}},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:24,bottom:30})},
+  'expo-router':{router:{push:p=>routes.push(p),back:()=>routes.push('back'),replace:p=>routes.push('replace:'+p),canGoBack:()=>canGoBack}},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:24,bottom:30})},
   '@/src/presentation/components/AuthGuard':{AuthGuard:({children})=>children},
   '@/src/presentation/components/LibrarySyncControls':{LibrarySyncControls:()=>React.createElement('View')},
   '@/src/presentation/services/dependencies':{accountPlanRepository:{}},
@@ -36,6 +36,9 @@ global.IS_REACT_ACT_ENVIRONMENT=true;
   state={...state,data:parsePlanCatalog(rows,features),loading:false,error:null};await render(screens.ComparePlansScreen);assert.match(text(),/Preço ainda não disponível/);
   const purchase=renderer.root.findAllByType('Pressable').find(e=>e.props.accessibilityLabel==='Contratação ainda indisponível');assert.equal(purchase.props.disabled,true);assert.equal(purchase.props.onPress,undefined);
   const own=renderer.root.findAllByType('Pressable').find(e=>e.props.accessibilityLabel==='Meu Plano');await act(async()=>own.props.onPress());assert.equal(routes.at(-1),'/plan');
+  // B34 (auditoria 08/12/2026): "Voltar aos Ajustes" volta (não empilha outra Conta); aberto direto, vai para os Ajustes.
+  const back=()=>renderer.root.findAllByType('Pressable').find(e=>e.props.accessibilityLabel==='Voltar aos Ajustes');
+  await act(async()=>back().props.onPress());assert.equal(routes.at(-1),'back');canGoBack=false;await act(async()=>back().props.onPress());assert.equal(routes.at(-1),'replace:/settings');assert.ok(!routes.includes('/settings'));
   assert.ok(renderer.root.findAllByType('ScrollView').length);assert.ok(renderer.root.findAllByType('Text').every(e=>e.props.allowFontScaling!==false));
   await act(async()=>renderer.unmount());renderer=null;
   // Actual hook lifecycle: batched A-B-A must requery even when the final user ID is unchanged.

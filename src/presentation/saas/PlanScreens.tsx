@@ -37,10 +37,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const { palette } = useAppTheme(); return <View style={[styles.section, { borderColor: palette.border, backgroundColor: palette.surface }]}>
     <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.text }]}>{title}</Text>{children}</View>;
 }
+/** Volta aos Ajustes de onde veio, sem empilhar outra cópia da aba; aberto direto pelo endereço, vai para eles (auditoria 08/12/2026, B34). */
+export function backToSettings(): void { if (router.canGoBack()) router.back(); else router.replace('/settings' as never); }
 function Layout({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   const { palette } = useAppTheme(), insets = useSafeAreaInsets();
   return <AuthGuard><View style={{ flex: 1, backgroundColor: palette.background }}><ScrollView contentContainerStyle={[styles.page, { paddingTop: Math.max(insets.top, 24), paddingBottom: Math.max(insets.bottom, 28) }]}>
-    <View style={styles.actions}><PlanButton quiet title="Voltar aos Ajustes" onPress={() => router.push('/settings' as never)} /></View>
+    <View style={styles.actions}><PlanButton quiet title="Voltar aos Ajustes" onPress={backToSettings} /></View>
     <Text accessibilityRole="header" style={[appUi.title, { color: palette.text }]}>{title}</Text><Copy muted>{subtitle}</Copy>{children}
   </ScrollView></View></AuthGuard>;
 }
