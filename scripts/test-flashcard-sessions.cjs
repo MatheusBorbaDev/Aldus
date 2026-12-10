@@ -10,10 +10,11 @@ const {LocalFlashcardRepository}=load('src/data/local/FlashcardRepository.ts',{'
  await repo.createCards([{...base,id:'incomplete',isTrue:undefined},{...base,id:'draft',status:'draft'}]);await assert.rejects(()=>repo.studySession('deck'),/completos/);
  await repo.createCards([base,{...base,id:'second',isTrue:true},base]);assert.equal((await repo.load()).cards.filter(c=>c.id==='card').length,1);
  const session=await repo.studySession('deck');assert.equal(session.cards.length,2);assert.equal(session.score,0);
- await repo.updateCard({...base,isTrue:true,explanation:'Editada'});assert.equal((await repo.studySession('deck')).cards[0].isTrue,false);
- await Promise.all(Array.from({length:8},()=>repo.answerStudy(session.id,'card','DOUBLE_CHECK')));
+ // B37 (auditoria 08/12/2026): editar antes de responder vale na sessão em andamento; antes, ela corrigia pelo gabarito antigo.
+ await repo.updateCard({...base,isTrue:true,explanation:'Editada'});assert.equal((await repo.studySession('deck')).cards[0].isTrue,true);
+ await Promise.all(Array.from({length:8},()=>repo.answerStudy(session.id,'card','XX')));
  let resumed=await new LocalFlashcardRepository(storage,'test-account-A').studySession('deck');assert.equal(resumed.score,-10);assert.equal(resumed.answers.length,1);assert.equal((await repo.load()).reviews.length,1);assert.equal(resumed.index,0);
- await repo.answerStudy(session.id,'card','XX');assert.equal((await repo.studySession('deck')).answers[0].choice,'DOUBLE_CHECK');
+ await repo.answerStudy(session.id,'card','DOUBLE_CHECK');assert.equal((await repo.studySession('deck')).answers[0].choice,'XX');
  await Promise.all([repo.advanceStudy(session.id,'card'),repo.advanceStudy(session.id,'card')]);resumed=await repo.studySession('deck');assert.equal(resumed.index,1);
  await assert.rejects(()=>repo.advanceStudy(session.id,'second'),/Responda/);
  fail=true;await assert.rejects(()=>repo.answerStudy(session.id,'second','CHECK'),/quota/);fail=false;assert.equal((await repo.studySession('deck')).answers.length,1);

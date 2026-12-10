@@ -42,6 +42,22 @@ function withoutRemovedCards(sessions: FlashcardStudySession[] | undefined, remo
   return sessions?.filter((session) => session.completed || !session.cards.some((card) => removed.has(card.id)));
 }
 
+/**
+ * Flashcard editado com uma sessão em andamento (auditoria 08/12/2026, B37): onde ele ainda não foi respondido, a cópia da sessão
+ * passa a ser a versão nova, com as alternativas embaralhadas de novo pela mesma semente. Antes a sessão retomada corrigia pelo
+ * gabarito antigo e a resposta certa pela versão nova contava como erro no agendamento. Respostas já dadas ficam como foram. Se a
+ * edição deixou o flashcard incompleto, a sessão sai, como quando ele é removido.
+ */
+function withEditedCard(sessions: FlashcardStudySession[] | undefined, card: Flashcard) {
+  if (!isPlayableFlashcard(card)) return withoutRemovedCards(sessions, new Set([card.id]));
+  return sessions?.map((session) => {
+    const at = session.cards.findIndex((item) => item.id === card.id);
+    if (session.completed || at < session.index || at < 0) return session;
+    const cards = [...session.cards]; cards[at] = sessionCopy(card, session.id);
+    return { ...session, cards };
+  });
+}
+
 export class LocalFlashcardRepository implements FlashcardRepository {
   private queue: Promise<unknown> = Promise.resolve();
   constructor(
@@ -141,6 +157,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       snapshot.cards = snapshot.cards.map((value) =>
         value.id === normalized.id ? normalized : value,
       );
+      snapshot.sessions = withEditedCard(snapshot.sessions, normalized);
     });
   }
   async removeCard(cardId: string) {

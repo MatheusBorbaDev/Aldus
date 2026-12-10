@@ -89,9 +89,13 @@ const copy=answers.sessionCopy(mc,'s1');assert.equal(copy.options[copy.correctOp
  const s1=await repo.studySession('deck');assert.equal(s1.cards.length,4,'Os quatro tipos entram na sessão');
  const sessionMc=s1.cards.find(c=>c.id==='m');assert.equal(sessionMc.options[sessionMc.correctOption],'Bentinho');
  const resumed=await repo.studySession('deck');assert.deepEqual(resumed.cards.find(c=>c.id==='m').options,sessionMc.options,'Retomar mantém a ordem das alternativas');
+ // B37 (auditoria 08/12/2026): editar o flashcard com a sessão em andamento muda o gabarito ainda não respondido; o já respondido fica.
+ await repo.updateCard({...mc,correctOption:1});{const edited=(await repo.studySession('deck')).cards.find(c=>c.id==='m');assert.equal(edited.options[edited.correctOption],'Capitu','a sessão retomada corrige pela versão nova');assert.deepEqual(edited.options,sessionMc.options,'mesma ordem embaralhada');}
+ await repo.updateCard(mc);assert.equal((await repo.studySession('deck')).cards.find(c=>c.id==='m').correctOption,sessionMc.correctOption);
  const before=mem.get('acc-A');await assert.rejects(()=>repo.answerStudy(s1.id,'v',{kind:'self',rating:4}),/não combina/);assert.equal(mem.get('acc-A'),before,'Resposta recusada não grava nada');
  let s=await repo.answerStudy(s1.id,'v','DOUBLE_CHECK');assert.equal(s.score,-10,'Escolha V/F antiga continua aceita');s=await repo.answerStudy(s1.id,'v','XX');assert.equal(s.answers.length,1,'Repetir não conta duas vezes');
  await repo.advanceStudy(s1.id,'v');
+ {const answered=(await repo.studySession('deck')).cards.find(c=>c.id==='v');await repo.updateCard({...legacy,id:'v',statement:'Enunciado novo'});assert.deepEqual((await repo.studySession('deck')).cards.find(c=>c.id==='v'),answered,'B37: o já respondido não muda');}
  fail=true;await assert.rejects(()=>repo.answerStudy(s1.id,'q',{kind:'self',rating:3}),/quota/);fail=false;
  assert.equal((await repo.studySession('deck')).answers.length,1,'Falha de gravação não deixa resposta pela metade');
  s=await repo.answerStudy(s1.id,'q',{kind:'self',rating:3});assert.equal(s.score,-10,'Pergunta não soma pontos');await repo.advanceStudy(s1.id,'q');
