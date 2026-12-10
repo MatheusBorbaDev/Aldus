@@ -1107,11 +1107,20 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   // "Ver no livro" (Estudo 2.0, fase 2): só depois que o livro abriu e a posição salva foi restaurada, vai uma vez ao trecho
   // pedido pelo flashcard, pelo mesmo caminho de um grifo do painel (aviso quando o trecho some ou se repete).
   const readyForJump = textReader ? reflowRestoreState === "inactive" && epubTotalPages > 0 : isPdf && pdfTotalPages > 0;
+  // O pedido é pego quando o leitor deste livro abre, não quando termina de carregar: um livro grande que leva minutos para abrir
+  // não perde mais o trecho sem aviso (auditoria 08/12/2026, B2). Sair do leitor antes de ficar pronto descarta o pedido.
+  const pendingJump = useRef<{ bookId: string; anchor: ReadingAnchor } | null>(null);
   // Antes dos retornos de "carregando" e "erro": a ordem dos hooks não pode mudar entre renderizações.
   useEffect(() => {
-    if (!readyForJump) return;
     const anchor = takeReaderJump(bookId);
-    if (!anchor) return;
+    pendingJump.current = anchor ? { bookId, anchor } : null;
+  }, [bookId]);
+  useEffect(() => {
+    if (!readyForJump) return;
+    const request = pendingJump.current;
+    if (!request || request.bookId !== bookId) return;
+    pendingJump.current = null;
+    const anchor = request.anchor;
     if (anchor.kind === "epub-text" && !textReader) {
       setStudyFeedback("Este trecho é da Leitura Livre. Abra a Leitura Livre para ir até ele.");
       setStudyVisible(true);
