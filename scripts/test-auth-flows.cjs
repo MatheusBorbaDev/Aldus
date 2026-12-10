@@ -113,6 +113,8 @@ function harness(options = {}) {
     redirects: () => tree.root.findAllByType('Redirect').map(n => n.props.href),
     inputs: () => tree.root.findAllByType('AuthInput').length,
     titles: () => tree.root.findAllByType('AuthForm').map(n => n.props.title),
+    subtitles: () => tree.root.findAllByType('AuthForm').map(n => n.props.subtitle),
+    links: () => tree.root.findAllByType('AuthLink').map(n => n.props.href),
   };
 }
 
@@ -212,6 +214,9 @@ async function run() {
   h = harness({ signup: true }); await h.mount();
   for (const [label, value] of [['Nome','Test'],['Nome de usuário','reader_test'],['Email','reader@example.invalid'],['Senha','synthetic-only'],['Confirmar senha','synthetic-only']]) await h.input(label,value);
   await h.press('Criar conta'); assert.ok(h.titles().includes('Verifique seu email')); assert.equal(h.allowed(), false);
+  // B33 (auditoria 08/12/2026): email que já tem conta não recebe link; a tela não promete o envio e leva a entrar ou recuperar a senha.
+  assert.match(h.subtitles()[0], /^Se este email ainda não tem conta, enviamos um link.*Se ele já tem conta, nenhum link novo é enviado/); assert.doesNotMatch(h.subtitles()[0], /^Enviamos/);
+  assert.deepEqual(h.links(), ['/auth/login', '/auth/forgot-password']);
   await h.unmount(); console.log('PASS signup: valid local fields reach confirmation, without granting access');
 
   for (const [code,status] of [['weak_password',422],['unexpected_failure',500],['over_email_send_rate_limit',429],['user_already_exists',422]]) {

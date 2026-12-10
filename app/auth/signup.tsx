@@ -8,6 +8,8 @@ import { signupFieldErrors, SignupField, usernameAsTyped, validUsername } from "
 import { authDiagnostic, beginAuthDiagnostic, finishAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { homeAfterAuth } from "@/src/presentation/services/publicWebRoutes";
 
+export const SIGNUP_SENT_TEXT = "Se este email ainda não tem conta, enviamos um link para confirmá-la; depois, volte ao aplicativo. Se ele já tem conta, nenhum link novo é enviado: entre com ele ou recupere a senha.";
+
 export default function Signup() {
   const { session, profile } = useAuth();
   const [name, setName] = useState(""); const [username, setUsername] = useState("");
@@ -45,7 +47,9 @@ export default function Signup() {
     catch (failure) { setError(failure instanceof Error ? failure.message : "Google indisponível."); }
     finally { setBusy(false); }
   };
-  if (sent) return <AuthForm title="Verifique seu email" subtitle="Enviamos um link para confirmar sua conta. Depois, volte ao aplicativo."><AuthLink title="Voltar para entrar" href="/auth/login" /></AuthForm>;
+  // Email que já tem conta: o servidor responde igual e não envia nada, para não revelar quem tem conta (auditoria 08/12/2026, B33).
+  // A tela diz isso e leva a entrar ou recuperar a senha, sem afirmar que o link certamente chegou.
+  if (sent) return <AuthForm title="Verifique seu email" subtitle={SIGNUP_SENT_TEXT}><AuthLink title="Voltar para entrar" href="/auth/login" /><AuthLink title="Esqueceu sua senha?" href="/auth/forgot-password" /></AuthForm>;
   return <AuthForm title="Criar conta" subtitle="Sua biblioteca local continuará neste dispositivo.">
     <AuthInput label="Nome" value={name} onChangeText={setName} error={fieldErrors.name} autoCapitalize="words" autoComplete="name" />
     <AuthInput label="Nome de usuário" value={username} onChangeText={text => setUsername(usernameAsTyped(text))} error={fieldErrors.username} autoComplete="username-new" hint="3 a 24 caracteres, começando por letra. Use letras, números e _." />
