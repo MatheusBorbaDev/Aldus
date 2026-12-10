@@ -26,7 +26,11 @@ export interface AnnotationSource {
   bookmarks: Bookmark[];
 }
 
-export function collectAnnotations(sources: AnnotationSource[], readHighlight: (highlight: Highlight) => { chapterTitle?: string; note?: string } | null): AnnotationItem[] {
+/** O que um marcador diz de si: nome, capítulo e, no PDF Original, a página fonte. */
+export type BookmarkLabel = { name?: string; chapterTitle?: string; sourcePage?: number } | null;
+
+export function collectAnnotations(sources: AnnotationSource[], readHighlight: (highlight: Highlight) => { chapterTitle?: string; note?: string } | null,
+  readBookmark: (bookmark: Bookmark) => BookmarkLabel = () => null): AnnotationItem[] {
   const items: AnnotationItem[] = [];
   for (const { book, highlights, bookmarks } of sources) {
     for (const highlight of highlights) {
@@ -38,8 +42,11 @@ export function collectAnnotations(sources: AnnotationSource[], readHighlight: (
     }
     for (const bookmark of bookmarks) {
       if (bookmark.bookId !== book.id) continue;
-      items.push({ key: `b:${bookmark.id}`, kind: "bookmark", bookId: book.id, bookTitle: book.title, text: bookmark.textPreview,
-        note: bookmark.note?.trim() || null, chapterTitle: null, color: null, pinned: false, createdAt: bookmark.createdAt });
+      // Marcador de página do PDF não tem trecho (auditoria 08/12/2026, B16): o cartão mostra o nome dele ou a página, nunca fica vazio.
+      const label = readBookmark(bookmark);
+      const text = bookmark.textPreview.trim() || label?.name?.trim() || (label?.sourcePage ? `Página ${label.sourcePage}` : "Marcador");
+      items.push({ key: `b:${bookmark.id}`, kind: "bookmark", bookId: book.id, bookTitle: book.title, text,
+        note: bookmark.note?.trim() || null, chapterTitle: label?.chapterTitle?.trim() || null, color: null, pinned: false, createdAt: bookmark.createdAt });
     }
   }
   return items.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt - a.createdAt || a.key.localeCompare(b.key));

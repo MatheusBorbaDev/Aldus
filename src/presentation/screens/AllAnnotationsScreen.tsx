@@ -8,6 +8,7 @@ import { appDependencies, libraryOrganization } from "@/src/presentation/service
 import { organizedBookTitle } from "@/src/presentation/services/bookDisplay";
 import type { OrganizationRecords } from "@/src/domain/types/libraryOrganization";
 import { readHighlightLocation } from "@/src/domain/usecases/StudyHighlights";
+import { readStudyLocation } from "@/src/domain/usecases/StudyBookmarks";
 import { AnnotationItem, AnnotationKind, collectAnnotations, filterAnnotations } from "@/src/domain/study/allAnnotations";
 import { studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
@@ -41,7 +42,10 @@ export function AllAnnotationsScreen() {
         bookmarks: await appDependencies.bookmarkRepository.listByBookId(book.id),
       })));
       account.check();
-      if (run.current === current) setItems(collectAnnotations(sources, highlight => readHighlightLocation(highlight)));
+      if (run.current === current) setItems(collectAnnotations(sources, highlight => readHighlightLocation(highlight), bookmark => {
+        const location = readStudyLocation(bookmark);
+        return location ? { name: location.name, chapterTitle: location.anchor.kind === "pdf-page" ? undefined : location.chapterTitle, sourcePage: location.anchor.kind === "pdf-page" ? location.anchor.sourcePage : undefined } : null;
+      }));
     } catch (failure) {
       if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível carregar as anotações.");
     }

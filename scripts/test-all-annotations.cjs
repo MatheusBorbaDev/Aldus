@@ -20,6 +20,10 @@ const items = collectAnnotations([
 assert.deepEqual(items.map(item => item.key), ['h:h2', 'b:m1', 'h:h1', 'h:h3'], 'fixado primeiro, depois do mais recente ao mais antigo; grifo de outro livro ignorado');
 assert.deepEqual({ ...items[2] }, { key: 'h:h1', kind: 'highlight', bookId: 'b1', bookTitle: 'Dom Casmurro', text: 'Olhos de ressaca', note: 'Capitu', chapterTitle: 'XXXII', color: 'green', pinned: false, createdAt: 5 });
 assert.equal(items[1].chapterTitle, null, 'marcador sem capítulo inventado');
+// B16 (auditoria 08/12/2026): marcador de página do PDF não tem trecho; o cartão diz o nome ou a página, nunca fica vazio.
+{ const label = { m1: { sourcePage: 12 }, m2: { name: 'Mapa da cidade', sourcePage: 3 }, m3: null, m4: { name: '', chapterTitle: 'II' } };
+  const marks = collectAnnotations([{ book: { id: 'p', title: 'Atlas' }, highlights: [], bookmarks: [bm('m1', 'p', '', 4), bm('m2', 'p', '  ', 3), bm('m3', 'p', '', 2), bm('m4', 'p', 'Trecho', 1)] }], read, bookmark => label[bookmark.id]);
+  assert.deepEqual(marks.map(item => [item.text, item.chapterTitle]), [['Página 12', null], ['Mapa da cidade', null], ['Marcador', null], ['Trecho', 'II']]); }
 assert.equal(normalizeSearch('  ÁGUA Ação '), 'agua acao');
 assert.deepEqual(filterAnnotations(items, 'capítu', 'all').map(i => i.key), ['b:m1', 'h:h1'], 'busca sem acento em trecho e nota');
 assert.deepEqual(filterAnnotations(items, 'quincas', 'all').map(i => i.key), ['h:h3'], 'busca pelo título do livro');
@@ -28,7 +32,7 @@ assert.deepEqual(filterAnnotations(items, '', 'bookmark').map(i => i.key), ['b:m
 assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:h2', 'h:h1', 'h:h3']);
 
 (async () => {
-  const navigations = [];
+  const navigations = [], focusCallbacks = new Set();
   let account = 'A';
   const library = {
     A: { books: [{ id: 'b1', title: 'Dom Casmurro', isDeleted: false }, { id: 'apagado', title: 'Removido', isDeleted: true }], highlights: { b1: [hl('h1', 'b1', 'Olhos de ressaca', 5, { note: 'Capitu' })], apagado: [hl('x', 'apagado', 'Não deve aparecer', 9)] }, bookmarks: { b1: [] } },
@@ -50,7 +54,7 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
   const load = require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: x => x, hairlineWidth: 1 }, Platform: { OS: 'android' } },
-    'expo-router': { router: { push: target => navigations.push(target) } },
+    'expo-router': { router: { push: target => navigations.push(target) }, useFocusEffect: callback => { React.useEffect(() => { focusCallbacks.add(callback); callback(); return () => { focusCallbacks.delete(callback); }; }, [callback]); } },
     '@/src/ui': ui,
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { border: '#ddd', surface: '#fff' } }) },
     '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' },
