@@ -43,9 +43,13 @@ export class IndexedDbReadingProgressRepository implements ReadingProgressReposi
   async save(progress: ReadingProgress): Promise<void> { await webPutPersistent("reading_progress", progress); }
 }
 
+/** A ordem do SQLite (`ORDER BY created_at DESC`); o IndexedDB devolve pela chave. Empate pelo id, para ser sempre a mesma. */
+const newestFirst = <T extends { createdAt: number; id: string }>(items: T[]): T[] => [...items].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+
 export class IndexedDbBookmarkRepository implements BookmarkRepository {
   async importPreservingExisting(bookId: string, bookmarks: Bookmark[]): Promise<{ imported: number; skipped: number }> { return webImportStudyPersistent("bookmarks", bookId, bookmarks); }
-  async listByBookId(bookId: string): Promise<Bookmark[]> { return (await webGetAllPersistent<Bookmark>("bookmarks")).filter((item) => item.bookId === bookId); }
+  // Mais recentes primeiro, como o SQLite do Android (auditoria 08/12/2026, B14).
+  async listByBookId(bookId: string): Promise<Bookmark[]> { return newestFirst((await webGetAllPersistent<Bookmark>("bookmarks")).filter((item) => item.bookId === bookId)); }
   async findById(id: string): Promise<Bookmark | null> { return (await webGetAllPersistent<Bookmark>("bookmarks")).find(item => item.id === id) ?? null; }
   async save(bookmark: Bookmark): Promise<void> { await webPutPersistent("bookmarks", bookmark); }
   async remove(bookmarkId: string): Promise<void> { await webDeletePersistent("bookmarks", bookmarkId); }
@@ -53,7 +57,7 @@ export class IndexedDbBookmarkRepository implements BookmarkRepository {
 
 export class IndexedDbHighlightRepository implements HighlightRepository {
   async importPreservingExisting(bookId: string, highlights: Highlight[]): Promise<{ imported: number; skipped: number }> { return webImportStudyPersistent("highlights", bookId, highlights); }
-  async listByBookId(bookId: string): Promise<Highlight[]> { return (await webGetAllPersistent<Highlight>("highlights")).filter((item) => item.bookId === bookId); }
+  async listByBookId(bookId: string): Promise<Highlight[]> { return newestFirst((await webGetAllPersistent<Highlight>("highlights")).filter((item) => item.bookId === bookId)); }
   async findById(id: string): Promise<Highlight | null> { return (await webGetAllPersistent<Highlight>("highlights")).find(item => item.id === id) ?? null; }
   async save(highlight: Highlight): Promise<void> { await webPutPersistent("highlights", highlight); }
   async remove(highlightId: string): Promise<void> { await webDeletePersistent("highlights", highlightId); }

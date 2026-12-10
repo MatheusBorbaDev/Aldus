@@ -53,5 +53,18 @@ const passed = [];
     assert.match(web, /imagesSeen \+= content\.images\.length;\s*update\(\{ stage: "extracting", currentPage: pageNumber, totalPages: pdf\.numPages, imageCount: imagesSeen \}\)/, 'site: soma as páginas');
     passed.push('B8 ilustrações somadas e no singular');
   }
+  // B14: no site, marcadores e grifos na ordem do Android (mais recentes primeiro); o painel lateral do PC põe os fixados no topo.
+  {
+    const rows = { bookmarks: [{ id: 'm1', bookId: 'b1', createdAt: 1 }, { id: 'm3', bookId: 'b1', createdAt: 3 }, { id: 'x', bookId: 'b2', createdAt: 9 }, { id: 'm2', bookId: 'b1', createdAt: 2 }],
+      highlights: [{ id: 'h2', bookId: 'b1', createdAt: 5 }, { id: 'h1', bookId: 'b1', createdAt: 5 }, { id: 'h0', bookId: 'b1', createdAt: 1 }] };
+    const store = { webGetAllPersistent: async name => rows[name] ?? [] };
+    for (const key of ['webGet', 'webGetAll', 'webPut', 'webGetPersistent', 'webSaveBookPersistent', 'webReplaceChaptersPersistent', 'webPutPersistent', 'webDeletePersistent', 'webImportStudyPersistent']) store[key] = async () => undefined;
+    const STORE_SPECIFIER = require('node:fs').readFileSync('src/data/repositories/IndexedDbRepositories.ts', 'utf8').match(/webImportStudyPersistent \} from "([^"]+)"/)[1];
+    const repos = require('./community-test-loader.cjs')({ [STORE_SPECIFIER]: store })('src/data/repositories/IndexedDbRepositories.ts');
+    assert.deepEqual((await new repos.IndexedDbBookmarkRepository().listByBookId('b1')).map(item => item.id), ['m3', 'm2', 'm1']);
+    assert.deepEqual((await new repos.IndexedDbHighlightRepository().listByBookId('b1')).map(item => item.id), ['h1', 'h2', 'h0'], 'empate pelo id');
+    assert.match(read('src/presentation/components/reader/ReaderSidePanel.tsx'), /\{orderHighlights\(highlights\)\.map\(highlight =>/, 'painel do PC: fixados primeiro, como o painel do livro');
+    passed.push('B14 ordem dos marcadores igual no site e fixados no topo do painel do PC');
+  }
   console.log(`PASS reader low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });

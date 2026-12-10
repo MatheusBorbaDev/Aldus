@@ -6,6 +6,7 @@ import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { ReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { readStudyLocation } from "@/src/domain/usecases/StudyBookmarks";
 import { readHighlightLocation } from "@/src/domain/usecases/StudyHighlights";
+import { orderHighlights } from "@/src/domain/study/pinnedHighlights";
 import { studyColorNames, studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
 import { appDependencies } from "@/src/presentation/services/dependencies";
 import type { ReaderSideTab } from "@/src/presentation/layout/desktopSheet";
@@ -75,7 +76,7 @@ export function ReaderSidePanel({ bookId, width, menusVisible, tabs, tab, onTab,
         {tab === "contents" ? chapters.map(chapter => item(`c${chapter.index}`, `Ir para: ${chapter.title}`, () => onChapter(chapter.index),
           <Text style={{ color: palette.text, fontSize: 15, lineHeight: 21, fontWeight: chapter.index === chapterIndex ? "700" : "400" }}>{chapter.title}</Text>, chapter.index === chapterIndex)) : null}
         {tab === "highlights" ? <>
-          {highlights.map(highlight => {
+          {orderHighlights(highlights).map(highlight => {
             const location = readHighlightLocation(highlight), quote = highlight.highlightedText.replace(/\s+/g, " ").trim();
             return item(highlight.id, `Ir ao grifo em ${studyColorNames[highlight.colorLabel]?.toLowerCase() ?? "amarelo"}: ${quote.slice(0, 70)}`, location ? () => onNavigate(location.anchor) : null, <>
               <View style={[styles.mark, { backgroundColor: studyColorSwatches[highlight.colorLabel] ?? studyColorSwatches.yellow, borderColor: palette.secondaryText }]} />
