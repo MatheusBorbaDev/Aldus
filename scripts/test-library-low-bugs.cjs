@@ -24,5 +24,10 @@ const passed = [];
     assert.match(tab, /\{card\.author\}\{book\.progress > 0 && !hideCounts \?/); assert.match(tab, /\{book\.progress > 0 && !hideCounts \? <View style=\{\[styles\.shelfTrack/);
     passed.push('B25 "Continue lendo" sem porcentagem quando ocultada');
   }
+  // B26: a barra de seleção diz "1 selecionado".
+  {
+    assert.match(tab, /\{countLabel\(selectedIds\.length, "selecionado", "selecionados"\)\}/);
+    passed.push('B26 "1 selecionado"');
+  }
   console.log(`PASS library low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });

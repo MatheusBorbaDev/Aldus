@@ -45,6 +45,7 @@ import { libraryAccountScope } from '@/src/data/library/LibraryAccountScope';
 import { LibraryBulkModal } from '@/src/presentation/components/LibraryBulkModal';
 import { StatusBarScrim } from '@/src/ui/Screen';
 import { ActionMenu, ActionMenuItem, AppText, Button, Chip, ChipRow, EmptyState, IconButton, layout as uiLayout, ListGroup, ListRow, radius, ScreenHeader, SearchField, space } from '@/src/ui';
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 
 type BookFilter = "all" | "want" | "reading" | "completed" | "unread" | "interrupted" | "favorites" | "stalled";
 type BookSort = "recent" | "title" | "author" | "progress" | "series";
@@ -395,7 +396,7 @@ function LibraryContent() {
 
       {selecting ? (
         <View style={[styles.selectionBar, { backgroundColor: palette.accentSoft }]}>
-          <AppText variant="label" accessibilityLiveRegion="polite" style={{ flexGrow: 1 }}>{selectedIds.length} selecionados</AppText>
+          <AppText variant="label" accessibilityLiveRegion="polite" style={{ flexGrow: 1 }}>{countLabel(selectedIds.length, "selecionado", "selecionados")}</AppText>
           <Button label="Selecionar resultados" variant="ghost" onPress={() => setSelection(new Set(visibleBooks.map(book => book.id)))} />
           <Button label="Organizar seleção" variant="primary" disabled={!selectedIds.length || !!organizationError} onPress={() => setBulkOpen(true)} />
           <IconButton icon="close" label="Encerrar seleção" onPress={stopSelecting} />
