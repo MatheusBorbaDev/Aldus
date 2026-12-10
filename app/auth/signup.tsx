@@ -7,6 +7,7 @@ import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { signupFieldErrors, SignupField, usernameAsTyped, validUsername } from "@/src/domain/auth/authRules";
 import { authDiagnostic, beginAuthDiagnostic, finishAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { homeAfterAuth } from "@/src/presentation/services/publicWebRoutes";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export const SIGNUP_SENT_TEXT = "Se este email ainda não tem conta, enviamos um link para confirmá-la; depois, volte ao aplicativo. Se ele já tem conta, nenhum link novo é enviado: entre com ele ou recupere a senha.";
 
@@ -35,7 +36,7 @@ export default function Signup() {
       if (result.needsEmailConfirmation) setSent(true); else router.replace(homeAfterAuth(Platform.OS) as never);
       authDiagnostic("SIGNUP_UI_RESULT", { operationId, result: "success", stage: result.needsEmailConfirmation ? "confirmation" : "navigation", errorShown: false, navigationExecuted: !result.needsEmailConfirmation });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Não foi possível criar a conta.");
+      setError(failureMessage(failure, "Não foi possível criar a conta."));
       authDiagnostic("SIGNUP_UI_RESULT", { operationId, result: "error", errorShown: true, navigationExecuted: false });
       finishAuthDiagnostic(operationId);
     }
@@ -44,7 +45,7 @@ export default function Signup() {
   const google = async () => {
     setBusy(true); setError(null);
     try { await loginWithGoogle(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Google indisponível."); }
+    catch (failure) { setError(failureMessage(failure, "Google indisponível.")); }
     finally { setBusy(false); }
   };
   // Email que já tem conta: o servidor responde igual e não envia nada, para não revelar quem tem conta (auditoria 08/12/2026, B33).

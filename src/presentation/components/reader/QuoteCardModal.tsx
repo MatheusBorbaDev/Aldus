@@ -6,6 +6,7 @@ import {
 import { QuoteCardCanvas } from "@/src/presentation/components/reader/QuoteCardCanvas";
 import { shareQuoteCard } from "@/src/presentation/services/shareQuoteCard";
 import { AppPaletteName, ReaderPalette } from "@/src/theme/tokens";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Card de trecho para Stories, post e X (Fase C, 16/11/2026; folha redesenhada em 18/11/2026). Sobe de baixo com a prévia grande;
@@ -44,7 +45,7 @@ export function QuoteCardModal({ quote, title, author, cover = null, chapter = n
     try {
       const result = await shareQuoteCard(image, `aldus-trecho-${format}.jpg`);
       setMessage(result === "downloaded" ? "Imagem baixada. Envie pelo app que preferir." : result === "unavailable" ? "O compartilhamento não está disponível neste aparelho." : null);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível compartilhar a imagem."); }
+    } catch (error) { setMessage(failureMessage(error, "Não foi possível compartilhar a imagem.")); }
     finally { setSharing(false); }
   };
 

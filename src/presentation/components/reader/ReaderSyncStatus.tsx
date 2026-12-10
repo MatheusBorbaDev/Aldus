@@ -12,6 +12,7 @@ import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControl
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useReaderChromeStore } from "@/src/presentation/stores/readerChromeStore";
 import { useReaderStore } from "@/src/presentation/stores/readerStore";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const STATES: Record<BookSyncState, { label: string; icon: ComponentProps<typeof Ionicons>["name"] }> = {
   synced: { label: "Sincronizado", icon: "cloud-done-outline" },
@@ -45,7 +46,7 @@ export function ReaderSyncStatus({ bookId, ready, onReload }: { bookId: string; 
       await sync.choosePosition(bookId, target);
       if (target === "remote") onReload();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Não foi possível guardar a escolha. Tente de novo.");
+      setError(failureMessage(failure, "Não foi possível guardar a escolha. Tente de novo."));
     } finally { setBusy(false); }
   };
 

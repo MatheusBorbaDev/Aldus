@@ -57,7 +57,7 @@ function press(label) { const button=renderer.root.findAllByType('Pressable').fi
   await change('Livros na meta (vazio para remover)','12');await change('Ano da meta','2026');await press('Salvar perfil');
   assert.equal(saves[0].p.bio,'Ideias e livros');assert.deepEqual(saves[0].p.favoriteGenres,['Filosofia','História']);assert.deepEqual(saves[0].p.readingGoal,{year:2026,books:12});assert.equal(saves[0].r,8);
   root=await render(Edit);await change('Livros na meta (vazio para remover)','0');await press('Salvar perfil');assert.match(text(renderer.root),/meta deve ser/);assert.equal(saves.length,1);
-  root=await render(Edit);context.service.saveProfile=async()=>{throw Error('disk full');};await press('Salvar perfil');assert.match(text(renderer.root),/disk full/);
+  root=await render(Edit);context.service.saveProfile=async()=>{throw Error('disk full');};await press('Salvar perfil');assert.match(text(renderer.root),/armazenamento do aparelho está cheio/);assert.doesNotMatch(text(renderer.root),/disk full/);
   mode='dark';root=await render(Home);const page=root.findAllByType('View')[0];assert.equal(page.props.style.backgroundColor,'#12171a');
   const scroll=root.findByType('ScrollView');assert.equal(scroll.props.contentContainerStyle[1].paddingTop,28);
   for(const p of root.findAllByType('Pressable')) { assert.ok(['button','tab'].includes(p.props.accessibilityRole));assert(Object.assign({},...[p.props.style].flat()).minHeight>=44,p.props.accessibilityLabel); }

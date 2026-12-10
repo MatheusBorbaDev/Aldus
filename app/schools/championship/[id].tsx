@@ -7,6 +7,7 @@ import { SchoolBox, SchoolButton, SchoolText } from '@/src/presentation/componen
 import { schoolClasses } from '@/src/data/schools/SchoolClassRepository';
 import { ChampionshipState } from '@/src/domain/schools/classes';
 import { SCHOOL_CLASSES_ENABLED } from '@/src/domain/schools/schoolsFeature';
+import { failureMessage } from '@/src/domain/errors/failure';
 
 /** Ao vivo, a tela consulta o servidor a cada 2 s (sem conexão em tempo real); por período, só ao abrir e depois de responder. */
 export const LIVE_POLL_MS = 2000;
@@ -16,7 +17,7 @@ export function ChampionshipScreen({ id }: { id: string }) {
   const [state, setState] = useState<ChampionshipState | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Record<number, { correct: boolean; explanation: string }>>({});
   const load = useCallback(async () => {
-    try { setState(await schoolClasses.championship(id)); setError(''); } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível abrir.'); }
+    try { setState(await schoolClasses.championship(id)); setError(''); } catch (failure) { setError(failureMessage(failure, 'Não foi possível abrir.')); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -27,12 +28,12 @@ export function ChampionshipScreen({ id }: { id: string }) {
   const answer = async (index: number, value: boolean) => {
     setBusy(true); setError('');
     try { const result = await schoolClasses.answer(id, index, value); setFeedback(current => ({ ...current, [index]: result })); await load(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível responder.'); }
+    catch (failure) { setError(failureMessage(failure, 'Não foi possível responder.')); }
     finally { setBusy(false); }
   };
   const control = async (action: 'start' | 'next' | 'finish') => {
     setBusy(true); setError('');
-    try { await schoolClasses.liveControl(id, action); await load(); } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível.'); }
+    try { await schoolClasses.liveControl(id, action); await load(); } catch (failure) { setError(failureMessage(failure, 'Não foi possível.')); }
     finally { setBusy(false); }
   };
   if (!state) return <SettingsLayout title="Campeonato">{error ? <SchoolText role="alert">{error}</SchoolText> : <SchoolText muted>Carregando…</SchoolText>}</SettingsLayout>;

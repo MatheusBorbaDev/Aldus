@@ -7,6 +7,7 @@ import { loginWithGoogle, loginWithIdentifier } from "@/src/data/remote/authServ
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { authDiagnostic, beginAuthDiagnostic, finishAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { homeAfterAuth } from "@/src/presentation/services/publicWebRoutes";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export default function Login() {
   const { session, profile } = useAuth();
@@ -23,7 +24,7 @@ export default function Login() {
     setBusy(true); setError(null);
     try { await loginWithIdentifier(identifier, password, operationId); }
     catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Não foi possível entrar.");
+      setError(failureMessage(failure, "Não foi possível entrar."));
       authDiagnostic("LOGIN_UI_RESULT", { operationId, result: "error", stage: "credentials", errorShown: true, navigationExecuted: false });
       finishAuthDiagnostic(operationId); setBusy(false); return;
     }
@@ -39,7 +40,7 @@ export default function Login() {
   const google = async () => {
     setBusy(true); setError(null);
     try { await loginWithGoogle(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Google indisponível."); }
+    catch (failure) { setError(failureMessage(failure, "Google indisponível.")); }
     finally { setBusy(false); }
   };
   return <AuthForm title="Bem-vindo" subtitle="Entre para continuar sua leitura.">

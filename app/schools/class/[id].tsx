@@ -13,6 +13,7 @@ import { bookReportText, ClassDeck, ClassDetail, DeckCard, deckProblem, StudentR
 import { formatActiveTime } from '@/src/domain/reader/readingDiary';
 import { LibraryBook } from '@/src/domain/entities/LibraryBook';
 import { SCHOOL_CLASSES_ENABLED } from '@/src/domain/schools/schoolsFeature';
+import { failureMessage } from '@/src/domain/errors/failure';
 
 /** Uma turma (03/12/2026, Escolas etapas 2 a 6): livros, decks e campeonatos; o professor vê também os alunos, só com números. */
 export function ClassScreen({ id }: { id: string }) {
@@ -23,13 +24,13 @@ export function ClassScreen({ id }: { id: string }) {
     try {
       const found = await schoolClasses.detail(id); setDetail(found);
       setReport(found.role === 'teacher' ? await schoolClasses.report(id) : null);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível abrir a turma.'); }
+    } catch (failure) { setError(failureMessage(failure, 'Não foi possível abrir a turma.')); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
   const run = async (work: () => Promise<string | void>) => {
     setBusy(true); setError(''); setNotice('');
     try { const done = await work(); if (done) setNotice(done); await load(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível concluir.'); }
+    catch (failure) { setError(failureMessage(failure, 'Não foi possível concluir.')); }
     finally { setBusy(false); }
   };
   if (!detail) return <SettingsLayout title="Turma">{error ? <SchoolText role="alert">{error}</SchoolText> : <SchoolText muted>Carregando…</SchoolText>}</SettingsLayout>;

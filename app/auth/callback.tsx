@@ -9,6 +9,7 @@ import { readAuthCallback, callbackFailureMessage } from "@/src/data/remote/auth
 import { isExpectedAuthCallback } from "@/src/data/remote/authRedirect";
 import { diagnoseAuthCallback, finishAuthOAuthOperation } from "@/src/utils/authOAuthDiagnostics";
 import { homeAfterAuth } from "@/src/presentation/services/publicWebRoutes";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export default function Callback() {
   const params = useLocalSearchParams<{
@@ -62,7 +63,7 @@ export default function Callback() {
       })
       .catch((failure) => {
         if (active) {
-          setError(failure instanceof Error ? failure.message : "Link inválido ou expirado.");
+          setError(failureMessage(failure, "Link inválido ou expirado."));
         }
       });
 

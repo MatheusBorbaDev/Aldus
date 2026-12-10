@@ -5,6 +5,7 @@ import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { goalPace, goalPaceText, goalProgress, GoalProgress, MAX_GOAL_BOOKS, ReadingGoal, readingStreak } from "@/src/domain/reader/readingGoal";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /** Sequência de dias e meta do ano (03/12/2026, grátis). Fica no Diário; os números vêm do que o Aldus mediu ou você marcou. */
 export function ReadingGoalCard() {
@@ -40,7 +41,7 @@ export function ReadingGoalCard() {
       account.check();
       setEditing(false); setDraft("");
       await load();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível salvar a meta."); }
+    } catch (error) { setMessage(failureMessage(error, "Não foi possível salvar a meta.")); }
   };
   const typed = Number(draft), valid = /^\d{1,4}$/.test(draft) && typed >= 1 && typed <= MAX_GOAL_BOOKS;
 

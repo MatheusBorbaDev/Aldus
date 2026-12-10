@@ -105,6 +105,7 @@ import {
   markEpubOpenSpanEnd,
   markEpubOpenSpanStart,
 } from "@/src/utils/epubOpenMetrics";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 interface Props {
   bookId: string;
@@ -1247,7 +1248,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   // Cartões de foco e de marcos: no site sem Web Share, o texto é copiado e a pessoa é avisada (B12).
   const shareCard = (text: string) => {
     void shareMessage(text).then(result => { if (result === "copied") setReflowFeedback("Texto copiado. Cole onde quiser compartilhar."); })
-      .catch(error => setReflowFeedback(error instanceof Error ? error.message : "Não foi possível compartilhar."));
+      .catch(error => setReflowFeedback(failureMessage(error, "Não foi possível compartilhar.")));
   };
   const saveSelection = async (color: HighlightColor) => {
     const anchor = selectionPopup?.anchor; if (!anchor || selectionPopup?.busy) return;
@@ -1258,7 +1259,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
       await reloadHighlights().catch(() => undefined);
     } catch (error) {
       // Rascunho preservado: o trecho continua no pop-up para tentar de novo.
-      setSelectionPopup({ anchor, error: error instanceof Error ? error.message : "Não foi possível salvar o grifo.", busy: false });
+      setSelectionPopup({ anchor, error: failureMessage(error, "Não foi possível salvar o grifo."), busy: false });
     }
   };
   const noteSelection = () => {

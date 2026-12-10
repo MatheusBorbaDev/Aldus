@@ -8,6 +8,7 @@ import { emptyCollections, libraryOrganization } from "@/src/presentation/servic
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { readingStatusLabels } from "./BookOrganizationModal";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const actions: { key: string; label: string; action: LibraryBulkAction }[] = [
   { key: "add-collection", label: "Adicionar à coleção", action: { kind: "add-collection", name: "" } },
@@ -46,7 +47,7 @@ export function LibraryBulkModal({ bookIds, collections, rename, onClose, onSave
       scope.check(); if (live.current) onClose();
     } catch (failure) {
       try { scope.check(); } catch { return; }
-      if (live.current) setError(failure instanceof Error ? failure.message : "Não foi possível confirmar a organização. Recarregue e tente novamente.");
+      if (live.current) setError(failureMessage(failure, "Não foi possível confirmar a organização. Recarregue e tente novamente."));
     } finally { if (live.current) setSaving(false); }
   };
   const button = (label: string, onPress: () => void, active = false) => <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: active }} disabled={saving || committed} onPress={onPress} style={[styles.choice, { borderColor: active ? palette.accent : palette.separator }]}><Text style={{ color: palette.text }}>{label}</Text></Pressable>;

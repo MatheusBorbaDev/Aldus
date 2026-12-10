@@ -6,6 +6,7 @@ import { createCommunityService, createCommunitySocialGateway } from "../adapter
 import type { CommunitySocialGateway } from "../domain/social";
 import type { CommunityClubsGateway } from "../domain/clubs";
 import type { CommunityService, CommunityView } from "../application/CommunityService";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 interface CommunityContextValue {
   service: CommunityService | null; view: CommunityView | null;
@@ -32,7 +33,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       const view = await service.refresh();
       if (generation.current === run) setResult({ service, view });
     } catch (failure) {
-      if (generation.current === run) setError({ service, message: failure instanceof Error ? failure.message : "Não foi possível carregar a comunidade." });
+      if (generation.current === run) setError({ service, message: failureMessage(failure, "Não foi possível carregar a comunidade.") });
     } finally { if (generation.current === run) setLoading(false); }
   }, [service]);
   const value: CommunityContextValue = { service, social, view: result?.service === service ? result.view : null,

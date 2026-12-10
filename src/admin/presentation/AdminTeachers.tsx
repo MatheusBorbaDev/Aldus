@@ -5,6 +5,7 @@ import { schoolTeachers } from '@/src/data/schools/SchoolTeacherRepository';
 import { AdminTeacherRequest } from '@/src/domain/schools/teacherRequest';
 import { newLibraryId } from '@/src/domain/entities/libraryId';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
+import { failureMessage } from '@/src/domain/errors/failure';
 
 type Filter = 'pending' | 'approved' | 'rejected';
 const FILTERS: Array<{ value: Filter; label: string }> = [{ value: 'pending', label: 'Pedidos' }, { value: 'approved', label: 'Aprovados' }, { value: 'rejected', label: 'Recusados' }];
@@ -24,7 +25,7 @@ export function AdminTeachers({ enabled, reload }: { enabled: boolean; reload: n
     const run = ++latest.current;
     setError(''); setRows(null);
     try { const found = await schoolTeachers.adminList(filter); if (run === latest.current) setRows(found); }
-    catch (failure) { if (run !== latest.current) return; setRows([]); setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); }
+    catch (failure) { if (run !== latest.current) return; setRows([]); setError(failureMessage(failure, 'Não foi possível carregar.')); }
   }, [filter]);
   useEffect(() => { void load(); }, [load, reload]);
 
@@ -38,7 +39,7 @@ export function AdminTeachers({ enabled, reload }: { enabled: boolean; reload: n
       setNotice(result.ok ? (decision === 'approve' ? `@${row.username ?? 'conta'} aprovado.` : decision === 'reject' ? 'Pedido recusado.' : 'Aprovação retirada.')
         : result.code === 'conflict' ? 'O pedido mudou em outra janela. Atualize e revise.' : 'O servidor recusou a decisão.');
       await load();
-    } catch (failure) { setNotice(failure instanceof Error ? failure.message : 'Não foi possível decidir.'); }
+    } catch (failure) { setNotice(failureMessage(failure, 'Não foi possível decidir.')); }
     finally { setBusy(false); }
   };
 

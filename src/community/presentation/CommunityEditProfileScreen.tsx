@@ -6,6 +6,7 @@ import { privacyOptions, validateProfile } from "../domain/profile";
 import type { LiteraryProfile, Privacy } from "../domain/models";
 import { useCommunity, useCommunityFocus } from "./CommunityProvider";
 import { Action, Card, Choice, CommunityGate, CommunityPage, Copy } from "./components";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const privacyLabels: Record<Privacy, string> = { PUBLIC: "Público", FOLLOWERS: "Seguidores", PRIVATE: "Privado" };
 export function CommunityEditProfileScreen() {
@@ -27,7 +28,7 @@ function ProfileForm({ initial, revision }: { initial: LiteraryProfile; revision
       const profile = validateProfile({ ...draft, favoriteGenres: split(genres), favoriteAuthors: split(authors), favoriteBooks: split(books),
         readingGoal: target.trim() ? { year: Number(year), books: Number(target) } : null });
       await service.saveProfile(profile, expectedRevision); await refresh(); router.back();
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar o perfil."); }
+    } catch (e) { setError(failureMessage(e, "Não foi possível salvar o perfil.")); }
     finally { setBusy(false); }
   };
   const field = (label: string, value: string, change: (text: string) => void, multiline = false, maxLength = 600, numeric = false) => <View key={label} style={{ gap: 6 }}>

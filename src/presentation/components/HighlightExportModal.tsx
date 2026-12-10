@@ -10,6 +10,7 @@ import { highlightDocxBase64 } from "@/src/data/study/highlightDocxFile";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { canShareFile, copyText, saveBinaryFile, savePdfFile, saveTextFile, shareBinaryFile, sharePdfFile, shareTextFile } from "@/src/presentation/services/exportFile";
 import { loadHighlightExport } from "@/src/presentation/services/highlightExport";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const FORMATS: Array<{ value: HighlightExportFormat; label: string; description: string }> = [
   { value: "markdown", label: "Markdown", description: "Para colar no Notion ou no Obsidian (.md)" },
@@ -40,7 +41,7 @@ export function HighlightExportModal({ bookId, onClose }: { bookId: string | nul
   useEffect(() => {
     live.current = true;
     loadHighlightExport(bookId).then(found => { if (live.current) setBooks(found); })
-      .catch(failure => { if (live.current) setError(failure instanceof Error ? failure.message : "Não foi possível ler os grifos. Tente de novo."); });
+      .catch(failure => { if (live.current) setError(failureMessage(failure, "Não foi possível ler os grifos. Tente de novo.")); });
     return () => { live.current = false; };
   }, [bookId]);
 
@@ -59,7 +60,7 @@ export function HighlightExportModal({ bookId, onClose }: { bookId: string | nul
       const done = await job(highlightExportName(bookId === null ? null : books[0]?.title ?? "", format, Date.now()));
       if (live.current) setMessage(done);
     } catch (failure) {
-      if (live.current) setError(failure instanceof Error ? failure.message : "Não foi possível exportar. Tente de novo.");
+      if (live.current) setError(failureMessage(failure, "Não foi possível exportar. Tente de novo."));
     } finally {
       if (live.current) setBusy(false);
     }
@@ -76,7 +77,7 @@ export function HighlightExportModal({ bookId, onClose }: { bookId: string | nul
       const done = await job(buildHighlightExport(books, format), name, EXPORT_FILES[format].mimeType);
       if (live.current) setMessage(done);
     } catch (failure) {
-      if (live.current) setError(failure instanceof Error ? failure.message : "Não foi possível exportar. Tente de novo.");
+      if (live.current) setError(failureMessage(failure, "Não foi possível exportar. Tente de novo."));
     } finally {
       if (live.current) setBusy(false);
     }

@@ -8,6 +8,7 @@ import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { requireSupabase } from "@/src/data/remote/supabase";
 import { requestAccountDeletion } from "@/src/data/remote/accountDeletionService";
 import { ACCOUNT_DELETE_CONFIRMATION, ACCOUNT_DELETE_KEEPS, ACCOUNT_DELETE_REMOVES, confirmationMatches } from "@/src/domain/account/accountDeletion";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Excluir conta (17/11/2026). Dois passos: primeiro o que sai e o que fica; depois digitar a frase de confirmação.
@@ -32,7 +33,7 @@ export default function DeleteAccount() {
       catch { setError("Sua conta foi excluída, mas a sessão continua aberta neste aparelho. Feche e abra o app para sair."); return; }
       router.replace({ pathname: "/auth/login", params: { notice: "account-deleted" } } as never);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Não foi possível excluir a conta.");
+      setError(failureMessage(failure, "Não foi possível excluir a conta."));
     } finally { setBusy(false); }
   };
 

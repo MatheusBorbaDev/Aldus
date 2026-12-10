@@ -6,6 +6,7 @@ import { termLabel } from '@/src/presentation/i18n/ptBR';
 import { AdminError, adminRepository } from '../data/AdminRepository';
 import { CommunityReportRow, CommunityReports, reasonLabel, REPORT_ACTIONS, REPORT_FAILURE_TEXT, REPORT_KINDS, ReportAction, ReportStatus } from '../domain/reports';
 import { Button, Card, dateLabel, Field, Label, Muted, rowStyle } from './components';
+import { failureMessage } from '@/src/domain/errors/failure';
 
 /**
  * Fila de denúncias da Comunidade (30/11/2026). Mostra só o que foi denunciado, nunca quem denunciou. Ler e decidir exigem o segundo
@@ -22,7 +23,7 @@ export function AdminReports({ enabled, owner, reload, onDenied, onOpenAccount }
     const controller = new AbortController();
     adminRepository.communityReports(status, page, controller.signal).then(value => { if (!controller.signal.aborted) setData(value); }).catch(failure => {
       if (controller.signal.aborted) return;
-      setError(failure instanceof Error ? failure.message : 'Consulta indisponível.');
+      setError(failureMessage(failure, 'Consulta indisponível.'));
       if (failure instanceof AdminError && failure.code === 'denied') denied.current();
     });
     return () => controller.abort();

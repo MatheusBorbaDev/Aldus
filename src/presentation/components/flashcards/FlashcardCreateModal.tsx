@@ -33,6 +33,7 @@ import { createFlashcardId } from "@/src/data/local/FlashcardRepository";
 import { FlashcardCardView } from "./FlashcardCardView";
 import { AppThemePalette } from "@/src/theme/tokens";
 import { DrawingEditor, FlashcardVisual } from "./FlashcardVisual";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 interface FlashcardCreateModalProps {
   visible: boolean;
@@ -310,7 +311,7 @@ export function FlashcardCreateModal({
       resetForm();
       onClose();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Não foi possível excluir o flashcard.");
+      setError(failureMessage(failure, "Não foi possível excluir o flashcard."));
     } finally {
       setDeleteOpen(false);
       saving.current = false;

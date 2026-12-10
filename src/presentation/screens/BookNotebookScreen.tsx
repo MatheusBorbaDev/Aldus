@@ -17,6 +17,7 @@ import { BookNotebook, buildNotebook, CHAPTER_SENTENCE_LIMIT, NotebookChapterInf
 import { FlashcardSnapshot, flashcardKindMeta, flashcardKind } from "@/src/domain/types/flashcards";
 import { clozeFrontText } from "@/src/domain/study/flashcardCloze";
 import { AppText, Button, EmptyState, radius, Screen, ScreenHeader, space } from "@/src/ui";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 interface NotebookData {
   title: string;
@@ -75,7 +76,7 @@ export function BookNotebookScreen() {
       if (run.current === current)
         setData({ title: organizedBookTitle(book, records), chapters: chapters.map((chapter) => ({ id: chapter.id, title: chapter.title, index: chapter.chapterIndex })), highlights, snapshot });
     } catch (failure) {
-      if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível abrir o caderno.");
+      if (run.current === current) setError(failureMessage(failure, "Não foi possível abrir o caderno."));
     }
   }, [bookId, repository]);
   // Voltar da revisão ou do leitor reabre a tela: relê grifos e flashcards (auditoria 08/12/2026, B38).
@@ -98,7 +99,7 @@ export function BookNotebookScreen() {
       setMessage(editing.text.trim() ? "Frase do capítulo salva." : "Frase do capítulo apagada.");
     } catch (failure) {
       // O texto continua no campo para tentar de novo.
-      setMessage(failure instanceof Error ? failure.message : "Não foi possível salvar a frase. Tente de novo.");
+      setMessage(failureMessage(failure, "Não foi possível salvar a frase. Tente de novo."));
     } finally {
       setSaving(false);
     }

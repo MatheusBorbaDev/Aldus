@@ -14,6 +14,7 @@ import type { ScrapedLink } from "@/src/domain/types/search";
 import type { UserSource } from "@/src/domain/types/sources";
 import type { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { sameWork, VestibularBook, vestibularDownloadQuery } from "@/src/domain/study/vestibularReadings";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Livro de uma lista de vestibular aberto na própria tela (25/11/2026, dono: "aparecesse se o livro tem domínio público e está disponível
@@ -80,7 +81,7 @@ export function VestibularBookPanel({ book }: { book: VestibularBook }) {
         setMessage({ url: item.url, text: "Adicionado à sua Biblioteca.", bookId: job.importedBookId });
       } else setMessage({ url: item.url, text: job?.error ?? "Não foi possível baixar agora. Tente de novo." });
     } catch (error) {
-      setMessage({ url: item.url, text: error instanceof Error ? error.message : "Não foi possível baixar agora. Tente de novo." });
+      setMessage({ url: item.url, text: failureMessage(error, "Não foi possível baixar agora. Tente de novo.") });
     } finally { setBusy(null); }
   };
 

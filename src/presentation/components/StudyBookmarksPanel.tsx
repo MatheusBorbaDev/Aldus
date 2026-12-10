@@ -17,6 +17,7 @@ import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { Ionicons } from "@expo/vector-icons";
 import { StudyAction, StudyDisclosure, StudyQuote } from "@/src/presentation/components/StudyPanelControls";
 import { backupImportResult, countLabel } from "@/src/presentation/i18n/ptBR";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle, loading, feedback, onCapture, onNavigate, onClose, highlights, onHighlightsSaved, onSelectText, selectionCaptured = false, onCaptureConsumed }: { book: LibraryBook; highlightMode?: HighlightReaderMode; capture: ReadingAnchor | null; chapterTitle: string; loading: boolean; feedback: string | null; onCapture: () => void; onNavigate: (anchor: ReadingAnchor) => void; onClose: () => void; highlights?: Highlight[]; onHighlightsSaved?: () => Promise<void>; onSelectText?: () => void; selectionCaptured?: boolean; onCaptureConsumed?: () => void }) {
   const { palette } = useAppTheme(); const insets = useSafeAreaInsets();
@@ -38,7 +39,7 @@ export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle
   const discard = () => { const action = leaving; setLeaving(null); setHighlightDraft(false); action?.(); };
   const load = async () => setBookmarks(await appDependencies.bookmarkRepository.listByBookId(book.id));
   useEffect(() => { let active = true; setBookmarks([]); appDependencies.bookmarkRepository.listByBookId(book.id).then(values => { if (active) setBookmarks(values); }).catch(e => { if (active) setError(e.message); }); return () => { active = false; }; }, [book.id]);
-  const run = async (fn: () => Promise<void>) => { setBusy(true); setError(null); setMessage(null); try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível concluir. Tente novamente."); } finally { setBusy(false); } };
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setError(null); setMessage(null); try { await fn(); } catch (e) { setError(failureMessage(e, "Não foi possível concluir. Tente novamente.")); } finally { setBusy(false); } };
   const button = (label: string, fn: () => void, disabled = false, primary = false) => <StudyAction label={label} onPress={fn} disabled={working || disabled} primary={primary} />;
   const save = () => run(async () => {
     if (name.length > 200 || note.length > 100000) throw new Error("Use um nome de até 200 caracteres e uma nota de até 100 mil caracteres.");
@@ -83,7 +84,7 @@ export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle
     <View style={styles.row}>{button("Salvar como texto", () => void exportData("text"))}{button("Salvar como Markdown", () => void exportData("markdown"))}{button("Cópia de segurança", () => void exportData("json"))}</View>
     <StudyDisclosure title="Restaurar uma cópia de segurança">
     <TextInput accessibilityLabel="Backup JSON dos marcadores" placeholder="Cole o JSON deste livro para restaurar" placeholderTextColor={palette.secondaryText} value={backup} onChangeText={v => { setBackup(v); setPreview(null); }} multiline style={[styles.input, { color: palette.text, borderColor: palette.separator, minHeight: 100 }]} />
-    {button("Conferir marcadores importados", () => { try { setPreview(parseStudyBookmarksBackup(backup, book)); setError(null); } catch (e) { setPreview(null); setError(e instanceof Error ? e.message : "Backup inválido."); } })}
+    {button("Conferir marcadores importados", () => { try { setPreview(parseStudyBookmarksBackup(backup, book)); setError(null); } catch (e) { setPreview(null); setError(failureMessage(e, "Backup inválido.")); } })}
     {preview ? <><Text style={{ color: palette.text }}>{countLabel(preview.length, "marcador válido", "marcadores válidos")}. Identificadores já existentes serão preservados. Se um registro existir em outro livro, a importação será recusada.</Text>{button("Importar preservando os existentes", () => void run(async () => {
       const result = await appDependencies.bookmarkRepository.importPreservingExisting(book.id, preview);
       await load(); setPreview(null); setMessage(backupImportResult(result.imported, result.skipped, "marcador", "marcadores"));

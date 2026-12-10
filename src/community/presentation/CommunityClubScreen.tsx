@@ -10,6 +10,7 @@ import { HeroAction } from "./CommunityClubsScreen";
 import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
 import { Action, Card, Choice, CommunityGate, CommunityPage, Copy, Dialog, Field, Notice, styles, Tabs } from "./components";
 import { ConfirmDialog, ReportDialog, SafetyMenu, socialMessage } from "./SafetyMenu";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 type Area = "talk" | "members" | "about";
 const AREAS: Array<{ id: Area; label: string }> = [{ id: "talk", label: "Conversa" }, { id: "members", label: "Membros" }, { id: "about", label: "Sobre" }];
@@ -54,7 +55,7 @@ export function CommunityClubScreen() {
   const invite = detail ? `Entre no clube "${detail.club.name}" no Aldus com o código ${detail.club.inviteCode}. ${CLUB_DRM_NOTICE}` : "";
   const sendInvite = async (work: (text: string) => Promise<boolean | void>, message: string | null) => {
     try { const result = await work(invite); setNotice(result === false ? null : message); }
-    catch (error) { setNotice(error instanceof Error ? error.message : "Não foi possível concluir. Tente de novo."); }
+    catch (error) { setNotice(failureMessage(error, "Não foi possível concluir. Tente de novo.")); }
   };
 
   return <CommunityPage title="Clube" footer={detail && area === "talk" && reached > 0

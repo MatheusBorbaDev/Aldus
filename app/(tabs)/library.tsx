@@ -46,6 +46,7 @@ import { LibraryBulkModal } from '@/src/presentation/components/LibraryBulkModal
 import { StatusBarScrim } from '@/src/ui/Screen';
 import { ActionMenu, ActionMenuItem, AppText, Button, Chip, ChipRow, EmptyState, IconButton, layout as uiLayout, ListGroup, ListRow, radius, ScreenHeader, SearchField, space } from '@/src/ui';
 import { countLabel } from "@/src/presentation/i18n/ptBR";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 type BookFilter = "all" | "want" | "reading" | "completed" | "unread" | "interrupted" | "favorites" | "stalled";
 type BookSort = "recent" | "title" | "author" | "progress" | "series";
@@ -137,7 +138,7 @@ function LibraryContent() {
     } catch (failure) {
       if (request !== requests.current) return;
       try { scope.check(); } catch { return; }
-      setOrganizationError(failure instanceof Error ? failure.message : "Não foi possível carregar a organização.");
+      setOrganizationError(failureMessage(failure, "Não foi possível carregar a organização."));
       throw failure;
     }
   }, []);
@@ -327,7 +328,7 @@ function LibraryContent() {
       setNotice(`Coleção “${name}” excluída. Os livros continuam na Biblioteca.`);
     } catch (failure) {
       try { scope.check(); } catch { return; }
-      setNotice(failure instanceof Error ? failure.message : "Não foi possível excluir a coleção. Tente de novo.");
+      setNotice(failureMessage(failure, "Não foi possível excluir a coleção. Tente de novo."));
     }
     await refreshOrganization().catch(() => undefined);
   };

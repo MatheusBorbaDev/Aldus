@@ -12,6 +12,7 @@ import { readStudyLocation } from "@/src/domain/usecases/StudyBookmarks";
 import { AnnotationItem, AnnotationKind, collectAnnotations, filterAnnotations } from "@/src/domain/study/allAnnotations";
 import { studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 type Filter = AnnotationKind | "all" | "pinned";
 const filters: Array<[Filter, string]> = [["all", "Tudo"], ["pinned", "Fixados"], ["highlight", "Grifos"], ["bookmark", "Marcadores"]];
@@ -47,7 +48,7 @@ export function AllAnnotationsScreen() {
         return location ? { name: location.name, chapterTitle: location.anchor.kind === "pdf-page" ? undefined : location.chapterTitle, sourcePage: location.anchor.kind === "pdf-page" ? location.anchor.sourcePage : undefined } : null;
       }));
     } catch (failure) {
-      if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível carregar as anotações.");
+      if (run.current === current) setError(failureMessage(failure, "Não foi possível carregar as anotações."));
     }
   }, []);
   // Voltar do livro reabre a tela: relê grifos e marcadores (auditoria 08/12/2026, B17).

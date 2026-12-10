@@ -12,6 +12,7 @@ import { inferredReadingStatus } from "@/src/domain/types/libraryOrganization";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { ReadingCalendar } from "@/src/presentation/components/ReadingCalendar";
 import { ReadingGoalCard } from "@/src/presentation/components/ReadingGoalCard";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Diário de leitura (FASE 3, B1) e exportação CSV no padrão Goodreads (B2). Só sessões medidas pelo Aldus na conta aberta, sincronizadas
@@ -36,7 +37,7 @@ export function ReadingDiaryScreen() {
       account.check();
       if (run.current === current) { setDays(buildDiary(sessions, new Map(books.map(book => [book.id, readableBookTitle(book)])))); setLibrary(new Map(books.map(book => [book.id, book]))); }
     } catch (failure) {
-      if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível ler o diário.");
+      if (run.current === current) setError(failureMessage(failure, "Não foi possível ler o diário."));
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -59,7 +60,7 @@ export function ReadingDiaryScreen() {
       } else await Share.share({ title: "Biblioteca para o Goodreads (CSV)", message: csv });
       setNotice("Lista da biblioteca exportada. Só título, autor, data de entrada, situação, coleções e sua nota e resenha, se houver; nenhum arquivo de livro.");
     } catch (failure) {
-      setNotice(failure instanceof Error ? failure.message : "Não foi possível exportar.");
+      setNotice(failureMessage(failure, "Não foi possível exportar."));
     } finally { setBusy(false); }
   };
 

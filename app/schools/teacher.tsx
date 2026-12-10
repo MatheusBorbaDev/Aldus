@@ -7,6 +7,7 @@ import { schoolTeachers } from '@/src/data/schools/SchoolTeacherRepository';
 import { SchoolNetwork, TEACHER_STATUS_TEXT, TeacherRequest, teacherRequestProblem } from '@/src/domain/schools/teacherRequest';
 import { SCHOOL_CLASSES_ENABLED, SCHOOLS_ENABLED } from '@/src/domain/schools/schoolsFeature';
 import { router } from 'expo-router';
+import { failureMessage } from '@/src/domain/errors/failure';
 
 /** Para professores (03/12/2026, Escolas etapa 1): pedido para criar turmas, aprovado pelo Aldus. Escola pública pode ganhar o plano grátis. */
 function TeacherRequestScreen() {
@@ -20,14 +21,14 @@ function TeacherRequestScreen() {
       if (!live) return;
       setCurrent(found);
       if (found) { setFullName(found.fullName); setSchoolName(found.schoolName); setNetwork(found.network); setCity(found.city); setState(found.state); setMessage(found.message); }
-    }).catch(failure => { if (live) { setCurrent(null); setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); } });
+    }).catch(failure => { if (live) { setCurrent(null); setError(failureMessage(failure, 'Não foi possível carregar.')); } });
     return () => { live = false; };
   }, []);
   const form = { fullName, schoolName, network, city, state, message }, problem = teacherRequestProblem(form);
   const send = async () => {
     if (problem || busy) return;
     setBusy(true); setError('');
-    try { setCurrent(await schoolTeachers.request(form)); } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível enviar.'); }
+    try { setCurrent(await schoolTeachers.request(form)); } catch (failure) { setError(failureMessage(failure, 'Não foi possível enviar.')); }
     finally { setBusy(false); }
   };
   const input = { color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: 44, fontSize: 16 };

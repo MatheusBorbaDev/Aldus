@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { exportOrganizationBackup, OrganizationRecords, parseOrganizationBackup } from "@/src/domain/types/libraryOrganization";
 import { libraryOrganization } from "@/src/presentation/services/dependencies";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export function OrganizationBackupModal({ records, bookIds, onClose, onSaved }: { records: OrganizationRecords; bookIds: string[]; onClose: () => void; onSaved: () => Promise<void> }) {
   const { palette } = useAppTheme(); const insets = useSafeAreaInsets();
@@ -20,7 +21,7 @@ export function OrganizationBackupModal({ records, bookIds, onClose, onSaved }: 
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } else await Share.share({ title: "Organização da biblioteca", message: json });
       setText(json); setPreview(null); setMessage("Exportação de organização gerada. É opcional e não é necessária para sincronizar sua conta.");
-    } catch (e) { setMessage(e instanceof Error ? e.message : "Falha ao exportar."); } finally { setBusy(false); }
+    } catch (e) { setMessage(failureMessage(e, "Falha ao exportar.")); } finally { setBusy(false); }
   };
   const inspect = () => {
     try {
@@ -28,13 +29,13 @@ export function OrganizationBackupModal({ records, bookIds, onClose, onSaved }: 
       if (Object.keys(values).some(id => !bookIds.includes(id))) throw new Error("Os dados incluem livros que não estão disponíveis nesta conta. Importe esses livros antes de importar sua organização.");
       setPreview(values); setMessage(null);
     }
-    catch (e) { setPreview(null); setMessage(e instanceof Error ? e.message : "Backup inválido."); }
+    catch (e) { setPreview(null); setMessage(failureMessage(e, "Backup inválido.")); }
   };
   const restore = async (policy: "keep-local" | "use-imported") => {
     if (!preview) return;
     setBusy(true);
     try { const result = await libraryOrganization.merge(preview, policy); await onSaved(); setPreview(null); setMessage(`${result.imported} registros restaurados; ${result.conflicts} conflitos tratados conforme sua escolha.`); }
-    catch (e) { setMessage(e instanceof Error ? e.message : "Não foi possível restaurar."); } finally { setBusy(false); }
+    catch (e) { setMessage(failureMessage(e, "Não foi possível restaurar.")); } finally { setBusy(false); }
   };
   const values = Object.values(preview ?? {});
   return <Modal visible transparent onRequestClose={() => { if (!busy) onClose(); }}><View style={[styles.backdrop, { paddingTop: Math.max(16, insets.top), paddingBottom: Math.max(16, insets.bottom) }]}><View style={[styles.panel, { backgroundColor: palette.panel }]}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>

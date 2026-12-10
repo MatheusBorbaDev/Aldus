@@ -18,6 +18,7 @@ import { BookCover } from "@/src/presentation/components/BookCover";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { linkFileToCatalog } from "@/src/data/catalog/catalogLinking";
 import { YourSources } from "@/src/presentation/components/catalog/YourSources";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Catálogo de livros só com metadados (fase 2, 18/11/2026). Busca por título, autor ou ISBN no Open Library (só o texto buscado sai
@@ -170,7 +171,7 @@ function CatalogBookSheet({ book, inLibrary, onClose, onAdded, linkTarget, onLin
     if (busy || !linkTarget) return;
     setBusy(true); setMessage(null);
     try { await linkFileToCatalog(appDependencies.bookRepository, linkTarget.id, book); onLinked(book.title); }
-    catch (failure) { setMessage(failure instanceof Error ? failure.message : "Não foi possível ligar agora."); }
+    catch (failure) { setMessage(failureMessage(failure, "Não foi possível ligar agora.")); }
     finally { setBusy(false); }
   };
   const add = async (start: RecordBookStart) => {
@@ -182,7 +183,7 @@ function CatalogBookSheet({ book, inLibrary, onClose, onAdded, linkTarget, onLin
       await libraryOrganization.save(recordBookOrganization(record.id, start, now));
       setAdded(true); onAdded();
       setMessage(`Guardado na sua biblioteca como “${RECORD_START_LABELS[start]}”. Ele aparece nos seus outros aparelhos quando a biblioteca sincronizar.`);
-    } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Não foi possível guardar o livro."); }
+    } catch (failure) { setMessage(failureMessage(failure, "Não foi possível guardar o livro.")); }
     finally { setBusy(false); }
   };
   const google = book.source === "googlebooks", sourceName = google ? "Google Books" : "Open Library";

@@ -9,6 +9,7 @@ import { normalizeLibraryText } from "@/src/domain/types/libraryOrganization";
 import { editCollection } from "@/src/domain/usecases/EditCollection";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { emptyCollections, libraryOrganization } from "@/src/presentation/services/dependencies";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export interface CollectionBookOption { id: string; title: string; author: string; member: boolean }
 
@@ -53,7 +54,7 @@ export function CollectionBooksModal({ name, books, onClose, onSaved }: {
       if (live.current) onClose();
     } catch (failure) {
       try { scope.check(); } catch { return; }
-      if (live.current) setError(failure instanceof Error ? failure.message : "Não foi possível salvar a coleção. Tente de novo.");
+      if (live.current) setError(failureMessage(failure, "Não foi possível salvar a coleção. Tente de novo."));
     } finally { if (live.current) setSaving(false); }
   };
   return (

@@ -15,6 +15,7 @@ import { newLibraryId } from "@/src/domain/entities/libraryId";
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
 import { appThemeTokens } from "@/src/theme/tokens";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 // O painel do OCR fica sempre sobre um véu escuro: usa o par destaque/texto do tema escuro do app (7,66:1; antes #B65F42 + branco, 4,46:1).
 const OCR_ACCENT = appThemeTokens.dark.accent, OCR_ON_ACCENT = appThemeTokens.dark.onAccent;
@@ -159,7 +160,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
       pages.current = recognized;
       await buildAndFinish(recognized, plan.totalPages, recognizedPages, plan.pageNumbers.length > 0);
     } catch (failure) {
-      if (run.active) fail(failure instanceof Error ? failure.message : "Falha no reconhecimento local de texto.");
+      if (run.active) fail(failureMessage(failure, "Falha no reconhecimento local de texto."));
     }
   };
   const update = (next: PdfReflowProgress) => {
@@ -231,7 +232,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
           update({ stage: "awaiting-ocr", currentPage: 0, totalPages: plan.pageNumbers.length });
         } else {
           void buildAndFinish(extracted, message.totalPages, []).catch(error => {
-            if (run.active) fail(error instanceof Error ? error.message : "Falha ao montar o documento PDF.");
+            if (run.active) fail(failureMessage(error, "Falha ao montar o documento PDF."));
           });
         }
       } else if (message.type === "error") {

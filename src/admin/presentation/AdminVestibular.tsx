@@ -4,6 +4,7 @@ import { AdminVestibularData } from '../domain/contracts';
 import { adminRepository } from '../data/AdminRepository';
 import { parseBookLines } from '@/src/domain/study/vestibularReadings';
 import { Button, Card, dateLabel, Field, Label, Muted, rowStyle } from './components';
+import { failureMessage } from '@/src/domain/errors/failure';
 
 /**
  * Admin · Leituras de vestibular (25/11/2026, dono: "Admin + robô avisa"). Avisos do robô (página oficial mudou), sugestões de quem usa
@@ -20,7 +21,7 @@ export function AdminVestibular({ data, enabled, onChanged }: { data: AdminVesti
     setBusy(true); setMessage('');
     const controller = new AbortController();
     try { await adminRepository.vestibularChange(action, v, y, payload, reason.trim(), controller.signal); setMessage(done); onChanged(); }
-    catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível concluir.'); }
+    catch (error) { setMessage(failureMessage(error, 'Não foi possível concluir.')); }
     finally { setBusy(false); }
   };
   const parsed = parseBookLines(pasted), yearNumber = Number(year);

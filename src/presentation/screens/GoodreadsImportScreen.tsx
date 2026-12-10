@@ -11,6 +11,7 @@ import { importGoodreadsCandidates } from "@/src/data/catalog/goodreadsImporter"
 import { GOODREADS_MAX_BYTES, GoodreadsCandidate, parseGoodreadsCsv } from "@/src/domain/library/goodreadsImport";
 import { RECORD_FORMAT_LABELS, RecordBookFormat } from "@/src/domain/catalog/recordBook";
 import { newLibraryId } from "@/src/domain/entities/libraryId";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const START_LABELS: Record<GoodreadsCandidate["start"], string> = { want: "Quero ler", reading: "Lendo", completed: "Lido", interrupted: "Interrompido" };
 
@@ -42,7 +43,7 @@ export function GoodreadsImportScreen() {
       const found = parseGoodreadsCsv(text, library);
       if (!found.length) throw new Error("Nenhum livro encontrado neste arquivo.");
       setFinished(null); setCandidates(found);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Não foi possível ler o arquivo."); }
+    } catch (failure) { setError(failureMessage(failure, "Não foi possível ler o arquivo.")); }
     finally { setBusy(false); }
   };
 
@@ -52,7 +53,7 @@ export function GoodreadsImportScreen() {
     try {
       const count = await importGoodreadsCandidates({ books: appDependencies.bookRepository, organization: libraryOrganization, newId: newLibraryId }, selected, format, setProgress);
       setFinished(count); setCandidates(null);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Não foi possível gravar."); }
+    } catch (failure) { setError(failureMessage(failure, "Não foi possível gravar.")); }
     finally { setBusy(false); }
   };
 

@@ -8,6 +8,7 @@ import { libraryOrganization } from "@/src/presentation/services/dependencies";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
 import { storeLinks } from "@/src/domain/catalog/storeLinks";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export const readingStatusLabels: Record<ReadingStatus, string> = { unread: "Não iniciado", reading: "Lendo", completed: "Concluído", interrupted: "Interrompido" };
 
@@ -53,7 +54,7 @@ export function BookOrganizationModal({ book, record, onClose, onSaved }: { book
       await libraryOrganization.save({ ...(record ?? {}), bookId: book.id, title: title.trim(), author: author.trim(), favorite, wantToRead: wantToRead ? true : undefined, rating: rating ?? undefined, review: review.trim() || undefined, manualProgress: isRecordBook(book) ? readManualProgress() : record?.manualProgress, collections: splitNameList(collections, record?.collections ?? []), tags: splitNameList(tags, record?.tags ?? []), series: series.trim(), volume: volume.trim() ? Number(volume.replace(",", ".")) : null, readingStatus: status,
         coverImagePath: cover.trim() ? cover.trim() : undefined, updatedAt: Date.now(), revision: (record?.revision ?? 0) + 1 });
       await onSaved(); onClose();
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Não foi possível salvar. Tente novamente."); }
+    } catch (failure) { setError(failureMessage(failure, "Não foi possível salvar. Tente novamente.")); }
     finally { setSaving(false); }
   };
   return <Modal visible transparent animationType="fade" onRequestClose={() => { if (!saving) onClose(); }}>

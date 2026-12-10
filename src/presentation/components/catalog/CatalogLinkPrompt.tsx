@@ -9,6 +9,7 @@ import { dismissLink, linkFileToRecord, readDismissedLinks } from "@/src/data/ca
 import { pendingCatalogLinks } from "@/src/domain/catalog/catalogLink";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Pergunta na Biblioteca quando um arquivo combina com um livro guardado sem arquivo (A5, 18/11/2026). Uma pergunta por vez; "Manter
@@ -31,7 +32,7 @@ export function CatalogLinkPrompt({ books, onDone }: { books: LibraryBook[]; onD
     try {
       await linkFileToRecord({ books: appDependencies.bookRepository, organization: libraryOrganization }, pair.file.id, pair.record.id);
       onDone(`Juntamos “${title}”: o arquivo agora tem o estado de leitura, as coleções e as informações do catálogo.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Não foi possível juntar agora."); }
+    } catch (failure) { setError(failureMessage(failure, "Não foi possível juntar agora.")); }
     finally { setBusy(false); }
   };
   const keepApart = async () => {

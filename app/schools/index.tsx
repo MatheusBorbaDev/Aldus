@@ -8,6 +8,7 @@ import { schoolClasses } from '@/src/data/schools/SchoolClassRepository';
 import { schoolTeachers } from '@/src/data/schools/SchoolTeacherRepository';
 import { AgeGroup, ClassSummary, joinProblem, STUDENT_SHARE_TEXT } from '@/src/domain/schools/classes';
 import { SCHOOL_CLASSES_ENABLED } from '@/src/domain/schools/schoolsFeature';
+import { failureMessage } from '@/src/domain/errors/failure';
 
 /** Turmas (03/12/2026): entrar por código (13 anos ou mais, com consentimento), criar turma (professor aprovado) e a lista. */
 export function ClassesScreen() {
@@ -19,13 +20,13 @@ export function ClassesScreen() {
     try {
       const [mine, request] = await Promise.all([schoolClasses.mine(), schoolTeachers.mine().catch(() => null)]);
       setClasses(mine); setTeacher(request?.status === 'approved');
-    } catch (failure) { setClasses([]); setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); }
+    } catch (failure) { setClasses([]); setError(failureMessage(failure, 'Não foi possível carregar.')); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   const run = async (work: () => Promise<string | void>) => {
     setBusy(true); setError('');
     try { const target = await work(); if (target) router.push(`/schools/class/${target}` as never); await load(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível concluir.'); }
+    catch (failure) { setError(failureMessage(failure, 'Não foi possível concluir.')); }
     finally { setBusy(false); }
   };
   const problem = joinProblem(code, age, guardian, consent);

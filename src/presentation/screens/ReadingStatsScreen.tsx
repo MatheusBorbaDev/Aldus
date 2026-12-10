@@ -11,6 +11,7 @@ import { MONTH_SHORT, readingStats, ReadingStats } from "@/src/domain/reader/rea
 import { PRO_BETA_LABEL } from "@/src/domain/saas/proFeatures";
 import { historyLimitNotice } from "@/src/presentation/i18n/ptBR";
 import { MAX_STORED_READING_SESSIONS } from "@/src/data/local/ReadingSessionStore";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const MONTH_NAMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const days = (count: number) => count === 1 ? "1 dia" : `${count} dias`;
@@ -38,7 +39,7 @@ export function ReadingStatsScreen() {
       if (run.current === current) setHistoryStart(start);
       if (run.current === current) setStats(readingStats(sessions, books, records, new Map(books.map(book => [book.id, readableBookTitle(book)])), Date.now()));
     } catch (failure) {
-      if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível calcular as estatísticas.");
+      if (run.current === current) setError(failureMessage(failure, "Não foi possível calcular as estatísticas."));
     }
   }, []);
   useEffect(() => { void load(); }, [load]);

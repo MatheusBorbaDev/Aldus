@@ -22,6 +22,7 @@ import { FlashcardSessionView } from "@/src/presentation/components/flashcards/F
 import { AppText, Button, Chip, ChipRow, radius, Screen, ScreenHeader, space } from "@/src/ui";
 import { countLabel } from "@/src/presentation/i18n/ptBR";
 import { useLocalDayNow } from "@/src/presentation/hooks/useLocalDayNow";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Estudo de um deck, ou (`today`) a fila "Hoje" entre decks — com `bookId` na rota, só os flashcards daquele livro (Estudo 2.0,
@@ -106,7 +107,7 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
-    void repository.setDailyLimit(limit).then(() => repository.load()).then(setSnapshot, (e) => setError(e instanceof Error ? e.message : "Não foi possível salvar o limite.")).finally(() => { locked.current = false; setBusy(false); });
+    void repository.setDailyLimit(limit).then(() => repository.load()).then(setSnapshot, (e) => setError(failureMessage(e, "Não foi possível salvar o limite."))).finally(() => { locked.current = false; setBusy(false); });
   };
   const deckTitle = (id: string) => snapshot?.decks.find((d) => d.id === id)?.title ?? null;
   const context = today && card && snapshot ? [deckTitle(card.deckId), reviewReason(card.id, snapshot.reviews, now)].filter(Boolean).join(" · ") : undefined;

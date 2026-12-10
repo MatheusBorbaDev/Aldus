@@ -5,6 +5,7 @@ import { useCommunity, useCommunityFocus } from "./CommunityProvider";
 import { Action, Card, CommunityGate, CommunityPage, Copy, Meter, ProfileIdentity, Stats, Timeline } from "./components";
 import { canView, goalProgress } from "../domain/profile";
 import { achievements } from "../domain/progression";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export function CommunityProfileScreen() {
   useCommunityFocus();
@@ -14,7 +15,7 @@ export function CommunityProfileScreen() {
     if (!view || !service || busy) return;
     setBusy(true); setFailure(null);
     try { await service.setIncludeDeviceLibrary(!view.state.includeDeviceLibrary); await refresh(); }
-    catch (e) { setFailure(e instanceof Error ? e.message : "Não foi possível salvar."); }
+    catch (e) { setFailure(failureMessage(e, "Não foi possível salvar.")); }
     finally { setBusy(false); }
   };
   const profile = view?.state.profile;
