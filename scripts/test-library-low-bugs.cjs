@@ -19,5 +19,10 @@ const passed = [];
     assert.match(tab, /if \(sort === "progress"\) return libraryBookProgress\(second, organization\[second\.id\]\) - libraryBookProgress\(first, organization\[first\.id\]\);/);
     passed.push('B27 ordenar por progresso conta o informado à mão');
   }
+  // B25: "Continue lendo" respeita "Ocultar porcentagem e páginas".
+  {
+    assert.match(tab, /\{card\.author\}\{book\.progress > 0 && !hideCounts \?/); assert.match(tab, /\{book\.progress > 0 && !hideCounts \? <View style=\{\[styles\.shelfTrack/);
+    passed.push('B25 "Continue lendo" sem porcentagem quando ocultada');
+  }
   console.log(`PASS library low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });

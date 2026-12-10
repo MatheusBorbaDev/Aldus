@@ -427,8 +427,9 @@ function LibraryContent() {
                 >
                   <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
                     <AppText variant={index === 0 ? "heading" : "label"} numberOfLines={2}>{card.title}</AppText>
-                    <AppText variant="caption" tone="secondary" numberOfLines={1}>{card.author}{book.progress > 0 ? ` · ${Math.round(book.progress * 100)}%` : ""}</AppText>
-                    {book.progress > 0 ? <View style={[styles.shelfTrack, { backgroundColor: palette.surfaceSecondary }]}><View style={{ height: 3, width: `${Math.round(book.progress * 100)}%`, backgroundColor: palette.accent }} /></View> : null}
+                    <AppText variant="caption" tone="secondary" numberOfLines={1}>{card.author}{book.progress > 0 && !hideCounts ? ` · ${Math.round(book.progress * 100)}%` : ""}</AppText>
+                    {/* "Ocultar porcentagem e páginas" vale também aqui (auditoria 08/12/2026, B25). */}
+                    {book.progress > 0 && !hideCounts ? <View style={[styles.shelfTrack, { backgroundColor: palette.surfaceSecondary }]}><View style={{ height: 3, width: `${Math.round(book.progress * 100)}%`, backgroundColor: palette.accent }} /></View> : null}
                   </View>
                   {index === 0 ? <View style={[styles.continueIcon, { backgroundColor: palette.accent }]}><Ionicons name="arrow-forward" size={20} color={palette.onAccent} /></View> : null}
                 </Pressable>
