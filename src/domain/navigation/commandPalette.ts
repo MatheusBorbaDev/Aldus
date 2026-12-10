@@ -53,6 +53,7 @@ export const PALETTE_DESTINATIONS: readonly PaletteDestination[] = [
   { id: "edit-profile", title: "Editar perfil", description: "Nome, foto e apresentação", group: "Conta", href: "/account/edit-profile", keywords: ["foto", "nome", "bio"] },
   { id: "change-password", title: "Trocar senha", description: "Definir uma nova senha", group: "Conta", href: "/account/change-password", keywords: ["senha", "seguranca"] },
   { id: "plan", title: "Meu Plano", description: "Plano, limites e armazenamento", group: "Conta", href: "/plan", keywords: ["pro", "assinatura", "cota", "armazenamento"] },
+  { id: "diagnostics", title: "Diagnóstico", description: "Versão, sincronização e espaço, para copiar ao suporte", group: "Ajuda", href: "/diagnostics", keywords: ["diagnostico", "relatorio", "suporte", "versao", "problema", "copiar"] },
   { id: "support", title: "Ajuda e feedback", description: "Relatar um problema ou sugerir algo", group: "Ajuda", href: "/support", keywords: ["ajuda", "suporte", "erro", "problema", "sugestao", "bug"] },
   { id: "beta", title: "O que esperar desta beta", description: "Limites e novidades da beta", group: "Ajuda", href: "/beta", keywords: ["beta", "novidades", "teste"] },
   { id: "privacy-data", title: "Privacidade e Dados", description: "Seus dados, exportação e exclusão", group: "Ajuda", href: "/legal/data", keywords: ["privacidade", "lgpd", "dados", "excluir conta"] },

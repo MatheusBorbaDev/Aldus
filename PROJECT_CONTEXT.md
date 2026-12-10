@@ -110,6 +110,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Central de avisos (10/12, A3 do plano Bitlab; escopo escolhido pelo dono): tela `/notices` com sincronização (erro, escolhas pendentes, franquia), importação concluída/falha (arquivo e download), revisões do dia e avisos do painel; lido/não lido; sino com número no topo das abas (cabeçalho grande) e "Avisos" na barra do PC; destino `notices` no Ir para. Por conta, no aparelho; sem push nem servidor | regra `src/domain/notices/notices.ts` (inclui o canal `noticeEvents`); guardado `data/local/NoticeStore.ts` (`@aldus/notices.v1:`); provider `comp/NoticeCenter.tsx` (em `app/_layout.tsx`) | tela `screens/NoticesScreen.tsx`, rota `app/notices.tsx`; contexto `contexts/NoticeCenterContext.ts` (sino em `src/ui/Screen.tsx`); eventos em `hooks/useBookImport.ts` e `data/downloads/DownloadManager.ts` | notice-center, `test:desktop:web` |
 | Ajuda de cada tela (10/12, A2 do plano Bitlab; textos aprovados pelo dono): botão ? no cabeçalho (`ScreenHeader help=`) e F1 no PC; Biblioteca, Descobrir, Estudo, Todas as anotações, Conta e Admin; fora do leitor | textos `src/help/screenHelp.ts` (cada rótulo citado é conferido no teste); painel `comp/HelpPanel.tsx` (provider em `app/_layout.tsx`) | contexto `contexts/ScreenHelpContext.ts` (separado para `src/ui/Screen.tsx` não importar o painel) | screen-help, `test:desktop:web` |
 | Erros com causa (10/12, B6 do plano Bitlab): rede, sessão, permissão, armazenamento, arquivo e cancelamento viram causa e ação em pt-BR; mensagem do próprio Aldus passa; texto técnico nunca vai à tela | `dom/errors/failure.ts` (`classifyFailure`, `failureMessage`), usado nas telas e em `dom/import/importErrors.ts`; teste `scripts/test-failure-messages.cjs` (também barra `error.message` cru em .tsx) |
+| Diagnóstico (10/12, B5 do plano Bitlab): `/diagnostics` (Ajustes → Diagnóstico e Ctrl+K), sem conta e offline; versão/build/commit, aparelho, conta mascarada (…4 últimos), sync, espaço, notificações e recursos; Copiar/Compartilhar; "indisponível" sem medição | `dom/support/diagnosticReport.ts` (texto e `scrubReport`), `services/deviceDiagnostics(.native).ts`, `screens/DiagnosticsScreen.tsx`, `app/diagnostics.tsx`; teste `scripts/test-diagnostics.cjs` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
@@ -189,7 +190,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
   A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) no site desde 10/12 (`df520a1`).
-  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6 (erros com causa) no código, sem push; faltam B5, B3 e B1.
+  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6 (erros com causa) e B5 (diagnóstico) no código, sem push; faltam B3 e B1.
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
@@ -328,6 +329,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **10/12** — Plano Bitlab, Onda 2, B5: tela Diagnóstico (Ajustes e Ctrl+K) com Copiar relatório; sem e-mail, token ou id inteiro
+  (removidos até dentro de erro); "indisponível" sem medição. Conferida no site local em 390 e 320 px (cópia bloqueada no painel mostra a
+  orientação própria). Sem push; Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, Onda 2, B6: erros com causa (`classifyFailure`) em 39 telas e na importação; nenhuma tela mostra
   `error.message` cru. Ajustados 4 testes que esperavam o texto técnico. 196/196 críticos; mutação pega. Sem push; Android NÃO TESTADO.
 - **10/12** — Demais baixos da auditoria (42), um commit cada: leitor e PDF (B1, B3–B14), anotações/ritmo/meta (B16–B21), Biblioteca, Descobrir
@@ -338,5 +342,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   mutações pegas. Publicado em `164a9e7` (CI e Workers Builds verdes); Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, A3: central de avisos (`/notices`) com sincronização, importação, revisões do dia e painel; sino nas abas e na barra do PC.
   A4 publicado (`edf15cc`, CI e Workers Builds verdes). 191/191 críticos; Chromium em 1440/390/320 px. Publicado em `df520a1` (CI e Workers Builds verdes); Android NÃO TESTADO.
-- **10/12** — Plano Bitlab, A4: "Fixados" e "Últimos lugares" na barra lateral do PC, por conta e no aparelho (sobrevivem a recarregar); as visitas
-  entram nos recentes da paleta. 190/190 críticos; Chromium: recarregar mantém o fixado, Enter desafixa. Publicado em `edf15cc`; Android NÃO TESTADO.

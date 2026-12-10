@@ -55,6 +55,7 @@ export default function SettingsScreen() {
     {supportUrl ? <SettingsGroup title="Apoie o Aldus"><SettingsLink title="Apoie o Aldus" description="O Aldus é independente e gratuito durante o beta. Se ele faz parte das suas leituras, você pode apoiar o projeto com qualquer valor." icon="heart-outline" onPress={() => void Linking.openURL(supportUrl).catch(() => undefined)} /></SettingsGroup> : null}
     <SettingsGroup title="Privacidade e informações">
       <SettingsLink title="Ajuda e feedback" icon="chatbubble-ellipses-outline" onPress={() => go('/support')} />
+      <SettingsLink title="Diagnóstico" description="Versão, sincronização e espaço, para copiar ao suporte" icon="pulse-outline" onPress={() => go('/diagnostics')} />
       <SettingsLink title="Privacidade e Dados" description="Exportar ou apagar seus dados" icon="shield-checkmark-outline" onPress={() => go('/legal/data')} />
       <SettingsLink title="O que esperar desta beta" description="Limites desta fase de testes e como nos ajudar" icon="flask-outline" onPress={() => go('/beta')} />
       <SettingsLink title="Legal e informações" description="Sobre o Aldus, termos, privacidade e licenças." icon="information-circle-outline" onPress={() => go('/legal')} />
