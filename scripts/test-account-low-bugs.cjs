@@ -102,5 +102,22 @@ const passed = [];
     }
     passed.push('B45 texto sobre o destaque com a cor do tema, legível no modo escuro');
   }
+  // B46: endereço que não existe mostra uma tela em português, com a volta ao início (não "Unmatched Route" do expo-router).
+  {
+    const routes = [];
+    const loader = require('./community-test-loader.cjs')({
+      react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
+      'expo-router': { router: { replace: to => routes.push(to) }, Stack: { Screen: props => h('StackScreen', props) } },
+      'react-native': { View: 'View', StyleSheet: { create: x => x } },
+      '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { background: '#111' } }) },
+      '@/src/ui': { EmptyState: props => h('Empty', props, props.children), Button: props => h('Button', props) },
+    });
+    const NotFound = loader('app/+not-found.tsx').default;
+    let tree; await act(async () => { tree = create(h(NotFound)); });
+    assert.equal(tree.root.findByType('Empty').props.title, 'Página não encontrada'); assert.equal(tree.root.findByType('StackScreen').props.options.title, 'Página não encontrada');
+    await act(async () => tree.root.findByType('Button').props.onPress()); assert.deepEqual(routes, ['/']);
+    await act(async () => tree.unmount());
+    passed.push('B46 rota inexistente em português, com volta ao início');
+  }
   console.log(`PASS account low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });
