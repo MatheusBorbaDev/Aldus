@@ -13,7 +13,7 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
  '@/src/domain/entities/libraryId':{newLibraryId:()=> 'synthetic-request'},
  '@/src/legal/appMetadata':{getAppMetadata:()=>({version:'1',build:'test'})},
  '../components/ReaderSettingsPanel':{ReaderSettingsPanel:({visible})=>visible?React.createElement('Text',null,'Preferências abertas'):null},
- '@/src/presentation/components/MotionCuesControl':{MotionCuesControl:()=>React.createElement('Text',null,'Conforto existente')},
+ '@/src/presentation/components/MotionCuesControl':{MOTION_CUES_SUPPORTED:true,MotionCuesControl:()=>React.createElement('Text',null,'Conforto existente')},
  '@/src/presentation/components/LibrarySyncControls':{LibrarySyncControls:()=>React.createElement('Text',null,'Controles de sincronização existentes')},
  '../contexts/PublicSettingsContext':{usePublicSettings:()=>({settings:{communityEnabled,supportUrl}})},
  './useAdminAccess':{useAdminAccess:()=>({session:adminSession})},'../data/AdminRepository':{adminRepository:{appNotice:async()=>''}},

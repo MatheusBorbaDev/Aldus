@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
+import { MOTION_CUES_SUPPORTED } from '../components/MotionCuesControl';
 import { Linking, StyleSheet, View } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppTheme } from '../contexts/AppThemeContext';
@@ -43,7 +44,7 @@ export default function SettingsScreen() {
     <SettingsGroup title="Leitura e aparência">
       <SettingsLink title="Preferências do leitor" description="Fonte, margens e tema do livro" icon="book-outline" onPress={() => setReaderVisible(true)} />
       <SettingsLink title="Tema do aplicativo" description="Seis paletas; claro, escuro ou do sistema" icon="color-palette-outline" onPress={() => go('/preferences?section=appearance')} />
-      <SettingsLink title="Conforto durante a leitura" icon="leaf-outline" onPress={() => go('/preferences?section=comfort')} />
+      {MOTION_CUES_SUPPORTED ? <SettingsLink title="Conforto durante a leitura" icon="leaf-outline" onPress={() => go('/preferences?section=comfort')} /> : null}
     </SettingsGroup>
     <SettingsGroup title="Fontes de livros">
       <SettingsLink title="Minhas bibliotecas" description="Google Drive e bibliotecas por link" icon="albums-outline" onPress={() => go('/sources')} />

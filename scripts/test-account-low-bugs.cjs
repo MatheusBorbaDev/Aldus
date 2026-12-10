@@ -119,5 +119,22 @@ const passed = [];
     await act(async () => tree.unmount());
     passed.push('B46 rota inexistente em português, com volta ao início');
   }
+  // B47: no site, nada de modo anti-enjoo (precisa dos sensores do celular) nem da mensagem técnica "expo-sensors".
+  {
+    const control = os => require('./community-test-loader.cjs')({
+      react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
+      'react-native': { Platform: { OS: os }, Switch: 'Switch', Text: 'Text', View: 'View' },
+      '../stores/motionCuesStore': { useMotionCuesStore: () => ({ enabled: false, hydrated: true, status: 'unavailable', message: '', setEnabled() {}, setStatus() {} }) },
+      '../motion/sensor': { motionAvailable: async () => false, motionSensor: async () => ({ isAvailableAsync: async () => false }) },
+    })('src/presentation/components/MotionCuesControl.tsx');
+    const web = control('web'); assert.equal(web.MOTION_CUES_SUPPORTED, false);
+    let tree; await act(async () => { tree = create(h(web.MotionCuesControl, { color: '#000' })); }); assert.equal(tree.toJSON(), null, 'site: sem a chave'); await act(async () => tree.unmount());
+    const android = control('android'); assert.equal(android.MOTION_CUES_SUPPORTED, true);
+    await act(async () => { tree = create(h(android.MotionCuesControl, { color: '#000' })); }); assert.equal(tree.root.findAllByType('Switch').length, 1, 'Android: a chave continua'); await act(async () => tree.unmount());
+    assert.doesNotMatch(read('src/presentation/components/MotionCuesControl.tsx'), /expo-sensors\./);
+    assert.match(read('src/presentation/screens/SettingsScreen.tsx'), /\{MOTION_CUES_SUPPORTED \? <SettingsLink title="Conforto durante a leitura"/);
+    assert.match(read('app/preferences.tsx'), /MOTION_CUES_SUPPORTED \? <MotionCuesControl color=\{palette\.text\} \/>\s*: <Text/);
+    passed.push('B47 o site não oferece o modo anti-enjoo nem mostra "expo-sensors"');
+  }
   console.log(`PASS account low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });

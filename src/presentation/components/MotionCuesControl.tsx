@@ -1,15 +1,26 @@
 ﻿import { useEffect, useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { Platform, Switch, Text, View } from "react-native";
 import { useMotionCuesStore } from "../stores/motionCuesStore";
 import { motionAvailable, motionSensor } from "../motion/sensor";
+/**
+ * O modo anti-enjoo usa os sensores do celular: só o app Android o oferece (auditoria 08/12/2026, B47). No site, o controle e o
+ * atalho "Conforto durante a leitura" não aparecem; antes o site oferecia a chave e dizia "Disponível no Android com expo-sensors".
+ */
+export const MOTION_CUES_SUPPORTED = Platform.OS !== "web";
+
 export function MotionCuesControl({ color }: { color: string }) {
+ if (!MOTION_CUES_SUPPORTED) return null;
+ return <MotionCuesSwitch color={color} />;
+}
+
+function MotionCuesSwitch({ color }: { color: string }) {
  const { enabled, hydrated, status, message, setEnabled, setStatus } = useMotionCuesStore();
  const [busy, setBusy] = useState(false);
  useEffect(() => {
   let active = true;
   void motionAvailable().then((available) => {
    if (!active) return;
-   setStatus(available ? "available" : "unavailable", available ? "" : "Disponível no Android com expo-sensors.");
+   setStatus(available ? "available" : "unavailable", available ? "" : "Os sensores de movimento não estão disponíveis neste aparelho.");
   });
   return () => { active = false; };
  }, [setStatus]);

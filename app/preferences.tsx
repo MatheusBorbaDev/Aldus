@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { SettingsGroup, SettingsLayout, SettingsLink } from '@/src/presentation/components/SettingsLayout';
-import { MotionCuesControl } from '@/src/presentation/components/MotionCuesControl';
+import { MOTION_CUES_SUPPORTED, MotionCuesControl } from '@/src/presentation/components/MotionCuesControl';
 import { LibrarySyncControls } from '@/src/presentation/components/LibrarySyncControls';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { appPaletteOptions, appPalettes, PRO_APP_PALETTES } from '@/src/theme/tokens';
@@ -11,7 +11,8 @@ export default function PreferencesScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>(), { palette, mode, setMode, saveError, paletteName, setPaletteName, resolvedTheme } = useAppTheme();
   const title = section === 'sync' ? 'Sincronização' : section === 'comfort' ? 'Conforto durante a leitura' : section === 'services' ? 'Serviços de leitura' : 'Tema do aplicativo';
   return <SettingsLayout title={title}>
-    {section === 'sync' ? <LibrarySyncControls /> : section === 'comfort' ? <MotionCuesControl color={palette.text} /> : section === 'services' ? <SettingsGroup title="Bibliotecas digitais">
+    {section === 'sync' ? <LibrarySyncControls /> : section === 'comfort' ? (MOTION_CUES_SUPPORTED ? <MotionCuesControl color={palette.text} />
+      : <Text style={{ color: palette.secondaryText }}>Não há ajustes de conforto no site: eles usam os sensores do celular e ficam no app Android.</Text>) : section === 'services' ? <SettingsGroup title="Bibliotecas digitais">
       <SettingsLink title="BibliON" icon="library-outline" onPress={() => router.push('/services/biblion' as never)} />
       <SettingsLink title="MEC Livros" icon="school-outline" onPress={() => router.push('/services/mec' as never)} />
     </SettingsGroup> : <View style={{ gap: 12 }}><Text style={{ color: palette.secondaryText }}>Vale para o app e para os botões do leitor. As cores da página do livro continuam nos ajustes de leitura.</Text>
