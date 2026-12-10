@@ -95,6 +95,14 @@ const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const decided = calls.find(c => c[0] === 'decide')[1];
   assert.deepEqual({ ...decided }, { requestId: 'req-1', userId: 'u2', revision: 1, decision: 'approve', publicPlan: true, reason: 'Conferido com a escola' });
   await render(React.createElement(AdminTeachers, { enabled: false, reload: 0 })); assert.equal(by('Pressable', 'Aprovar Maria Fictícia').props.disabled, true, 'sem confirmação do Admin, não decide');
+  // B44 (auditoria 08/12/2026): trocar de aba rápido não deixa a lista da aba anterior chegar depois e tomar o lugar da atual.
+  { const list = repository.schoolTeachers.adminList, waiting = {};
+    repository.schoolTeachers.adminList = status => status === 'approved' ? new Promise(resolve => { waiting.approved = resolve; }) : list(status);
+    await act(async () => by('Pressable', 'Aprovados').props.onPress()); await act(async () => by('Pressable', 'Recusados').props.onPress()); await flush();
+    assert.match(text(), /Nada por aqui/);
+    await act(async () => waiting.approved([{ ...mine, userId: 'u9', username: 'atrasada', revision: 1 }])); await flush();
+    assert.doesNotMatch(text(), /@atrasada/, 'a resposta atrasada da aba anterior é descartada'); assert.match(text(), /Nada por aqui/);
+    repository.schoolTeachers.adminList = list; }
   await act(async () => tree.unmount());
   console.log('PASS school teachers: pedido validado no servidor e no app (UF, rede, tamanhos), cada um vê só o seu, tabela fechada, lista do Admin sem e-mail, decisão com motivo, revisão, repetição sem efeito e auditoria; plano grátis só para escola pública; tela do pedido escondida pela chave; painel do Admin. PGlite local.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

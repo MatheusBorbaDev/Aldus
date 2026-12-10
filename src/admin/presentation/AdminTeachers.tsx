@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { Button, Card, dateLabel, Field, Label, Muted, rowStyle } from './components';
 import { schoolTeachers } from '@/src/data/schools/SchoolTeacherRepository';
@@ -18,9 +18,13 @@ export function AdminTeachers({ enabled, reload }: { enabled: boolean; reload: n
   const [filter, setFilter] = useState<Filter>('pending'), [rows, setRows] = useState<AdminTeacherRequest[] | null>(null);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const [reasons, setReasons] = useState<Record<string, string>>({}), [publicPlan, setPublicPlan] = useState<Record<string, boolean>>({});
+  // Só a consulta mais recente vale (auditoria 08/12/2026, B44): trocar de aba rápido não deixa a lista da aba anterior chegar depois.
+  const latest = useRef(0);
   const load = useCallback(async () => {
-    setError('');
-    try { setRows(await schoolTeachers.adminList(filter)); } catch (failure) { setRows([]); setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); }
+    const run = ++latest.current;
+    setError(''); setRows(null);
+    try { const found = await schoolTeachers.adminList(filter); if (run === latest.current) setRows(found); }
+    catch (failure) { if (run !== latest.current) return; setRows([]); setError(failure instanceof Error ? failure.message : 'Não foi possível carregar.'); }
   }, [filter]);
   useEffect(() => { void load(); }, [load, reload]);
 
