@@ -24,7 +24,7 @@ const overrides = {
   '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' },
   '@/src/presentation/components/StudyPanelControls': { studyColorSwatches: { yellow: '#F2D66F', green: '#A6D8AF', blue: '#A5CEEF', pink: '#F0B7CE', purple: '#C7B6E6' } },
   '@/src/data/library/LibraryAccountScope': { libraryAccountScope: { capture: () => { const at = generation; return { userId: 'u', check: () => { if (at !== generation) throw new Error('A conta mudou. Reabra a operação.'); } }; } } },
-  '@/src/presentation/services/dependencies': { appDependencies: {
+  '@/src/presentation/services/dependencies': { libraryOrganization: { list: async () => orgRecords }, appDependencies: {
     bookRepository: { findById: async id => books.get(id) ?? null },
     chapterRepository: { listByBookId: async id => { if (!chapters.has(id)) throw new Error('sem capítulos'); return chapters.get(id); } },
     highlightRepository: { listByBookId: async id => { const list = highlights.get(id) ?? []; generation += pendingSwitch; pendingSwitch = 0; return list; } },
@@ -32,6 +32,7 @@ const overrides = {
   './flashcardStorage': { flashcardStorage: memStore },
 };
 let pendingSwitch = 0;
+const orgRecords = {};
 const load = require('./community-test-loader.cjs')(overrides);
 const nb = load('src/domain/study/bookNotebook.ts');
 const { LocalFlashcardRepository } = load('src/data/local/FlashcardRepository.ts');
@@ -99,7 +100,11 @@ const src = (chapterId, chapterTitle = null) => ({ kind: 'highlight', bookId: 'd
   const press = async (node, what) => { assert.ok(node, 'Missing control ' + what); await act(async () => { await node.props.onPress(); }); };
   let r; await act(async () => { r = create(React.createElement(BookNotebookScreen)); });
   let all = text(r.root);
-  assert.equal(r.root.findAll(n => typeof n.props.subtitle === 'string')[0].props.subtitle, 'Dom casmurro', 'Título legível do livro, não o nome do arquivo'); assert.ok(all.includes('2 grifos · 1 nota · 2 flashcards'), all.slice(0, 200));
+  assert.equal(r.root.findAll(n => typeof n.props.subtitle === 'string')[0].props.subtitle, 'Dom casmurro', 'Título legível do livro, não o nome do arquivo');
+  // B15: com o título editado em Organizar, o caderno mostra o mesmo da Biblioteca.
+  orgRecords.dom = { bookId: 'dom', title: 'Dom Casmurro, edição anotada' };
+  { let edited; await act(async () => { edited = create(React.createElement(BookNotebookScreen)); }); assert.equal(edited.root.findAll(n => typeof n.props.subtitle === 'string')[0].props.subtitle, 'Dom Casmurro, edição anotada', 'B15: título editado'); await act(async () => edited.unmount()); }
+  delete orgRecords.dom; assert.ok(all.includes('2 grifos · 1 nota · 2 flashcards'), all.slice(0, 200));
   assert.ok(all.indexOf('I · Do título') < all.indexOf('II · Do livro'), 'Capítulos na ordem do livro'); assert.ok(!all.includes('antigo'), 'Grifo sem posição legível não entra');
   assert.ok(all.includes('Capitu tinha [ … ].'), 'Lacuna aparece escondida'); assert.ok(!all.includes('III'), 'Capítulos vazios escondidos');
   await press(byLabel(r, 'Revisar 1 flashcard deste livro que vencem hoje'), 'Revisar');

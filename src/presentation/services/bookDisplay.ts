@@ -1,5 +1,7 @@
 import { stripBookExtension } from "@/src/domain/import/bookFormats";
 import { Book, MOCK_BOOKS } from "@/src/constants/mockBooks";
+import { applyBookOrganization, type OrganizationRecords } from "@/src/domain/types/libraryOrganization";
+import type { LibraryBook } from "@/src/domain/entities/LibraryBook";
 
 /**
  * Nome de exibição de um livro. Livros do acervo embutido são gravados com o nome do arquivo como título
@@ -24,6 +26,11 @@ export function catalogBookFor(book: { title: string; fileName?: string | null }
 }
 
 /** Título legível: catálogo embutido; senão o título salvo, trocando "-"/"_" por espaço quando ele é só um nome de arquivo. */
+/** O título que a Biblioteca mostra: o editado em Organizar, quando há, e depois a mesma limpeza (auditoria 08/12/2026, B15). */
+export function organizedBookTitle(book: LibraryBook, records: OrganizationRecords): string {
+  return readableBookTitle(applyBookOrganization(book, records[book.id]));
+}
+
 export function readableBookTitle(book: { title: string; fileName?: string | null }): string {
   const catalog = catalogBookFor(book);
   if (catalog) return catalog.title;

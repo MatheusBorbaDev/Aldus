@@ -34,7 +34,9 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
     A: { books: [{ id: 'b1', title: 'Dom Casmurro', isDeleted: false }, { id: 'apagado', title: 'Removido', isDeleted: true }], highlights: { b1: [hl('h1', 'b1', 'Olhos de ressaca', 5, { note: 'Capitu' })], apagado: [hl('x', 'apagado', 'Não deve aparecer', 9)] }, bookmarks: { b1: [] } },
     B: { books: [], highlights: {}, bookmarks: {} },
   };
-  const deps = { appDependencies: {
+  // B15: o título editado em Organizar é o que aparece (o mesmo da Biblioteca).
+  const records = { A: { b1: { bookId: 'b1', title: 'Dom Casmurro (edição comentada)' } }, B: {} };
+  const deps = { libraryOrganization: { list: async () => records[account] }, appDependencies: {
     bookRepository: { listActive: async () => library[account].books },
     highlightRepository: { listByBookId: async id => library[account].highlights[id] ?? [] },
     bookmarkRepository: { listByBookId: async id => library[account].bookmarks[id] ?? [] },
@@ -53,7 +55,6 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { border: '#ddd', surface: '#fff' } }) },
     '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' },
     '@/src/presentation/services/dependencies': deps,
-    '@/src/presentation/services/bookDisplay': { readableBookTitle: book => book.title },
     '@/src/presentation/components/StudyPanelControls': { studyColorSwatches: { green: '#0f0', yellow: '#ff0', blue: '#00f', pink: '#f0f', purple: '#80f' } },
     '@/src/domain/usecases/StudyHighlights': { readHighlightLocation: read },
     '@/src/data/library/LibraryAccountScope': { libraryAccountScope: { capture: () => ({ check: () => undefined }) } },
@@ -63,7 +64,7 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
   const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   await act(async () => { tree = create(React.createElement(AllAnnotationsScreen)); }); await flush();
   const text = () => tree.root.findAllByType('Text').map(n => [n.props.children].flat().join('')).join('\n');
-  assert.match(text(), /Olhos de ressaca/); assert.match(text(), /Capitu/); assert.ok(!text().includes('Não deve aparecer'), 'livro excluído não entra');
+  assert.match(text(), /Olhos de ressaca/); assert.match(text(), /Capitu/); assert.match(text(), /Dom Casmurro \(edição comentada\)/, 'B15: título editado em Organizar'); assert.ok(!text().includes('Não deve aparecer'), 'livro excluído não entra');
   const open = tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel?.startsWith('Abrir Dom Casmurro'));
   await act(async () => open.props.onPress()); assert.deepEqual(navigations.at(-1), { pathname: '/reader/[bookId]', params: { bookId: 'b1' } });
   await act(async () => tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === 'Exportar grifos e notas de todos os livros').props.onPress());

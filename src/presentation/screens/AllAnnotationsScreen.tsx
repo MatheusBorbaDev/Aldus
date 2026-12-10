@@ -4,8 +4,9 @@ import { router } from "expo-router";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { AppText, Button, Chip, ChipRow, EmptyState, Screen, ScreenHeader, SearchField } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
-import { appDependencies } from "@/src/presentation/services/dependencies";
-import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
+import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
+import { organizedBookTitle } from "@/src/presentation/services/bookDisplay";
+import type { OrganizationRecords } from "@/src/domain/types/libraryOrganization";
 import { readHighlightLocation } from "@/src/domain/usecases/StudyHighlights";
 import { AnnotationItem, AnnotationKind, collectAnnotations, filterAnnotations } from "@/src/domain/study/allAnnotations";
 import { studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
@@ -30,9 +31,12 @@ export function AllAnnotationsScreen() {
     const current = ++run.current, account = libraryAccountScope.capture();
     setError(null);
     try {
-      const books = await appDependencies.bookRepository.listActive();
+      const [books, records] = await Promise.all([
+        appDependencies.bookRepository.listActive(),
+        libraryOrganization.list().catch((): OrganizationRecords => ({})),
+      ]);
       const sources = await Promise.all(books.filter(book => !book.isDeleted).map(async book => ({
-        book: { id: book.id, title: readableBookTitle(book) },
+        book: { id: book.id, title: organizedBookTitle(book, records) },
         highlights: await appDependencies.highlightRepository.listByBookId(book.id),
         bookmarks: await appDependencies.bookmarkRepository.listByBookId(book.id),
       })));

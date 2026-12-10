@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
-import { appDependencies } from "@/src/presentation/services/dependencies";
-import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
+import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
+import { organizedBookTitle } from "@/src/presentation/services/bookDisplay";
+import type { OrganizationRecords } from "@/src/domain/types/libraryOrganization";
 import { requestReaderJump } from "@/src/presentation/services/readerJump";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
@@ -62,6 +63,7 @@ export function BookNotebookScreen() {
       const chapters = await appDependencies.chapterRepository.listByBookId(book.id).catch(() => []);
       const stored = await appDependencies.highlightRepository.listByBookId(book.id);
       const snapshot = repository ? await repository.load() : null;
+      const records = await libraryOrganization.list().catch((): OrganizationRecords => ({}));
       account.check();
       const highlights: NotebookHighlight[] = [];
       for (const highlight of stored) {
@@ -71,7 +73,7 @@ export function BookNotebookScreen() {
           createdAt: highlight.createdAt, chapterTitle: location.chapterTitle || null, anchor: location.anchor });
       }
       if (run.current === current)
-        setData({ title: readableBookTitle(book), chapters: chapters.map((chapter) => ({ id: chapter.id, title: chapter.title, index: chapter.chapterIndex })), highlights, snapshot });
+        setData({ title: organizedBookTitle(book, records), chapters: chapters.map((chapter) => ({ id: chapter.id, title: chapter.title, index: chapter.chapterIndex })), highlights, snapshot });
     } catch (failure) {
       if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível abrir o caderno.");
     }
