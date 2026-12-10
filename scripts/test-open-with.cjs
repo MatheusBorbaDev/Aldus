@@ -121,7 +121,7 @@ const kind = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-' ? 'pdf
   assert.equal(app.length, 1); assert.deepEqual(app[0].category, ['DEFAULT']); assert.deepEqual(app[0].data, B.OPEN_WITH_MIME_TYPES.map(mimeType => ({ scheme: 'content', mimeType })), 'app.json mirrors the manifest');
   assert.match(fs.readFileSync('app/+native-intent.tsx', 'utf8'), /export function redirectSystemPath/);
   const screen = fs.readFileSync('app/open-file.tsx', 'utf8');
-  assert.match(screen, /<AuthGuard>/, 'imports only inside the signed-in account'); assert.match(screen, /incomingFileUri\(/, 'validates the parameter again on the route');
+  assert.match(screen, /<AuthGuard returnTo=\{returnTo\}>/, 'imports only inside the signed-in account'); assert.match(screen, /incomingFileUri\(/, 'validates the parameter again on the route');
   assert.match(screen, /incomingBooks\.import\(/); assert.match(screen, /friendlyImportError\(/); assert.doesNotMatch(screen, /localBookImporter/, 'never skips the conversion');
   // O lado nativo só informa nome e tipo, só de content://, e não lê nem grava nada.
   const kotlin = fs.readFileSync('modules/aldus-folders/android/src/main/java/expo/modules/aldusfolders/AldusFoldersModule.kt', 'utf8').replace(/\r\n/g, '\n'), describe = kotlin.match(/private fun describe\([\s\S]*?\n {2}}\n/)[0];
@@ -133,12 +133,31 @@ const kind = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-' ? 'pdf
     const React = require('../.expo/auth-test-tools/node_modules/react'), { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
     global.IS_REACT_ACT_ENVIRONMENT = true;
     const h = React.createElement, started = [], routes = [];
+    const after = require('./community-test-loader.cjs')({})('src/presentation/services/afterLogin.ts');
+    // B31 (auditoria 08/12/2026): "Abrir com Aldus" sem sessão. O guarda real manda ao login e guarda o arquivo; a entrada real da
+    // conta, já com sessão, volta a ele em vez de ir à Biblioteca. Com conta bloqueada, nada é guardado.
+    {
+      let auth = { loading: false, session: null, profile: null };
+      const guard = require('./community-test-loader.cjs')({ react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
+        'expo-router': { Redirect: props => h('Redirect', props) }, 'react-native': { ActivityIndicator: 'Spinner', Platform: { OS: 'android' }, View: 'View', Pressable: 'Pressable', Text: 'Text' },
+        '@/src/presentation/contexts/AuthContext': { useAuth: () => auth }, '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { background: '#111', accent: '#e59a76', text: '#fff' } }) },
+        '@/src/utils/authDiagnostics': { authDiagnostic: () => undefined, correlatedAuthDiagnostic: () => 'op' }, '@/src/presentation/services/afterLogin': after,
+        '@/src/presentation/components/BlockedAccount': { BlockedAccount: () => h('Blocked') } });
+      const { AuthGuard } = guard('src/presentation/components/AuthGuard.tsx'), { AccountEntry } = guard('src/presentation/components/AccountEntry.tsx');
+      const route = '/open-file?uri=content%3A%2F%2Fdocs%2Fprimeiro.epub', redirect = element => { let t; act(() => { t = create(element); }); const r = t.root.findByType('Redirect').props.href; act(() => t.unmount()); return r; };
+      assert.equal(redirect(h(AuthGuard, { returnTo: route }, h('Child'))), '/'); assert.equal(after.afterLoginRoute(), route, 'sem sessão, guarda o arquivo');
+      auth = { loading: false, session: { user: { id: 'u' } }, profile: { id: 'u', username: 'ana', account_status: 'active' }, error: null };
+      assert.equal(redirect(h(AccountEntry)), route, 'depois do login, volta ao arquivo');
+      after.clearAfterLogin(); assert.equal(redirect(h(AccountEntry)), '/library', 'sem pedido, a Biblioteca');
+      auth = { loading: false, session: { user: { id: 'u' } }, profile: { id: 'u', username: 'ana', account_status: 'disabled' } };
+      redirect(h(AuthGuard, { returnTo: route }, h('Child'))); assert.equal(after.afterLoginRoute(), null, 'conta bloqueada: nada guardado');
+    }
     let params = { uri: 'content://docs/primeiro.epub' };
     const screen = require('./community-test-loader.cjs')({
       react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
       'react-native': { View: 'View', ActivityIndicator: 'Spinner', StyleSheet: { create: x => x } },
       'expo-router': { router: { replace: to => routes.push(to) }, useLocalSearchParams: () => params },
-      '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children },
+      '@/src/presentation/components/AuthGuard': { AuthGuard: ({ children }) => children }, '@/src/presentation/services/afterLogin': after,
       '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { background: '#111', accent: '#e59a76' } }) },
       '@/src/presentation/stores/libraryStore': { useLibraryStore: { getState: () => ({ refresh: async () => undefined }) } },
       '@/src/presentation/services/dependencies': { appDependencies: { incomingBooks: { import: (uri, options) => new Promise((resolve, reject) => {
@@ -148,10 +167,12 @@ const kind = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-' ? 'pdf
       '@/src/ui': { AppText: ({ children }) => h('Text', null, children), Button: props => h('Pressable', props, props.label),
         EmptyState: ({ title, description, children }) => h('Empty', null, title, ' ', description, children), space: { sm: 8, xxl: 32 } },
     });
+    after.rememberAfterLogin('/open-file?uri=content%3A%2F%2Fdocs%2Fprimeiro.epub');
     const OpenFile = screen('app/open-file.tsx').default, text = node => typeof node === 'string' ? node : (node.children ?? []).map(text).join('');
     const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0)); });
     let tree; await act(async () => { tree = create(h(OpenFile)); });
     assert.deepEqual(started.map(item => item.uri), ['content://docs/primeiro.epub']); assert.match(text(tree.root), /Importando.*primeiro\.epub/);
+    assert.equal(after.afterLoginRoute(), null, 'B31: chegando à tela, o pedido de volta é consumido');
     params = { uri: 'content://docs/segundo.pdf' }; await act(async () => tree.update(h(OpenFile))); await settle();
     assert.deepEqual(started.map(item => item.uri), ['content://docs/primeiro.epub', 'content://docs/segundo.pdf'], 'o segundo arquivo começa');
     assert.equal(started[0].signal.aborted, true, 'o primeiro é cancelado'); assert.match(text(tree.root), /Importando.*segundo\.pdf/); assert.doesNotMatch(text(tree.root), /Não foi possível/);
