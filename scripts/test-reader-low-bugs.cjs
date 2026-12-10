@@ -29,9 +29,12 @@ const passed = [];
     assert.match(screen, /if \(objectUrl\) URL\.revokeObjectURL\(objectUrl\);/, 'a limpeza libera o que foi criado');
     passed.push('B3 sem endereço de arquivo criado depois de sair');
   }
-  // B9: o Worker do pdf.js de cada documento é encerrado.
+  // B5: a falha ao desenhar uma página não fica no livro todo; B9: o Worker do pdf.js de cada documento é encerrado.
   {
     const viewer = read('src/presentation/components/PdfPageViewer.web.tsx');
+    const pageEffect = viewer.slice(viewer.indexOf('const renderTasks'), viewer.indexOf('const isDouble'));
+    assert.match(pageEffect, /setLoading\(true\);[\s\S]*setFailed\(false\);/, 'cada página desenhada começa sem o erro da anterior');
+    passed.push('B5 erro de uma página não fica no livro todo');
     const documentEffect = viewer.slice(viewer.indexOf('let task: PDFDocumentLoadingTask'), viewer.indexOf('}, [uri, pageMode]);'));
     assert.match(documentEffect, /worker = new Worker\(/, 'o Worker fica guardado no efeito do documento');
     assert.match(documentEffect, /return \(\) => \{[\s\S]*task\.destroy\(\)[\s\S]*created\.terminate\(\)/, 'fechar ou trocar o documento encerra o Worker depois de destruir a tarefa');

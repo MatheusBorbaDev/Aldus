@@ -142,6 +142,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     let active = true;
     const renderTasks: ReturnType<PdfPage["render"]>[] = [];
     setLoading(true);
+    // Cada página tenta de novo: a falha ao desenhar uma não deixa o aviso de erro no livro todo (auditoria 08/12/2026, B5).
+    setFailed(false);
 
     const isDouble = pageMode === "double";
     const room = desktop ? DESKTOP_GAP : 0;
