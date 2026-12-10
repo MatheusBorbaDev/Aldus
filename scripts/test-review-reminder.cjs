@@ -18,20 +18,35 @@ const load = require('./community-test-loader.cjs')({
 const r = load('src/presentation/services/reviewReminder.ts');
 const { reminderRoute } = load('src/presentation/hooks/useReviewReminderNavigation.ts');
 (async () => {
-  assert.deepEqual(await r.readReviewReminder(), r.DEFAULT_REVIEW_REMINDER, 'off by default');
+  assert.deepEqual(await r.readReviewReminder('conta-a'), r.DEFAULT_REVIEW_REMINDER, 'off by default');
   assert.ok(r.REVIEW_REMINDER_KEY.startsWith('@kindle/'));
-  let result = await r.setReviewReminder(true, 19, r.DEFAULT_REVIEW_REMINDER);
+  let result = await r.setReviewReminder(true, 19, r.DEFAULT_REVIEW_REMINDER, 'conta-a');
   assert.equal(result.ok, true); assert.equal(scheduled.size, 1); const request = [...scheduled.values()][0];
   assert.deepEqual(request.trigger, { type: 'daily', hour: 19, minute: 0, channelId: 'review-reminder' }); assert.deepEqual(channels.at(-1), ['review-reminder', 'Lembrete de revisão']);
   assert.doesNotMatch(request.content.body, /\d/, 'no invented count in the text'); assert.equal(request.content.data.url, '/study');
-  assert.deepEqual(await r.readReviewReminder(), result.reminder, 'saved only after scheduling');
-  result = await r.setReviewReminder(true, 8, result.reminder); assert.equal(scheduled.size, 1, 'changing the hour never leaves two reminders'); assert.equal([...scheduled.values()][0].trigger.hour, 8);
-  result = await r.setReviewReminder(false, 8, result.reminder); assert.equal(scheduled.size, 0); assert.equal((await r.readReviewReminder()).enabled, false);
-  granted = false; askGrant = false; const denied = await r.setReviewReminder(true, 21, result.reminder);
-  assert.deepEqual(denied, { ok: false, reason: 'denied' }); assert.equal(scheduled.size, 0); assert.equal((await r.readReviewReminder()).enabled, false, 'denied → preference unchanged');
-  granted = true; failSchedule = true; assert.deepEqual(await r.setReviewReminder(true, 21, result.reminder), { ok: false, reason: 'failed' }); assert.equal((await r.readReviewReminder()).enabled, false, 'failure → nothing saved');
-  failSchedule = false; platform.OS = 'web'; assert.deepEqual(await r.setReviewReminder(true, 21, result.reminder), { ok: false, reason: 'unsupported' }); assert.equal(r.reviewRemindersSupported(), false);
-  store.set(r.REVIEW_REMINDER_KEY, JSON.stringify({ enabled: true, hour: 3, notificationId: 7 })); assert.deepEqual(await r.readReviewReminder(), { enabled: true, hour: 19, notificationId: null }, 'invalid saved values are sanitized');
+  assert.deepEqual(await r.readReviewReminder('conta-a'), result.reminder, 'saved only after scheduling');
+  result = await r.setReviewReminder(true, 8, result.reminder, 'conta-a'); assert.equal(scheduled.size, 1, 'changing the hour never leaves two reminders'); assert.equal([...scheduled.values()][0].trigger.hour, 8);
+  result = await r.setReviewReminder(false, 8, result.reminder, 'conta-a'); assert.equal(scheduled.size, 0); assert.equal((await r.readReviewReminder('conta-a')).enabled, false);
+  granted = false; askGrant = false; const denied = await r.setReviewReminder(true, 21, result.reminder, 'conta-a');
+  assert.deepEqual(denied, { ok: false, reason: 'denied' }); assert.equal(scheduled.size, 0); assert.equal((await r.readReviewReminder('conta-a')).enabled, false, 'denied → preference unchanged');
+  granted = true; failSchedule = true; assert.deepEqual(await r.setReviewReminder(true, 21, result.reminder, 'conta-a'), { ok: false, reason: 'failed' }); assert.equal((await r.readReviewReminder('conta-a')).enabled, false, 'failure → nothing saved');
+  failSchedule = false; platform.OS = 'web'; assert.deepEqual(await r.setReviewReminder(true, 21, result.reminder, 'conta-a'), { ok: false, reason: 'unsupported' }); assert.equal(r.reviewRemindersSupported(), false);
+  store.set(r.REVIEW_REMINDER_KEY, JSON.stringify({ enabled: true, hour: 3, notificationId: 7, owner: 'conta-a' })); assert.deepEqual(await r.readReviewReminder('conta-a'), { enabled: true, hour: 19, notificationId: null, owner: 'conta-a' }, 'invalid saved values are sanitized');
+  // B42 (auditoria 08/12/2026): o lembrete é da conta. Outra conta o vê desligado; sair ou trocar de conta cancela o agendamento.
+  platform.OS = 'android'; granted = true; store.clear(); scheduled.clear();
+  let mine = await r.setReviewReminder(true, 19, r.DEFAULT_REVIEW_REMINDER, 'conta-a'); assert.equal(scheduled.size, 1);
+  assert.equal((await r.readReviewReminder('conta-b')).enabled, false, 'a conta B não vê o lembrete da A ligado');
+  await r.releaseReviewReminder('conta-a'); assert.equal(scheduled.size, 1, 'a própria conta: continua agendado');
+  await r.releaseReviewReminder(null); assert.equal(scheduled.size, 0, 'sair da conta cancela'); assert.equal((await r.readReviewReminder('conta-a')).enabled, false);
+  mine = await r.setReviewReminder(true, 8, await r.readReviewReminder('conta-a'), 'conta-a'); await r.releaseReviewReminder('conta-b');
+  assert.equal(scheduled.size, 0, 'trocar para a conta B cancela o da A');
+  const theirs = await r.setReviewReminder(true, 21, await r.readReviewReminder('conta-b'), 'conta-b'); assert.equal(scheduled.size, 1); assert.equal(theirs.reminder.owner, 'conta-b');
+  store.set(r.REVIEW_REMINDER_KEY, JSON.stringify({ enabled: true, hour: 19, notificationId: [...scheduled.keys()][0] }));
+  assert.equal((await r.readReviewReminder('conta-b')).enabled, false, 'gravado antes, sem dono: não é de ninguém');
+  await r.releaseReviewReminder('conta-b'); assert.equal(scheduled.size, 0, 'sem dono: cancelado');
+  const layout = require('node:fs').readFileSync('app/_layout.tsx', 'utf8');
+  assert.match(layout, /const reminderAccount = loading \? undefined : session\?\.user\.id \?\? null;/, 'só depois de a sessão carregar (a abertura não cancela nada)');
+  assert.match(layout, /releaseReviewReminder\(reminderAccount\)/);
   assert.equal(reminderRoute({ url: '/study' }), '/study'); assert.equal(reminderRoute({ url: 'https://evil.example' }), null, 'notification data cannot choose arbitrary routes'); assert.equal(reminderRoute(null), null);
   // App fechado (auditoria 08/12/2026, M33): o toque chega antes de a conta carregar e de a primeira tela abrir; o Estudo abre quando o
   // app fica pronto, uma vez, e a resposta usada é apagada. Com o app aberto, abre na hora; destino fora da lista, nunca.
@@ -55,5 +70,5 @@ const { reminderRoute } = load('src/presentation/hooks/useReviewReminderNavigati
     await act(async () => listener(tap('https://evil.example'))); assert.equal(pushed.length, 2, 'destino fora da lista não abre');
     await act(async () => tree.unmount());
   }
-  console.log('PASS review reminder: off by default, daily trigger at the chosen hour on its channel, no invented numbers, one reminder at a time, denied/failure keep preference, Web unsupported, sanitized storage, only /study opens. Android delivery NOT TESTED.');
+  console.log('PASS review reminder: per account (B42: other account sees it off, sign-out and switch cancel it, ownerless cancelled), off by default, daily trigger at the chosen hour on its channel, no invented numbers, one reminder at a time, denied/failure keep preference, Web unsupported, sanitized storage, only /study opens. Android delivery NOT TESTED.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

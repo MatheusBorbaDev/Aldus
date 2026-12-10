@@ -171,13 +171,15 @@ function StudyContent() {
   const [reminderMenu, setReminderMenu] = useState(false);
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
   useEffect(() => {
-    if (!reviewRemindersSupported()) return;
+    if (!reviewRemindersSupported() || !user?.id) return;
     let active = true;
-    void readReviewReminder().then(value => { if (active) setReminder(value); }).catch(() => { if (active) setReminder(DEFAULT_REVIEW_REMINDER); });
+    setReminder(null);
+    void readReviewReminder(user.id).then(value => { if (active) setReminder(value); }).catch(() => { if (active) setReminder(DEFAULT_REVIEW_REMINDER); });
     return () => { active = false; };
-  }, []);
+  }, [user?.id]);
   const changeReminder = async (enabled: boolean, hour: number) => {
-    const result = await setReviewReminder(enabled, hour, reminder ?? DEFAULT_REVIEW_REMINDER);
+    if (!user?.id) return;
+    const result = await setReviewReminder(enabled, hour, reminder ?? DEFAULT_REVIEW_REMINDER, user.id);
     if (result.ok) { setReminder(result.reminder); setReminderMessage(result.reminder.enabled ? `Lembrete diário às ${result.reminder.hour}h.` : "Lembrete desligado."); }
     else setReminderMessage(result.reason === "denied" ? "As notificações estão bloqueadas para o Aldus. Libere nos ajustes do Android para receber o lembrete." : "Não foi possível agendar o lembrete. Tente novamente.");
   };

@@ -27,6 +27,7 @@ import { adminRepository } from "@/src/admin/data/AdminRepository";
 import { SCHOOL_CLASSES_ENABLED, SCHOOLS_ENABLED } from "@/src/domain/schools/schoolsFeature";
 import { authDiagnostic, correlatedAuthDiagnostic } from "@/src/utils/authDiagnostics";
 import { useReviewReminderNavigation } from "@/src/presentation/hooks/useReviewReminderNavigation";
+import { releaseReviewReminder } from "@/src/presentation/services/reviewReminder";
 import { AppLoadingScreen } from "@/src/presentation/components/AppLoadingScreen";
 import { opensWithoutQuote } from "@/src/presentation/services/publicWebRoutes";
 import { ReleaseNotesModal } from "@/src/presentation/components/ReleaseNotesModal";
@@ -93,6 +94,9 @@ function AppShell() {
   const appReady = !loading && !!session && !!profile?.username && profile.account_status === "active";
   // Lembrete tocado com o app fechado (auditoria 08/12/2026, M33): o Estudo abre só com a conta pronta e a primeira tela já aberta.
   useReviewReminderNavigation(appReady && segments.length > 0);
+  // Lembrete é da conta (auditoria 08/12/2026, B42): com a sessão já resolvida, sair ou trocar de conta cancela o lembrete da anterior.
+  const reminderAccount = loading ? undefined : session?.user.id ?? null;
+  useEffect(() => { if (reminderAccount !== undefined) void releaseReviewReminder(reminderAccount).catch(() => undefined); }, [reminderAccount]);
   // Uma vez por abertura do app: a frase de abertura espera o toque em Continuar.
   const [welcomed, setWelcomed] = useState(false);
   // Paleta de comandos (A1, 09/12/2026): fora do leitor, da abertura e das páginas públicas; Admin só com o servidor dizendo que sim.
