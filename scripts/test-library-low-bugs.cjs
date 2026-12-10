@@ -38,5 +38,14 @@ const passed = [];
     assert.equal(countLabel(1, 'livro', 'livros'), '1 livro'); assert.equal(countLabel(1, 'envio', 'envios'), '1 envio');
     passed.push('B29 plurais do painel de sincronização');
   }
+  // B30: resolvida a última escolha, a janela fecha.
+  {
+    assert.equal((panel.match(/setConflicts\(openConflicts\(await sync\.conflicts\(\)\)\)/g) ?? []).length, 2, 'as duas escolhas fecham a janela vazia');
+    assert.doesNotMatch(panel, /setConflicts\(await sync\.conflicts\(\)\);\}\)\}/);
+    const fn = panel.match(/export function openConflicts<T>\(entries: T\[\]\): T\[\] \| null \{ return (.*?); \}/);
+    assert.ok(fn, 'openConflicts'); const openConflicts = new Function('entries', `return ${fn[1]};`);
+    assert.equal(openConflicts([]), null); assert.deepEqual(openConflicts([1]), [1]);
+    passed.push('B30 a janela de escolhas fecha quando a última é resolvida');
+  }
   console.log(`PASS library low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });
