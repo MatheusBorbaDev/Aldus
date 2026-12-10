@@ -52,5 +52,28 @@ const passed = [];
     assert.equal(read('src/presentation/services/leaveScreen.ts').includes('router.canGoBack()'), true);
     passed.push('B35 alterar senha e editar perfil confirmam e voltam também sem histórico');
   }
+  // B36: "Conta indisponível": as ações são botões, e sair que falha é dito.
+  {
+    let signOut = async () => { throw new Error('Não foi possível sair. Tente novamente.'); }, refreshes = 0;
+    const loader = require('./community-test-loader.cjs')({
+      react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
+      'expo-router': { Redirect: props => h('Redirect', props) }, 'react-native': { ActivityIndicator: 'Spinner', View: 'View', Pressable: 'Pressable', Text: 'Text' },
+      '@/src/presentation/contexts/AuthContext': { useAuth: () => ({ loading: false, session: { user: { id: 'u' } }, profile: null, error: null, refreshProfile: async () => { refreshes++; }, signOut: () => signOut() }) },
+      '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { background: '#111', accent: '#e59a76', text: '#fff', secondaryText: '#aaa' } }) },
+      '@/src/presentation/components/BlockedAccount': { BlockedAccount: () => h('Blocked') }, '@/src/presentation/services/afterLogin': { afterLoginRoute: () => null },
+    });
+    const { AccountEntry } = loader('src/presentation/components/AccountEntry.tsx');
+    let tree; await act(async () => { tree = create(h(AccountEntry)); });
+    const text = () => tree.root.findAllByType('Text').map(n => [n.props.children].flat().join('')).join('\n');
+    const buttons = tree.root.findAll(n => n.type === 'Pressable');
+    assert.deepEqual(buttons.map(n => n.props.accessibilityRole), ['button', 'button'], 'anunciados como botões');
+    assert.ok(tree.root.findAll(n => n.type === 'Text' && n.props.accessibilityRole === 'header').length === 1);
+    await act(async () => buttons[1].props.onPress()); assert.match(text(), /Não foi possível sair agora/, 'sair que falha é dito');
+    assert.equal(tree.root.findAll(n => n.type === 'Text' && n.props.accessibilityRole === 'alert').length, 1);
+    signOut = async () => undefined; await act(async () => tree.root.findAll(n => n.type === 'Pressable')[1].props.onPress()); assert.doesNotMatch(text(), /Não foi possível sair/);
+    await act(async () => tree.root.findAll(n => n.type === 'Pressable')[0].props.onPress()); assert.equal(refreshes, 1);
+    await act(async () => tree.unmount());
+    passed.push('B36 "Conta indisponível" com botões anunciados e falha ao sair dita');
+  }
   console.log(`PASS account low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });
