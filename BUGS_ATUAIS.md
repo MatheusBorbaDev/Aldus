@@ -79,7 +79,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **B24** Renomear coleção para nome igual a outro com outra caixa ou acento cria duplicata, ao contrário do texto (`src/presentation/components/LibraryBulkModal.tsx:65`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (renomear para um nome que só muda maiúsculas ou acento reúne na coleção que já existe; mudar a caixa da própria coleção continua valendo; teste `collections`.) NÃO TESTADO no aparelho.
 - **B25** “Continue lendo” mostra porcentagem e barra mesmo com “Ocultar porcentagem e páginas” (`app/(tabs)/library.tsx:428`; Android e site).
 - **B26** Plural errado na barra de seleção (“1 selecionados”) (`app/(tabs)/library.tsx:396`; Android e site).
-- **B27** Ordenar por Progresso ignora o progresso manual dos livros sem arquivo (`app/(tabs)/library.tsx:211`; Android e site).
+- **B27** Ordenar por Progresso ignora o progresso manual dos livros sem arquivo (`app/(tabs)/library.tsx:211`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (`libraryBookProgress` (o informado à mão no livro sem arquivo) também na ordenação; teste `library-low-bugs`.) NÃO TESTADO no aparelho.
 - **B28** Falha de rede no envio ou download de arquivo mostra mensagem em inglês ('Failed to fetch') (`src/data/library/SupabaseBookFileDriver.ts:78`; Android e site).
 - **B29** Plurais errados no painel de sincronização ('Confirmar vínculo de 1 livros', 'reservados em 1 envios') (`src/presentation/components/LibrarySyncControls.tsx:44`; Android e site).
 - **B30** Depois de resolver a última escolha, a janela 'Escolhas pendentes' fica aberta e vazia (`src/presentation/components/LibrarySyncControls.tsx:45`; Android e site).

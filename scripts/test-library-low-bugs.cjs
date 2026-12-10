@@ -1,0 +1,23 @@
+// Baixos da Biblioteca, do Descobrir e do Sync da auditoria de 08/12/2026 (B25 a B30), um bloco por item. Sem rede, sem aparelho.
+// B22 e B23 ficam em `catalog-records` (a tela do catálogo montada) e B24 em `collections`.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const load = require('./community-test-loader.cjs')({});
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const passed = [];
+
+(async () => {
+  const tab = read('app/(tabs)/library.tsx');
+  // B27: ordenar por progresso conta o progresso informado à mão do livro sem arquivo.
+  {
+    const { libraryBookProgress } = load('src/domain/catalog/recordBook.ts');
+    const record = { id: 'record-1', kind: 'record', progress: 0 }, file = { id: 'f', progress: 0.3 };
+    assert.equal(libraryBookProgress(record, { manualProgress: { page: 150, totalPages: 200 } }), 0.75);
+    assert.equal(libraryBookProgress(record, { manualProgress: { page: 150 } }), 0, 'sem total, nenhum progresso inventado');
+    assert.equal(libraryBookProgress(record, undefined), 0); assert.equal(libraryBookProgress(file, { manualProgress: { page: 1, totalPages: 2 } }), 0.3);
+    assert.match(tab, /if \(sort === "progress"\) return libraryBookProgress\(second, organization\[second\.id\]\) - libraryBookProgress\(first, organization\[first\.id\]\);/);
+    passed.push('B27 ordenar por progresso conta o informado à mão');
+  }
+  console.log(`PASS library low bugs: ${passed.join('; ')}.`);
+})().catch(error => { console.error(error); process.exit(1); });

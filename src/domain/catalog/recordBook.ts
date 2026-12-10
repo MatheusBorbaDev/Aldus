@@ -1,4 +1,4 @@
-import { LibraryBook, RECORD_BOOK_MIME, RECORD_BOOK_PREFIX } from "@/src/domain/entities/LibraryBook";
+import { isRecordBook, LibraryBook, RECORD_BOOK_MIME, RECORD_BOOK_PREFIX } from "@/src/domain/entities/LibraryBook";
 import { BookOrganization, ManualProgress } from "@/src/domain/types/libraryOrganization";
 import { CatalogBook } from "./catalogBook";
 
@@ -43,6 +43,14 @@ export function libraryMatchesForCatalog(books: LibraryBook[], catalogId: string
 export function manualProgressFraction(progress: ManualProgress | undefined): number | null {
   if (!progress || !progress.totalPages) return null;
   return Math.max(0, Math.min(1, progress.page / progress.totalPages));
+}
+
+/**
+ * O progresso de um livro na Biblioteca: o lido no arquivo ou, sem arquivo, o informado à mão (sem total, nenhum). Ordenar por
+ * progresso usa este valor (auditoria 08/12/2026, B27).
+ */
+export function libraryBookProgress(book: LibraryBook, record: BookOrganization | undefined): number {
+  return isRecordBook(book) ? manualProgressFraction(record?.manualProgress) ?? 0 : book.progress;
 }
 
 /** Texto curto do progresso informado: "p. 120 de 300", "45%" no audiolivro, "p. 120" sem total. */

@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useScrollToTop } from "expo-router";
 import { isRecordBook, LibraryBook } from "@/src/domain/entities/LibraryBook";
-import { manualProgressFraction, manualProgressLabel, RECORD_FORMAT_LABELS } from "@/src/domain/catalog/recordBook";
+import { libraryBookProgress, manualProgressLabel, RECORD_FORMAT_LABELS } from "@/src/domain/catalog/recordBook";
 import { useHideReadingCounts } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { useLibrary } from "@/src/presentation/hooks/useLibrary";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -208,7 +208,8 @@ function LibraryContent() {
         return first.author.localeCompare(second.author, "pt-BR", {
           sensitivity: "base",
         });
-      if (sort === "progress") return second.progress - first.progress;
+      // Livro sem arquivo entra pelo progresso informado à mão (auditoria 08/12/2026, B27).
+      if (sort === "progress") return libraryBookProgress(second, organization[second.id]) - libraryBookProgress(first, organization[first.id]);
       if (sort === "series") return (organization[first.id]?.series ?? "").localeCompare(organization[second.id]?.series ?? "", "pt-BR") || (organization[first.id]?.volume ?? Infinity) - (organization[second.id]?.volume ?? Infinity) || first.title.localeCompare(second.title, "pt-BR");
       return second.addedDate - first.addedDate;
     });
@@ -645,7 +646,7 @@ function toCardBook(book: LibraryBook, record?: BookOrganization): Book {
     coverUri: hasOrganization ? book.coverImagePath ?? mockBook?.coverUri : mockBook?.coverUri ?? book.coverImagePath ?? undefined,
     fileUri: book.filePath,
     // Livro sem arquivo: só o progresso que a pessoa informou (sem total, nenhum).
-    progress: isRecordBook(book) ? manualProgressFraction(record?.manualProgress) ?? 0 : book.progress,
+    progress: libraryBookProgress(book, record),
   };
 }
 
