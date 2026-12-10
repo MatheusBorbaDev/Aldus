@@ -735,6 +735,15 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
     return () => listener.remove();
   }, [reflowPreparing, previewOpen, handleCancelReflow, focused]);
 
+  // Pop-up do grifo aberto: o voltar do Android fecha o pop-up, não o livro (auditoria 08/12/2026, B13).
+  const closePopupRef = useRef<() => void>(() => undefined);
+  const popupOpen = selectionPopup !== null;
+  useEffect(() => {
+    if (Platform.OS === "web" || !popupOpen || !focused) return;
+    const listener = BackHandler.addEventListener("hardwareBackPress", () => { closePopupRef.current(); return true; });
+    return () => listener.remove();
+  }, [popupOpen, focused]);
+
   const handleToggleFullscreen = useCallback(() => {
     if (Platform.OS !== "web") return;
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -1199,6 +1208,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
     if (pdfWordId.current !== null) { pdfWordId.current = null; setPdfWordRequest(null); return; }
     setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: false });
   };
+  closePopupRef.current = closeSelectionPopup;
   const selectTextAt = textReader ? (x: number, y: number) => {
     if (studyVisible || readerPanel || selectionPopup) return;
     popupIntent.current = true; studySelectionIntent.current = false; setStudyFeedback(null);

@@ -65,7 +65,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **B10** Capítulo do grifo e do flashcard vem do capítulo atual do leitor, não da âncora (`src/presentation/screens/ReaderScreen.tsx:1196`; Android e site).
 - **B11** Restaurar cópia perde o “Fixado” dos grifos (`src/domain/usecases/StudyHighlights.ts:32`; Android e site).
 - **B12** Compartilhar cartão de foco ou de marcos não faz nada no site sem Web Share (`src/presentation/screens/ReaderScreen.tsx:1485`; site).
-- **B13** Voltar do Android com o pop-up do grifo aberto sai do livro (`src/presentation/screens/ReaderScreen.tsx:1394`; Android).
+- **B13** Voltar do Android com o pop-up do grifo aberto sai do livro (`src/presentation/screens/ReaderScreen.tsx:1394`; Android). **10/12: CORRIGIDO NO CÓDIGO** (com o pop-up do grifo aberto, o voltar do Android fecha o pop-up; teste `reader-screen`.) NÃO TESTADO no aparelho.
 - **B14** Ordem dos marcadores difere entre Android e site; o painel lateral do PC não põe fixados no topo (`src/data/repositories/IndexedDbRepositories.ts:48`; site). **10/12: CORRIGIDO NO CÓDIGO** (no site, marcadores e grifos mais recentes primeiro, como no Android; o painel lateral do PC põe os fixados no topo; teste `reader-low-bugs`.) NÃO TESTADO no aparelho.
 - **B15** “Todas as anotações” e o Caderno ignoram o título do livro editado em Organizar (`src/presentation/screens/AllAnnotationsScreen.tsx:35`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (`organizedBookTitle` em `services/bookDisplay.ts`, o mesmo título da Biblioteca); testes `all-annotations` e `book-notebook`. NÃO TESTADO no aparelho.
 - **B16** Marcador de página do PDF aparece como cartão vazio em “Todas as anotações” (`src/domain/study/allAnnotations.ts:41`; Android e site).

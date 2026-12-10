@@ -147,6 +147,11 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  const popup=()=>renderer.root.findAllByType('HighlightSelectionPopup')[0];
  await act(async()=>getDoc().props.onStudyResult({id:request.id,status:'captured',anchor}));assert.equal(popup().props.quote,anchor.quote);assert.equal(renderer.root.findAllByType('StudyBookmarksPanel').length,0);
  assert.equal(getDoc().props.panelOpen,true,'page touch zones are suspended while the pop-up is open');
+ // B13 (auditoria 08/12/2026): com o pop-up do grifo aberto, o voltar do Android fecha o pop-up e não sai do livro.
+ {const handlers=[...back];assert.ok(handlers.length>0,'the pop-up takes Back');let handled;await act(async()=>{handled=handlers.at(-1)();});assert.equal(handled,true);
+  assert.equal(renderer.root.findAllByType('HighlightSelectionPopup').length,0,'B13: Back closes the pop-up, not the book');assert.equal(back.size,handlers.length-1,'listener released');
+  await act(async()=>renderer.root.findByType('ReaderControls').props.onStudy());await act(async()=>panel().props.onSelectText());request=getDoc().props.studyRequest;
+  await act(async()=>getDoc().props.onStudyResult({id:request.id,status:'captured',anchor}));assert.equal(popup().props.quote,anchor.quote);}
  await act(async()=>popup().props.onNote());assert.equal(renderer.root.findAllByType('HighlightSelectionPopup').length,0);
  assert.deepEqual([getDoc().props.studyRequest.type,getDoc().props.studyRequest.enabled],['studySelection',false],'document selection is released');
  assert.equal(panel().props.selectionCaptured,true);assert.deepEqual(panel().props.capture,anchor);
