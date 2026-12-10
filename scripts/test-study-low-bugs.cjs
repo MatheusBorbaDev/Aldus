@@ -19,5 +19,45 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   }
   assert.match(read('app/(tabs)/study.tsx'), /countLabel\(cardCount\.get\(deck\.id\) \?\? 0, "flashcard", "flashcards"\)/, 'a lista de decks diz "1 flashcard"');
 
-  console.log('PASS study low bugs: B41 plurais (1 ponto, 1 flashcard, 1 resposta).');
+  // B39: a tela Hoje aberta passa da meia-noite e vai para o dia novo (timer; no Android, também ao voltar ao app).
+  {
+    const React = require("../.expo/auth-test-tools/node_modules/react");
+    const { act, create } = require("../.expo/auth-test-tools/node_modules/react-test-renderer");
+    global.IS_REACT_ACT_ENVIRONMENT = true;
+    const appListeners = new Set();
+    const hookLoad = require("./community-test-loader.cjs")({ react: React, "react-native": { AppState: { addEventListener: (type, fn) => { appListeners.add(fn); return { remove: () => appListeners.delete(fn) }; } } } });
+    const { useLocalDayNow } = hookLoad("src/presentation/hooks/useLocalDayNow.ts");
+    const realSetTimeout = global.setTimeout, realClearTimeout = global.clearTimeout;
+    const timers = new Map(); let nextId = 1;
+    global.setTimeout = (fn, delay) => { const id = nextId++; timers.set(id, { fn, delay }); return id; };
+    global.clearTimeout = id => { timers.delete(id); };
+    try {
+      let time = new Date(2026, 11, 10, 23, 58).getTime();
+      const clock = () => time;
+      let seen = null;
+      const Probe = () => { seen = useLocalDayNow(clock); return null; };
+      let tree; await act(async () => { tree = create(React.createElement(Probe)); });
+      assert.equal(seen, time);
+      const [[timerId, timer]] = [...timers];
+      assert.ok(timer.delay > 2 * 60_000 && timer.delay < 4 * 60_000, "o timer espera até a meia-noite: " + timer.delay);
+      time += 60_000;
+      await act(async () => { for (const fn of appListeners) fn("active"); });
+      assert.equal(seen, new Date(2026, 11, 10, 23, 58).getTime(), "no mesmo dia, nada muda (a tela não recalcula à toa)");
+      time = new Date(2026, 11, 11, 0, 0, 1).getTime();
+      await act(async () => { timers.delete(timerId); timer.fn(); });
+      assert.equal(new Date(seen).getDate(), 11, "passou da meia-noite: dia novo");
+      assert.equal(timers.size, 1, "agenda a próxima virada");
+      // Android em segundo plano: o timer não disparou, mas voltar ao app traz o dia novo.
+      time = new Date(2026, 11, 12, 9, 0).getTime();
+      await act(async () => { for (const fn of appListeners) fn("active"); });
+      assert.equal(new Date(seen).getDate(), 12);
+      await act(async () => tree.unmount());
+      assert.equal(timers.size, 0, "sair da tela cancela o timer"); assert.equal(appListeners.size, 0);
+    } finally { global.setTimeout = realSetTimeout; global.clearTimeout = realClearTimeout; }
+    const screen = read("src/presentation/screens/FlashcardStudyScreen.tsx");
+    assert.match(screen, /const now = useLocalDayNow\(\);/, "a tela Hoje usa o relógio do dia");
+    assert.doesNotMatch(screen, /const \[now\] = useState/, "nenhum agora congelado na montagem");
+  }
+
+  console.log('PASS study low bugs: B41 plurais (1 ponto, 1 flashcard, 1 resposta); B39 a tela Hoje passa para o dia novo na meia-noite e ao voltar ao app.');
 })().catch(error => { console.error(error); process.exit(1); });

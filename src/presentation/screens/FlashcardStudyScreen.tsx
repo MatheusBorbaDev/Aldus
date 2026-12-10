@@ -21,6 +21,7 @@ import { DAILY_LIMIT_OPTIONS, MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSession
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
 import { AppText, Button, Chip, ChipRow, radius, Screen, ScreenHeader, space } from "@/src/ui";
 import { countLabel } from "@/src/presentation/i18n/ptBR";
+import { useLocalDayNow } from "@/src/presentation/hooks/useLocalDayNow";
 
 /**
  * Estudo de um deck, ou (`today`) a fila "Hoje" entre decks — com `bookId` na rota, só os flashcards daquele livro (Estudo 2.0,
@@ -40,7 +41,8 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
   const locked = useRef(false);
   // Tempo na tela do flashcard atual: de quando aparece até a resposta (inclui ler e pensar).
   const shownAt = useRef(Date.now());
-  const [now] = useState(() => Date.now());
+  // Hoje: na virada do dia, a fila, o limite e a sessão passam para o dia novo (B39).
+  const now = useLocalDayNow();
   useEffect(() => {
     let active = true;
     void repository
