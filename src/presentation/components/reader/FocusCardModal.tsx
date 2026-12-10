@@ -4,14 +4,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ReadingSessionRecord } from "@/src/domain/reader/readingSession";
 import { focusCardContent, focusCardText } from "@/src/domain/reader/focusCard";
 import { secondsPerPage } from "@/src/domain/reader/readingPace";
-import { READING_PACE_KEY } from "@/src/presentation/hooks/useChapterTimeLeft";
+import { readingPaceKey } from "@/src/presentation/hooks/useChapterTimeLeft";
 import { ReaderPalette } from "@/src/theme/tokens";
 
 /**
  * Cartão de foco (FASE 3, C): o resultado medido da sessão de foco, para ver e compartilhar como texto. O título do livro
  * começa desligado; a estimativa de páginas começa ligada só se os números não estiverem ocultos e há ritmo medido.
  */
-export function FocusCardModal({ record, title, hideCounts, palette, onShare, onClose }: {
+export function FocusCardModal({ record, title, hideCounts, palette, onShare, onClose, userId }: {
+  /** Conta do leitor: a estimativa usa só o ritmo dela (B19). */
+  userId: string | null;
   record: ReadingSessionRecord; title: string; hideCounts: boolean; palette: ReaderPalette;
   onShare: (text: string) => void; onClose: () => void;
 }) {
@@ -20,12 +22,15 @@ export function FocusCardModal({ record, title, hideCounts, palette, onShare, on
   const [includeEstimate, setIncludeEstimate] = useState(!hideCounts);
   useEffect(() => {
     let active = true;
-    void Promise.resolve().then(() => AsyncStorage.getItem(READING_PACE_KEY)).then(raw => {
+    const key = readingPaceKey(userId);
+    setPace(null);
+    if (!key) return;
+    void Promise.resolve().then(() => AsyncStorage.getItem(key)).then(raw => {
       const samples = raw ? JSON.parse(raw) : [];
       if (active && Array.isArray(samples)) setPace(secondsPerPage(samples.filter((value: unknown): value is number => typeof value === "number")));
     }).catch(() => undefined);
     return () => { active = false; };
-  }, []);
+  }, [userId]);
   const content = focusCardContent(record, { title, includeTitle, includeEstimate, secondsPerPage: pace });
   const toggle = (label: string, value: boolean, change: (value: boolean) => void, disabled = false) => (
     <View style={styles.row}>

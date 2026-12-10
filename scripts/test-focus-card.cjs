@@ -23,18 +23,18 @@ assert.equal(card.focusCardContent(record(120), { title: 'X', includeTitle: fals
 assert.doesNotMatch(fs.readFileSync('src/domain/reader/focusCard.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), /ranking|mais que|média dos leitores|outros leitores/i);
 
 (async () => {
-  let paceRaw = JSON.stringify([50, 60, 70, 60, 65]); const shared = [];
+  let paceRaw = JSON.stringify([50, 60, 70, 60, 65]); const shared = [], askedKeys = [];
   const load = require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
     'react-native': { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', Switch: 'Switch', StyleSheet: { create: x => x, hairlineWidth: 1 } },
-    '@react-native-async-storage/async-storage': { __esModule: true, default: { getItem: async () => paceRaw } },
-    '@/src/presentation/hooks/useChapterTimeLeft': { READING_PACE_KEY: '@kindle/reading-pace.v1' },
+    '@react-native-async-storage/async-storage': { __esModule: true, default: { getItem: async key => { askedKeys.push(key); return paceRaw; } } },
+    '@/src/presentation/hooks/useChapterTimeLeft': { readingPaceKey: userId => userId ? 'pace:' + userId : null },
     '@/src/theme/tokens': {},
   });
   const { FocusCardModal } = load('src/presentation/components/reader/FocusCardModal.tsx');
   const palette = { text: '#222', secondaryText: '#555', accent: '#a64e32', onAccent: '#fff', separator: '#ddd', panel: '#fff' };
   let tree; const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-  const render = async props => { if (tree) await act(async () => tree.unmount()); await act(async () => { tree = create(React.createElement(FocusCardModal, { record: record(1500), title: 'Dom Casmurro', palette, onShare: text => shared.push(text), onClose() {}, ...props })); }); await flush(); };
+  const render = async props => { if (tree) await act(async () => tree.unmount()); await act(async () => { tree = create(React.createElement(FocusCardModal, { record: record(1500), title: 'Dom Casmurro', palette, onShare: text => shared.push(text), onClose() {}, userId: 'conta-a', ...props })); }); await flush(); };
   const text = () => tree.root.findAllByType('Text').map(n => [n.props.children].flat().join('')).join('\n');
   const toggle = label => tree.root.findAllByType('Switch').find(s => s.props.accessibilityLabel === label);
   await render({ hideCounts: false });
@@ -48,6 +48,9 @@ assert.doesNotMatch(fs.readFileSync('src/domain/reader/focusCard.ts', 'utf8').re
   paceRaw = JSON.stringify([60, 60]); await render({ hideCounts: false });
   assert.ok(!text().includes('≈'), 'ritmo com menos de 5 amostras: sem estimativa'); assert.equal(toggle('Incluir estimativa de páginas').props.disabled, true);
   assert.match(text(), /depois que o Aldus medir seu ritmo/);
+  assert.deepEqual([...new Set(askedKeys)], ['pace:conta-a'], 'B19: só o ritmo da conta');
+  askedKeys.length = 0; paceRaw = JSON.stringify([50, 60, 70, 60, 65]); await render({ hideCounts: false, userId: null });
+  assert.equal(askedKeys.length, 0); assert.ok(!text().includes('≈'), 'sem conta: sem estimativa');
   await act(async () => tree.unmount());
 
   const hook = fs.readFileSync('src/presentation/hooks/useReadingSession.ts', 'utf8');

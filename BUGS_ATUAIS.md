@@ -71,7 +71,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **B16** Marcador de página do PDF aparece como cartão vazio em “Todas as anotações” (`src/domain/study/allAnnotations.ts:41`; Android e site).
 - **B17** “Todas as anotações” não atualiza ao voltar do livro (`src/presentation/screens/AllAnnotationsScreen.tsx:45`; Android e site).
 - **B18** Plurais errados e sucesso mostrado como alerta de erro nos painéis de grifos e marcadores (`src/presentation/components/StudyHighlightsPanel.tsx:103`; Android e site).
-- **B19** Ritmo de leitura é do aparelho, não da conta: a conta B vê o ritmo da conta A e compartilha estimativa com ele (`src/presentation/hooks/useChapterTimeLeft.ts:6`; Android e site).
+- **B19** Ritmo de leitura é do aparelho, não da conta: a conta B vê o ritmo da conta A e compartilha estimativa com ele (`src/presentation/hooks/useChapterTimeLeft.ts:6`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (ritmo guardado por conta, `readingPaceKey`; o antigo, sem dono, não é lido e o ritmo recomeça); testes `reading-pace` e `focus-card`. NÃO TESTADO no aparelho.
 - **B20** Meta do ano: 'Faltam 1' e 'por mês até dezembro' mesmo em dezembro (`src/presentation/components/ReadingGoalCard.tsx:55`; Android e site).
 - **B21** Histórico de sessões cortado em 2000 sem aviso, com sessões antigas sumindo das estatísticas (`src/data/local/ReadingSessionStore.ts:63`; Android e site).
 - **B22** Aba Descobrir não recarrega a biblioteca: livro removido continua “Na sua biblioteca” (`src/presentation/screens/CatalogScreen.tsx:43`; Android e site).
