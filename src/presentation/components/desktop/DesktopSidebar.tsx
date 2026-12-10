@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, TextInput, View, type PressableStateCallbackType } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type PressableStateCallbackType } from "react-native";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControls";
 import { useCommandPalette } from "@/src/presentation/components/CommandPalette";
 import { numberLabel } from "@/src/presentation/i18n/ptBR";
+import { PINNED_PLACES_LIMIT, WORKSPACE_PLACES_ENABLED, pinnedPlaces, recentPlaces } from "@/src/domain/navigation/workspacePlaces";
+import type { PaletteDestination } from "@/src/domain/navigation/commandPalette";
 import { radius, space, typography } from "@/src/ui";
 
 /** Largura fixa da barra lateral do PC: rótulos inteiros, sem ícone sozinho. */
@@ -90,7 +92,7 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
           style={[typography.bodySmall, styles.searchInput, { color: palette.text }]}
         />
       </View>
-      <View style={styles.nav}>
+      <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
         {routes.map(route => {
           const options = props.descriptors[route.key]?.options ?? {};
           const focused = route.key === activeKey;
@@ -110,7 +112,8 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
             </Pressable>
           );
         })}
-      </View>
+        {WORKSPACE_PLACES_ENABLED && commands.available ? <SidebarPlaces /> : null}
+      </ScrollView>
       <SidebarSyncStatus />
     </View>
   );
@@ -119,6 +122,61 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
 /** `hovered` só existe na Web; os tipos do Expo que o declaram são gerados em cada PC e não existem no CI. */
 function isHovered(state: PressableStateCallbackType): boolean {
   return (state as PressableStateCallbackType & { hovered?: boolean }).hovered === true;
+}
+
+/**
+ * Retomada no PC (A4, 10/12/2026): telas fixadas e "Últimos lugares", por conta, guardadas no aparelho; sobrevivem a recarregar o site.
+ * Cada lugar é um link de teclado; o botão ao lado fixa ou desafixa (até cinco). O leitor nunca entra.
+ */
+function SidebarPlaces() {
+  const commands = useCommandPalette();
+  const pinned = pinnedPlaces(commands.pinnedIds);
+  const recent = recentPlaces(commands.recentIds, commands.pinnedIds);
+  const full = commands.pinnedIds.length >= PINNED_PLACES_LIMIT;
+  if (!pinned.length && !recent.length) return null;
+  return (
+    <>
+      {pinned.length ? <PlaceGroup title="Fixados" places={pinned} pinned full={full} /> : null}
+      {recent.length ? <PlaceGroup title="Últimos lugares" places={recent} pinned={false} full={full} /> : null}
+    </>
+  );
+}
+
+function PlaceGroup({ title, places, pinned, full }: { title: string; places: PaletteDestination[]; pinned: boolean; full: boolean }) {
+  const { palette } = useAppTheme();
+  const commands = useCommandPalette();
+  return (
+    <View role="group" aria-label={title} style={styles.places}>
+      <Text accessibilityRole="header" style={[typography.caption, styles.placesTitle, { color: palette.secondaryText }]}>{title}</Text>
+      {places.map(place => {
+        const current = commands.currentPlace === place.id;
+        const canPin = pinned || !full;
+        return (
+          <View key={place.id} style={styles.placeRow}>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={place.title}
+              {...({ "aria-current": current ? "page" : undefined } as object)}
+              onPress={() => commands.go(place.href)}
+              style={state => [styles.place, current ? { backgroundColor: palette.accentSoft } : isHovered(state) ? { backgroundColor: palette.surfaceSecondary } : null]}
+            >
+              <Text numberOfLines={1} style={[typography.bodySmall, styles.placeText, { color: current ? palette.text : palette.secondaryText, fontWeight: current ? "700" : "400" }]}>{place.title}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={pinned ? `Desafixar ${place.title}` : canPin ? `Fixar ${place.title} na barra lateral` : `Fixar ${place.title}: já há ${PINNED_PLACES_LIMIT} telas fixadas`}
+              accessibilityState={{ disabled: !canPin }}
+              disabled={!canPin}
+              onPress={() => commands.togglePin(place.id)}
+              style={state => [styles.pin, isHovered(state) && canPin ? { backgroundColor: palette.surfaceSecondary } : null]}
+            >
+              <Ionicons name={pinned ? "pin" : "pin-outline"} size={15} color={canPin ? palette.secondaryText : palette.border} />
+            </Pressable>
+          </View>
+        );
+      })}
+    </View>
+  );
 }
 
 function SidebarSyncStatus() {
@@ -152,7 +210,14 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, paddingVertical: space.sm },
   goTo: { flexDirection: "row", alignItems: "center", gap: space.sm, marginHorizontal: space.md, marginBottom: space.sm, paddingHorizontal: space.md, minHeight: 44, borderRadius: radius.md, borderWidth: 1 },
   goToText: { flex: 1 },
-  nav: { flex: 1, gap: space.xxs, paddingHorizontal: space.md },
+  nav: { flex: 1 },
+  navContent: { gap: space.xxs, paddingHorizontal: space.md, paddingBottom: space.md },
+  places: { marginTop: space.lg, gap: space.xxs },
+  placesTitle: { paddingHorizontal: space.md, marginBottom: space.xxs, textTransform: "uppercase", letterSpacing: 0.6 },
+  placeRow: { flexDirection: "row", alignItems: "center" },
+  place: { flex: 1, minWidth: 0, minHeight: 36, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.md },
+  placeText: { minWidth: 0 },
+  pin: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: radius.md },
   item: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md },
   sync: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.lg, borderTopWidth: 1, minHeight: 56 },
   syncText: { flex: 1 },

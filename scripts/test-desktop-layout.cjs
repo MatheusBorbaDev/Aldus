@@ -5,11 +5,11 @@ const React = require('../.expo/auth-test-tools/node_modules/react');
 const { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const pushed = [];
-const commands = { available: true, opened: 0, open() { commands.opened++; } };
+const commands = { available: true, opened: 0, open() { commands.opened++; }, recentIds: [], pinnedIds: [], currentPlace: null, togglePin() {}, go() {} };
 const sync = { status: { running: false, pendingFiles: 0, error: null }, engine: { status: { pending: 0, lastSync: null, error: null } } };
 const load = require('./community-test-loader.cjs')({
   react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-  'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', Platform: { OS: 'web' }, StyleSheet: { create: x => x, hairlineWidth: 1 } },
+  'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', TextInput: 'TextInput', Platform: { OS: 'web' }, StyleSheet: { create: x => x, hairlineWidth: 1 } },
   '@expo/vector-icons': { Ionicons: 'Icon' },
   'expo-router': { router: { push: route => pushed.push(route) } },
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { tabBar: '#FBF9F4', border: '#ddd', text: '#203B32', secondaryText: '#5C6A63', accent: '#8F4528', accentSoft: '#F6E9E1', input: '#fff', surfaceSecondary: '#EDEFE5' } }) },

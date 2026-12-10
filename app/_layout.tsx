@@ -15,6 +15,8 @@ import { AuthProvider, useAuth } from "@/src/presentation/contexts/AuthContext";
 import { PublicSettingsProvider, usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
 import { CommandPaletteProvider, defaultCommandPaletteDependencies } from "@/src/presentation/components/CommandPalette";
 import { paletteRecentsStore } from "@/src/data/local/PaletteRecentsStore";
+import { pinnedPlacesStore } from "@/src/data/local/PinnedPlacesStore";
+import { placeForRoute } from "@/src/domain/navigation/workspacePlaces";
 import { ScreenHelpProvider } from "@/src/presentation/components/HelpPanel";
 import { helpKeyForRoute } from "@/src/help/screenHelp";
 import { adminRepository } from "@/src/admin/data/AdminRepository";
@@ -93,7 +95,7 @@ function AppShell() {
   const { settings: publicSettings } = usePublicSettings();
   const paletteEnabled = appReady && welcomed && !publicLanding && String(segments[0]) !== "reader";
   const paletteAccess = useMemo(() => ({ community: publicSettings.communityEnabled, schools: SCHOOLS_ENABLED, classes: SCHOOLS_ENABLED && SCHOOL_CLASSES_ENABLED, android: Platform.OS === "android" }), [publicSettings.communityEnabled]);
-  const paletteDependencies = useMemo(() => defaultCommandPaletteDependencies(signal => adminRepository.session(signal).then(() => true, () => false), paletteRecentsStore), []);
+  const paletteDependencies = useMemo(() => defaultCommandPaletteDependencies(signal => adminRepository.session(signal).then(() => true, () => false), paletteRecentsStore, pinnedPlacesStore), []);
   useEffect(()=>{
     if(!appReady||publicLanding)return;
     const sync=appDependencies.librarySync;sync.start();
@@ -124,7 +126,7 @@ function AppShell() {
             } : { backgroundColor: palette.background },
           ]}
         >
-          <CommandPaletteProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} access={paletteAccess} dependencies={paletteDependencies}>
+          <CommandPaletteProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} access={paletteAccess} dependencies={paletteDependencies} place={placeForRoute(segments.map(String))}>
           <ScreenHelpProvider enabled={paletteEnabled} routeKey={helpKeyForRoute(segments.map(String))} navigate={href => router.navigate(href as never)}>
           {loading && !publicLanding ? <AppLoadingScreen /> :
             <Stack screenOptions={{ headerShown: false }}>

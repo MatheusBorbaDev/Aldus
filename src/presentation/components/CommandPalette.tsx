@@ -9,6 +9,7 @@ import {
   allowedDestinations, catalogSearchHref, isPaletteShortcut, searchDestinations,
   type PaletteAccess, type PaletteDestination,
 } from "@/src/domain/navigation/commandPalette";
+import { WORKSPACE_PLACES_ENABLED } from "@/src/domain/navigation/workspacePlaces";
 
 /**
  * Paleta de comandos (A1, 09/12/2026): Ctrl/Cmd+K em qualquer tela do app (fora do leitor), o botão "Ir para…" da barra lateral
@@ -20,22 +21,40 @@ export interface CommandPaletteDependencies {
   /** O servidor decide quem é Admin; sem resposta, o destino não aparece. */
   checkAdmin(signal: AbortSignal): Promise<boolean>;
   navigate(href: string | { pathname: string; params: Record<string, string> }): void;
+  /** Telas fixadas na barra lateral do PC (A4), por conta, no aparelho. Sem ele, não há fixados. */
+  pins?: { get(userId: string): Promise<string[]>; toggle(userId: string, current: readonly string[], id: string): Promise<string[]> };
 }
 
-interface CommandPaletteState { open(): void; available: boolean }
-const CommandPaletteContext = createContext<CommandPaletteState>({ open: () => undefined, available: false });
+interface CommandPaletteState {
+  open(): void;
+  available: boolean;
+  /** Retomada (A4, 10/12/2026): recentes e fixados da conta atual, o lugar seguro aberto agora e fixar/desafixar. */
+  recentIds: readonly string[];
+  pinnedIds: readonly string[];
+  currentPlace: string | null;
+  togglePin(id: string): void;
+  go(href: string): void;
+}
+const CommandPaletteContext = createContext<CommandPaletteState>({ open: () => undefined, available: false, recentIds: [], pinnedIds: [], currentPlace: null, togglePin: () => undefined, go: () => undefined });
 export const useCommandPalette = () => useContext(CommandPaletteContext);
 
-export function CommandPaletteProvider({ children, enabled, userId, access, dependencies }: {
+export function CommandPaletteProvider({ children, enabled, userId, access, dependencies, place = null }: {
   children: ReactNode;
   /** Falso no leitor, na abertura e sem conta pronta: o atalho não faz nada. */
   enabled: boolean;
   userId: string | null;
   access: Omit<PaletteAccess, "admin">;
   dependencies: CommandPaletteDependencies;
+  /** O lugar seguro da rota atual (`placeForRoute`); a visita entra nos recentes. Null no leitor e em rotas com id. */
+  place?: string | null;
 }) {
   const [visible, setVisible] = useState(false);
   const [recentIds, setRecentIds] = useState<{ owner: string | null; ids: string[] }>({ owner: null, ids: [] });
+  const [pins, setPins] = useState<{ owner: string | null; ids: string[] }>({ owner: null, ids: [] });
+  const recentsRef = useRef(recentIds);
+  recentsRef.current = recentIds;
+  const pinsRef = useRef(pins);
+  pinsRef.current = pins;
   const [admin, setAdmin] = useState<{ owner: string | null; allowed: boolean }>({ owner: null, allowed: false });
   const returnFocus = useRef<HTMLElement | null>(null);
   const visibleRef = useRef(false);
@@ -48,8 +67,31 @@ export function CommandPaletteProvider({ children, enabled, userId, access, depe
     let current = true;
     setVisible(false);
     if (userId) void deps.current.recents.get(userId).then(ids => { if (current) setRecentIds({ owner: userId, ids }); });
+    if (userId && deps.current.pins) void deps.current.pins.get(userId).then(ids => { if (current) setPins({ owner: userId, ids }); });
     return () => { current = false; };
   }, [userId]);
+
+  // Cada visita a um lugar seguro entra nos recentes da conta, só depois de eles terem sido lidos (nunca grava por cima da lista salva).
+  const recentsLoaded = recentIds.owner !== null && recentIds.owner === userId;
+  useEffect(() => {
+    if (!WORKSPACE_PLACES_ENABLED || !enabled || !userId || !place || !recentsLoaded) return;
+    const owner = userId;
+    const latest = recentsRef.current;
+    if (latest.ids[0] === place) return;
+    void deps.current.recents.remember(owner, latest.owner === owner ? latest.ids : [], place)
+      .then(ids => setRecentIds(previous => previous.owner === owner ? { owner, ids } : previous));
+  }, [place, userId, enabled, recentsLoaded]);
+
+  const togglePin = useCallback((id: string) => {
+    const store = deps.current.pins;
+    if (!userId || !store) return;
+    const owner = userId;
+    const latest = pinsRef.current;
+    if (latest.owner !== owner) return;
+    void store.toggle(owner, latest.ids, id).then(ids => setPins(previous => previous.owner === owner ? { owner, ids } : previous));
+  }, [userId]);
+
+  const go = useCallback((href: string) => { deps.current.navigate(href); }, []);
 
   const open = useCallback(() => {
     if (!enabled || !userId) return;
@@ -104,7 +146,11 @@ export function CommandPaletteProvider({ children, enabled, userId, access, depe
   }, [close]);
 
   const fullAccess: PaletteAccess = { ...access, admin: admin.owner === userId && admin.allowed };
-  const state = useMemo(() => ({ open, available: enabled && !!userId }), [open, enabled, userId]);
+  const ownRecents = recentIds.owner === userId ? recentIds.ids : EMPTY;
+  const ownPins = pins.owner === userId ? pins.ids : EMPTY;
+  const state = useMemo(() => ({
+    open, available: enabled && !!userId, recentIds: ownRecents, pinnedIds: ownPins, currentPlace: enabled ? place : null, togglePin, go,
+  }), [open, enabled, userId, ownRecents, ownPins, place, togglePin, go]);
 
   return (
     <CommandPaletteContext.Provider value={state}>
@@ -121,6 +167,8 @@ export function CommandPaletteProvider({ children, enabled, userId, access, depe
     </CommandPaletteContext.Provider>
   );
 }
+
+const EMPTY: readonly string[] = [];
 
 type Row = { kind: "destination"; destination: PaletteDestination } | { kind: "catalog"; query: string };
 
@@ -235,8 +283,8 @@ export function CommandPaletteDialog({ destinations, recentIds, onChoose, onSear
 }
 
 /** Composição padrão: recentes no aparelho, Admin pelo servidor, navegação pelo expo-router. */
-export function defaultCommandPaletteDependencies(checkAdmin: (signal: AbortSignal) => Promise<boolean>, recents: CommandPaletteDependencies["recents"]): CommandPaletteDependencies {
-  return { recents, checkAdmin, navigate: href => router.navigate(href as never) };
+export function defaultCommandPaletteDependencies(checkAdmin: (signal: AbortSignal) => Promise<boolean>, recents: CommandPaletteDependencies["recents"], pins?: CommandPaletteDependencies["pins"]): CommandPaletteDependencies {
+  return { recents, checkAdmin, pins, navigate: href => router.navigate(href as never) };
 }
 
 const styles = StyleSheet.create({

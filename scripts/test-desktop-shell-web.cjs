@@ -107,7 +107,28 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   await send('Input.insertText',{text:'Dom Casmurro'});await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await wait(150);
   assert.deepEqual(await evaluate('window.fixture.route'),{pathname:'/catalog',params:{q:'Dom Casmurro'}});
   await evaluate(`[...document.querySelectorAll('[role="link"]')].find(e=>e.getAttribute('aria-label')==='Comunidade').click()`);assert.equal(await evaluate('window.fixture.route'),'community');
+  // A4 (10/12/2026): visited places and pins in the sidebar, by account in the browser storage; they survive a reload; keyboard pins.
+  const base='http://127.0.0.1:'+server.address().port;
+  const openAt=async place=>{await send('Page.navigate',{url:base+'/?place='+place});await wait(1500);assert.ok(await evaluate('!!window.fixture'),'fixture reloads at '+place)};
+  const groupLinks=label=>evaluate(`(()=>{const g=document.querySelector('[aria-label="${label}"][role="group"]');return g?[...g.querySelectorAll('[role="link"]')].map(e=>e.getAttribute('aria-label')+(e.getAttribute('aria-current')==='page'?'*':'')):null})()`);
+  await openAt('diary');await openAt('stats');
+  const lastPlaces=await groupLinks('Últimos lugares');
+  assert.deepEqual(lastPlaces.slice(0,2),['Estatísticas de leitura*','Diário de leitura'],'visited places, the open one marked: '+JSON.stringify(lastPlaces));
+  await evaluate(`document.querySelector('[aria-label="Fixar Diário de leitura na barra lateral"]').click()`);await wait(300);
+  assert.deepEqual(await groupLinks('Fixados'),['Diário de leitura']);
+  await openAt('annotations');
+  assert.deepEqual(await groupLinks('Fixados'),['Diário de leitura'],'the pin survives a reload');
+  assert.deepEqual((await groupLinks('Últimos lugares')).slice(0,2),['Todas as anotações*','Estatísticas de leitura'],'pinned places leave the recent list');
+  const placesFit=await evaluate(`(()=>{const bar=document.querySelector('[aria-label="Seções do Aldus"]');const clipped=[...bar.querySelectorAll('div[dir="auto"]')].filter(e=>e.scrollWidth>e.clientWidth+1&&!e.closest('[role="link"]')).map(e=>e.textContent);return{clipped,width:Math.round(bar.getBoundingClientRect().width)}})()`);
+  assert.deepEqual(placesFit,{clipped:[],width:248},'places fit the 248 px sidebar');
+  await screenshot('places-1440-light');
+  await evaluate(`document.querySelector('[aria-label="Desafixar Diário de leitura"]').focus()`);
+  // A real Enter (with its text, as a keyboard sends it) activates the focused button.
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await wait(300);
+  assert.equal(await groupLinks('Fixados'),null,'Enter on the pin button unpins');
+  await evaluate(`[...document.querySelectorAll('[role="group"][aria-label="Últimos lugares"] [role="link"]')].find(e=>e.getAttribute('aria-label')==='Estatísticas de leitura').click()`);
+  assert.equal(await evaluate('window.fixture.route'),'/stats','a place opens its screen');
   assert.deepEqual(errors,[]);
-  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K command palette (opens, accent-free search, Enter opens, recent first, Esc gives focus back, book search when nothing matches, fits 390 px); F1 and the ? button open the screen help (420 px side panel; fits 390 and 320 px); sidebar book search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
+  console.log('PASS desktop shell + PC library (Chromium, fixture): click shows a 340 px details panel and the grid shrinks, double click opens, Esc closes; real Ctrl/Shift mouse selection; dropping an EPUB imports it and a .txt is refused; 248 px sidebar beside the real Library at 1024/1280/1440, light and dark; five labelled 44 px sections, no clipped text, no horizontal scroll; Ctrl+K command palette (opens, accent-free search, Enter opens, recent first, Esc gives focus back, book search when nothing matches, fits 390 px); visited places and up to five pins in the sidebar (survive a reload, the open one marked, Enter unpins); F1 and the ? button open the screen help (420 px side panel; fits 390 and 320 px); sidebar book search to the catalog; honest sync status. Captures in .expo/desktop-shell-web.',JSON.stringify(results));
  }finally{ws?.close();chrome.kill();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
