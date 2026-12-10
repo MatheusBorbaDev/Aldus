@@ -37,7 +37,6 @@ import {
   BackHandler,
   Platform,
   Pressable,
-  Share,
   StatusBar,
   StyleSheet,
   Text,
@@ -99,6 +98,7 @@ import { ReaderFocusStyles } from "@/src/presentation/components/reader/ReaderFo
 import { PassageFlashcardComposer, StudyPassage } from "@/src/presentation/components/flashcards/PassageFlashcardComposer";
 import { takeReaderJump } from "@/src/presentation/services/readerJump";
 import { highlightPlacementNotice } from "@/src/presentation/i18n/ptBR";
+import { shareMessage } from "@/src/presentation/services/exportFile";
 import {
   epubDiagnosticConsole as console,
   markEpubOpenEvent,
@@ -1244,6 +1244,11 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   // Capítulo do trecho pela âncora (B10); o título da tela só quando o capítulo não está na lista.
   const shownChapter = chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null;
   const chapterOf = (anchor: TextReadingAnchor) => anchorChapterTitle(anchor, isReflowPdf ? pdfReflowChapters : chapters, shownChapter);
+  // Cartões de foco e de marcos: no site sem Web Share, o texto é copiado e a pessoa é avisada (B12).
+  const shareCard = (text: string) => {
+    void shareMessage(text).then(result => { if (result === "copied") setReflowFeedback("Texto copiado. Cole onde quiser compartilhar."); })
+      .catch(error => setReflowFeedback(error instanceof Error ? error.message : "Não foi possível compartilhar."));
+  };
   const saveSelection = async (color: HighlightColor) => {
     const anchor = selectionPopup?.anchor; if (!anchor || selectionPopup?.busy) return;
     setSelectionPopup({ anchor, error: null, busy: true });
@@ -1540,7 +1545,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
           title={bookTitle}
           hideCounts={settings.hideReadingCounts}
           palette={activePalette}
-          onShare={text => { void Share.share({ message: text }).catch(() => undefined); }}
+          onShare={text => shareCard(text)}
           onClose={() => { setFocusCardVisible(false); readingSession.clearLastFocus(); }}
         /> : null}
 
@@ -1552,7 +1557,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
           hideCounts={settings.hideReadingCounts}
           palette={activePalette}
           onSave={saveMilestones}
-          onShare={plan => { void Share.share({ message: milestoneScheduleText(plan, bookTitle) }).catch(() => undefined); }}
+          onShare={plan => shareCard(milestoneScheduleText(plan, bookTitle))}
           onClose={() => setMilestonesVisible(false)}
         /> : null}
 

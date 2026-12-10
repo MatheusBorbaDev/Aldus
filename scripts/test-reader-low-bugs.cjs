@@ -72,6 +72,27 @@ const passed = [];
     assert.deepEqual(restored.map(h => h.pinned), [true, undefined], 'fixado volta; valor estranho não vira fixado');
     passed.push('B11 restaurar mantém Fixado');
   }
+  // B12: no site sem Web Share, compartilhar o cartão copia o texto e o leitor avisa; com Web Share, usa a janela do navegador.
+  {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const setNavigator = value => Object.defineProperty(globalThis, 'navigator', { value, configurable: true, writable: true });
+    try {
+      const copied = [], sharedTexts = [];
+      setNavigator({ clipboard: { writeText: async text => { copied.push(text); } } });
+      const { shareMessage } = load('src/presentation/services/exportFile.ts');
+      assert.equal(await shareMessage('25 min de leitura'), 'copied'); assert.deepEqual(copied, ['25 min de leitura']);
+      setNavigator({ share: async data => { sharedTexts.push(data.text); }, clipboard: { writeText: async text => { copied.push(text); } } });
+      assert.equal(await shareMessage('plano'), 'shared'); assert.deepEqual(sharedTexts, ['plano']); assert.equal(copied.length, 1);
+      setNavigator({ share: async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); }, clipboard: { writeText: async text => { copied.push(text); } } });
+      assert.equal(await shareMessage('cancelado'), 'cancelled'); assert.equal(copied.length, 1, 'desistir não copia');
+      setNavigator({ clipboard: { writeText: async () => { throw new Error('negado'); } } });
+      await assert.rejects(shareMessage('x'), /não permitiu copiar/);
+    } finally { if (original) Object.defineProperty(globalThis, 'navigator', original); }
+    const screen = read('src/presentation/screens/ReaderScreen.tsx');
+    assert.match(screen, /result === "copied"\) setReflowFeedback\("Texto copiado\. Cole onde quiser compartilhar\."\)/);
+    assert.equal((screen.match(/onShare=\{[^}]*shareCard\(/g) ?? []).length, 2, 'cartão de foco e de marcos');
+    passed.push('B12 compartilhar no site sem Web Share copia e avisa');
+  }
   // B14: no site, marcadores e grifos na ordem do Android (mais recentes primeiro); o painel lateral do PC põe os fixados no topo.
   {
     const rows = { bookmarks: [{ id: 'm1', bookId: 'b1', createdAt: 1 }, { id: 'm3', bookId: 'b1', createdAt: 3 }, { id: 'x', bookId: 'b2', createdAt: 9 }, { id: 'm2', bookId: 'b1', createdAt: 2 }],

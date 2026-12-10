@@ -1,6 +1,7 @@
 import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import { Share } from "react-native";
 import AldusExport from "@/modules/aldus-export/index";
 
 /** Android: um arquivo de verdade para compartilhar ou salvar; textos longos não passam como mensagem. */
@@ -81,4 +82,10 @@ export async function copyText(text: string): Promise<void> {
   } catch (error) {
     throw new Error("Não foi possível copiar. Use Compartilhar ou Salvar em arquivo.", { cause: error });
   }
+}
+
+/** Compartilhar uma mensagem curta pela janela do Android (o site copia quando não há Web Share; ver `exportFile.ts`). */
+export async function shareMessage(text: string): Promise<"shared" | "copied" | "cancelled"> {
+  const result = await Share.share({ message: text });
+  return result.action === Share.dismissedAction ? "cancelled" : "shared";
 }

@@ -59,3 +59,21 @@ export async function copyText(text: string): Promise<void> {
     throw new Error("O navegador não permitiu copiar. Baixe o arquivo.", { cause: error });
   }
 }
+
+/**
+ * Compartilhar uma mensagem curta (cartão de foco, plano de marcos). Com Web Share, a janela do navegador; sem ela (a maioria dos
+ * navegadores de computador), o texto vai para a área de transferência e quem chama avisa (auditoria 08/12/2026, B12).
+ */
+export async function shareMessage(text: string): Promise<"shared" | "copied" | "cancelled"> {
+  const share = typeof navigator !== "undefined" ? (navigator as Navigator & { share?: (data: { text: string }) => Promise<void> }).share : undefined;
+  if (share) {
+    try {
+      await share.call(navigator, { text });
+      return "shared";
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === "AbortError") return "cancelled";
+    }
+  }
+  await copyText(text);
+  return "copied";
+}

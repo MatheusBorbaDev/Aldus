@@ -122,6 +122,7 @@ const BOOK = { id: 'b', title: 'Dom Casmurro', author: 'Machado de Assis' };
     const files = new Map(), calls = []; let available = true, saved = true, fail = null;
     const native = { saveFile: async (source, name, mime) => { if (fail === 'save') throw Error('x'); calls.push(['save', name, mime, files.get(source)]); return saved; }, copyText: async (label, text) => { calls.push(['copy', label, text.length]); } };
     const make = module => loader({
+      'react-native': { Share: { share: async () => ({ action: 'sharedAction' }), dismissedAction: 'dismissedAction' } },
       '@/modules/aldus-export/index': { __esModule: true, default: module },
       'expo-print': { printToFileAsync: async ({ html }) => { if (fail === 'print') throw Error('print'); files.set('file:///print/made.pdf', 'pdf:' + html.length); return { uri: 'file:///print/made.pdf' }; } },
       'expo-sharing': { isAvailableAsync: async () => available, shareAsync: async (uri, options) => { calls.push(['share', uri, options.mimeType, files.get(uri)]); } },

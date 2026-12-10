@@ -87,7 +87,7 @@ function loader(mocks = {}) {
   // Reader: rótulo no rodapé com as contagens; botão na aba Conforto; compartilhamento só em texto.
   const screen = fs.readFileSync('src/presentation/screens/ReaderScreen.tsx', 'utf8');
   assert.match(screen, /timeLeftLabel: \[timeLeftLabel, focusLabel, milestoneText\]/);
-  assert.match(screen, /Share\.share\(\{ message: milestoneScheduleText\(plan, bookTitle\) \}\)/);
+  assert.match(screen, /onShare=\{plan => shareCard\(milestoneScheduleText\(plan, bookTitle\)\)\}/, 'só texto; no site sem Web Share, copia (B12)');
   assert.match(fs.readFileSync('src/presentation/components/ReaderSettingsPanel.tsx', 'utf8'), /label="Marcos de leitura"/);
   console.log('PASS reading milestones: 2–6 marcos, prazo opcional, "marco N de M" pelo progresso, cronograma só em texto com aviso de DRM, por conta, ocultável, alvos de 44 px. Sem aparelho.');
 })().catch(error => { console.error(error); process.exit(1); });
