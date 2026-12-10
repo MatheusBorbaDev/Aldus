@@ -98,6 +98,7 @@ import { ReaderSidePanel } from "@/src/presentation/components/reader/ReaderSide
 import { ReaderFocusStyles } from "@/src/presentation/components/reader/ReaderFocusStyles";
 import { PassageFlashcardComposer, StudyPassage } from "@/src/presentation/components/flashcards/PassageFlashcardComposer";
 import { takeReaderJump } from "@/src/presentation/services/readerJump";
+import { highlightPlacementNotice } from "@/src/presentation/i18n/ptBR";
 import {
   epubDiagnosticConsole as console,
   markEpubOpenEvent,
@@ -187,7 +188,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const studySequence = useRef(0);
   const handleStudyResult = useCallback((result: ReaderStudyResult) => {
     if (result.id === -1) {
-      setStudyRenderFeedback(result.status === "unsupported" || result.status === "error" ? result.message ?? "Grifos visuais indisponíveis neste motor." : (result.missing || result.ambiguous) ? `${result.missing ?? 0} grifos sem trecho e ${result.ambiguous ?? 0} ambíguos. As notas continuam disponíveis; não foram reposicionadas.` : null);
+      setStudyRenderFeedback(result.status === "unsupported" || result.status === "error" ? result.message ?? "Grifos visuais indisponíveis neste motor." : highlightPlacementNotice(result.missing ?? 0, result.ambiguous ?? 0));
       return;
     }
     if (result.id !== studySequence.current) return;
