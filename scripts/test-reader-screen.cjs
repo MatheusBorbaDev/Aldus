@@ -152,6 +152,10 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  assert.equal(panel().props.selectionCaptured,true);assert.deepEqual(panel().props.capture,anchor);
  await act(async()=>panel().props.onCaptureConsumed());assert.equal(panel().props.selectionCaptured,false);assert.equal(panel().props.capture,null);
  assert.equal(getDoc().props.epubPage,37);assert.equal(writes.length,committed,'Opening and saving panel state cannot write reading progress');
+ // B4 (auditoria 08/12/2026): página só de imagem, sem âncora de texto; a âncora antiga (de outra página) não é gravada com ela.
+ if(!baseline&&!finalizationBaseline){await act(async()=>getDoc().props.onEpubPageInfo({pageNumber:38,totalPages:101,chapterIndex:0,layoutReady:true,origin:'NEXT_PAGE',operationId:91}));
+  assert.equal(writes.at(-1).pageNumber,38);assert.equal(writes.at(-1).cfiPosition,null,'B4: image page saves no stale text anchor');
+  await act(async()=>getDoc().props.onEpubPageInfo({...restored,origin:'PREVIOUS_PAGE',operationId:92}));assert.equal(writes.at(-1).cfiPosition,location,'back on text: the anchor is saved again');assert.equal(getDoc().props.epubPage,37);writes.length-=2;/* as duas gravações desta checagem; as contagens seguintes continuam valendo */}
  // Press-and-hold: word under the finger, adjust, save with one color; a failed save keeps the trecho.
  await act(async()=>panel().props.onClose());assert.equal(typeof getDoc().props.onLongPressText,'function');
  await act(async()=>getDoc().props.onLongPressText(120,300));request=getDoc().props.studyRequest;assert.deepEqual([request.type,request.x,request.y],['studySelectAt',120,300]);assert.equal(popup().props.busy,true);

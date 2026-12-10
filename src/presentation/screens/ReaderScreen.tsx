@@ -249,6 +249,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const [reflowRestoreState, setReflowRestoreState] = useState<"inactive" | "pending" | "applying">("inactive");
   const [restoreTextAnchor, setRestoreTextAnchor] = useState<TextReadingAnchor | null>(null);
   const persistedLocation = useRef<string | null>(null);
+  // Página em que a âncora de texto guardada foi lida (B4).
+  const anchorPage = useRef<number | null>(null);
   const lastProgressWrite = useRef<string | null>(null);
   const positionRestoreFailed = useRef(false);
   const [reflowPreparing, setReflowPreparing] = useState(false);
@@ -429,6 +431,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
         const isPdfBook = result.book.mimeType === "application/pdf";
         const isEpubBook = result.book.mimeType === "application/epub+zip";
         persistedLocation.current = result.progress?.cfiPosition ?? null;
+        anchorPage.current = null;
         lastProgressWrite.current = null;
         positionRestoreFailed.current = false;
         let restoredProgress =
@@ -1005,7 +1008,12 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
       positionRestoreFailed.current = false;
     }
     if (info.readingAnchor) {
-      try { persistedLocation.current = encodeReaderLocation(isReflowPdf ? "pdf-reflow" : "epub", info.readingAnchor); } catch { return; }
+      try { persistedLocation.current = encodeReaderLocation(isReflowPdf ? "pdf-reflow" : "epub", info.readingAnchor); anchorPage.current = page; } catch { return; }
+    } else if (anchorPage.current !== null && page !== anchorPage.current) {
+      // Página só de imagem, sem texto para ancorar (auditoria 08/12/2026, B4): a âncora antiga é de outra página e, ao reabrir,
+      // levaria o livro para trás. Sem âncora, a posição salva é a porcentagem desta página.
+      persistedLocation.current = null;
+      anchorPage.current = null;
     }
     // UI/layout ACKs must not produce a new durable operation for the same position.
     const position = { bookId, currentChapterId, percentage: nextProgress, pageNumber: page, cfiPosition: persistedLocation.current };
