@@ -12,11 +12,12 @@ const palette = { background: '#12171A', surface: '#1B2125', surfaceSecondary: '
 const mem = new Map(); let failWrite = false;
 const memStore = { getItem: async k => mem.get(k) ?? null, setItem: async (k, v) => { if (failWrite) throw new Error('disco cheio'); mem.set(k, v); } };
 const routes = [], books = new Map(), chapters = new Map(), highlights = new Map();
+const focusCallbacks = new Set();
 let params = { bookId: 'dom' }, canFlashcards = true, generation = 0, studyRepository = null;
 const overrides = {
   react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
   'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', ScrollView: 'ScrollView', ActivityIndicator: 'Spinner', Image: 'Image', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'android', select: o => o.android ?? o.default }, useWindowDimensions: () => ({ width: 390, height: 844 }), StyleSheet: { create: x => x, hairlineWidth: 1, absoluteFill: {} }, AccessibilityInfo: { isReduceMotionEnabled: async () => true, addEventListener: () => ({ remove: no }) }, Animated: { View: 'AnimatedView', Value: class { setValue() {} stopAnimation() {} interpolate() { return 0; } }, timing: () => ({ start: no, stop: no }) } },
-  'expo-router': { useLocalSearchParams: () => params, router: { push: route => routes.push(route), back: no, canGoBack: () => true, replace: no } },
+  'expo-router': { useFocusEffect: callback => { const React = require('../.expo/auth-test-tools/node_modules/react'); React.useEffect(() => { focusCallbacks.add(callback); callback(); return () => { focusCallbacks.delete(callback); }; }, [callback]); }, useLocalSearchParams: () => params, router: { push: route => routes.push(route), back: no, canGoBack: () => true, replace: no } },
   'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
   '@expo/vector-icons': { Ionicons: 'Icon' },
   '@/src/presentation/contexts/AuthContext': { useAuth: () => ({ user: { id: '00000000-0000-4000-8000-000000000001' }, canUse: () => canFlashcards }) },
@@ -107,6 +108,11 @@ const src = (chapterId, chapterTitle = null) => ({ kind: 'highlight', bookId: 'd
   delete orgRecords.dom; assert.ok(all.includes('2 grifos · 1 nota · 2 flashcards'), all.slice(0, 200));
   assert.ok(all.indexOf('I · Do título') < all.indexOf('II · Do livro'), 'Capítulos na ordem do livro'); assert.ok(!all.includes('antigo'), 'Grifo sem posição legível não entra');
   assert.ok(all.includes('Capitu tinha [ … ].'), 'Lacuna aparece escondida'); assert.ok(!all.includes('III'), 'Capítulos vazios escondidos');
+  // B38: o grifo feito no leitor aparece quando o caderno volta a ter o foco.
+  const refocus = () => act(async () => { for (const callback of [...focusCallbacks]) callback(); await new Promise(resolve => setTimeout(resolve, 0)); });
+  const domBefore = highlights.get('dom'); highlights.set('dom', [...domBefore, stored('h9', 'c1', 40, 'mais um trecho')]);
+  await refocus(); assert.ok(text(r.root).includes('mais um trecho'), 'B38: voltar relê os grifos'); assert.ok(text(r.root).includes('3 grifos'));
+  highlights.set('dom', domBefore); await refocus();
   await press(byLabel(r, 'Revisar 1 flashcard deste livro que vencem hoje'), 'Revisar');
   assert.deepEqual(routes.at(-1), { pathname: '/study/today', params: { bookId: 'dom' } }, 'Revisar abre a fila só deste livro');
   await press(byLabel(r, 'Ver no livro: olhos de ressaca'), 'grifo');

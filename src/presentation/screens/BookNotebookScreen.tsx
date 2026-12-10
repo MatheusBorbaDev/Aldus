@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
@@ -78,7 +78,8 @@ export function BookNotebookScreen() {
       if (run.current === current) setError(failure instanceof Error ? failure.message : "Não foi possível abrir o caderno.");
     }
   }, [bookId, repository]);
-  useEffect(() => { void load(); }, [load]);
+  // Voltar da revisão ou do leitor reabre a tela: relê grifos e flashcards (auditoria 08/12/2026, B38).
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const notebook: BookNotebook | null = useMemo(
     () => (data ? buildNotebook({ bookId: String(bookId), chapters: data.chapters, highlights: data.highlights, snapshot: cards ? data.snapshot : data.snapshot && { decks: [], cards: [], chapterSentences: data.snapshot.chapterSentences }, now }) : null),

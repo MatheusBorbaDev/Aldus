@@ -90,7 +90,7 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **B35** Alterar senha e Editar perfil terminam sem confirmação e, no site sem histórico, a tela não fecha (`app/account/change-password.tsx:17`; site).
 - **B36** Tela “Conta indisponível”: “Sair” falha sem aviso e as ações não são anunciadas como botões (`src/presentation/components/AccountEntry.tsx:16`; Android e site).
 - **B37** Sessão de deck retomada usa o gabarito antigo depois de editar o flashcard e penaliza o agendamento (`src/data/local/FlashcardRepository.ts:149`; Android e site).
-- **B38** Caderno do livro não atualiza ao voltar da revisão ou do leitor (`src/presentation/screens/BookNotebookScreen.tsx:79`; Android e site).
+- **B38** Caderno do livro não atualiza ao voltar da revisão ou do leitor (`src/presentation/screens/BookNotebookScreen.tsx:79`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (o caderno relê ao receber o foco, `useFocusEffect`); teste `book-notebook`. NÃO TESTADO no aparelho.
 - **B39** Tela Hoje deixada aberta passa da meia-noite com o dia velho e "Revisar mais" ignora o limite do novo dia (`src/presentation/screens/FlashcardStudyScreen.tsx:42`; Android e site).
 - **B40** Batalha mostra erros de rede e de JSON em inglês (`src/data/remote/FlashcardBattleRepository.ts:31`; Android e site).
 - **B41** Plurais errados no Estudo: "1 flashcards completos", "1 respostas · 1 acertos · 1 erros", "1 flashcards" (`src/presentation/screens/FlashcardStudyScreen.tsx:193`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (`countLabel` em `i18n/ptBR.ts`: singular só para 1 e -1; também "1 erro em 2 revisões" e os pontos e acertos da Batalha); teste `study-low-bugs` e `flashcard-ui`. NÃO TESTADO no aparelho.
