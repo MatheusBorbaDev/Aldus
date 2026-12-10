@@ -87,5 +87,20 @@ const passed = [];
     assert.match(read('src/data/schools/SchoolClassRepository.ts'), /throw new Error\(schoolFailure\(error\.message, error\.code\)\)/);
     passed.push('B43 recusas das turmas ditas como recusas, não como falta de conexão');
   }
+  // B45: texto sobre a cor de destaque usa `onAccent` do tema. Branco fixo sobre o destaque claro do modo escuro ficava ilegível.
+  {
+    const { appPalettes } = require('./community-test-loader.cjs')({})('src/theme/tokens.ts');
+    const luminance = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    for (const [name, modes] of Object.entries(appPalettes)) for (const [mode, palette] of Object.entries(modes)) {
+      assert.ok(contrast(palette.accent, palette.onAccent) >= 4.5, `${name}/${mode}: onAccent legível sobre o destaque`);
+    }
+    assert.ok(Object.values(appPalettes).some(modes => contrast(modes.dark.accent, '#FFFFFF') < 4.5), 'o branco fixo era ilegível em algum destaque escuro');
+    for (const file of ['app/support.tsx', 'src/presentation/components/SourceManagerModal.tsx']) {
+      const source = read(file);
+      assert.doesNotMatch(source, /color: *['"]#fff['"]/i, `${file}: sem branco fixo`); assert.match(source, /palette\.onAccent/);
+    }
+    passed.push('B45 texto sobre o destaque com a cor do tema, legível no modo escuro');
+  }
   console.log(`PASS account low bugs: ${passed.join('; ')}.`);
 })().catch(error => { console.error(error); process.exit(1); });
