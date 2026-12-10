@@ -58,7 +58,12 @@ export function CatalogScreen({ tab = false }: { tab?: boolean } = {}) {
     setLoading(true); setError(null); setHeading(label);
     catalog.search(text, controller.signal)
       .then(found => { if (request.current === controller) setResults(found); })
-      .catch(failure => { if (request.current === controller && !controller.signal.aborted) setError(failure instanceof CatalogUnavailableError ? failure.message : "Não foi possível buscar agora. Tente de novo."); })
+      .catch(failure => {
+        if (request.current !== controller || controller.signal.aborted) return;
+        // Sem rede, os resultados da busca anterior não ficam embaixo do aviso, como se fossem desta (B23).
+        setResults(null);
+        setError(failure instanceof CatalogUnavailableError ? failure.message : "Não foi possível buscar agora. Tente de novo.");
+      })
       .finally(() => { if (request.current === controller) { request.current = null; setLoading(false); } });
   };
   const search = () => {

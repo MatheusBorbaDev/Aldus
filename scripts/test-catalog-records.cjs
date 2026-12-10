@@ -141,6 +141,7 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
   fail = new CatalogUnavailableError('O catálogo está indisponível agora.');
   await act(async () => field().props.onChangeText('outro livro')); await act(async () => field().props.onSubmit()); await flush();
   assert.match(text(tree.root), /Catálogo indisponível/); assert.match(text(tree.root), /indisponível agora/);
+  assert.doesNotMatch(text(tree.root), /Memórias póstumas/, 'B23: the previous search results do not stay under the warning');
   fail = Error('PRIVATE stack'); await press('Tentar de novo');
   assert.match(text(tree.root), /Não foi possível buscar agora/); assert.doesNotMatch(text(tree.root), /PRIVATE/);
   await act(async () => tree.unmount());
