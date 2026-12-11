@@ -1,0 +1,58 @@
+/**
+ * Hub "Exportar" (plano Bitlab, Onda 2, B3; 10/12/2026): um lugar que diz o que pode sair do Aldus, em que formato e quanto, antes de
+ * gerar. Reaproveita os exportadores que já existem (grifos, lista da biblioteca, organização); não cria formato novo.
+ * NÃO INVENTAR DADOS: contagem ainda não lida é `null` ("Contando…"), nunca zero.
+ */
+const countLabel = (count: number, one: string, many: string) => `${count.toLocaleString("pt-BR")} ${Math.abs(count) === 1 ? one : many}`;
+
+export type ExportHubId = "highlights" | "library" | "organization";
+
+export interface ExportHubInput {
+  /** `null` enquanto lê; erro de leitura vem em `failed`. */
+  highlights: { books: number; highlights: number; notes: number; bookmarkNotes: number } | null;
+  libraryBooks: number | null;
+  signedIn: boolean;
+  failed?: Partial<Record<ExportHubId, string>>;
+}
+
+export interface ExportHubItem {
+  id: ExportHubId;
+  title: string;
+  description: string;
+  formats: string[];
+  /** O que vai sair, contado; `null` enquanto conta. */
+  summary: string | null;
+  /** Motivo de não dar para exportar agora; `null` quando dá. */
+  blocked: string | null;
+  action: string;
+}
+
+export function exportHubItems(input: ExportHubInput): ExportHubItem[] {
+  const h = input.highlights, failed = input.failed ?? {};
+  const highlightsSummary = h ? [countLabel(h.books, "livro", "livros"), countLabel(h.highlights, "grifo", "grifos"),
+    countLabel(h.notes, "nota", "notas"), ...(h.bookmarkNotes ? [countLabel(h.bookmarkNotes, "nota de marcador", "notas de marcador")] : [])].join(" · ") : null;
+  const libraryCount = input.libraryBooks;
+  return [
+    {
+      id: "highlights", title: "Grifos e notas", action: "Escolher formato e exportar",
+      description: "Todos os livros num arquivo só. Para um livro, use Exportar no caderno do livro.",
+      formats: ["Markdown", "CSV (Readwise)", "Texto", "Word", "PDF"],
+      summary: highlightsSummary,
+      blocked: failed.highlights ?? (h && !h.highlights && !h.bookmarkNotes ? "Nenhum grifo ou nota de marcador ainda." : null),
+    },
+    {
+      id: "library", title: "Lista da biblioteca", action: "Exportar CSV",
+      description: "Título, autor, data de entrada, situação, coleções e sua nota e resenha. Nenhum arquivo de livro.",
+      formats: ["CSV (Goodreads)"],
+      summary: libraryCount === null ? null : countLabel(libraryCount, "livro", "livros"),
+      blocked: failed.library ?? (libraryCount === 0 ? "A biblioteca está vazia." : null),
+    },
+    {
+      id: "organization", title: "Organização da biblioteca", action: "Abrir exportação dos dados",
+      description: "Metadados editados, favoritos, coleções, tags, série e estado de leitura. Sem arquivos, progresso ou anotações.",
+      formats: ["JSON"],
+      summary: libraryCount === null ? null : `${countLabel(libraryCount, "livro", "livros")} na biblioteca`,
+      blocked: failed.organization ?? (input.signedIn ? null : "Entre na conta para exportar a organização."),
+    },
+  ];
+}

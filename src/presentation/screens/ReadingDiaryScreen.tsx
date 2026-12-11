@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Share, StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import { AppText, Button, EmptyState, Screen, ScreenHeader } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useReaderSettings } from "@/src/presentation/contexts/ReaderSettingsContext";
@@ -7,12 +7,11 @@ import { appDependencies, libraryOrganization } from "@/src/presentation/service
 import { readableBookTitle } from "@/src/presentation/services/bookDisplay";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { buildDiary, DiaryDay, diaryDayLabel, formatActiveTime, localDayKey } from "@/src/domain/reader/readingDiary";
-import { goodreadsCsv } from "@/src/domain/library/goodreadsCsv";
-import { inferredReadingStatus } from "@/src/domain/types/libraryOrganization";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { ReadingCalendar } from "@/src/presentation/components/ReadingCalendar";
 import { ReadingGoalCard } from "@/src/presentation/components/ReadingGoalCard";
 import { failureMessage } from "@/src/domain/errors/failure";
+import { exportLibraryCsv } from "@/src/presentation/services/libraryCsvExport";
 
 /**
  * Diário de leitura (FASE 3, B1) e exportação CSV no padrão Goodreads (B2). Só sessões medidas pelo Aldus na conta aberta, sincronizadas
@@ -46,19 +45,7 @@ export function ReadingDiaryScreen() {
     if (busy) return;
     setBusy(true); setNotice(null);
     try {
-      const account = libraryAccountScope.capture();
-      const [books, records] = await Promise.all([appDependencies.bookRepository.listActive(), libraryOrganization.list()]);
-      account.check();
-      const csv = goodreadsCsv(books.filter(book => !book.isDeleted).map(book => ({
-        title: readableBookTitle(book), author: book.author || null, addedDate: book.addedDate ?? null,
-        status: inferredReadingStatus(book, records[book.id]), collections: records[book.id]?.collections ?? [],
-        rating: records[book.id]?.rating ?? null, review: records[book.id]?.review ?? null,
-      })));
-      if (Platform.OS === "web") {
-        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-        const link = document.createElement("a"); link.href = url; link.download = "aldus-biblioteca-goodreads.csv"; link.click(); URL.revokeObjectURL(url);
-      } else await Share.share({ title: "Biblioteca para o Goodreads (CSV)", message: csv });
-      setNotice("Lista da biblioteca exportada. Só título, autor, data de entrada, situação, coleções e sua nota e resenha, se houver; nenhum arquivo de livro.");
+      setNotice(await exportLibraryCsv());
     } catch (failure) {
       setNotice(failureMessage(failure, "Não foi possível exportar."));
     } finally { setBusy(false); }

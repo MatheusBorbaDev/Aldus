@@ -111,6 +111,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Ajuda de cada tela (10/12, A2 do plano Bitlab; textos aprovados pelo dono): botão ? no cabeçalho (`ScreenHeader help=`) e F1 no PC; Biblioteca, Descobrir, Estudo, Todas as anotações, Conta e Admin; fora do leitor | textos `src/help/screenHelp.ts` (cada rótulo citado é conferido no teste); painel `comp/HelpPanel.tsx` (provider em `app/_layout.tsx`) | contexto `contexts/ScreenHelpContext.ts` (separado para `src/ui/Screen.tsx` não importar o painel) | screen-help, `test:desktop:web` |
 | Erros com causa (10/12, B6 do plano Bitlab): rede, sessão, permissão, armazenamento, arquivo e cancelamento viram causa e ação em pt-BR; mensagem do próprio Aldus passa; texto técnico nunca vai à tela | `dom/errors/failure.ts` (`classifyFailure`, `failureMessage`), usado nas telas e em `dom/import/importErrors.ts`; teste `scripts/test-failure-messages.cjs` (também barra `error.message` cru em .tsx) |
 | Diagnóstico (10/12, B5 do plano Bitlab): `/diagnostics` (Ajustes → Diagnóstico e Ctrl+K), sem conta e offline; versão/build/commit, aparelho, conta mascarada (…4 últimos), sync, espaço, notificações e recursos; Copiar/Compartilhar; "indisponível" sem medição | `dom/support/diagnosticReport.ts` (texto e `scrubReport`), `services/deviceDiagnostics(.native).ts`, `screens/DiagnosticsScreen.tsx`, `app/diagnostics.tsx`; teste `scripts/test-diagnostics.cjs` |
+| Exportar (10/12, B3 do plano Bitlab): `/export` (Ajustes → Exportar e Ctrl+K) com grifos e notas de todos os livros (5 formatos, modal existente), lista da biblioteca (CSV Goodreads) e organização (JSON em `/legal/data`), cada um com formato, contagem antes de gerar e motivo quando não dá | `dom/export/exportHub.ts`, `screens/ExportHubScreen.tsx`, `app/export.tsx`, `services/libraryCsvExport.ts` (também usado pelo Diário); teste `scripts/test-export-hub.cjs` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
@@ -190,7 +191,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
   A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) no site desde 10/12 (`df520a1`).
-  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6 (erros com causa) e B5 (diagnóstico) no código, sem push; faltam B3 e B1.
+  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6 (erros com causa), B5 (diagnóstico) e B3 (Exportar) no código, sem push; falta B1. Estatísticas e Admin ainda não exportam.
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
@@ -329,6 +330,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **11/12** — Plano Bitlab, Onda 2, B3: tela Exportar com grifos e notas, lista da biblioteca e organização, cada uma com formato,
+  contagem antes de gerar e motivo quando não dá; CSV do Diário virou serviço comum. Conferida no site local (390 e 320 px). Sem push;
+  Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, Onda 2, B5: tela Diagnóstico (Ajustes e Ctrl+K) com Copiar relatório; sem e-mail, token ou id inteiro
   (removidos até dentro de erro); "indisponível" sem medição. Conferida no site local em 390 e 320 px (cópia bloqueada no painel mostra a
   orientação própria). Sem push; Android NÃO TESTADO.
@@ -340,5 +344,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **10/12** — Baixos do Estudo, um commit cada: B41 plurais (`countLabel`), B15 título editado em Organizar nas anotações e no Caderno, B38 Caderno
   relê ao voltar, B39 tela Hoje passa para o dia novo na meia-noite (`useLocalDayNow`), B2 "Ver no livro" pego ao abrir o leitor. 192/192 críticos;
   mutações pegas. Publicado em `164a9e7` (CI e Workers Builds verdes); Android NÃO TESTADO.
-- **10/12** — Plano Bitlab, A3: central de avisos (`/notices`) com sincronização, importação, revisões do dia e painel; sino nas abas e na barra do PC.
-  A4 publicado (`edf15cc`, CI e Workers Builds verdes). 191/191 críticos; Chromium em 1440/390/320 px. Publicado em `df520a1` (CI e Workers Builds verdes); Android NÃO TESTADO.
