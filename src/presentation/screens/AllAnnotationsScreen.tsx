@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
@@ -13,6 +13,9 @@ import { AnnotationItem, AnnotationKind, collectAnnotations, filterAnnotations }
 import { studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { failureMessage } from "@/src/domain/errors/failure";
+import { SavedViewsBar, useSavedViews } from "@/src/presentation/components/SavedViewsBar";
+import { parseAnnotationFilters, type AnnotationViewFilters } from "@/src/domain/views/savedViews";
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 
 type Filter = AnnotationKind | "all" | "pinned";
 const filters: Array<[Filter, string]> = [["all", "Tudo"], ["pinned", "Fixados"], ["highlight", "Grifos"], ["bookmark", "Marcadores"]];
@@ -54,6 +57,9 @@ export function AllAnnotationsScreen() {
   // Voltar do livro reabre a tela: relê grifos e marcadores (auditoria 08/12/2026, B17).
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
+  // Vistas salvas (Bitlab B1): busca e filtro com nome, por conta, no aparelho.
+  const current = useMemo<AnnotationViewFilters>(() => ({ query, filter }), [query, filter]);
+  const views = useSavedViews("annotations", parseAnnotationFilters, current, useCallback((next: AnnotationViewFilters) => { setQuery(next.query); setFilter(next.filter); return null; }, []));
   const visible = items ? filterAnnotations(items, query, filter) : [];
   return (
     <Screen header={<ScreenHeader title="Todas as anotações" subtitle="Grifos, notas e marcadores dos seus livros" back help="annotations" />}>
@@ -64,6 +70,7 @@ export function AllAnnotationsScreen() {
         <Button label="Exportar grifos e notas" icon="share-outline" accessibilityLabel="Exportar grifos e notas de todos os livros" onPress={() => setExporting(true)} style={styles.export} />
         <SearchField value={query} onChangeText={setQuery} placeholder="Buscar em trechos, notas e livros" label="Buscar nas anotações" />
         <ChipRow label="Mostrar">{filters.map(([value, label]) => <Chip key={value} label={label} selected={filter === value} onPress={() => setFilter(value)} />)}</ChipRow>
+        <SavedViewsBar state={views} count={countLabel(visible.length, "anotação", "anotações")} canSave={!!query.trim() || filter !== "all"} />
         {!visible.length ? <AppText tone="secondary">Nenhuma anotação corresponde à busca.</AppText> : null}
         {visible.map(item => (
           <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`Abrir ${item.bookTitle}: ${item.text.slice(0, 80)}`}

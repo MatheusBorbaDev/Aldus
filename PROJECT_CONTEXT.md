@@ -112,6 +112,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Erros com causa (10/12, B6 do plano Bitlab): rede, sessão, permissão, armazenamento, arquivo e cancelamento viram causa e ação em pt-BR; mensagem do próprio Aldus passa; texto técnico nunca vai à tela | `dom/errors/failure.ts` (`classifyFailure`, `failureMessage`), usado nas telas e em `dom/import/importErrors.ts`; teste `scripts/test-failure-messages.cjs` (também barra `error.message` cru em .tsx) |
 | Diagnóstico (10/12, B5 do plano Bitlab): `/diagnostics` (Ajustes → Diagnóstico e Ctrl+K), sem conta e offline; versão/build/commit, aparelho, conta mascarada (…4 últimos), sync, espaço, notificações e recursos; Copiar/Compartilhar; "indisponível" sem medição | `dom/support/diagnosticReport.ts` (texto e `scrubReport`), `services/deviceDiagnostics(.native).ts`, `screens/DiagnosticsScreen.tsx`, `app/diagnostics.tsx`; teste `scripts/test-diagnostics.cjs` |
 | Exportar (10/12, B3 do plano Bitlab): `/export` (Ajustes → Exportar e Ctrl+K) com grifos e notas de todos os livros (5 formatos, modal existente), lista da biblioteca (CSV Goodreads) e organização (JSON em `/legal/data`), cada um com formato, contagem antes de gerar e motivo quando não dá | `dom/export/exportHub.ts`, `screens/ExportHubScreen.tsx`, `app/export.tsx`, `services/libraryCsvExport.ts` (também usado pelo Diário); teste `scripts/test-export-hub.cjs` |
+| Vistas salvas (11/12, B1 do plano Bitlab): Biblioteca (busca, situação, coleção, formato, ordem, agrupamento) e Todas as anotações (busca e filtro); salvar, aplicar, renomear, excluir, "Abrir sempre nela"; até 12, por tela e por conta no aparelho (sem conta: "local"); coleção apagada avisa | regra `dom/views/savedViews.ts`; guarda `data/local/SavedViewsStore.ts` (`@aldus/saved-views.v1:<tela>:<conta>`); hook e barra `comp/SavedViewsBar.tsx`; teste `scripts/test-saved-views.cjs` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
 | Leitura Livre (PDF Reflow), prévia, OCR | `comp/PdfReflowProcessor.{web,native}.tsx`, `data/local/PdfReflowDocumentBuilder.ts`, `data/local/pdfReflowLayout.ts` (colunas, linhas, notas, cabeçalhos e parágrafos; `test-pdf-reflow-precision.cjs`), `comp/pdfReflowFigures.ts` e `comp/pdfReflowImages.ts` (onde estão as figuras e a conversão delas, só no site; `test-pdf-reflow-images.cjs`, `test:pdf:compat:web`) | `comp/reader/PdfReflowPreviewReader.tsx`, `data/local/{pdfReflowPreview,pdfReflowQuality,reflowSerialization,pdfOcr.native}.ts`, `comp/reflowOperation.ts`, cache `data/repositories/*PdfReflowCacheRepository.ts`, `modules/aldus-pdf-ocr` | pdf-reflow, reflow-words (palavras de uma letra e títulos espaçados), reflow-preview, reflow-assembly-scaling, `test:reader:reflow:web` |
@@ -191,7 +192,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
   A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) no site desde 10/12 (`df520a1`).
-  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6 (erros com causa), B5 (diagnóstico) e B3 (Exportar) no código, sem push; falta B1. Estatísticas e Admin ainda não exportam.
+  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): Onda 2 completa no código (B6, B5, B3, B1), sem push. Admin ainda sem vistas salvas; Estatísticas e Admin sem exportação. Estatísticas e Admin ainda não exportam.
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
@@ -330,6 +331,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **11/12** — Plano Bitlab, Onda 2, B1: vistas salvas na Biblioteca e em Todas as anotações, por conta e no aparelho; vista padrão
+  só com as coleções lidas; coleção apagada avisa. Site: a Biblioteca pede conta, não conferida no navegador (sem conta de teste).
+  Sem push; Android NÃO TESTADO.
 - **11/12** — Plano Bitlab, Onda 2, B3: tela Exportar com grifos e notas, lista da biblioteca e organização, cada uma com formato,
   contagem antes de gerar e motivo quando não dá; CSV do Diário virou serviço comum. Conferida no site local (390 e 320 px). Sem push;
   Android NÃO TESTADO.
@@ -338,9 +342,6 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   orientação própria). Sem push; Android NÃO TESTADO.
 - **10/12** — Plano Bitlab, Onda 2, B6: erros com causa (`classifyFailure`) em 39 telas e na importação; nenhuma tela mostra
   `error.message` cru. Ajustados 4 testes que esperavam o texto técnico. 196/196 críticos; mutação pega. Sem push; Android NÃO TESTADO.
-- **10/12** — Demais baixos da auditoria (42), um commit cada: leitor e PDF (B1, B3–B14), anotações/ritmo/meta (B16–B21), Biblioteca, Descobrir
-  e Sync (B22–B30), conta, Estudo, turmas e visual (B31–B37, B40, B42–B47); B19/B42 deixam ritmo e lembrete por conta. Suítes novas
-  `reader-`, `library-` e `account-low-bugs`. 195/195 críticos; mutações pegas. Publicado em `8042be0` (CI e Workers Builds verdes); APK 25 (`71fb19e`) no Drive; Android NÃO TESTADO.
 - **10/12** — Baixos do Estudo, um commit cada: B41 plurais (`countLabel`), B15 título editado em Organizar nas anotações e no Caderno, B38 Caderno
   relê ao voltar, B39 tela Hoje passa para o dia novo na meia-noite (`useLocalDayNow`), B2 "Ver no livro" pego ao abrir o leitor. 192/192 críticos;
   mutações pegas. Publicado em `164a9e7` (CI e Workers Builds verdes); Android NÃO TESTADO.

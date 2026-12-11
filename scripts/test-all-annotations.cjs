@@ -62,6 +62,8 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
     '@/src/presentation/components/StudyPanelControls': { studyColorSwatches: { green: '#0f0', yellow: '#ff0', blue: '#00f', pink: '#f0f', purple: '#80f' } },
     '@/src/domain/usecases/StudyHighlights': { readHighlightLocation: read },
     '@/src/data/library/LibraryAccountScope': { libraryAccountScope: { capture: () => ({ check: () => undefined }) } },
+    // Vistas salvas têm suíte própria (`saved-views`); aqui só a lista.
+    '@/src/presentation/components/SavedViewsBar': { SavedViewsBar: () => null, useSavedViews: () => ({}) },
   });
   const { AllAnnotationsScreen } = load('src/presentation/screens/AllAnnotationsScreen.tsx');
   let tree;

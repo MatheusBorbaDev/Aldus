@@ -46,6 +46,8 @@ import { LibraryBulkModal } from '@/src/presentation/components/LibraryBulkModal
 import { StatusBarScrim } from '@/src/ui/Screen';
 import { ActionMenu, ActionMenuItem, AppText, Button, Chip, ChipRow, EmptyState, IconButton, layout as uiLayout, ListGroup, ListRow, radius, ScreenHeader, SearchField, space } from '@/src/ui';
 import { countLabel } from "@/src/presentation/i18n/ptBR";
+import { SavedViewsBar, useSavedViews } from "@/src/presentation/components/SavedViewsBar";
+import { applyLibraryView, parseLibraryFilters, type LibraryViewFilters } from "@/src/domain/views/savedViews";
 import { failureMessage } from "@/src/domain/errors/failure";
 
 type BookFilter = "all" | "want" | "reading" | "completed" | "unread" | "interrupted" | "favorites" | "stalled";
@@ -66,6 +68,11 @@ const filters: { value: BookFilter; label: string }[] = [
 ];
 // Coleção automática: só aparece quando há pelo menos um livro nela.
 const stalledFilter: { value: BookFilter; label: string } = { value: "stalled", label: "Parados há 30 dias" };
+
+// Vistas salvas (Bitlab B1, 11/12/2026): busca, situação, coleção, formato, ordem e agrupamento com nome.
+const NO_VIEW: LibraryViewFilters = { query: "", filter: "all", sort: "recent", collection: "", format: "all", grouping: "none" };
+const parseLibraryView = (raw: unknown) => parseLibraryFilters(raw, {
+  filters: [...filters, stalledFilter].map(item => item.value), sorts: sorts.map(item => item.value), groupings: groupings.map(item => item.value) });
 
 // `short` cabe numa linha no celular; `label` completo continua no menu e no nome acessível.
 const sortShortLabels: Record<BookSort, string> = { recent: "Recentes", title: "Título", author: "Autor", progress: "Progresso", series: "Série" };
@@ -95,6 +102,7 @@ function LibraryContent() {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [organization, setOrganization] = useState<OrganizationRecords>({});
   const [organizationError, setOrganizationError] = useState<string | null>(null);
+  const [organizationLoaded, setOrganizationLoaded] = useState(false);
   const [organizing, setOrganizing] = useState<LibraryBook | null>(null);
   const [collection, setCollection] = useState("");
   const [selecting, setSelecting] = useState(false);
@@ -134,7 +142,7 @@ function LibraryContent() {
     try {
       const [records, names] = await Promise.all([libraryOrganization.list(), emptyCollections.list().catch(() => [])]); scope.check();
       if (request !== requests.current) return;
-      setOrganization(records); setEmptyNames(names); setOrganizationError(null);
+      setOrganization(records); setEmptyNames(names); setOrganizationError(null); setOrganizationLoaded(true);
     } catch (failure) {
       if (request !== requests.current) return;
       try { scope.check(); } catch { return; }
@@ -216,6 +224,15 @@ function LibraryContent() {
       return second.addedDate - first.addedDate;
     });
   }, [books, filter, query, sort, organization, collection, format]);
+
+  const viewFilters = useMemo<LibraryViewFilters>(() => ({ query, filter, sort, collection, format, grouping }), [query, filter, sort, collection, format, grouping]);
+  const collectionsRef = useRef(collections); collectionsRef.current = collections;
+  const savedViews = useSavedViews("library", parseLibraryView, viewFilters, useCallback((next: LibraryViewFilters) => {
+    const applied = applyLibraryView(next, collectionsRef.current);
+    setQuery(applied.filters.query); setFilter(applied.filters.filter as BookFilter); setSort(applied.filters.sort as BookSort);
+    setCollection(applied.filters.collection); setFormat(applied.filters.format); setGrouping(applied.filters.grouping as BookGrouping);
+    return applied.warning;
+  }, []), organizationLoaded);
 
   // Última leitura real: data de abertura, se existir, ou da última gravação de progresso (BUGS_ATUAIS 09/11).
   // Até 3 leituras recentes não concluídas (a primeira é a mais recente). Regra em `readingShelves.ts`.
@@ -356,6 +373,7 @@ function LibraryContent() {
           {["", ...collections].map(name => <Chip key={name || "all"} label={name || "Todas as coleções"} icon={name ? "albums-outline" : undefined} selected={collection === name} onPress={() => setCollection(name)} />)}
         </ChipRow>
       ) : null}
+      <SavedViewsBar state={savedViews} count={books.length ? countLabel(visibleBooks.length, "livro", "livros") : null} canSave={JSON.stringify(viewFilters) !== JSON.stringify(NO_VIEW)} />
       <View style={styles.toolbar}>
         <Button label={format === "all" ? "Formato" : formatLabel} variant="ghost" icon="funnel-outline" trailingIcon="chevron-down" style={styles.toolbarShrink} accessibilityLabel={`Filtrar formato: ${formatLabel}`} onPress={() => setOpenMenu("format")} />
         <Button label={sortShortLabels[sort]} variant="ghost" icon="swap-vertical-outline" style={styles.toolbarShrink} accessibilityLabel={`Ordenar e agrupar livros: ${selectedSort}${grouping === "none" ? "" : grouping === "author" ? ", por autor" : ", por formato"}`} onPress={() => setOpenMenu("sort")} />
