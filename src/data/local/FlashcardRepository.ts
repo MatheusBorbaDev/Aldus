@@ -7,12 +7,17 @@ import {
   FlashcardResponse,
   FlashcardReviewEvent,
   FlashcardReviewResult,
+  FlashcardScheduler,
   FlashcardSnapshot,
   FlashcardStudySession,
+  MockExam,
   flashcardKind,
   isPlayableFlashcard,
 } from "@/src/domain/types/flashcards";
 import { computeFlashcardSrs } from "@/src/domain/study/flashcardSrs";
+import { fsrsDueAt } from "@/src/domain/study/fsrs";
+import { buildExam, examExpired, finishedExam, withExamAnswer } from "@/src/domain/study/mockExam";
+import { rescheduled, schedulerOf } from "@/src/domain/study/scheduler";
 import { FLASHCARD_SCORING_VERSION } from "@/src/domain/study/flashcardScoring";
 import { answerFlashcard, normalizeResponse, sessionCopy } from "@/src/domain/study/flashcardAnswers";
 import { withChapterSentence } from "@/src/domain/study/bookNotebook";
@@ -57,6 +62,11 @@ function withEditedCard(sessions: FlashcardStudySession[] | undefined, card: Fla
     const cards = [...session.cards]; cards[at] = sessionCopy(card, session.id);
     return { ...session, cards };
   });
+}
+
+/** Com o FSRS ligado, a data da próxima revisão vem dele; os campos do SM-2 seguem atualizados, para dar para voltar. */
+function applyScheduler(snapshot: FlashcardSnapshot, card: Flashcard) {
+  if (schedulerOf(snapshot) === "fsrs") card.dueAt = fsrsDueAt(snapshot.reviews.filter((review) => review.cardId === card.id)) ?? card.dueAt;
 }
 
 function appendCards(snapshot: FlashcardSnapshot, cards: Flashcard[]) {
@@ -302,6 +312,43 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       snapshot.dailyLimit = limit;
     });
   }
+  async startExam(options: { deckId: string | null; count: number; minutes: number }): Promise<MockExam> {
+    let result!: MockExam;
+    await this.mutate((snapshot) => { result = snapshot.exam = buildExam(snapshot, options, id("exam"), Date.now()); });
+    return result;
+  }
+  /** Só o simulado aberto muda; o de outra aba ou já trocado é recusado. O tempo esgotado encerra aqui também. */
+  private async changeExam(examId: string, change: (exam: MockExam, now: number) => MockExam): Promise<MockExam> {
+    let result!: MockExam;
+    await this.mutate((snapshot) => {
+      if (snapshot.exam?.id !== examId) throw new Error("Este simulado não está mais aberto.");
+      const now = Date.now();
+      result = snapshot.exam = examExpired(snapshot.exam, now) ? finishedExam(snapshot.exam, now) : change(snapshot.exam, now);
+    });
+    return result;
+  }
+  answerExam(examId: string, cardId: string, option: number) {
+    return this.changeExam(examId, (exam, now) => withExamAnswer(exam, cardId, option, now));
+  }
+  finishExam(examId: string) {
+    return this.changeExam(examId, finishedExam);
+  }
+  async bringToToday(cardIds: string[]): Promise<number> {
+    const wanted = new Set(cardIds), now = Date.now();
+    let moved = 0;
+    await this.mutate((snapshot) => {
+      for (const card of snapshot.cards) if (wanted.has(card.id)) { moved++; card.dueAt = Math.min(card.dueAt, now); }
+    });
+    return moved;
+  }
+  async setScheduler(scheduler: FlashcardScheduler) {
+    await this.mutate((snapshot) => {
+      if (schedulerOf(snapshot) === scheduler) return;
+      if (scheduler === "fsrs") snapshot.scheduler = "fsrs";
+      else delete snapshot.scheduler;
+      snapshot.cards = rescheduled(snapshot.cards, snapshot.reviews, scheduler);
+    });
+  }
   /**
    * Grava a resposta antes de qualquer revelação; repetir a mesma resposta não conta duas vezes. Aceita a escolha V/F antiga.
    * `durationMs` é o tempo medido na tela (Estudo 2.0, fase 3); sem ele, a revisão fica sem medida (0), como as antigas.
@@ -348,6 +395,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
           ),
         );
         snapshot.reviews.push(event);
+        applyScheduler(snapshot, current);
       }
     });
     return result;
@@ -400,6 +448,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
         value.id === card.id ? updated : value,
       );
       snapshot.reviews.push(event);
+      applyScheduler(snapshot, updated);
       result = { card: updated, event };
     });
     return result!;

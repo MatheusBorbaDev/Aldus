@@ -56,6 +56,8 @@ const h = React.createElement, no = () => {}, plain = value => JSON.parse(JSON.s
   assert.deepEqual(plain(moved.cards.map(card => [card.kind, card.statement, card.explanation, card.title])), [['question', 'Oi', 'a, b', 'T']]);
   assert.deepEqual(plain(moved.rejected), [{ line: 3, reason: 'Tipo desconhecido: Desenho.' }]);
 
+  assert.deepEqual(['2', 'b', 'C', '9', '0'].map(key => csv.parseDeckFile(`Tipo,Título,Frente,Verso,Gabarito,Alternativa 1,Alternativa 2\nAlternativas,,Qual?,,${key},um,dois\n`).cards[0].correctOption), [1, 1, undefined, undefined, undefined], 'gabarito por letra ou pelo número da coluna');
+
   // 2. Texto para Anki e Quizlet: frente e verso dos completos, uma linha cada.
   const lines = csv.deckPlainText(cards).trimEnd().split('\n').map(line => line.split('\t'));
   assert.equal(lines.length, 4); assert.ok(lines.every(line => line.length === 2));

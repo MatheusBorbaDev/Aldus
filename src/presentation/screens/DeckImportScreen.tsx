@@ -68,7 +68,7 @@ export function DeckImportScreen() {
   const incomplete = parsed?.cards.filter(card => card.missing).length ?? 0;
   const failed = error ? <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">{error}</AppText> : null;
   return (
-    <Screen scroll={!parsed} header={<ScreenHeader title="Importar flashcards" subtitle="Planilha, Anki ou Quizlet, com revisão antes de entrar." back backLabel="Voltar" fallbackHref="/study" />}>
+    <Screen scroll={!parsed} header={<ScreenHeader title="Importar flashcards" subtitle="De uma planilha, do Anki ou do Quizlet" back backLabel="Voltar" fallbackHref="/study" />}>
       {!parsed ? <View style={styles.intro}>
         <AppText variant="body">Escolha um arquivo de texto com uma linha por flashcard: a frente na primeira coluna e o verso na segunda.</AppText>
         <View style={styles.how}>

@@ -19,6 +19,7 @@ import {
 import { clozeFrontText } from "@/src/domain/study/flashcardCloze";
 import { dueCards } from "@/src/domain/study/flashcardSrs";
 import { startOfNextLocalDay } from "@/src/domain/study/todayQueue";
+import { isExamCard } from "@/src/domain/study/mockExam";
 import { FlashcardCreateModal } from "@/src/presentation/components/flashcards/FlashcardCreateModal";
 import { exportDeck } from "@/src/presentation/services/deckTransfer";
 import { ActionMenu, AppText, Button, EmptyState, radius, Screen, ScreenHeader, space, touchTarget, typography } from "@/src/ui";
@@ -136,6 +137,7 @@ function DeckContent() {
           <View style={styles.actions}>
             <Button label="Estudar" icon="play" variant="primary" disabled={!playable.length} accessibilityHint={playable.length ? undefined : "Complete ao menos um flashcard para estudar"} onPress={() => router.push(`/study/${deck.id}` as never)} />
             <Button label="Criar flashcard" icon="add" onPress={() => openCard(null)} />
+            {cards.some(isExamCard) ? <Button label="Simulado" icon="school-outline" variant="ghost" onPress={() => router.push({ pathname: "/study/exam", params: { deckId: deck.id } } as never)} /> : null}
             <Button label="Usar na batalha" icon="people-outline" variant="ghost" onPress={() => router.push({ pathname: "/battle", params: { deckId: deck.id } } as never)} />
             {cards.length ? <Button label="Exportar" icon="download-outline" accessibilityLabel="Exportar deck" variant="ghost" disabled={busy} onPress={() => setExporting(true)} /> : null}
             <Button label="Importar" icon="cloud-upload-outline" accessibilityLabel="Importar flashcards para este deck" variant="ghost" onPress={() => router.push({ pathname: "/decks/import", params: { deckId: deck.id } } as never)} />

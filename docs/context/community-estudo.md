@@ -197,10 +197,15 @@ contraste AA nas seis paletas e no escuro.
   frase, no deck do livro; a definição não passa pelo app e não é inventada. Traduzir não guarda. Fica no estudo da conta, só neste aparelho.
 - **Fase 6 (G) Sincronizar decks, cartões, revisões e vocabulário:** tabelas com RLS por dono, outbox existente, revisões só
   acrescentadas (sem conflito), cartões por revisão (CAS), epoch na troca de conta; Política; migration com autorização.
-- **Fase 7 (M) FSRS:** função pura no domínio, migração do histórico do SM-2, chave para comparar antes de virar padrão.
+- **Fase 7 (M) FSRS.** FEITA em 14/12: FSRS-5 escrito à mão (`dom/study/fsrs.ts`) da descrição pública, com os pesos padrão; nada treinado nem baixado.
+  A memória não é gravada: sai do histórico de revisões, que já existe, e os campos do SM-2 seguem atualizados; trocar e voltar não perde nada. Notas 1 e
+  2 contam como erro nos dois e voltam amanhã. A escolha fica em Hoje, com quantos vencem em 7 e 30 dias em cada um. O padrão continua o SM-2: virar
+  padrão é decisão do dono. Conferido contra as fórmulas, NÃO contra a implementação de referência.
 - **Fase 8 (G) Turmas 2:** tarefas com prazo, perguntas de capítulo, múltipla escolha nos campeonatos; migration e, se mudar o
   que o professor vê, Política seção 12 e Termos item 16 antes.
-- **Fase 9 (M) Simulado e decks prontos de vestibular** (conteúdo escrito por pessoas).
+- **Fase 9 (M) Simulado e decks prontos de vestibular.** Simulado FEITO em 14/12: alternativas e V/F, de um deck ou de todos, até 40, tempo opcional por
+  questão; correção só no fim; um por conta, gravado a cada resposta, o relógio corre com o app fechado. Não grava revisão nem pontos; trazer os não
+  acertados para hoje é um botão. Decks prontos: PENDENTE (conteúdo escrito por pessoas).
 - **Fase 10 (G, opcional) Sugestões por IA no aparelho.**
 - **Fase 11 (M cada) Personagens e conceitos; oclusão de imagem; deck do clube.**
 

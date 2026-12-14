@@ -7,6 +7,7 @@ import { flashcardsForUser } from "@/src/data/local/FlashcardRepository";
 import {
   FLASHCARD_SELF_GRADES,
   FlashcardAnswerResult,
+  FlashcardScheduler,
   FlashcardSnapshot,
   FlashcardStudySession,
   flashcardKind,
@@ -19,6 +20,7 @@ import { flashcardSourceAnchor } from "@/src/domain/study/passageFlashcard";
 import { requestReaderJump } from "@/src/presentation/services/readerJump";
 import { DAILY_LIMIT_OPTIONS, MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, estimateLabel, estimateMinutes, isCurrentSession, reviewReason, todayPlan } from "@/src/domain/study/todayQueue";
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
+import { SchedulerChoice } from "@/src/presentation/components/flashcards/SchedulerChoice";
 import { AppText, Button, Chip, ChipRow, radius, Screen, ScreenHeader, space } from "@/src/ui";
 import { countLabel } from "@/src/presentation/i18n/ptBR";
 import { useLocalDayNow } from "@/src/presentation/hooks/useLocalDayNow";
@@ -101,12 +103,15 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
     void repository.load().then((value) => { if (active) setSnapshot(value); }, () => undefined);
     return () => { active = false; };
   }, [today, session?.id, session?.completed, repository]);
-  const chooseLimit = (limit: number) => {
+  const change = (job: () => Promise<void>, fallback: string) => {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
-    void repository.setDailyLimit(limit).then(() => repository.load()).then(setSnapshot, (e) => setError(failureMessage(e, "Não foi possível salvar o limite."))).finally(() => { locked.current = false; setBusy(false); });
+    setError("");
+    void job().then(() => repository.load()).then(setSnapshot, (e) => setError(failureMessage(e, fallback))).finally(() => { locked.current = false; setBusy(false); });
   };
+  const chooseLimit = (limit: number) => change(() => repository.setDailyLimit(limit), "Não foi possível salvar o limite.");
+  const chooseScheduler = (value: FlashcardScheduler) => change(() => repository.setScheduler(value), "Não foi possível trocar o agendamento. As datas ficaram como estavam.");
   const deckTitle = (id: string) => snapshot?.decks.find((d) => d.id === id)?.title ?? null;
   const context = today && card && snapshot ? [deckTitle(card.deckId), reviewReason(card.id, snapshot.reviews, now)].filter(Boolean).join(" · ") : undefined;
   const correct = session?.answers.filter((a) => a.isCorrect).length ?? 0;
@@ -168,6 +173,7 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
               ))}
             </ChipRow>
           ) : null}
+          {plan && !bookId ? <SchedulerChoice snapshot={snapshot} now={now} busy={busy} onChoose={chooseScheduler} /> : null}
         </View>
       ) : !session ? (
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>

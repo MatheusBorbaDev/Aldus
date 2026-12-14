@@ -197,7 +197,8 @@ export function parseDeckFile(content: string, existing: ReadonlySet<string> = n
       if (kind === "multiple-choice") {
         card.options = Array.from({ length: FLASHCARD_LIMITS.maxOptions }, (_, option) => read(at(`Alternativa ${option + 1}` as "Alternativa 1")));
         while (card.options.length && !card.options[card.options.length - 1]) card.options.pop();
-        const correct = answer.length === 1 ? LETTERS.toLowerCase().indexOf(answer) : -1;
+        // A letra (B) ou o número da coluna (2).
+        const correct = /^[1-5]$/.test(answer) ? Number(answer) - 1 : answer.length === 1 ? LETTERS.toLowerCase().indexOf(answer) : -1;
         if (correct >= 0 && correct < card.options.length) card.correctOption = correct;
       }
     } else {

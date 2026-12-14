@@ -184,6 +184,9 @@ export interface FlashcardReviewEvent {
   durationMs: number;
 }
 
+/** Como a próxima revisão é marcada: SM-2 (padrão) ou FSRS (Estudo 2.0, fase 7). */
+export type FlashcardScheduler = "sm2" | "fsrs";
+
 export interface FlashcardSnapshot {
   version: 1;
   decks: FlashcardDeck[];
@@ -198,6 +201,22 @@ export interface FlashcardSnapshot {
   vocabulary?: VocabularyEntry[];
   /** A pessoa desligou o Vocabulário; ausente = ligado. */
   vocabularyPaused?: true;
+  /** Ausente = SM-2. */
+  scheduler?: "fsrs";
+  /** O simulado em andamento ou o último feito; um por conta (Estudo 2.0, fase 9). */
+  exam?: MockExam;
+}
+
+export interface MockExam {
+  id: string;
+  title: string;
+  /** Cópias congeladas, com as alternativas já embaralhadas. */
+  cards: Flashcard[];
+  /** Alternativa escolhida por flashcard; ausente = em branco. No V/F, 0 = Verdadeiro e 1 = Falso. */
+  answers: Record<string, number>;
+  startedAt: number;
+  deadline: number | null;
+  finishedAt: number | null;
 }
 
 export interface VocabularyEntry {

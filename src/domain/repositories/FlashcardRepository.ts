@@ -5,8 +5,10 @@ import {
   FlashcardResponse,
   FlashcardReviewEvent,
   FlashcardReviewResult,
+  FlashcardScheduler,
   FlashcardSnapshot,
   FlashcardStudySession,
+  MockExam,
 } from "@/src/domain/types/flashcards";
 import type { LookedUpWord } from "@/src/domain/study/vocabulary";
 
@@ -32,6 +34,13 @@ export interface FlashcardRepository {
   /** Fila "Hoje" entre decks (ou só de um livro), retomável no mesmo dia (Estudo 2.0, fase 3). */
   todaySession(options?: { now?: number; restart?: boolean; more?: boolean; bookId?: string }): Promise<FlashcardStudySession>;
   setDailyLimit(limit: number): Promise<void>;
+  /** Simulado: monta, marca, encerra e, se a pessoa pedir, traz os errados para a fila de hoje. Não grava revisão. */
+  startExam(options: { deckId: string | null; count: number; minutes: number }): Promise<MockExam>;
+  answerExam(examId: string, cardId: string, option: number): Promise<MockExam>;
+  finishExam(examId: string): Promise<MockExam>;
+  bringToToday(cardIds: string[]): Promise<number>;
+  /** Troca o agendamento e refaz as datas pelo histórico; voltar devolve as datas de antes. */
+  setScheduler(scheduler: FlashcardScheduler): Promise<void>;
   /** Caderno do livro: "o capítulo em uma frase"; texto vazio apaga. */
   setChapterSentence(bookId: string, chapterKey: string, text: string): Promise<void>;
   /** Vocabulário: guarda a palavra consultada; `false` quando a pessoa o desligou. */
