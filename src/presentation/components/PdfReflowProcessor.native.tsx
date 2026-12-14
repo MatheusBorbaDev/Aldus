@@ -12,6 +12,7 @@ import { PdfReflowProgress, PdfReflowProcessorProps, reflowProgressLabel } from 
 import { createReflowOperation } from "./reflowOperation";
 import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
 import { createPasswordGate, PdfPasswordRequest, pdfPasswords } from "@/src/presentation/services/pdfPasswords";
+import { PDFJS_SCRIPTS, PDFJS_START_WORKER } from "./pdfjsAndroid";
 import { createPdfTransfer, openPdfSource, PdfChunkSource, PDF_RECEIVER_SOURCE } from "./pdfWebViewTransfer";
 import { reflowDiagnostic } from "@/src/utils/reflowDiagnostics";
 import { newLibraryId } from "@/src/domain/entities/libraryId";
@@ -322,7 +323,7 @@ async function ensureLocalOcrUri(uri: string, base64: string | null, operationId
 export function getProcessorHtml(): string {
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script></head><body>
+${PDFJS_SCRIPTS}</head><body>
 <script>
 (function(){
   var operationId=0,cancelled=false,loadingTask=null,phase="opening",currentPage=0;
@@ -428,7 +429,7 @@ ${PDF_RECEIVER_SOURCE}
     operationId=id;cancelled=false;
     try{
       if(!window.pdfjsLib)throw new Error("PDF.js não foi carregado.");
-      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      ${PDFJS_START_WORKER}
       loadingTask=pdfjsLib.getDocument({data:takePdf(),isEvalSupported:false,cMapUrl:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",cMapPacked:true});
       loadingTask.onPassword=function(answer,reason){window.answerPassword=answer;post({type:"password",incorrect:reason===2});};
       var pdf=await loadingTask.promise,fonts={};check();

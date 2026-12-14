@@ -57,12 +57,12 @@ function load(file) {
   // Run actual Native bridge HTML in a controlled JS engine, including cancellation
   // between getPage and text, errors outside the Promise chain, cleanup and IDs.
   const {getProcessorHtml}=load('src/presentation/components/PdfReflowProcessor.native.tsx');
-  const script=getProcessorHtml().match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+  const script=getProcessorHtml().match(/<body>\s*<script>\s*([\s\S]*?)<\/script>/)[1];
   let releasePage,reachedPage,destroyed=0,cleaned=0, messages=[],listeners={};
   const gate=new Promise(r=>releasePage=r);
   const pageRequested=new Promise(r=>reachedPage=r);
   const page={getTextContent:async()=>({items:[]}),getOperatorList:async()=>({fnArray:[],argsArray:[]}),getViewport:()=>({width:500,height:700}),cleanup:()=>cleaned++};
-  const context={window:{ReactNativeWebView:{postMessage:x=>messages.push(JSON.parse(x))},atob:()=>'',addEventListener:(key,fn)=>listeners[key]=fn},pdfjsLib:{GlobalWorkerOptions:{},OPS:{},getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:()=>{reachedPage();return gate;}}),destroy:async()=>{destroyed++;}})},Uint8Array,Promise,JSON,Error};
+  const context={window:{ReactNativeWebView:{postMessage:x=>messages.push(JSON.parse(x))},atob:()=>'',addEventListener:(key,fn)=>listeners[key]=fn},pdfjsLib:{GlobalWorkerOptions:{workerSrc:'x'},OPS:{},getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:()=>{reachedPage();return gate;}}),destroy:async()=>{destroyed++;}})},Uint8Array,Promise,JSON,Error};
   vm.runInNewContext(script,context);
   context.window.pdfjsLib=context.pdfjsLib;const deliver=()=>context.window.receivePdf(1,0,0,'');deliver();const extraction=context.window.processPdf(7);await pageRequested;const beforeCancel=messages.length;context.window.cancelPdf();releasePage(page);await extraction;
   assert.equal(messages.length,beforeCancel);assert.ok(destroyed>0);assert.equal(cleaned,1);

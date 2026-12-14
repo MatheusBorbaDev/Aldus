@@ -155,11 +155,16 @@ for (const file of ['src/presentation/components/PdfPageViewer.native.tsx', 'src
   const source = fs.readFileSync(file, 'utf8');
   const calls = source.match(/getDocument\(\{[\s\S]{0,800}?\}\)/g) ?? [];
   assert.ok(calls.length >= 1 && calls.every(call => /isEvalSupported:\s*false/.test(call)), file + ': pdf.js 3.x precisa de isEvalSupported:false (CVE-2024-4367)');
-  const tag = source.match(/<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/pdf\.js\/3\.11\.174\/pdf\.min\.js"[^>]*>/)?.[0] ?? '';
-  assert.match(tag, /integrity="sha512-[A-Za-z0-9+/=]{80,}"/, file + ': script do CDN com integridade'); assert.match(tag, /crossorigin="anonymous"/);
+  assert.ok(!/<script[^>]+src=/.test(source), file + ': nenhum script vem de fora'); assert.ok(source.includes('${PDFJS_SCRIPTS}'), file);
 }
+// O pdf.js do APK é, byte a byte, o arquivo publicado (SHA-512 do cdnjs); o site não o carrega.
+{ const { FILES, target } = require('./generate-pdfjs-android.cjs'), generated = fs.readFileSync(target, 'utf8');
+  for (const [file, [name, sha512]] of Object.entries(FILES)) { const text = JSON.parse(generated.match(new RegExp(`^export const ${name}: string = (".*");\r?$`, 'm'))[1]);
+    assert.equal(require('node:crypto').createHash('sha512').update(text).digest('base64'), sha512, file); assert.ok(!/<\/script|<!--/i.test(text), file + ': cabe dentro de um <script>'); }
+  const users = fs.readdirSync('src/presentation/components').filter(file => file.endsWith('x') && /from "\.\/pdfjsAndroid"/.test(fs.readFileSync('src/presentation/components/' + file, 'utf8')));
+  assert.deepEqual(users.sort(), ['PdfPageViewer.native.tsx', 'PdfReflowProcessor.native.tsx']); }
 // Leitor antigo (RenderHTML): mesmo filtro e links sem efeito.
 { const renderer = fs.readFileSync('src/presentation/components/ChapterRenderer.tsx', 'utf8');
   for (const expected of ['source={{ html: sanitizeBookHtml(chapter.html) }}', 'renderersProps={bookLinks}', 'a: { onPress: () => undefined }'])
     assert.ok(renderer.includes(expected), 'ChapterRenderer: ' + expected); }
-console.log(`PASS book HTML security: ${Object.keys(attacks).length} ataques neutralizados e filtro idempotente, conteúdo legítimo preservado, CSP com nonce e um único script, links externos presos, WebViews sem navegação nem acesso a arquivos, pdf.js sem eval e com integridade. Sem WebView Android.`);
+console.log(`PASS book HTML security: ${Object.keys(attacks).length} ataques neutralizados e filtro idempotente, conteúdo legítimo preservado, CSP com nonce e um único script, links externos presos, WebViews sem navegação nem acesso a arquivos, pdf.js sem eval e idêntico ao publicado. Sem WebView Android.`);

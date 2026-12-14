@@ -62,7 +62,7 @@ const FEATURES = [
   { id: 'reader-page-turn', pedido: '16/11: animação de virar página (Folhear) e Sem animação', markers: ['Virar página', 'Folhear', 'Sem animação', 'updateMotion', 'prefers-reduced-motion: reduce'] },
   { id: 'reader-epub-scroll', pedido: '16/11: rolagem contínua (EPUB e Leitura Livre)', markers: ['updateFlow', 'reader-scroll', 'longPress'] },
   { id: 'pdf-password', pedido: '14/12: pedir a senha de PDF protegido, sem guardar nem enviar', markers: ['Este PDF tem senha', 'Senha incorreta. Confira e tente de novo.'] },
-  { id: 'android-pdf-transfer', pedido: '14/12: PDF grande no Android sem travar (M13) e aviso honesto sem internet (M36)', markers: [], androidMarkers: ['ainda precisa da internet para abrir PDFs', 'receivePdf'] },
+  { id: 'android-pdf-transfer', pedido: '14/12: PDF grande no Android sem travar (M13) e PDF no Android sem internet, com o pdf.js dentro do APK (M36)', markers: [], androidMarkers: ['atualize o Android System WebView', 'pdfjs-worker', 'receivePdf'] },
   { id: 'reader-pdf-scroll', pedido: '16/11: rolagem contínua (PDF Original, fatia 1)', markers: ['Passar página', 'Rolar para baixo', 'Virar páginas', 'createPdfScroller'] },
   { id: 'reader-panel', pedido: 'Redesenho 10/11: painel de ajustes reorganizado', markers: ['Ajustes de leitura', 'Mais ajustes: '] },
   { id: 'reader-theme-auto', pedido: 'Onda A3: tema automático', markers: ['Tema automático: seguir claro e escuro do app'] },

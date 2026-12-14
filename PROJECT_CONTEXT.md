@@ -93,7 +93,8 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Cartão de foco / marcos de leitura | `comp/reader/FocusCardModal.tsx`, `comp/reader/ReadingMilestonesModal.tsx` | `dom/reader/focusCard.ts`, `dom/reader/readingMilestones.ts`, `data/local/ReadingMilestoneStore.ts` | focus-card, reading-milestones |
 | Tempo por página e para terminar (rodapé) | `dom/reader/readingPace.ts` | `src/presentation/hooks/useChapterTimeLeft.ts`, `comp/BottomFooter.tsx` | reading-pace |
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
-| Mensagens de PDF com senha, danificado ou sem internet no Android (03/12, PDF WEB 04; 14/12, M36) | `dom/reader/pdfFailure.ts` | usado por `PdfPageViewer.{web,native}.tsx`, `PdfReflowProcessor.web.tsx` e `ReaderScreen.tsx` (volta ao Original) | pdf-failure |
+| pdf.js do Android dentro do APK (14/12, M36) | `components/pdfjsAndroid.ts`, importado só pelos dois `.native` de PDF | `components/pdfjsAndroid.generated.ts`, gerado por `scripts/generate-pdfjs-android.cjs` (confere o SHA-512) | book-html-security, `test-pdf-native-viewer-browser` |
+| Mensagens de PDF com senha, danificado ou leitor que não carrega no Android (03/12, PDF WEB 04; 14/12, M36) | `dom/reader/pdfFailure.ts` | usado por `PdfPageViewer.{web,native}.tsx`, `PdfReflowProcessor.web.tsx` e `ReaderScreen.tsx` (volta ao Original) | pdf-failure |
 | Senha de PDF protegido (14/12): pergunta no Original e na Leitura Livre, só na memória | `services/pdfPasswords.ts` (portão; esquece ao trocar de conta), `components/PdfPasswordPrompt.tsx` | `task.onPassword` nos quatro componentes de PDF; o Android responde por `window.answerPassword`. O texto extraído pela Leitura Livre fica no cache do aparelho, como nos outros PDFs; capa e OCR de PDF protegido não existem | pdf-failure, `test:reader:pdf:web`, `test:reader:pdf:native-html` |
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`); chegar ao fim ou reabrir já no fim grava “Concluído” (`finishedBookRecord`, `UpdateReadingProgressUseCase`, `OpenBookUseCase`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
@@ -209,8 +210,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
   (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios
-  corrigidos no código em 08 e 09/12, um commit cada (no site desde 09/12, `1f07d16`; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), inclusive o M13 (14/12, sem push). M36 PARCIAL: o
-  aviso é honesto e tem nova tentativa, mas o pdf.js do Android ainda vem do cdnjs; trazê-lo para o APK exige baixar a versão 3.11.174 (pedir ao dono).
+  corrigidos no código em 08 e 09/12, um commit cada (no site desde 09/12, `1f07d16`; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), inclusive o M13 e o M36
+  (14/12: o pdf.js 3.11.174 vai dentro do APK e o PDF abre sem internet; vale a partir do APK 26).
   A fase do PDF no Android termina com teste no Redmi (decisão do dono).
   Baixos: os 47 corrigidos no código em 10/12, um commit cada (NÃO TESTADOS no aparelho). Os do Estudo (B2, B15, B38, B39, B41) estão no
   site desde 10/12 (`164a9e7`); os outros 42 desde 10/12 (`8042be0`). Falta: testar no aparelho (APK 25 no Drive).
@@ -350,6 +351,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — PDF no Android sem internet (M36): o pdf.js 3.11.174 vai dentro do APK, conferido pelo SHA-512 publicado. No Chromium, com a versão real: abrir,
+  girar, rolar, senha e Leitura Livre sem pedido à internet. Vale a partir do APK 26; NÃO TESTADO no aparelho.
 - **14/12** — Publicado `f8d6374` (32 commits) com autorização do dono. Migrations de editar clube e de denunciar arquivo aplicadas pelo conector e
   conferidas por hash e permissões; os dois botões foram ligados. NÃO TESTADO: contas reais e celular.
 - **14/12** — Testes de navegador fora do `verify:publish` repetidos um a um: 5 estavam desatualizados (exportação, ajustes do leitor, leitor no PC,
@@ -358,5 +361,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   frases passa a ter o botão. Testes de regra, carga e tela. NÃO TESTADO: Android. Sem push.
 - **14/12** — Escolas: o aluno denuncia um arquivo enviado à turma, e o Admin oculta ou restaura na fila que já existe. Migration `20261214190000` escrita e testada em
   PostgreSQL local, NÃO APLICADA; botão desligado. Telas e fila testadas com dados fictícios; 300 px visto no Chromium. NÃO TESTADO: contas reais e celular.
-- **14/12** — Comunidade: editar o clube (livro, nome, combinado e trechos; os que existem não saem). Migration `20261214180000` escrita e testada em
-  Postgres local, NÃO APLICADA; botão desligado até lá. Visto no Chromium a 320, 390 e 1280 px. Sem push; Android NÃO TESTADO.

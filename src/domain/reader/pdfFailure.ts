@@ -9,7 +9,7 @@ export function pdfFailureKind(failure: unknown): PdfFailureKind {
   const value = failure as { name?: unknown; message?: unknown } | null;
   const name = typeof value?.name === "string" ? value.name : "";
   const message = typeof value?.message === "string" ? value.message : typeof failure === "string" ? failure : "";
-  // Android (M36): o pdf.js ainda vem da internet; sem ele, o problema não é o arquivo nem o aparelho.
+  // Android (M36): o pdf.js vai no APK desde 14/12/2026; se ele não roda, o que falta é atualizar o WebView do Android.
   if (name === "PdfEngineMissing") return "engine";
   if (name === "PasswordException" || /\bpassword\b/i.test(message)) return "password";
   if (name === "InvalidPDFException" || /invalid pdf|pdf structure|bad xref|xref|corrupt|damaged/i.test(message)) return "damaged";
@@ -21,7 +21,7 @@ export const PDF_FAILURE_MESSAGES: Record<Exclude<PdfFailureKind, "other">, stri
   password: "Este PDF tem senha. Abra o livro no PDF Original e digite a senha.",
   damaged: "Este PDF está danificado ou incompleto. Baixe ou exporte o arquivo de novo e importe outra vez.",
   missing: "O arquivo deste PDF não foi encontrado. Importe o livro de novo.",
-  engine: "Não foi possível baixar o leitor de PDF. No Android, o Aldus ainda precisa da internet para abrir PDFs: confira a conexão e tente de novo.",
+  engine: "O leitor de PDF não carregou. Tente de novo. Se continuar, atualize o Android System WebView na Play Store.",
 };
 
 /** Frase para mostrar. Mensagens do próprio Aldus (já em português) passam; o resto vira a frase genérica, nunca o inglês do pdf.js. */

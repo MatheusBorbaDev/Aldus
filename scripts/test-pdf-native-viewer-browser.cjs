@@ -1,6 +1,6 @@
 // Visualizador e processador de PDF do Android (componentes e HTML reais) no Chromium, com a WebView trocada por um iframe e a ponte
-// (injectJavaScript/postMessage) controlada aqui. O pdf.js 3.11.174 do cdnjs não existe neste PC: as respostas do cdnjs são atendidas com a
-// compilação legada instalada (6.3.289), por isso a integridade do <script> sai do HTML só neste teste. Não é prova de aparelho.
+// (injectJavaScript/postMessage) controlada aqui. O pdf.js é o mesmo 3.11.174 que vai no APK, e a
+// página não tem internet: qualquer pedido para fora reprova. Não é prova de aparelho.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http'), cp = require('node:child_process'), assert = require('node:assert/strict');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const CHUNK = 3 * 256 * 1024;
@@ -35,7 +35,7 @@ async function styledPdf() {
     'react-native-webview': `import React from'react';export const WebView=React.forwardRef(function WebView({source,onLoadEnd,onMessage,onRenderProcessGone},ref){
       const frame=React.useRef(null),message=React.useRef(onMessage),load=React.useRef(onLoadEnd);message.current=onMessage;load.current=onLoadEnd;window.fixture.gone=onRenderProcessGone;
       React.useImperativeHandle(ref,()=>({injectJavaScript:code=>{window.fixture.injected.push(code.length);try{frame.current?.contentWindow?.eval(code)}catch(e){window.fixture.errors.push(String(e))}}}),[]);
-      const html=React.useMemo(()=>source.html.replace(/ integrity="[^"]+" crossorigin="anonymous"/,'').replace('<head>','<head><script>window.ReactNativeWebView={postMessage:t=>parent.postMessage({bridge:t},"*")}<\\/script>'),[source]);
+      const html=React.useMemo(()=>(window.fixture.broken==='script'?source.html.replace(/<script>[^]*?<\\/script>/,''):window.fixture.broken==='worker'?source.html.replace(/(id="pdfjs-worker">)[^]*?(<\\/script>)/,'$1throw Error("quebrado de proposito")$2'):source.html).replace('<head>','<head><script>window.ReactNativeWebView={postMessage:t=>parent.postMessage({bridge:t},"*")}<\\/script>'),[source]);
       React.useEffect(()=>{const on=e=>{if(e.source===frame.current?.contentWindow&&e.data?.bridge){const m=JSON.parse(e.data.bridge);if(m.type==='rendered')window.fixture.rendered.push(m.pageNumber);message.current({nativeEvent:{data:e.data.bridge}})}};addEventListener('message',on);return()=>removeEventListener('message',on)},[]);
       return <iframe ref={frame} srcDoc={html} onLoad={()=>load.current?.()} style={{border:0,width:'100%',height:'100%'}}/>})`,
     'expo-file-system/legacy': `const bytes=async uri=>new Uint8Array(await(await fetch('/file/'+uri.split('/').pop())).arrayBuffer());
@@ -58,13 +58,9 @@ async function styledPdf() {
         :<PdfPageViewer key={s.generation} {...s} onTotalPages={n=>{window.fixture.totals.push(n);if(window.fixture.restore){const p=window.fixture.restore;window.fixture.restore=0;set(v=>({...v,pageNumber:p}))}}} onScrollPage={p=>window.fixture.scrolls.push(p)} onTap={()=>window.fixture.taps++} onReloadPrompt={v=>window.fixture.prompts.push(v)}/>}</div>}
     window.fixture.restore=3;createRoot(document.getElementById('root')).render(<App/>);`;
   await esbuild.build({ stdin: { contents: entry, resolveDir: process.cwd(), sourcefile: 'pdf-native-fixture.jsx', loader: 'jsx' }, outfile: path.join(out, 'fixture.js'), bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', plugins: [plugin], alias: { 'react-native': 'react-native-web', '@': process.cwd() }, define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false' }, banner: { js: 'var process={env:{NODE_ENV:"production"}};' } });
-  const legacy = path.resolve('node_modules/pdfjs-dist/legacy/build');
-  await esbuild.build({ entryPoints: [path.join(legacy, 'pdf.mjs')], outfile: path.join(out, 'pdf.min.js'), bundle: true, platform: 'browser', format: 'iife', globalName: 'pdfjsLib', logLevel: 'error', define: { 'import.meta.url': '"https://cdnjs.cloudflare.com/x/pdf.js"' }, footer: { js: 'window.pdfjsLib=pdfjsLib;' } });
-  await esbuild.build({ entryPoints: [path.join(legacy, 'pdf.worker.mjs')], outfile: path.join(out, 'pdf.worker.min.js'), bundle: true, platform: 'browser', format: 'iife', logLevel: 'error', define: { 'import.meta.url': '"https://cdnjs.cloudflare.com/x/pdf.worker.js"' } });
-
   const { encryptedPdf } = require('./pdf-encrypted-fixture.cjs');
   const files = { 'senha.pdf': encryptedPdf('segredo "1"', { pages: 3, lines: 20 }), 'a.pdf': await makePdf(), 'estilos.pdf': await styledPdf(), 'ruim.pdf': Buffer.from('%PDF-1.4\nisto nao e um pdf\n%%EOF') };
-  const cdn = { script: true, worker: true }, errors = [], outside = [];
+  const errors = [], outside = [];
   const server = http.createServer((req, res) => {
     if (req.url === '/fixture.js') { res.setHeader('Content-Type', 'text/javascript'); fs.createReadStream(path.join(out, 'fixture.js')).pipe(res); return; }
     if (req.url.startsWith('/file/')) { const body = files[req.url.slice(6)]; if (!body) { res.writeHead(404); res.end(); } else res.end(body); return; }
@@ -86,9 +82,7 @@ async function styledPdf() {
       if (m.method !== 'Fetch.requestPaused') return;
       const { requestId, request } = m.params, url = new URL(request.url), file = url.pathname.split('/').pop();
       if (url.hostname === '127.0.0.1' || url.protocol === 'blob:' || url.protocol === 'data:') return void command('Fetch.continueRequest', { requestId }).catch(() => { });
-      if (url.hostname === 'cdnjs.cloudflare.com' && url.pathname.includes('/3.11.174/') && ((file === 'pdf.min.js' && cdn.script) || (file === 'pdf.worker.min.js' && cdn.worker)))
-        return void command('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Cache-Control', value: 'no-store' }], body: fs.readFileSync(path.join(out, file)).toString('base64') }).catch(() => { });
-      if (url.hostname !== 'cdnjs.cloudflare.com') outside.push(url.hostname);
+      outside.push(url.href);
       command('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' }).catch(() => { });
     };
     const evaluate = async expression => { const r = await command('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); assert(!r.exceptionDetails, r.exceptionDetails?.exception?.description); return r.result.value; };
@@ -127,11 +121,11 @@ async function styledPdf() {
     assert.deepEqual(await evaluate('window.fixture.rendered'), [3]); assert.ok((await slot()).top < 4); const reopened = await reads(); assert.equal(reopened, before + 3);
     await configure({ flow: 'paged', zoom: 1 }); await until(`${canvas}.style.display==='block' && ${canvas}.toDataURL()===${JSON.stringify(third)}`, 'volta às páginas'); assert.equal(await reads(), reopened);
 
-    // M36: sem o pdf.js, o aviso fala da internet, não do PDF nem do aparelho; "Tentar de novo" abre na página em que a pessoa estava.
-    const offline = "document.body.innerText.includes('ainda precisa da internet para abrir PDFs')", retry = "[...document.querySelectorAll('[role=button]')].find(b=>b.innerText.trim()==='Tentar de novo')";
+    // M36: até aqui nada veio da internet. Se o pdf.js não roda, o aviso fala do WebView, não do PDF; "Tentar de novo" abre na página em que a pessoa estava.
+    const offline = "document.body.innerText.includes('atualize o Android System WebView')", retry = "[...document.querySelectorAll('[role=button]')].find(b=>b.innerText.trim()==='Tentar de novo')";
     for (const broken of ['script', 'worker']) {
-      cdn[broken] = false; const totals = await evaluate('window.fixture.totals.length');
-      await configure({ generation: await evaluate('window.fixture.state.generation') + 1 }); await until(offline, 'aviso sem internet: ' + broken);
+      await evaluate(`window.fixture.broken='${broken}'`); const totals = await evaluate('window.fixture.totals.length');
+      await configure({ generation: await evaluate('window.fixture.state.generation') + 1 }); await until(offline, 'aviso do leitor: ' + broken);
       assert.equal(await evaluate("/dispositivo|danificado/.test(document.body.innerText)"), false);
       assert.equal(await evaluate('window.fixture.prompts.at(-1)'), true, 'as zonas de toque saem de cima do botão');
       if (broken === 'script') {
@@ -139,10 +133,10 @@ async function styledPdf() {
         await command('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true }); await wait(150);
         const box = await evaluate(`(()=>{const r=${retry}.getBoundingClientRect();return{left:r.left,right:r.right,height:r.height,scroll:document.documentElement.scrollWidth}})()`);
         assert.ok(box.left >= 0 && box.right <= 320 && box.height >= 44 && box.scroll <= 320, JSON.stringify(box));
-        fs.writeFileSync(path.join(out, 'offline-320.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+        fs.writeFileSync(path.join(out, 'leitor-320.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
         await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
       }
-      cdn[broken] = true; await evaluate(retry + '.click()'); await until(drawn, 'tentar de novo abre'); await wait(300); assert.equal(await picture(), third);
+      await evaluate('window.fixture.broken=null'); await evaluate(retry + '.click()'); await until(drawn, 'tentar de novo abre'); await wait(300); assert.equal(await picture(), third);
       assert.equal(await evaluate('window.fixture.totals.length'), totals + 1); assert.equal(await evaluate('window.fixture.prompts.at(-1)'), false);
     }
     // O Android encerra o processo da WebView: aviso com saída; reabrir não volta à página da abertura.
@@ -153,7 +147,7 @@ async function styledPdf() {
     await configure({ uri: 'file:///books/ruim.pdf' }); await until("document.body.innerText.includes('Este PDF está danificado ou incompleto.')", 'danificado');
     await configure({ uri: 'file:///books/nada.pdf' }); await until("document.body.innerText.includes('O arquivo deste PDF não foi encontrado.')", 'arquivo ausente');
 
-    // Leitura Livre: a mesma entrega em pedaços chega ao fim, e sem internet o motivo é dito.
+    // Leitura Livre: a mesma entrega em pedaços chega ao fim, e o leitor que não carrega é dito.
     await evaluate('window.fixture.reads.length=0'); await configure({ uri: 'file:///books/a.pdf', reflow: true });
     await until('window.fixture.done||window.fixture.failed!==null', 'Leitura Livre'); assert.equal(await evaluate('window.fixture.failed'), null);
     const done = await evaluate('window.fixture.done'); assert.ok(done.characters > 4000, JSON.stringify(done)); assert.equal(await evaluate('window.fixture.reads.length'), 3);
@@ -180,9 +174,9 @@ async function styledPdf() {
     await evaluate('window.fixture.done=null;window.fixture.failed=null'); await configure({ reflow: true }); await until('window.fixture.done||window.fixture.failed!==null||' + form, 'Leitura Livre do protegido');
     assert.equal(await evaluate('window.fixture.failed'), null); assert.ok((await evaluate('window.fixture.done')).characters > 2000);
     await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    cdn.script = false; await evaluate('window.fixture.done=null'); await configure({ generation: 99 }); await until('window.fixture.failed!==null', 'Leitura Livre sem internet');
-    assert.match(await evaluate('window.fixture.failed'), /ainda precisa da internet para abrir PDFs/);
-    assert.deepEqual(outside, []); assert.deepEqual(await evaluate('window.fixture.errors'), []); assert.deepEqual(errors, []);
-    console.log('PASS Android PDF viewer in Chromium: file sent in 3 confirmed chunks, no whole-file read (M13), saved page shown first, rotation back to 0, halves and scroll zoom without reloading, offline reason with retry at the same page (M36), killed WebView, damaged and missing file; Reflow through the same transfer; password-protected PDF asks, refuses and opens without a new read, and the Reflow does not ask again. WebView/filesystem are stand-ins and pdf.js is 6.3.289, not 3.11.174: no device proof.');
+    await evaluate("window.fixture.broken='script';window.fixture.done=null"); await configure({ generation: 99 }); await until('window.fixture.failed!==null', 'Leitura Livre sem o leitor');
+    assert.match(await evaluate('window.fixture.failed'), /atualize o Android System WebView/);
+    assert.deepEqual(outside, []); assert.deepEqual(await evaluate('window.fixture.errors'), []); assert.deepEqual(errors.filter(text => !text.includes('quebrado de proposito')), []);
+    console.log('PASS Android PDF viewer in Chromium: file sent in 3 confirmed chunks, no whole-file read (M13), saved page shown first, rotation back to 0, halves and scroll zoom without reloading, no request to the internet at all and, when pdf.js does not run, a plain reason with retry at the same page (M36), killed WebView, damaged and missing file; Reflow through the same transfer; password-protected PDF asks, refuses and opens without a new read, and the Reflow does not ask again. pdf.js is the 3.11.174 of the APK; WebView/filesystem are stand-ins: no device proof.');
   } finally { ws?.close(); chrome.kill(); server.closeAllConnections(); await new Promise(r => server.close(r)); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

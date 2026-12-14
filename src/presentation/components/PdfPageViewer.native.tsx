@@ -8,6 +8,7 @@ import { PDF_WORD_SOURCE } from "@/src/domain/reader/pdfWord";
 import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
 import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
+import { PDFJS_SCRIPTS, PDFJS_START_WORKER } from "./pdfjsAndroid";
 import { createPdfTransfer, openPdfSource, PdfChunkSource, PDF_RECEIVER_SOURCE } from "./pdfWebViewTransfer";
 
 export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, onReloadPrompt }: PdfPageViewerProps) {
@@ -237,7 +238,7 @@ export function getPdfViewerHtml(): string {
       border-radius: 2px;
     }
   </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
+  ${PDFJS_SCRIPTS}
 </head>
 <body>
   <div id="container">
@@ -372,7 +373,7 @@ ${PDF_WORD_SOURCE}
     window.openPdf = function () {
       try {
         if (!window.pdfjsLib) throw new Error("PDF.js não foi carregado.");
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        ${PDFJS_START_WORKER}
         var task = pdfjsLib.getDocument({
           data: takePdf(),
           // pdf.js 3.x: sem isto um PDF hostil executa código pela fonte (CVE-2024-4367).

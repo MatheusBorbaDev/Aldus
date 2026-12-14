@@ -94,7 +94,7 @@ export function createPdfTransfer(inject: (script: string) => void) {
 
 /**
  * Lado da WebView, em fonte literal: `receivePdf` guarda os pedaços e confirma cada um com `post`; `takePdf` entrega o arquivo completo
- * uma vez e o solta da memória. `pdfEngineError` diz se a falha é o pdf.js que não chegou (M36): sem internet, o culpado não é o PDF nem
+ * uma vez e o solta da memória. `pdfEngineError` diz se a falha é o pdf.js que não roda (M36): o culpado não é o PDF nem
  * o aparelho.
  */
 export const PDF_RECEIVER_SOURCE = `

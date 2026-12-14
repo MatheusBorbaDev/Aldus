@@ -1,4 +1,4 @@
-// M13 e M36 (auditoria 08/12/2026): o PDF vai do aparelho para a WebView em pedaços confirmados, e a falta do pdf.js (sem internet) é dita
+// M13 e M36 (auditoria 08/12/2026): o PDF vai do aparelho para a WebView em pedaços confirmados, e o pdf.js que não roda é dito
 // como tal. Roda os dois lados reais: o envio (app) e a fonte literal da WebView, ligados por uma ponte controlada.
 const assert = require('node:assert/strict'), crypto = require('node:crypto'), fs = require('node:fs'), vm = require('node:vm');
 // Uma espera que nunca acaba encerraria o Node com sucesso: só vale PASS quem chega ao fim.
@@ -52,17 +52,17 @@ process.exitCode = 1;
   exists = false; const missing = await openPdfSource('file:///a.pdf', signal).catch(e => e); exists = true; bytes = Buffer.alloc(0);
   await assert.rejects(openPdfSource('file:///a.pdf', signal), /vazio/);
 
-  // M36: só o pdf.js que não chegou vira aviso de internet; nome e frase próprios.
+  // M36: só o pdf.js que não roda vira aviso do leitor; nome e frase próprios.
   const { pdfFailureMessage, PDF_FAILURE_MESSAGES } = load('src/domain/reader/pdfFailure.ts'), { web } = bridge();
   assert.equal(pdfFailureMessage(missing, 'x'), PDF_FAILURE_MESSAGES.missing);
   assert.equal(web.window.kind(new Error('Setting up fake worker failed: "Cannot load script at: https://x"')), 'PdfEngineMissing');
   assert.equal(web.window.kind({ name: 'InvalidPDFException', message: 'Invalid PDF structure.' }), 'InvalidPDFException');
   web.window.pdfjsLib = undefined; assert.equal(web.window.kind(new Error('x')), 'PdfEngineMissing');
   const offline = pdfFailureMessage({ name: 'PdfEngineMissing', message: 'x' }, 'y');
-  assert.match(offline, /precisa da internet/); assert.match(offline, /tente de novo/); assert.doesNotMatch(offline, /dispositivo|aparelho/);
+  assert.match(offline, /Android System WebView/); assert.match(offline, /Tente de novo/); assert.doesNotMatch(offline, /internet|dispositivo|aparelho/);
 
   const viewer = fs.readFileSync('src/presentation/components/PdfPageViewer.native.tsx', 'utf8');
   assert.doesNotMatch(viewer, /pdf-lib|readAsStringAsync|atob\(/, 'o visualizador não decodifica o PDF no JS do app'); assert.match(viewer, /onRenderProcessGone=/);
-  console.log('PASS PDF to WebView transfer: sizes around the chunk limit arrive identical, one confirmed chunk at a time, cancel/late/duplicate sends, shrunken, missing and empty files, offline reason. Controlled bridge, not a device.');
+  console.log('PASS PDF to WebView transfer: sizes around the chunk limit arrive identical, one confirmed chunk at a time, cancel/late/duplicate sends, shrunken, missing and empty files, reason when pdf.js does not run. Controlled bridge, not a device.');
   process.exitCode = 0;
 })().catch(error => { console.error(error); process.exitCode = 1; });

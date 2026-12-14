@@ -6,7 +6,7 @@ const resolve = Module._resolveFilename; Module._resolveFilename = function (nam
 const load = Module._load, inert = new Proxy(function () {}, { get: (_, key) => (key === '__esModule' ? false : key === 'create' ? value => value : inert), apply: () => inert });
 Module._load = function (name, ...rest) { return /^(?:react|react-native|react-native-webview|react\/jsx-runtime|expo.*|@expo.*)$|pdfOcr/.test(name) ? inert : load.call(this, name, ...rest); };
 const native = require('../src/presentation/components/PdfReflowProcessor.native.tsx'), I = require('../src/presentation/components/pdfReflowImages.ts');
-const script = native.getProcessorHtml().match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const script = native.getProcessorHtml().match(/<body>\s*<script>\s*([\s\S]*?)<\/script>/)[1];
 const OPS = { save: 1, restore: 2, transform: 3, paintImageXObject: 4 }, KINDS = { GRAYSCALE_1BPP: 1, RGB_24BPP: 2, RGBA_32BPP: 3 };
 
 /** Roda o script da WebView num "livro" de páginas prontas e devolve o que ele mandou para o app. */
@@ -14,7 +14,7 @@ async function run(pages, { fonts = {}, images = {} } = {}) {
   const messages = [], drawn = [], asked = [];
   const reply = (list, log) => (id, callback) => { log?.push(id); if (id in list) setTimeout(() => callback(list[id]), 3); else throw Error('não existe'); return null; };
   const document = { createElement: () => { const canvas = { width: 0, height: 0, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: image => { canvas.pixels = [...image.data]; }, fillRect() {}, drawImage: picture => drawn.push(picture.name ?? picture.pixels) }), toDataURL: () => 'data:image/jpeg;base64,AAAA' }; return canvas; } };
-  const pdfjsLib = { GlobalWorkerOptions: {}, OPS, ImageKind: KINDS, getDocument: () => ({ destroy: async () => {}, promise: Promise.resolve({ numPages: pages.length, getPage: async n => ({
+  const pdfjsLib = { GlobalWorkerOptions:{workerSrc:'x'}, OPS, ImageKind: KINDS, getDocument: () => ({ destroy: async () => {}, promise: Promise.resolve({ numPages: pages.length, getPage: async n => ({
     getTextContent: async () => ({ items: pages[n - 1].items }), getOperatorList: async () => pages[n - 1].operators ?? { fnArray: [], argsArray: [] }, getViewport: () => ({ width: 500, height: 700 }), cleanup() {},
     objs: { get: reply(images) }, commonObjs: { get: reply(fonts, asked) },
   }) }) }) };
