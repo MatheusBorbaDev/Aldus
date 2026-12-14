@@ -40,9 +40,11 @@ async function epub(kind,image=png){
   const texts=()=>view.root.findAllByType('Text').map(t=>t.children.join(''));
   await act(async()=>view.root.findByProps({testID:'book-cover'}).props.onLayout({nativeEvent:{layout:{width:200,height:300}}}));
   assert.deepEqual(texts(),['PDF','Título longo '.repeat(20).trim()],'compact: format label and title only');
+  assert.ok(view.root.findAllByType('Text').every(t=>t.props.allowFontScaling===false),'texto da capa não segue a ampliação do sistema');
   await render({identity:'full',source:null,format:'epub',title:'Dom Casmurro',author:'Machado de Assis'});
   await act(async()=>view.root.findByProps({testID:'book-cover'}).props.onLayout({nativeEvent:{layout:{width:400,height:600}}}));
   assert.deepEqual(texts(),['EPUB','Dom Casmurro','MACHADO DE ASSIS','ALDUS'],'full cover: label, title, author, mark');
+  assert.ok(view.root.findAllByType('Text').every(t=>t.props.allowFontScaling===false),'texto da capa não segue a ampliação do sistema');
  }finally{if(view)await act(async()=>view.unmount());}
  console.log('PASS covers: EPUB 3/2/guide, absent/broken/bounded/cancelled; chapters unchanged; deterministic editorial; failure/thumbnail/tiny/reset/list/Drive. No remote book downloads.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

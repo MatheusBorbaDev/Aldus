@@ -130,7 +130,7 @@ export function ProfileIdentity({ profile }: { profile: Pick<LiteraryProfile, "d
   const { palette } = useAppTheme(), avatar = trustedAvatar(profile.avatar);
   return <View style={styles.identity}>
     {avatar ? <Image source={{ uri: avatar }} accessibilityLabel={`Avatar de ${profile.displayName}`} style={styles.avatar} /> :
-      <View style={[styles.avatar, { backgroundColor: palette.surfaceSecondary }]}><Text style={{ color: palette.text, fontSize: 24 }}>{profile.displayName[0]?.toUpperCase()}</Text></View>}
+      <View style={[styles.avatar, { backgroundColor: palette.surfaceSecondary }]}><Text maxFontSizeMultiplier={1.6} style={{ color: palette.text, fontSize: 24 }}>{profile.displayName[0]?.toUpperCase()}</Text></View>}
     <View style={{ flex: 1, gap: 4 }}><Text style={[styles.name, { color: palette.text }]}>{profile.displayName}</Text><Copy secondary>@{profile.username}</Copy></View>
   </View>;
 }

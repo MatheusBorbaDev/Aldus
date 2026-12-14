@@ -68,7 +68,7 @@ export const BookCard: React.FC<BookCardProps> = ({
         <BookCover identity={book.id} title={book.title} author={book.author} format={book.formatLabel ?? book.format} source={coverSource} compact={layout === 'list'} />
         {selection === undefined ? null : (
           <View style={[styles.check, { backgroundColor: selection ? theme.accent : 'rgba(0,0,0,0.35)', borderColor: '#FFFFFF' }]}>
-            <Text style={styles.checkMark}>{selection ? '✓' : ''}</Text>
+            <Text allowFontScaling={false} style={styles.checkMark}>{selection ? '✓' : ''}</Text>
           </View>
         )}
       </View>

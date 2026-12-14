@@ -56,7 +56,8 @@ function CoverSurface({ identity, title, author, format, source, thumbnail, comp
 
 /**
  * Capa padrão Aldus (aprovada em 18/11/2026) desenhada com componentes nativos, proporcional à largura (o desenho tem 400 de
- * largura). O rótulo do topo é o formato do arquivo, um dado real; nunca uma categoria inventada.
+ * largura). O texto é parte do desenho: não segue a ampliação do sistema, que o faria sair da capa; o título que se lê é o do cartão.
+ * O rótulo do topo é o formato do arquivo, um dado real; nunca uma categoria inventada.
  */
 function AldusDefaultCover({ design, format, width, compact }: { design: AldusCoverDesign; format: string; width: number; compact: boolean }) {
   const u = width / 400, p = design.palette, hair = Math.max(StyleSheet.hairlineWidth, 0.8 * u);
@@ -69,21 +70,21 @@ function AldusDefaultCover({ design, format, width, compact }: { design: AldusCo
       <CoverOrnament kind={design.ornament} color={p.accent} u={u} />
     </View> : null}
     <View style={[styles.column, { paddingHorizontal: 44 * u, paddingTop: (compact ? 46 : 58) * u, paddingBottom: (compact ? 40 : 160) * u }]}>
-      <Text numberOfLines={1} style={[styles.label, { color: p.accent, fontSize: Math.max(6, 11 * u), letterSpacing: 3.4 * u }]}>{format.toUpperCase()}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, { color: p.accent, fontSize: Math.max(6, 11 * u), letterSpacing: 3.4 * u }]}>{format.toUpperCase()}</Text>
       <View style={{ width: 100 * u, height: hair, backgroundColor: p.accent, opacity: 0.7, marginTop: 10 * u }} />
       <View style={styles.middle}>
-        <Text numberOfLines={compact ? 4 : design.titleLines} style={[styles.coverTitle, { color: p.text, fontSize: titleSize, lineHeight: titleSize * 1.18 }]}>{design.title}</Text>
+        <Text allowFontScaling={false} numberOfLines={compact ? 4 : design.titleLines} style={[styles.coverTitle, { color: p.text, fontSize: titleSize, lineHeight: titleSize * 1.18 }]}>{design.title}</Text>
         {!compact ? <>
           <View style={[styles.ornamentRow, { marginTop: 18 * u, gap: 6 * u }]}>
             <View style={{ width: 36 * u, height: hair, backgroundColor: p.accent }} />
             <View style={{ width: 7 * u, height: 7 * u, backgroundColor: p.accent, transform: [{ rotate: '45deg' }] }} />
             <View style={{ width: 36 * u, height: hair, backgroundColor: p.accent }} />
           </View>
-          <Text numberOfLines={2} style={[styles.coverAuthor, { color: p.text, fontSize: Math.max(6, 13 * u), lineHeight: Math.max(8, 19 * u), letterSpacing: 2.6 * u, marginTop: 16 * u }]}>{design.author.toLocaleUpperCase('pt-BR')}</Text>
+          <Text allowFontScaling={false} numberOfLines={2} style={[styles.coverAuthor, { color: p.text, fontSize: Math.max(6, 13 * u), lineHeight: Math.max(8, 19 * u), letterSpacing: 2.6 * u, marginTop: 16 * u }]}>{design.author.toLocaleUpperCase('pt-BR')}</Text>
         </> : null}
       </View>
     </View>
-    {!compact ? <Text style={[styles.mark, { color: p.accent, fontSize: Math.max(5, 9.5 * u), letterSpacing: 4 * u, bottom: 38 * u }]}>ALDUS</Text> : null}
+    {!compact ? <Text allowFontScaling={false} style={[styles.mark, { color: p.accent, fontSize: Math.max(5, 9.5 * u), letterSpacing: 4 * u, bottom: 38 * u }]}>ALDUS</Text> : null}
   </View>;
 }
 

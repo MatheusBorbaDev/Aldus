@@ -33,7 +33,7 @@ export default function SettingsScreen() {
   return <><SettingsLayout title="Conta" back={false} help="account">
     <View style={[styles.profile, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       <View style={[styles.avatar, { backgroundColor: palette.accentSoft }]}>
-        <AppText variant="heading" tone="accent">{initials(profile?.display_name || profile?.username)}</AppText>
+        <AppText variant="heading" tone="accent" maxFontSizeMultiplier={1.4}>{initials(profile?.display_name || profile?.username)}</AppText>
       </View>
       <View style={styles.profileText}>
         <AppText variant="subheading" numberOfLines={1}>{name}</AppText>

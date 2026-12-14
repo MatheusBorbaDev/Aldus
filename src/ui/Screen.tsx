@@ -127,7 +127,7 @@ function NoticeBell({ unread }: { unread: number }) {
       <IconButton icon={unread ? "notifications" : "notifications-outline"} label={label} onPress={() => router.push("/notices" as never)} />
       {unread ? (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.badge, { backgroundColor: palette.accent }]}>
-          <AppText variant="caption" style={[styles.badgeText, { color: palette.onAccent }]}>{unreadBadge(unread)}</AppText>
+          <AppText variant="caption" maxFontSizeMultiplier={1.3} style={[styles.badgeText, { color: palette.onAccent }]}>{unreadBadge(unread)}</AppText>
         </View>
       ) : null}
     </View>
