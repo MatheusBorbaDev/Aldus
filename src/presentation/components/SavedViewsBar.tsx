@@ -10,7 +10,14 @@ import { activeView, addView, defaultView, removeView, renameView, setDefaultVie
  * Vistas salvas (plano Bitlab, Onda 2, B1; 11/12/2026). O hook guarda e reaplica; a barra mostra as vistas, a contagem da vista
  * aberta e as ações. `apply` devolve um aviso quando parte da vista não existe mais (ex.: coleção apagada).
  */
+const WORDS: Record<SavedViewsScreen, { example: string; save: string; kept: string }> = {
+  library: { example: "Ex.: Lendo em PDF", save: "Salvar esta busca e estes filtros como vista", kept: "Os livros e anotações continuam iguais." },
+  annotations: { example: "Ex.: Fixadas", save: "Salvar esta busca e estes filtros como vista", kept: "Os livros e anotações continuam iguais." },
+  "admin-accounts": { example: "Ex.: Pausadas", save: "Salvar estes filtros como vista", kept: "As contas continuam iguais." },
+};
+
 export interface SavedViewsState<F> {
+  screen: SavedViewsScreen;
   views: SavedView<F>[] | null;
   active: SavedView<F> | null;
   notice: { text: string; error: boolean } | null;
@@ -23,8 +30,8 @@ export interface SavedViewsState<F> {
 
 const newId = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-/** `ready`: a tela já sabe o que existe (ex.: coleções lidas); só então a vista padrão é aplicada, uma vez por conta. */
-export function useSavedViews<F>(screen: SavedViewsScreen, parse: (raw: unknown) => F | null, current: F, applyFilters: (filters: F) => string | null, ready = true): SavedViewsState<F> {
+/** `current` null: o que está na tela não pode virar vista (ex.: busca por uma pessoa no Admin). `ready`: a tela já sabe o que existe (ex.: coleções lidas); só então a vista padrão é aplicada, uma vez por conta. */
+export function useSavedViews<F>(screen: SavedViewsScreen, parse: (raw: unknown) => F | null, current: F | null, applyFilters: (filters: F) => string | null, ready = true): SavedViewsState<F> {
   const owner = libraryAccountScope.userId;
   const [views, setViews] = useState<SavedView<F>[] | null>(null);
   const [notice, setNotice] = useState<SavedViewsState<F>["notice"]>(null);
@@ -59,6 +66,7 @@ export function useSavedViews<F>(screen: SavedViewsScreen, parse: (raw: unknown)
     setNotice(warning ? { text: warning, error: false } : null);
   }, []);
   const save = useCallback(async (name: string) => {
+    if (current === null) return "Limpe a busca para salvar a vista.";
     const change = addView(latest.current.views ?? [], name, current, newId());
     if (change.error !== null) return change.error;
     await persist(change.views, "Vista salva."); return null;
@@ -68,20 +76,20 @@ export function useSavedViews<F>(screen: SavedViewsScreen, parse: (raw: unknown)
     if (change.error !== null) return change.error;
     await persist(change.views, "Vista renomeada."); return null;
   }, [persist]);
-  const remove = useCallback((id: string) => persist(removeView(latest.current.views ?? [], id), "Vista excluída. Os livros e anotações continuam iguais."), [persist]);
+  const remove = useCallback((id: string) => persist(removeView(latest.current.views ?? [], id), `Vista excluída. ${WORDS[screen].kept}`), [persist, screen]);
   const toggleDefault = useCallback((id: string) => {
     const list = latest.current.views ?? [], isDefault = list.find(view => view.id === id)?.isDefault;
     return persist(setDefaultView(list, isDefault ? null : id), isDefault ? "A tela volta a abrir sem vista." : "A tela passa a abrir nesta vista.");
   }, [persist]);
 
-  return { views, active: views ? activeView(views, current) : null, notice, apply, save, rename, remove, toggleDefault };
+  return { screen, views, active: views && current !== null ? activeView(views, current) : null, notice, apply, save, rename, remove, toggleDefault };
 }
 
 export function SavedViewsBar<F>({ state, count, canSave }: { state: SavedViewsState<F>; count: string | null; canSave: boolean }) {
   const { palette } = useAppTheme();
   const [editing, setEditing] = useState<{ id: string | null; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { views, active, notice } = state;
+  const { views, active, notice } = state, words = WORDS[state.screen];
   // Nada salvo e nada a salvar: sem bloco vazio abrindo um vão na tela.
   if (!views || (!views.length && !editing && !canSave && !notice)) return null;
 
@@ -102,7 +110,7 @@ export function SavedViewsBar<F>({ state, count, canSave }: { state: SavedViewsS
       {editing ? (
         <View style={styles.form}>
           <TextInput accessibilityLabel={editing.id ? "Novo nome da vista" : "Nome da vista"} value={editing.name} maxLength={MAX_VIEW_NAME} autoFocus
-            onChangeText={name => { setEditing({ ...editing, name }); setError(null); }} onSubmitEditing={() => void submit()} placeholder="Ex.: Lendo em PDF"
+            onChangeText={name => { setEditing({ ...editing, name }); setError(null); }} onSubmitEditing={() => void submit()} placeholder={words.example}
             placeholderTextColor={palette.secondaryText} style={[styles.input, typography.body, { color: palette.text, borderColor: palette.border, backgroundColor: palette.input }]} />
           <View style={styles.row}>
             <Button label={editing.id ? "Renomear" : "Salvar"} onPress={() => void submit()} />
@@ -120,7 +128,7 @@ export function SavedViewsBar<F>({ state, count, canSave }: { state: SavedViewsS
       ) : canSave ? (
         <View style={styles.row}>
           {count ? <AppText tone="secondary" style={styles.grow}>{count}</AppText> : null}
-          <Button label="Salvar vista" icon="bookmark-outline" variant="ghost" accessibilityLabel="Salvar esta busca e estes filtros como vista" onPress={() => setEditing({ id: null, name: "" })} />
+          <Button label="Salvar vista" icon="bookmark-outline" variant="ghost" accessibilityLabel={words.save} onPress={() => setEditing({ id: null, name: "" })} />
         </View>
       ) : null}
       {notice ? <AppText accessibilityRole={notice.error ? "alert" : undefined} accessibilityLiveRegion="polite" tone={notice.error ? undefined : "secondary"}

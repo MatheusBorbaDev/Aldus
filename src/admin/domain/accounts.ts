@@ -20,6 +20,22 @@ export const ACCESS_RANGES: readonly { id: AccountAccess; label: string }[] = [
 export const BOOK_RANGES: readonly { id: AccountBooks; label: string }[] = [
   { id: '0', label: 'Nenhum livro' }, { id: '1-10', label: '1 a 10 livros' }, { id: '11-50', label: '11 a 50 livros' }, { id: '51+', label: '51 ou mais' },
 ];
+export const ACCOUNT_SORTS: readonly { id: AccountSort; label: string }[] = [
+  { id: 'recent', label: 'Mais novas' }, { id: 'oldest', label: 'Mais antigas' }, { id: 'name', label: 'Nome' }, { id: 'access', label: 'Último acesso' }, { id: 'books', label: 'Mais livros' },
+];
+
+/** Vista salva das contas (14/12/2026): só filtros e ordem. A busca nunca entra, porque pode ter nome ou e-mail de alguém. */
+export type AccountView = Required<Pick<AccountFilters, 'status' | 'plan' | 'access' | 'books' | 'sort'>>;
+export function parseAccountView(raw: unknown): AccountView | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { status = '', plan = '', access = '', books = '', sort = 'recent' } = raw as AccountFilters;
+  const known = (options: readonly { id: string }[], value: string) => value === '' || options.some(item => item.id === value);
+  if (!known(SITUATIONS, status) || !known(ACCESS_RANGES, access) || !known(BOOK_RANGES, books) || !ACCOUNT_SORTS.some(item => item.id === sort)
+    || typeof plan !== 'string' || !/^[a-z_]{0,30}$/.test(plan)) return null;
+  return { status, plan, access, books, sort };
+}
+export const isDefaultAccountView = (view: AccountView) => !view.status && !view.plan && !view.access && !view.books && view.sort === 'recent';
+
 export const situationLabel = (value: AccountSituation) => SITUATIONS.find(item => item.id === value)?.label ?? 'Indisponível';
 
 export interface AccountRow {

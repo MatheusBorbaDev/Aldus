@@ -6,10 +6,11 @@ const makeLoader = require('./community-test-loader.cjs');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const palette = { text: '#111', secondaryText: '#555', surface: '#fff', surfaceSecondary: '#eee', border: '#ccc', accent: '#a54', accentSoft: '#fee', onAccent: '#fff', danger: '#b00', success: '#060', background: '#fff', input: '#fff' };
 let width = 1440, next = 0, rpc = async () => ({ data: null, error: null });
-const repo = {}, opened = [];
+const repo = {}, opened = [], memory = new Map();
 const load = makeLoader({ react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
   'react-native': { View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput', ActivityIndicator: 'ActivityIndicator', Modal: 'Modal', Platform: { OS: 'web', select: options => options.web ?? options.default }, StyleSheet: { create: s => s }, useWindowDimensions: () => ({ width }), Linking: { openURL: async url => { opened.push(url); } } },
   '@expo/vector-icons/Ionicons': () => null, '@expo/vector-icons': { Ionicons: () => null },
+  '@react-native-async-storage/async-storage': { getItem: async key => memory.get(key) ?? null, setItem: async (key, value) => { memory.set(key, value); } },
   '@/src/data/local/GridStateStore': { gridStateStore: { get: async () => null, set: async () => {} } }, '@/src/data/library/LibraryAccountScope': { libraryAccountScope: { userId: 'owner' } },
   'expo-router': { router: {} }, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) },
@@ -57,7 +58,7 @@ const detail = extra => ({ account: { id: 'account-1', displayName: 'Leitora Tes
     const { AdminAccounts } = load('src/admin/presentation/AdminAccounts.tsx');
     let calls = []; repo.accounts = async f => { calls.push(f); return panel({ page: f.page ?? 0 }); };
     repo.read = async () => detail(); repo.accountOverview = async () => overview();
-    const Host = ({ session = owner }) => { const [selected, setSelected] = React.useState(null); return React.createElement(AdminAccounts, { session, ask: () => {}, reload: 0, onDenied: () => errors.push('denied'), selected, setSelected }); };
+    const Host = ({ session = owner, initialStatus }) => { const [selected, setSelected] = React.useState(null); return React.createElement(AdminAccounts, { session, ask: () => {}, reload: 0, onDenied: () => errors.push('denied'), selected, setSelected, initialStatus }); };
     await render(React.createElement(Host));
     assert.match(text(), /60 contas no total/); assert.match(text(), /Leitora Teste/); assert.match(text(), /Nunca entrou/); assert.match(text(), /Página 1 de 3/);
     await click('Usuários: próxima página'); assert.equal(calls.at(-1).page, 1);
@@ -74,6 +75,26 @@ const detail = extra => ({ account: { id: 'account-1', displayName: 'Leitora Tes
     await click('Limpar filtros'); assert.match(text(), /Não foi possível consultar as contas/); assert.doesNotMatch(text(), /PRIVATE_PROVIDER|0 contas/);
     repo.accounts = async f => { calls.push(f); return panel(); };
     await click('Tentar de novo'); width = 390; await render(React.createElement(Host)); assert.match(text(), /Livros: /); width = 1440;
+
+    // 2b. Vistas salvas: filtros e ordem, nunca a busca (nome ou e-mail de alguém); padrão ao abrir, menos quando veio de um contador.
+    const key = '@aldus/saved-views.v1:admin-accounts:owner', saved = () => JSON.parse(memory.get(key) ?? '[]');
+    const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    await render(React.createElement(Host)); await settle(); assert.equal(button('Salvar estes filtros como vista'), undefined, 'sem filtro, nada a salvar');
+    await click('Situação: Pausadas, 2 (3%)'); await click('Nome'); assert.ok(button('Salvar estes filtros como vista'));
+    await type('Nome, usuário, e-mail ou identificador', 'qa@example.invalid'); await click('Pesquisar usuários');
+    assert.equal(button('Salvar estes filtros como vista'), undefined, 'com uma busca, nada vira vista'); await click('Limpar filtros');
+    await click('Situação: Pausadas, 2 (3%)'); await click('Salvar estes filtros como vista'); await type('Nome da vista', 'Pausadas por nome'); await click('Salvar'); await settle();
+    assert.deepEqual(saved().map(view => [view.name, view.filters]), [['Pausadas por nome', { status: 'paused', plan: '', access: '', books: '', sort: 'name' }]]); assert.doesNotMatch(memory.get(key), /qa@example/);
+    assert.match(text(), /Vista “Pausadas por nome” · 60 contas/);
+    await type('Nome, usuário, e-mail ou identificador', 'leitora'); await click('Pesquisar usuários'); assert.doesNotMatch(text(), /Vista “Pausadas/, 'com a busca, a tela já não é a vista');
+    await click('Usuários: próxima página'); await click('Pausadas por nome');
+    assert.deepEqual(calls.at(-1), { status: 'paused', plan: '', access: '', books: '', sort: 'name', page: 0 }, 'a vista tira a busca e volta à primeira página');
+    assert.equal(view.root.findAllByType('TextInput')[0].props.value, '');
+    await click('Abrir a tela sempre na vista Pausadas por nome'); await settle(); assert.match(text(), /A tela passa a abrir nesta vista/);
+    await render(React.createElement(Host)); await settle(); assert.deepEqual([calls.at(-1).status, calls.at(-1).sort], ['paused', 'name'], 'abre na vista padrão');
+    await render(React.createElement(Host, { initialStatus: 'banned' })); await settle(); assert.deepEqual(calls.at(-1), { status: 'banned' }, 'o contador vale mais que a vista padrão');
+    await render(React.createElement(Host)); await settle(); await click('Excluir a vista Pausadas por nome'); await settle(); assert.match(text(), /Vista excluída\. As contas continuam iguais\./); assert.deepEqual(saved(), []);
+    for (const bad of [null, 'x', { status: 'sumiu' }, { access: '1d' }, { books: '9' }, { sort: 'email' }, { plan: 'PRO<' }, { plan: 3 }]) assert.equal(D.parseAccountView(bad), null);
 
     // 3. Visão 360: dado ausente fica indisponível; ações só com código recente e conforme o papel.
     await render(React.createElement(Host)); await click('Gerenciar leitora');
@@ -127,5 +148,5 @@ const detail = extra => ({ account: { id: 'account-1', displayName: 'Leitora Tes
     rpc = async () => ({ data: null, error: { message: 'PRIVATE_SERVER' } }); await render(blocked()); assert.match(text(), /Conta desativada/); assert.doesNotMatch(text(), /PRIVATE_SERVER/); assert.equal(refreshed, 2, 'a server failure never unlocks');
     const entry = fs.readFileSync('src/presentation/components/AccountEntry.tsx', 'utf8'); assert.match(entry, /account_status === "disabled"\) return <BlockedAccount/);
   } finally { if (view) await act(async () => view.unmount()); }
-  console.log('PASS account panel: server filters from charts, late answers ignored, missing data never zero, 360 view, actions by role and recent code, same request on retry, typed confirmation, incomplete deletion is not success, blocked-account notice without loops or private details. Controlled primitives only.');
+  console.log('PASS account panel: server filters from charts, saved views without the search text, late answers ignored, missing data never zero, 360 view, actions by role and recent code, same request on retry, typed confirmation, incomplete deletion is not success, blocked-account notice without loops or private details. Controlled primitives only.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

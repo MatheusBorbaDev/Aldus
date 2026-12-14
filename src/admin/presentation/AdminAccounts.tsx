@@ -2,21 +2,19 @@
  * Painel de contas (29/11/2026, pedido do dono): busca, resumo em gráficos que filtram ao toque e a lista. Tocar numa conta abre a
  * visão 360. Resumo e lista vêm do servidor com o mesmo filtro; a tela não calcula nem estima nada.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { numberLabel, planLabel } from '@/src/presentation/i18n/ptBR';
 import { AdminSession } from '../domain/contracts';
-import { ACCESS_RANGES, AccountFilters, AccountRow, AccountSort, AccountsPanel, BOOK_RANGES, SITUATIONS } from '../domain/accounts';
+import { ACCESS_RANGES, ACCOUNT_SORTS, AccountFilters, AccountRow, AccountsPanel, AccountView, BOOK_RANGES, isDefaultAccountView, parseAccountView, SITUATIONS } from '../domain/accounts';
 import { AdminError, adminRepository } from '../data/AdminRepository';
 import { AdminAccount360 } from './AdminAccount360';
 import { Button, dateLabel, Field, Muted, PendingChange, rowStyle } from './components';
 import { DataGrid, type GridColumn } from '@/src/presentation/components/DataGrid';
+import { SavedViewsBar, useSavedViews } from '@/src/presentation/components/SavedViewsBar';
 import { BarFilter, MonthColumns, Panel, SituationBadge } from './panels';
 
-const SORTS: { id: AccountSort; label: string }[] = [
-  { id: 'recent', label: 'Mais novas' }, { id: 'oldest', label: 'Mais antigas' }, { id: 'name', label: 'Nome' }, { id: 'access', label: 'Último acesso' }, { id: 'books', label: 'Mais livros' },
-];
 const accountName = (row: AccountRow) => row.display_name || row.username || 'Conta sem nome';
 
 function AccountCell({ row }: { row: AccountRow }) {
@@ -59,11 +57,14 @@ export function AdminAccounts({ session, ask, reload, onDenied, selected, setSel
   const apply = (patch: AccountFilters) => { setNotice(''); setFilters(current => ({ ...current, ...patch, page: 0 })); };
   const open = (id: string) => { setNotice(''); setSelected(id); };
   const back = useCallback((message?: string) => { setNotice(message ?? ''); setSelected(null); }, [setSelected]);
+  // Vistas salvas: com uma busca digitada nada vira vista. Aberta por um contador, a tela fica no que o contador pediu.
+  const view = useMemo(() => filters.search ? null : parseAccountView(filters), [filters]);
+  const views = useSavedViews('admin-accounts', parseAccountView, view, useCallback((next: AccountView) => { setSearch(''); setNotice(''); setFilters({ ...next, page: 0 }); return null; }, []), !initialStatus);
   if (selected) return <AdminAccount360 key={selected} id={selected} session={session} ask={ask} reload={reload} onDenied={onDenied} onBack={back} />;
 
   const filtered = !!(filters.search || filters.status || filters.plan || filters.access || filters.books);
   const summary = data?.summary, total = data?.total ?? 0, page = data?.page ?? 0, pages = Math.max(1, Math.ceil(total / (data?.pageSize ?? 25)));
-  const plans = summary ? [...new Set(['free', 'pro', ...Object.keys(summary.plan)])] : [];
+  const plans = summary ? [...new Set(['free', 'pro', ...Object.keys(summary.plan), ...(filters.plan ? [filters.plan] : [])])] : [];
   return <View style={{ gap: 16 }}>
     {notice ? <Text accessibilityLiveRegion="polite" style={{ color: palette.success, fontWeight: '700' }}>{notice}</Text> : null}
     <Panel title="Buscar contas" icon="search-outline" basis="100%">
@@ -72,6 +73,7 @@ export function AdminAccounts({ session, ask, reload, onDenied, selected, setSel
         <View style={{ paddingBottom: 6 }}><Button title="Pesquisar usuários" icon="search-outline" onPress={() => apply({ search: search.trim() })} /></View>
         {filtered ? <View style={{ paddingBottom: 6 }}><Button title="Limpar filtros" onPress={() => { setSearch(''); setNotice(''); setFilters(current => ({ sort: current.sort })); }} /></View> : null}
       </View>
+      <SavedViewsBar state={views} count={data && !loading ? `${numberLabel(total)} ${total === 1 ? 'conta' : 'contas'}` : null} canSave={view !== null && !isDefaultAccountView(view)} />
     </Panel>
     {error ? <Panel title="Consulta indisponível" icon="alert-circle-outline" basis="100%"><Text accessibilityRole="alert" style={{ color: palette.text }}>{error}</Text><Button title="Tentar de novo" onPress={() => setAttempt(value => value + 1)} /></Panel> : null}
     {!data && loading ? <View accessibilityLabel="Carregando contas" style={{ padding: 32 }}><ActivityIndicator color={palette.accent} /></View> : null}
@@ -93,7 +95,7 @@ export function AdminAccounts({ session, ask, reload, onDenied, selected, setSel
         </Panel>
       </View>
       <Panel title="Usuários" icon="people-outline" basis="100%" subtitle="Toque numa conta para abrir a visão 360.">
-        <View accessibilityLabel="Ordenar contas" style={rowStyle}>{SORTS.map(item => <Button key={item.id} title={item.label} selected={(filters.sort ?? 'recent') === item.id} onPress={() => apply({ sort: item.id })} />)}</View>
+        <View accessibilityLabel="Ordenar contas" style={rowStyle}>{ACCOUNT_SORTS.map(item => <Button key={item.id} title={item.label} selected={(filters.sort ?? 'recent') === item.id} onPress={() => apply({ sort: item.id })} />)}</View>
         {data.rows.length ? <DataGrid screen="admin-accounts" columns={columns} rows={data.rows} noun={['conta', 'contas']} pageSize={data.rows.length} countText={`${numberLabel(data.rows.length)} nesta página`}
           keyOf={row => row.id} labelOf={row => `Gerenciar ${row.username || row.id}`} onOpen={row => open(row.id)} /> : <Muted>Nenhuma conta encontrada. Ajuste ou limpe os filtros.</Muted>}
         <View style={[rowStyle, { justifyContent: 'space-between' }]}>

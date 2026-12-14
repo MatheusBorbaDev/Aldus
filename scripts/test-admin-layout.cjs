@@ -10,7 +10,7 @@ const load=require('./community-test-loader.cjs')({react:React,'react/jsx-runtim
  '../data/AdminRepository':{AdminError:class extends Error{},adminRepository:{read:async()=>({rows:[]}),accounts:async()=>{throw Error('controlled')}}},
  './AdminMfa':{AdminMfa:()=>React.createElement('Text',null,'CARTAO_DO_CODIGO')},'./AdminTeachers':{AdminTeachers:()=>null},'./AdminWebStyles':{AdminWebStyles:()=>null},'./AdminMetrics':{AdminMetrics:()=>null},'./AdminOperations':{AdminOperations:()=>null},
  // A grade tem suíte própria (`data-grid`); aqui só a moldura do Admin.
- '@/src/presentation/components/DataGrid':{DataGrid:()=>null},
+ '@/src/presentation/components/DataGrid':{DataGrid:()=>null}, '@/src/presentation/components/SavedViewsBar':{SavedViewsBar:()=>null,useSavedViews:()=>({})},
 });
 (async()=>{let view;const text=()=>view.root.findAllByType('Text').map(n=>n.children.filter(v=>typeof v==='string').join('')).join('\n');
  const render=async el=>act(async()=>{if(view)view.unmount();view=create(el);});

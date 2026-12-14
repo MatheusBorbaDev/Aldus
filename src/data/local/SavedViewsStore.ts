@@ -5,7 +5,7 @@ import { cleanViews, type SavedView } from "@/src/domain/views/savedViews";
  * Vistas salvas (B1, 11/12/2026): por tela e por conta, no aparelho (sem conta: "local"). Nada vai ao servidor; funciona offline.
  * Gravar falha → a lista nova segue valendo nesta sessão e quem chama avisa.
  */
-export type SavedViewsScreen = "library" | "annotations";
+export type SavedViewsScreen = "library" | "annotations" | "admin-accounts";
 export const SAVED_VIEWS_KEY_PREFIX = "@aldus/saved-views.v1:";
 export const savedViewsKey = (screen: SavedViewsScreen, owner: string | null) => `${SAVED_VIEWS_KEY_PREFIX}${screen}:${encodeURIComponent(owner ?? "local")}`;
 
