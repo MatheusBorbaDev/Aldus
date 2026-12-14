@@ -28,7 +28,7 @@ Batalha + Supabase (§4). `node scripts/validate-ai-instructions.cjs` ao editar 
 ## 2. Produto e stack
 
 Leitor EPUB/PDF e estudo, Android + Web (PC e celular), pt-BR. `aldus-reader` 1.0.0-beta.2, Android `com.aldus.reader`,
-**versionCode 22** (`app.json` e `android/app/build.gradle`). Expo ~57, React Native 0.86, React 19, expo-router, Zustand,
+**versionCode 25** (`app.json` e `android/app/build.gradle`). Expo ~57, React Native 0.86, React 19, expo-router, Zustand,
 expo-sqlite, WebView, pdfjs-dist, jszip; UI com StyleSheet + `src/ui` + `src/theme`. TypeScript ~6, Node 24. iOS não é alvo.
 Backend: Supabase (Auth, Postgres/RLS, Storage, Edge Functions `username-login` e `account-delete`). Web (landing + app Web, um só
 export estático em `dist/`): Cloudflare Worker `aldus-reader` (só arquivos estáticos, `wrangler.jsonc`, deploy automático a cada push
@@ -45,8 +45,9 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
-- Último APK: **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
-  Lista de entrega: 88 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 168 suítes.
+- APK mais novo gerado neste PC: **v25** (versionCode 25, 10/12, 120.305.115 bytes, SHA-256 `7313bb1646833a94…`); o próximo é o 26 e leva tudo de 14/12. Anterior:
+  **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
+  Lista de entrega: 131 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 214 suítes (14/12).
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
@@ -350,6 +351,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Testes de navegador fora do `verify:publish` repetidos um a um: 5 estavam desatualizados (exportação, ajustes do leitor, leitor no PC,
+  EPUB e Reflow com livros reais) e foram corrigidos. Nenhum defeito no app. A prova dos ajustes agora monta a própria tela antes de rodar.
 - **14/12** — Estudo: "Exportar" no Caderno do livro leva as frases dos capítulos (Markdown, texto, Word e PDF; não no CSV do Readwise nem em Exportar tudo), e livro só com
   frases passa a ter o botão. Testes de regra, carga e tela. NÃO TESTADO: Android. Sem push.
 - **14/12** — Escolas: o aluno denuncia um arquivo enviado à turma, e o Admin oculta ou restaura na fila que já existe. Migration `20261214190000` escrita e testada em
@@ -358,5 +361,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Postgres local, NÃO APLICADA; botão desligado até lá. Visto no Chromium a 320, 390 e 1280 px. Sem push; Android NÃO TESTADO.
 - **14/12** — Leitura Livre: fórmulas em linha própria viram recorte nítido no lugar certo (site); no Android, negrito, itálico e as imagens
   que chegam prontas do pdf.js, antes descartadas. PDFs já preparados não mudam. Chromium e site exportado; Android NÃO TESTADO.
-- **14/12** — Busca no livro com lista de trechos (capítulo, texto em volta, contagem) no lugar de ir ao próximo às cegas; o trecho aberto fica marcado,
-  o que antes não aparecia no EPUB. Documento do Android mudou (trava recalculada). Chromium e site exportado; Android NÃO TESTADO.

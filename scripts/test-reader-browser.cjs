@@ -113,7 +113,7 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
    window.readerStudy({type:'studyAdjust',id:14,anchor:grown.anchor,op:'shrinkEnd'});const shrunk=study(14).at(-1);
    window.readerStudy({type:'studyAdjust',id:15,anchor:word.anchor,op:'shrinkStart'});const single=study(15).at(-1);
    window.readerStudy({type:'studyAdjust',id:16,anchor:word.anchor,op:'sentence'});const sentence=study(16).at(-1);
-   const paragraphs=Array.from(document.querySelectorAll('.epub-chapter p,.epub-chapter h1,.epub-chapter h2,.epub-chapter h3,.epub-chapter li')).map(p=>p.textContent.replace(/\\s+/g,' '));const around=word.sentence,inParagraph=!!around&&paragraphs.some(p=>p.includes(around.text))&&around.text.slice(around.at,around.at+w.word.length)===w.word;
+   const paragraphs=Array.from(document.querySelectorAll('.epub-chapter :is(p,div,h1,h2,h3,h4,h5,h6,li,blockquote,td)')).filter(b=>!b.querySelector('p,div,h1,h2,h3,h4,h5,h6,li,blockquote,td')).map(p=>p.textContent.replace(/\\s+/g,' '));const around=word.sentence,inParagraph=!!around&&paragraphs.some(p=>p.includes(around.text))&&around.text.slice(around.at,around.at+w.word.length)===w.word;
    window.readerStudy({type:'studySelectAt',id:17,x:2,y:2});const outside=study(17).at(-1);
    await sleep(800);
    return {dragged,settled:settled.map(m=>({status:m.status,quote:m.anchor&&m.anchor.quote})),cleared,around,inParagraph,word:w.word,selected:word,shown,grown:grown.anchor.quote,shrunk:shrunk.anchor.quote,single:single.anchor.quote,sentence:sentence.anchor.quote,outside,pageMessages:messages.slice(start).filter(m=>m.type==='page').length,extra:study(12).length+study(13).length};})()`);
@@ -294,6 +294,9 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   // Search and footnotes in Páginas (audit 08/12/2026, M11): the page comes from the column offset only; the viewport keeps no inner
   // scroll, so the found text and the note are on the page shown. A note marked the old way (<a name>) is found too. The search in
   // Leitura Livre has selectable text; the EPUB's text, not selectable, is the check below.
+  // These look for the numbered paragraphs of the synthetic book, which a real EPUB or PDF does not have.
+  if(chapters[0].id!=='fixture-chapter')console.log('SKIP footnotes and search in Páginas: checked on the synthetic book');
+  else {
   const paged=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');
    const inside=r=>{const b=v.getBoundingClientRect();return !!r&&r.width>0&&r.left>=b.left-1&&r.right<=b.right+1;};
    const select=document.createElement('style');select.textContent='html.m11-select, html.m11-select body { user-select: text !important; -webkit-user-select: text !important; }';document.head.appendChild(select);document.documentElement.classList.add('m11-select');
@@ -337,6 +340,7 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   assert.deepEqual([epubSearch.after,epubSearch.second.selected],['none',''],'marked without selecting anything');
   assert.deepEqual([epubSearch.special,epubSearch.joined,epubSearch.missing],[{"d'agua":1,'coração':1,'(a+b)*':1,'árvore':1,'cora cao':0},0,'missing'],'curly quotes, soft hyphens, separate accents and signs; never across two paragraphs');
   console.log('PASS search lists the passages of the book and opens the chosen one');
+  }
   // Back to the trecho the typography check expects. By the trecho, not the page number: the scroll pass loaded images that were
   // offscreen in the paged layout, which can move later pages (the app follows the anchor, so readers are not affected).
   await evaluate(`new Promise(resolve=>{window.readerStudy({type:'studyNavigate',id:98,anchor:${JSON.stringify(before.anchor)}});requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)));})`);

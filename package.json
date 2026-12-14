@@ -32,7 +32,7 @@
     "export:web": "node scripts/validate-web-env.cjs && node scripts/generate-public-catalog.cjs --check && expo export --platform web && node scripts/copy-books-to-dist.mjs && node scripts/write-public-web.cjs && node scripts/write-cloudflare-assets.cjs && node scripts/write-build-metadata.cjs",
     "test:critical": "node scripts/test-critical.cjs",
     "test:reader:concentration:web": "node scripts/test-reader-concentration-web.cjs",
-    "test:reader:settings:web": "node scripts/test-reader-settings-web.cjs",
+    "test:reader:settings:web": "node scripts/build-reader-settings-web-fixture.cjs && node scripts/test-reader-settings-web.cjs",
     "test:reader:browser": "node scripts/run-reader-browser.cjs",
     "test:reader:desktop:web": "node scripts/test-reader-desktop-web.cjs",
     "test:csp:web": "node scripts/test-csp-web.cjs",
