@@ -161,6 +161,9 @@ const detailRow = (extra = {}) => ({ club: { id: CLUB, name: 'Clube de teste', d
   await choose('Opções da sua resposta', 'Remover resposta'); assert.ok(!net.state.log.some(l => l[0] === 'remove-post')); await press('Remover resposta'); assert.deepEqual(net.state.log.at(-1), ['remove-post', POST]);
   await press('Responder'); await type('Sua resposta', 'Nova resposta'); await press('Publicar resposta'); assert.deepEqual(net.state.log.at(-1), ['post', 'Nova resposta', true]);
   for (const b of renderer.root.findAllByType('Pressable')) assert.ok(b.props.accessibilityLabel, 'todo botão tem rótulo');
+  // Mais de 500 mensagens no servidor: a tela avisa que as antigas ficaram de fora (14/12/2026).
+  assert.doesNotMatch(text(), /mais recentes/); const reply = net.state.thread.posts[0] ?? { id: POST, body: 'x', containsSpoilers: false, createdAt: 1, author: clubs.parsePublicName(name(A, 'alice')), mine: true };
+  net.state.thread = { ...net.state.thread, posts: Array.from({ length: 500 }, (_, n) => ({ ...reply, id: 'p' + n })) }; await render(CommunityThreadScreen); assert.match(text(), /até as 500 mensagens mais recentes/);
   await act(async () => renderer.unmount());
 
   // Rotas e início da Comunidade.

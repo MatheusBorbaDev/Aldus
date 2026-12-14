@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { View } from "react-native";
-import { publicLabel, type CommunityClubsGateway, type PublicName, type ThreadDetail } from "../domain/clubs";
+import { messageLimitNotice, publicLabel, type CommunityClubsGateway, type PublicName, type ThreadDetail } from "../domain/clubs";
 import { HIDDEN_TITLE, postDate } from "../domain/reading";
 import { SpoilerSwitch } from "./CommunityForumsScreen";
 import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
@@ -44,6 +44,7 @@ export function CommunityThreadScreen() {
     {hidden(item.id, item.containsSpoilers) ? <Action label="Contém spoiler · mostrar" icon="eye-outline" onPress={() => reveal(item.id)} /> : <Copy>{item.body}</Copy>}
   </>;
 
+  const limited = messageLimitNotice(detail?.posts.length ?? 0);
   return <CommunityPage title={!thread ? "Tópico" : hidden(thread.id, thread.containsSpoilers) ? HIDDEN_TITLE : thread.title} parent={PARENT}
     footer={detail ? <Action label={draft.body.trim() ? "Continuar resposta" : "Responder"} icon="chatbubble-outline" variant="primary" onPress={() => setReplying(true)} /> : undefined}><CommunityGate>
     <Notice text={notice} />
@@ -53,6 +54,7 @@ export function CommunityThreadScreen() {
           ...(thread.mine ? { remove: { text: "O tópico deixa de aparecer, junto com as respostas. Não dá para desfazer.", run: async () => { await social!.removeThread(threadId); router.dismissTo(PARENT as Href); } } } : {}) },
         // Depois do bloqueio o tópico deixa de existir para esta conta.
         async () => { await social!.block(thread.author.userId); router.dismissTo(PARENT as Href); })}</Card>
+        {limited ? <Copy secondary>{limited}</Copy> : null}
         {detail.posts.map(post => <Card key={post.id}>{message(post, { name: "resposta", article: "a", report: (reason, text) => social!.reportContent("post", post.id, reason, text),
           ...(post.mine || thread.mine ? { remove: { text: "A resposta deixa de aparecer para todos. Não dá para desfazer.", run: async () => { await social!.removePost(post.id); done("Resposta removida."); } } } : {}) },
         () => social!.block(post.author.userId))}</Card>)}

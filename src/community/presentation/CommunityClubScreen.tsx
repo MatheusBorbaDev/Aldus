@@ -3,7 +3,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Pressable, Switch, Text, View } from "react-native";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { copyInvite, shareInvite } from "../adapters/invite";
-import { CLUB_DRM_NOTICE, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
+import { CLUB_DRM_NOTICE, messageLimitNotice, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
 import { milestoneChange, milestoneName, postDate, readableMilestones } from "../domain/reading";
 import { COMMUNITY_MODERATION_ENABLED, COMMUNITY_READING_TOGETHER_ENABLED } from "../domain/serverFeatures";
 import { HeroAction } from "./CommunityClubsScreen";
@@ -58,6 +58,7 @@ export function CommunityClubScreen() {
     catch (error) { setNotice(failureMessage(error, "Não foi possível concluir. Tente de novo.")); }
   };
 
+  const limited = messageLimitNotice(current?.comments.length ?? 0);
   return <CommunityPage title="Clube" footer={detail && area === "talk" && reached > 0
     ? <Action label={draft.text.trim() ? "Continuar comentário" : "Comentar"} icon="chatbubble-outline" variant="primary" onPress={() => { setDraft(value => ({ ...value, milestone: value.milestone >= 1 && value.milestone <= reached ? value.milestone : reached })); setDialog("comment"); }} /> : undefined}>
     <CommunityGate>
@@ -74,6 +75,7 @@ export function CommunityClubScreen() {
 
         {area === "talk" ? <>
           {reached === 0 ? <Copy>Quando você terminar o primeiro trecho, toque em Mudar meu trecho. A conversa dele aparece aqui.</Copy> : null}
+          {limited ? <Copy secondary>{limited}</Copy> : null}
           {readableMilestones(reached).map(milestone => <Conversation key={milestone} title={milestones[milestone - 1]} open={!(closed[milestone] ?? milestone !== reached)}
             onToggle={() => setClosed(value => ({ ...value, [milestone]: !(value[milestone] ?? milestone !== reached) }))}>
             {current!.comments.filter(comment => comment.milestone === milestone).map(comment => <Card key={comment.id}>
@@ -85,7 +87,7 @@ export function CommunityClubScreen() {
               </View>
               <Copy>{comment.body}</Copy>
             </Card>)}
-            {!current!.comments.some(comment => comment.milestone === milestone) ? <Copy secondary>Ninguém comentou este trecho ainda.</Copy> : null}
+            {!current!.comments.some(comment => comment.milestone === milestone) ? <Copy secondary>{limited ? "Nenhum comentário recente neste trecho." : "Ninguém comentou este trecho ainda."}</Copy> : null}
           </Conversation>)}
           {reached > 0 && reached < milestones.length ? <Copy secondary>As conversas dos próximos trechos aparecem quando você chegar neles.</Copy> : null}
         </> : null}

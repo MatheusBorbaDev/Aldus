@@ -6,6 +6,10 @@ import { rows, SocialError, type ReportReason } from "./social";
  * própria cópia do livro; nada aqui envia ou recebe arquivo de livro. Sem contagem de membros, respostas ou curtidas.
  */
 export const CLUB_DRM_NOTICE = "Cada pessoa lê a própria cópia do livro. O Aldus não envia nem empresta o arquivo, e livros com DRM de loja podem não abrir no app.";
+/** O servidor devolve no máximo as 500 mensagens mais recentes de um tópico ou clube (`20261214120000_community_latest_messages.sql`). */
+export const MESSAGE_LIMIT = 500;
+/** Aviso quando a conversa pode ter mensagens antigas fora da lista; `null` quando tudo coube. */
+export const messageLimitNotice = (shown: number): string | null => shown >= MESSAGE_LIMIT ? `Aparecem aqui até as ${MESSAGE_LIMIT} mensagens mais recentes.` : null;
 export type ClubRole = "owner" | "member";
 /** "club" só com a migração nova aplicada (`serverFeatures.ts`). */
 export type ContentKind = "club_comment" | "thread" | "post" | "club";

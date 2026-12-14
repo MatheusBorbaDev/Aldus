@@ -302,6 +302,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
   de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular). Depois: editar clube.
+- **Mensagens da Comunidade (14/12, pedido do dono):** com mais de 500, as novas não apareciam. Migration `20261214120000` pronta e NÃO APLICADA (espera o OK do dono); só troca
+  `community_thread_detail` e `community_list_club_comments`. Aplicar antes de publicar o site, que passa a avisar quando a lista está no limite.
 - **Leitura em conjunto (tarefa 8 de 8), LIGADA em 01/12; APK NÃO:** progresso no clube só com permissão e saída de quem cuida do clube (o membro ativo mais antigo
   assume, sem aviso). `20261201120000` aplicada e conferida, com autorização do dono, e textos 0.17 aprovados por ele (revisão jurídica pendente). Teste com duas
   contas artificiais, num servidor local, em `verify:publish` e no CI. FALTA (dono): roteiro da §13.5 de `docs/context/community-estudo.md` com contas de teste.
@@ -342,6 +344,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Comunidade: tópicos e clubes com mais de 500 mensagens escondiam as novas. Migration `20261214120000` pronta (500 mais
+  recentes) e aviso na tela; testada em Postgres local com 600 mensagens. NÃO APLICADA no Supabase. Sem push.
 - **14/12** — Site no celular: o texto do leitor abria a 65% de opacidade para quem nunca mexeu no brilho. Agora abre com contraste
   total, como no PC, e o ajuste ganhou "Automático". Visto no site exportado a 320 e 390 px; celular NÃO TESTADO. Sem push.
 - **14/12** — Leitura Livre: a letra capitular volta para a palavra e as tabelas viram tabelas, que cabem em 320 px (com letra
@@ -350,5 +354,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   neste aparelho e por conta; o texto da busca nunca é guardado. Testado com componentes reais e servidor falso; NÃO TESTADO com a conta real.
 - **14/12** — **PDF com senha** abre no Original e na Leitura Livre (site e Android): o app pergunta, recusa a errada e não pergunta de novo na sessão.
   A senha fica só na memória; trocar de conta esquece. Chromium com PDF protegido gerado no teste: PASS; aparelho NÃO TESTADO.
-- **14/12** — PDF no Android: o arquivo vai em pedaços para a WebView, sem pdf-lib nem o PDF inteiro no JS (M13); sem internet, o aviso
-  diz isso e tem "Tentar de novo" (M36, parcial: o pdf.js ainda vem do cdnjs). Componentes reais exercitados no Chromium. Android NÃO TESTADO.

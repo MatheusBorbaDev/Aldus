@@ -5,7 +5,7 @@ const assert = require('node:assert/strict'), crypto = require('node:crypto'), f
 const { fixture } = require('./admin-test-fixture.cjs');
 
 const BASE = ['20261117120000_account_deletion', '20261129120000_account_moderation', '202610130001_community_foundation', '20261112120000_community_social_graph',
-  '20261116120000_community_clubs_forums', '20261130180000_community_moderation'];
+  '20261116120000_community_clubs_forums', '20261130180000_community_moderation', '20261214120000_community_latest_messages'];
 const READING_TOGETHER = '20261201120000_community_reading_together';
 const migration = (db, name) => db.exec(fs.readFileSync(`supabase/migrations/${name}.sql`, 'utf8'));
 
