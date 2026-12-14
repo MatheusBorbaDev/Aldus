@@ -33,6 +33,7 @@ import { opensWithoutQuote } from "@/src/presentation/services/publicWebRoutes";
 import { ReleaseNotesModal } from "@/src/presentation/components/ReleaseNotesModal";
 import { nativeAuthCallbacks } from '@/src/data/remote/nativeAuthCallback';
 import { startWebPeriodicSync } from "@/src/presentation/services/webPeriodicSync";
+import { AppUpdateBanner } from "@/src/presentation/components/AppUpdateBanner";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 
 /**
@@ -140,6 +141,8 @@ function AppShell() {
             } : { backgroundColor: palette.background },
           ]}
         >
+          {/* Versão nova do site (C2): fica acima das telas; no leitor, na abertura e na página inicial não aparece. */}
+          {Platform.OS === "web" ? <AppUpdateBanner paused={publicLanding || String(segments[0]) === "reader" || (!publicDocument && !welcomed)} /> : null}
           <CommandPaletteProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} access={paletteAccess} dependencies={paletteDependencies} place={placeForRoute(segments.map(String))}>
           <NoticeCenterProvider enabled={paletteEnabled} userId={appReady ? session?.user.id ?? null : null} routeKey={segments.join("/")} dependencies={noticeDependencies}>
           <ScreenHelpProvider enabled={paletteEnabled} routeKey={helpKeyForRoute(segments.map(String))} navigate={href => router.navigate(href as never)}>

@@ -54,6 +54,39 @@ async function deployedEntry(timeoutMs: number): Promise<string | null> {
 }
 
 /**
+ * Saiu versão nova desde que esta página abriu? (Bitlab C2, 14/12/2026). Mesma prova da falha de carga: os dois scripts de entrada
+ * conhecidos e diferentes. Sem internet, sem resposta ou no Android: "unknown", e nada é afirmado. Nunca rejeita.
+ * `entry` é a versão publicada, para "Depois" valer só para ela.
+ */
+export type UpdateCheck = { state: "current" | "available"; entry: string } | { state: "unknown"; entry: null };
+
+export async function checkForUpdate({ timeoutMs = 4000 }: { timeoutMs?: number } = {}): Promise<UpdateCheck> {
+  const current = pageEntry();
+  const deployed = current ? await deployedEntry(timeoutMs) : null;
+  if (!current || !deployed) return { state: "unknown", entry: null };
+  return { state: deployed === current ? "current" : "available", entry: deployed };
+}
+
+/**
+ * Commit curto do site aberto, para o Diagnóstico. `build-info.json` descreve a versão publicada; só vale para esta página quando as
+ * duas são a mesma. Em qualquer dúvida, `null`.
+ */
+export async function pageRevision({ timeoutMs = 4000 }: { timeoutMs?: number } = {}): Promise<string | null> {
+  if ((await checkForUpdate({ timeoutMs })).state !== "current") return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch("/build-info.json", { cache: "no-store", credentials: "same-origin", signal: controller.signal });
+    const info = response.ok ? await response.json() as { commit?: unknown; dirty?: unknown } : null;
+    return typeof info?.commit === "string" && /^[0-9a-f]{40}$/i.test(info.commit) ? info.commit.slice(0, 7).toLowerCase() + (info.dirty === true ? "+" : "") : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Depois de uma falha ao carregar uma parte do site: `AppUpdatedError` quando esta página é de uma versão anterior à publicada;
  * senão, a própria falha. Nunca rejeita.
  */

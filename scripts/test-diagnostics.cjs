@@ -59,6 +59,7 @@ const h = React.createElement;
     '@/src/presentation/components/LibrarySyncControls': { useLibrarySync: () => ({ version: 1, status: { running: false, pendingFiles: 1, error: null },
       engine: { status: { running: false, pending: 2, conflicts: 0, lastSync: null, error: null }, quota: { effectivePlan: 'free' } } }) },
     '@/src/presentation/components/MotionCuesControl': { MOTION_CUES_SUPPORTED: true },
+    '@/src/core/utils/appUpdate': { pageRevision: async () => '2ac57cd' },
     '@/src/presentation/services/deviceDiagnostics': { collectDeviceDiagnostics: async () => ({ platform: 'web', osVersion: 'Windows', browser: 'Chrome 131', online: false, freeBytes: null, usedBytes: 10 * 1024 ** 2, quotaBytes: null, notifications: 'undetermined' }) },
     '@/src/presentation/services/exportFile': { copyText: async value => { if (copyFails) throw new Error('O navegador não permitiu copiar. Baixe o arquivo.'); copied.push(value); }, shareMessage: async () => 'shared' },
     '@/src/presentation/i18n/ptBR': { planLabel: plan => plan === 'free' ? 'Gratuito' : plan },
@@ -68,7 +69,7 @@ const h = React.createElement;
   let tree; await act(async () => { tree = create(h(DiagnosticsScreen, { now: () => new Date(2026, 11, 10, 15, 0) })); });
   const texts = () => tree.root.findAllByType('Text').map(node => [].concat(node.props.children).join('')).join('\n');
   const press = async label => act(async () => tree.root.findAll(n => n.type === 'Button' && n.props.label === label)[0].props.onPress());
-  for (const expected of ['Navegador', 'Chrome 131', 'sem conexão', '…a1b2', 'Gratuito', 'com pendências', 'nunca neste aparelho', 'Usado pelo Aldus', '10 MB', 'ainda não pedidas'])
+  for (const expected of ['Navegador', '2ac57cd', 'Chrome 131', 'sem conexão', '…a1b2', 'Gratuito', 'com pendências', 'nunca neste aparelho', 'Usado pelo Aldus', '10 MB', 'ainda não pedidas'])
     assert.ok(texts().includes(expected), expected);
   assert.ok(!texts().includes('exemplo.com'), 'a tela não mostra o e-mail');
   await press('Copiar relatório');

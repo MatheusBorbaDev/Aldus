@@ -6,6 +6,7 @@ import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
 import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControls";
 import { MOTION_CUES_SUPPORTED } from "@/src/presentation/components/MotionCuesControl";
+import { pageRevision } from "@/src/core/utils/appUpdate";
 import { collectDeviceDiagnostics, type DeviceDiagnostics } from "@/src/presentation/services/deviceDiagnostics";
 import { copyText, shareMessage } from "@/src/presentation/services/exportFile";
 import { diagnosticLines, diagnosticReportText, type DiagnosticInput } from "@/src/domain/support/diagnosticReport";
@@ -26,15 +27,17 @@ export function DiagnosticsScreen({ now = () => new Date() }: { now?: () => Date
   const { communityEnabled } = usePublicSettings().settings;
   const sync = useLibrarySync();
   const [device, setDevice] = useState<DeviceDiagnostics | null>(null);
+  // No site o commit vem da rede (só se esta página é a publicada); chega depois e não segura o resto. No Android vem no pacote.
+  const [revision, setRevision] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null), [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(() => { setMessage(null); setError(null); void collectDeviceDiagnostics().then(setDevice, () => setDevice(null)); }, []);
+  const refresh = useCallback(() => { setMessage(null); setError(null); void collectDeviceDiagnostics().then(setDevice, () => setDevice(null)); void pageRevision().then(setRevision); }, []);
   useEffect(refresh, [refresh]);
 
   const input = useMemo<DiagnosticInput>(() => {
     const app = getAppMetadata(), engine = sync.engine.status;
     return {
-      now: now(), app,
+      now: now(), app: { ...app, revision: app.revision ?? revision },
       device: { platform: device?.platform ?? "indisponível", osVersion: device?.osVersion ?? null, browser: device?.browser ?? null },
       online: device?.online ?? null,
       account: { signedIn: !!session, userId: session?.user.id ?? null, plan: sync.engine.quota ? planLabel(sync.engine.quota.effectivePlan) : null },
@@ -44,7 +47,7 @@ export function DiagnosticsScreen({ now = () => new Date() }: { now?: () => Date
       notifications: device?.notifications ?? null,
       flags: { "Comunidade": communityEnabled, "Escolas": SCHOOLS_ENABLED && SCHOOL_CLASSES_ENABLED, "Conforto durante a leitura": MOTION_CUES_SUPPORTED },
     };
-  }, [device, session, sync, sync.version, communityEnabled, now]);
+  }, [device, revision, session, sync, sync.version, communityEnabled, now]);
   const lines = useMemo(() => diagnosticLines(input), [input]);
 
   const run = async (work: () => Promise<string | null>) => {
