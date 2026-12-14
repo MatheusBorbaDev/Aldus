@@ -18,6 +18,8 @@ import { AdminCatalog } from './AdminCatalog';
 import { AdminVestibular } from './AdminVestibular';
 import { AdminReports } from './AdminReports';
 import { COMMUNITY_MODERATION_ENABLED } from '@/src/community/domain/serverFeatures';
+import { AdminOperations } from './AdminOperations';
+import type { AccountSituation } from '../domain/accounts';
 import { AdminWebStyles } from './AdminWebStyles';
 import { Button,Card,ConfirmChange,dateLabel,Field,Label,Muted,PendingChange,rowStyle } from './components';
 import { failureMessage } from "@/src/domain/errors/failure";
@@ -25,6 +27,7 @@ import { failureMessage } from "@/src/domain/errors/failure";
 const sections:{id:AdminSection;label:string;icon:React.ComponentProps<typeof Ionicons>['name'];description:string}[]=[
  // Primeira da lista = tela de entrada do Admin (29/11/2026: painel de contas com resumo, lista e visão 360).
  {id:'users',label:'Usuários',icon:'people-outline',description:'Resumo, busca e gestão das contas do Aldus.'},
+ {id:'operations',label:'Operação',icon:'file-tray-full-outline',description:'O que espera decisão e onde decidir.'},
  {id:'overview',label:'Visão Geral',icon:'grid-outline',description:'Acompanhe as contas e a operação do Aldus.'},
  {id:'subscriptions',label:'Assinaturas',icon:'card-outline',description:'Concessões, vigência e situação comercial.'},
  {id:'plans',label:'Planos e Preços',icon:'layers-outline',description:'Gerencie o catálogo e as franquias do produto.'},
@@ -40,9 +43,9 @@ const sections:{id:AdminSection;label:string;icon:React.ComponentProps<typeof Io
  ...(COMMUNITY_MODERATION_ENABLED?[{id:'reports' as const,label:'Denúncias',icon:'flag-outline' as const,description:'Publicações denunciadas na Comunidade.'}]:[]),
 ];
 const navigationGroups: { label: string; ids: AdminSection[] }[] = [
- {label:'Painel',ids:['users','overview','metrics']},
+ {label:'Painel',ids:['users','operations','overview','metrics']},
  {label:'Comercial',ids:['subscriptions','plans']},
- {label:'Operação',ids:['storage','health']},
+ {label:'Sistema',ids:['storage','health']},
  {label:'Conteúdo',ids:['reports','vestibular','teachers']},
  {label:'Administração',ids:['settings','members','audit']},
 ];
@@ -63,7 +66,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
  const [section,setSection]=useState<AdminSection>(()=>sections.find(s=>canAdmin(session,SECTION_PERMISSION[s.id]))?.id??'overview');
  const [filters,setFilters]=useState<AdminFilters>({}),[from,setFrom]=useState(''),[until,setUntil]=useState('');
  const [data,setData]=useState<AdminResults[keyof AdminResults]|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[reload,setReload]=useState(0);
- const [change,setChange]=useState<PendingChange|null>(null),[saved,setSaved]=useState(false),[selectedUser,setSelectedUser]=useState<string|null>(null);
+ const [change,setChange]=useState<PendingChange|null>(null),[saved,setSaved]=useState(false),[selectedUser,setSelectedUser]=useState<string|null>(null),[userStatus,setUserStatus]=useState<AccountSituation|undefined>(undefined);
  const screenHelp=useScreenHelp();
  const [menuOpen,setMenuOpen]=useState(false),[collapsed,setCollapsed]=useState(false),[auditSearch,setAuditSearch]=useState(''),[periodOpen,setPeriodOpen]=useState(false);
  const {palette}=useAppTheme(),{width}=useWindowDimensions(),insets=useSafeAreaInsets();
@@ -72,7 +75,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
  useEffect(()=>{
   const controller=new AbortController();setData(null);setError('');setLoading(true);
   // Usuários consulta o próprio painel (resumo e lista com o mesmo filtro).
-  if(!permitted||section==='users'||section==='reports'||section==='teachers'){setLoading(false);return()=>controller.abort();}
+  if(!permitted||section==='users'||section==='reports'||section==='teachers'||section==='operations'){setLoading(false);return()=>controller.abort();}
   void adminRepository.read(section,filters,controller.signal).then(v=>{if(!controller.signal.aborted)setData(v);}).catch(e=>{
    if(!controller.signal.aborted){setError(failureMessage(e, 'Consulta indisponível.'));if(e instanceof AdminError&&e.code==='denied')refreshAccess();}
   }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
@@ -86,7 +89,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
   setFilters(v=>({...v,page:0,from:start?.toISOString(),until:end?.toISOString()}));
  }
  function ask(next:PendingChange){setSaved(false);setChange(next);}
- function select(id:AdminSection){setData(null);setSection(id);setFilters({});setFrom('');setUntil('');setSaved(false);setMenuOpen(false);setAuditSearch('');setSelectedUser(null);}
+ function select(id:AdminSection,status?:AccountSituation){setUserStatus(status);setData(null);setSection(id);setFilters({});setFrom('');setUntil('');setSaved(false);setMenuOpen(false);setAuditSearch('');setSelectedUser(null);}
  const nav=<View accessibilityLabel="Seções administrativas" style={{gap:20}}>{navigationGroups.map(group=>{
   const available=sections.filter(s=>group.ids.includes(s.id)&&canAdmin(session,SECTION_PERMISSION[s.id])).sort((a,b)=>group.ids.indexOf(a.id)-group.ids.indexOf(b.id));
   return available.length?<View key={group.label} style={{gap:4}}>{!(desktop&&collapsed)?<Text style={{color:palette.secondaryText,fontSize:12,fontWeight:'600',paddingHorizontal:14,marginBottom:3}}>{group.label}</Text>:null}{available.map(s=><Button key={s.id} title={desktop&&collapsed?'':s.label} accessibilityLabel={s.label} selected={section===s.id} navigation icon={s.icon} onPress={()=>select(s.id)}/>)}</View>:null;
@@ -112,7 +115,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
      <View style={{flex:1,minWidth:160}}><Field label="Data inicial (DD/MM/AAAA)" value={from} onChange={setFrom}/></View><View style={{flex:1,minWidth:160}}><Field label="Data final (DD/MM/AAAA)" value={until} onChange={setUntil}/></View><Button title="Aplicar período" onPress={period}/><Button title="Limpar período" onPress={()=>{setFrom('');setUntil('');setFilters(v=>({...v,page:0,from:undefined,until:undefined}));}}/>
     </View></Card>:null}
     <View style={[rowStyle,{marginBottom:14}]}><Button title="Atualizar dados" onPress={()=>setReload(v=>v+1)} icon="refresh-outline"/><Button title="Revalidar permissões" onPress={refreshAccess}/>{['overview','metrics','subscriptions','storage','audit','health'].includes(section)?<Button title={periodOpen?'Ocultar filtros de período':'Filtrar período'} expanded={periodOpen} icon="calendar-outline" onPress={()=>setPeriodOpen(v=>!v)}/>:null}{saved?<Label>Alteração confirmada e auditada pelo servidor.</Label>:null}</View>
-    {!permitted?<Card title="Acesso negado"><Muted>Nenhuma permissão delegada para esta seção.</Muted></Card>:section==='teachers'?<AdminTeachers enabled={session.recentMfa} reload={reload}/>:section==='reports'?<AdminReports enabled={session.recentMfa} owner={session.role==='OWNER'} reload={reload} onDenied={refreshAccess} onOpenAccount={id=>{select('users');setSelectedUser(id);}}/>:section==='users'?<AdminAccounts session={session} ask={ask} reload={reload} onDenied={refreshAccess} selected={selectedUser} setSelected={setSelectedUser}/>:loading?<Card title="Carregando dados"><ActivityIndicator color={palette.accent}/></Card>:error?<Card title="Consulta indisponível"><Text accessibilityRole="alert" style={{color:palette.text}}>{error}</Text><Button title="Tentar consulta novamente" onPress={()=>setReload(v=>v+1)}/></Card>:data?<>
+    {!permitted?<Card title="Acesso negado"><Muted>Nenhuma permissão delegada para esta seção.</Muted></Card>:section==='operations'?<AdminOperations session={session} sections={sections.map(s=>s.id)} reload={reload} onOpen={select} onDenied={refreshAccess}/>:section==='teachers'?<AdminTeachers enabled={session.recentMfa} reload={reload}/>:section==='reports'?<AdminReports enabled={session.recentMfa} owner={session.role==='OWNER'} reload={reload} onDenied={refreshAccess} onOpenAccount={id=>{select('users');setSelectedUser(id);}}/>:section==='users'?<AdminAccounts session={session} ask={ask} reload={reload} onDenied={refreshAccess} selected={selectedUser} setSelected={setSelectedUser} initialStatus={userStatus}/>:loading?<Card title="Carregando dados"><ActivityIndicator color={palette.accent}/></Card>:error?<Card title="Consulta indisponível"><Text accessibilityRole="alert" style={{color:palette.text}}>{error}</Text><Button title="Tentar consulta novamente" onPress={()=>setReload(v=>v+1)}/></Card>:data?<>
      {['overview','subscriptions','storage','metrics','health'].includes(section)?<AdminMetrics data={data as AdminResults['overview']} kind={section}/>:null}
      {section==='vestibular'?<AdminVestibular data={data as AdminResults['vestibular']} enabled={session.recentMfa} onChanged={()=>setReload(v=>v+1)}/>:null}
      {section==='plans'?<AdminCatalog data={data as AdminResults['plans']} enabled={session.recentMfa} ask={ask}/>:null}

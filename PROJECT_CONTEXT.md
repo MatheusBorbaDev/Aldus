@@ -117,6 +117,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Painel Hoje (14/12, B4 do plano Bitlab): tempo e sequência das sessões, flashcards que vencem, livros em andamento, com link direto; ilegível ≠ nunca medido ≠ zero; páginas por dia não existem (sessões não as guardam) | `src/domain/reader/todayPanel.ts`, `screens/TodayScreen.tsx`, rota `app/today.tsx`; entradas na Biblioteca ("Continue lendo" e ⋯) e na paleta; teste `scripts/test-today-panel.cjs` |
 | Grade de dados (14/12, B2 do plano Bitlab): tabela no PC, cartões no celular; colunas, densidade e ordem por tela e conta no aparelho; marcar e exportar só o marcado. Em Todas as anotações e na lista de contas do Admin (sem lote nem exportação: dado pessoal) | `src/domain/grid/dataGrid.ts`, `src/data/local/GridStateStore.ts`, `comp/DataGrid.tsx`; teste `scripts/test-data-grid.cjs` |
 | Dicas por tela (14/12, C4 do plano Bitlab; textos aprovados pelo dono): três em Descobrir, Estudo e Todas as anotações, dispensáveis, com link para a ajuda; "Mostrar as dicas de novo" em Conta traz de volta também os Primeiros passos; leitor sem dicas | `src/help/screenTips.ts`, `src/data/local/ScreenTipsStore.ts`, `comp/TipsCard.tsx`, `comp/FirstStepsCard.tsx`; teste `scripts/test-screen-tips.cjs` |
+| Aba Operação do Admin (14/12, C3 do plano Bitlab; escolha do dono: só contadores com atalho): denúncias, professores, vestibular, contas pausadas e banidas e as últimas ações, por consultas que o servidor já tinha; só leitura, sem lote | `src/admin/domain/operations.ts`, `src/admin/presentation/AdminOperations.tsx`; teste `scripts/test-admin-operations.cjs` |
 | Acessibilidade da moldura (14/12, C1 do plano Bitlab): título que não quebra no meio da palavra (encolhe ou desce os botões), nomes das abas que cabem, chip com alvo de 44 px, foco, reduzir movimento e chave na Web | `src/ui/headerFit.ts`, `src/ui/Screen.tsx`, `src/ui/Chip.tsx`, `app/(tabs)/_layout.tsx`, `comp/AppWebStyles.web.tsx`; teste `scripts/test-frame-accessibility.cjs` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
@@ -199,7 +200,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) no site desde 10/12 (`df520a1`).
   Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6, B5, B3, B1 e B2 no código, sem push (o dono adiou a publicação em 14/12). A fila de denúncias segue em cartões: quem modera precisa ler o texto inteiro. Admin sem vistas salvas; Estatísticas e Admin sem exportação.
   Onda 3 (pedido do dono, 14/12): C2 (nova versão do site), B4 (painel Hoje, sem páginas por dia: não são medidas) e C1 (moldura) no código, sem push.
-  Leitor de tela com pessoa: NÃO TESTADO (C1). C4 (dicas, textos aprovados em 14/12) no código. Falta C3: o dono escolheu só contadores com atalho, sem lote e sem mudar o servidor.
+  Leitor de tela com pessoa: NÃO TESTADO (C1). C4 (dicas, textos aprovados em 14/12) no código. C3 (aba Operação) no código: só contadores com atalho; ações em lote recusadas pelo dono em 14/12. Plano completo no código; falta publicar e testar no aparelho.
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
@@ -338,6 +339,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Plano Bitlab, Onda 3, C3: aba Operação do Admin, só contadores com atalho; servidor e permissões sem mudança.
+  Vista no site com Admin fictício (1440 e 390 px). Ondas 1 a 3 completas no código. Sem push.
 - **14/12** — Plano Bitlab, Onda 3, C4: dicas por tela com os textos aprovados pelo dono; Primeiros passos usa o mesmo cartão.
   Visto no site com conta fictícia (390 e 1280 px). Sem push; Android NÃO TESTADO.
 - **14/12** — Plano Bitlab, Onda 2, B2: grade de dados em Todas as anotações e nas contas do Admin, vista no site com 500 grifos
@@ -346,6 +349,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Corrigidos título e abas cortados, chips, chave, foco e reduzir movimento. Sem push.
 - **14/12** — Plano Bitlab, Onda 3, B4: painel Hoje, visto no site com conta fictícia local e leitura real (390, 320 e 1280 px).
   Sem push.
-- **14/12** — Plano Bitlab, Onda 3, C2: aviso de nova versão no site, sem recarregar sozinho e fora do leitor; o Diagnóstico mostra o
-  commit do site. Sem push. Depois, B6: 32 pontos que ainda mostravam o erro cru (Sync,
-  Estudo, Batalha, leitor, busca) passam pela causa em português, e o teste acha qualquer formatação.

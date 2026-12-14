@@ -37,10 +37,12 @@ const columns: GridColumn<AccountRow>[] = [
   { id: 'access', label: 'Último login', flex: 2, text: row => row.last_sign_in_at ? dateLabel(row.last_sign_in_at) : 'Nunca entrou' },
 ];
 
-export function AdminAccounts({ session, ask, reload, onDenied, selected, setSelected }: {
+export function AdminAccounts({ session, ask, reload, onDenied, selected, setSelected, initialStatus }: {
   session: AdminSession; ask: (change: PendingChange) => void; reload: number; onDenied: () => void; selected: string | null; setSelected: (id: string | null) => void;
+  /** Aberta por um contador da aba Operação: a lista já vem com esta situação. */
+  initialStatus?: AccountFilters['status'];
 }) {
-  const [filters, setFilters] = useState<AccountFilters>({}), [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<AccountFilters>(() => initialStatus ? { status: initialStatus } : {}), [search, setSearch] = useState('');
   const [data, setData] = useState<AccountsPanel | null>(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState('');
   const { palette } = useAppTheme();
