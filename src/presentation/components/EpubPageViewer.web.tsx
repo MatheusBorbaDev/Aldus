@@ -21,9 +21,6 @@ function EpubPageViewerComponent({
   maxWidth,
   alignment,
   allowTextSelection,
-  searchTerm,
-  searchNonce,
-  onSearchResult,
   textColor,
   backgroundColor,
   pageSurfaceImage = "none",
@@ -45,7 +42,6 @@ function EpubPageViewerComponent({
   const documentGestures = useRef({ onDocumentTap, onDocumentLongPress, onDesktopInput });
   documentGestures.current = { onDocumentTap, onDocumentLongPress, onDesktopInput };
   const callback = useRef(onPageInfo);
-  const searchCallback = useRef(onSearchResult);
   const studyCallback = useRef(onStudyResult);
   useEffect(() => { studyCallback.current = onStudyResult; }, [onStudyResult]);
   useEffect(() => { if (studyRequest) frame.current?.contentWindow?.postMessage(studyRequest, "*"); }, [studyRequest]);
@@ -93,10 +89,6 @@ function EpubPageViewerComponent({
   useEffect(() => {
     callback.current = onPageInfo;
   }, [onPageInfo]);
-
-  useEffect(() => {
-    searchCallback.current = onSearchResult;
-  }, [onSearchResult]);
 
   useEffect(() => {
     console.log(`[FORENSIC:EpubPageViewer] t=${performance.timeOrigin + performance.now()} mount`);
@@ -161,9 +153,6 @@ function EpubPageViewerComponent({
           documentGestures.current.onDocumentTap?.();
         } else if (info?.type === "longPress" && typeof info.x === "number" && typeof info.y === "number") {
           documentGestures.current.onDocumentLongPress?.(info.x, info.y);
-        } else if (info?.type === "searchResult") {
-          console.log(`[FORENSIC:EpubPageViewer:message] t=${performance.timeOrigin + performance.now()} searchResult found=${Boolean(info.found)}`);
-          searchCallback.current?.(Boolean(info.found));
         }
       } catch {
         /* Ignore non-reader messages */
@@ -200,13 +189,6 @@ function EpubPageViewerComponent({
       "*"
     );
   }, [navigationRequest]);
-
-  useEffect(() => {
-    if (searchTerm) {
-      console.log(`[FORENSIC:EpubPageViewer:postMessage] t=${performance.timeOrigin + performance.now()} effect -> iframe search`);
-      frame.current?.contentWindow?.postMessage({ type: "search", query: searchTerm }, "*");
-    }
-  }, [searchTerm, searchNonce]);
 
   // Fonte extra (03/12/2026): o @font-face vai sozinho quando chega ou muda; a página refaz a paginação sem recarregar.
   useEffect(() => {

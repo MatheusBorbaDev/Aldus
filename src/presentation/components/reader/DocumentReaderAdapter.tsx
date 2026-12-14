@@ -27,9 +27,6 @@ export interface DocumentReaderAdapterProps {
   onPdfScrollPage?: (pageNumber: number) => void;
   pdfReadingMode: PdfReadingMode;
   pdfReflowChapters: StoredChapter[];
-  searchTerm: string;
-  searchNonce?: number;
-  onSearchResult: (found: boolean) => void;
   epubPage: number;
   initialRestorePending?: boolean;
   restoreTargetReady?: boolean;
@@ -103,9 +100,6 @@ export function DocumentReaderAdapter({
   onPdfScrollPage,
   pdfReadingMode,
   pdfReflowChapters,
-  searchTerm,
-  searchNonce,
-  onSearchResult,
   epubPage,
   initialRestorePending,
   restoreTargetReady,
@@ -145,7 +139,6 @@ export function DocumentReaderAdapter({
     epubPage: number;
     navigationRequest?: EpubNavigationRequest | null;
     onEpubPageInfo: (info: EpubPageInfo) => void;
-    onSearchResult: (found: boolean) => void;
     fontSize: number;
     fontFamily: string;
     marginSize: number;
@@ -168,7 +161,6 @@ export function DocumentReaderAdapter({
     epubPage,
     navigationRequest: epubNavigationRequest,
     onEpubPageInfo,
-    onSearchResult,
     fontSize: settings.fontSize,
     fontFamily: settings.fontFamily,
     marginSize: settings.marginSize,
@@ -237,9 +229,6 @@ export function DocumentReaderAdapter({
             maxWidth={settings.maxWidth}
             alignment={settings.alignment}
             allowTextSelection={settings.allowTextSelection}
-            searchTerm={searchTerm}
-            searchNonce={searchNonce}
-            onSearchResult={onSearchResult}
             textColor={settings.palette.text}
             backgroundColor={settings.palette.background}
             pageSurfaceImage={settings.pageSurfaceImage}

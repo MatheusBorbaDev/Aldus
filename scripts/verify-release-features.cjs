@@ -75,7 +75,7 @@ const FEATURES = [
   { id: 'diary-calendar', pedido: '19/11: calendário de leitura com a capa no dia lido (privado, sem contadores)', markers: ['A capa aparece no dia em que você leu', 'Mostrar todos os dias', 'Mês anterior'] },
   { id: 'loading-quotes', pedido: '19/11: mais frases de domínio público, sorteadas a cada abertura do app', markers: ['Mar Português', 'Canção do Exílio', 'Língua Portuguesa'] },
   { id: 'catalog-portuguese-edition', pedido: '19/11: catálogo procura a edição brasileira (português primeiro, livros do mesmo autor em português)', markers: ['langRestrict', 'inauthor:'] },
-  { id: 'reader-search-goto', pedido: '20/11: a busca no livro leva até o trecho (painel fecha) e repetir vai ao próximo', markers: ['Busque de novo para ir ao próximo'] },
+  { id: 'reader-search-goto', pedido: '20/11 e 14/12: a busca no livro lista os trechos com o capítulo; tocar fecha o painel, abre a página e marca o trecho', markers: ['Nenhum trecho com', 'studySearchGo', 'aldus-found'] },
   { id: 'drive-file-shortcuts', pedido: '20/11: livros do Drive que são atalhos (compartilhados) entram na fonte e baixam pelo destino', markers: ['shortcutId'] },
   { id: 'reader-paged-longpress-edges', pedido: '20/11: grifar ao pressionar e segurar na primeira e na última linha da página em Virar páginas', markers: ['isScrollFlow() && isAnimating'] },
   { id: 'reader-longpress-drag', pedido: '23/11: depois de pressionar e segurar, arrastar o dedo estende o grifo palavra a palavra (sem depender dos botoes)', markers: ['studyDragTo', 'studyDragBegin'] },

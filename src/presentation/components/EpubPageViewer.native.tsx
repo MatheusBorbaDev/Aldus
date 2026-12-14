@@ -22,9 +22,6 @@ export function EpubPageViewer({
   maxWidth,
   alignment,
   allowTextSelection,
-  searchTerm,
-  searchNonce,
-  onSearchResult,
   textColor,
   backgroundColor,
   pageSurfaceImage = "none",
@@ -41,7 +38,6 @@ export function EpubPageViewer({
   const callback = useRef(onPageInfo);
   const documentGestures = useRef({ onDocumentTap, onDocumentLongPress });
   documentGestures.current = { onDocumentTap, onDocumentLongPress };
-  const searchCallback = useRef(onSearchResult);
   const studyCallback = useRef(onStudyResult);
   useEffect(() => { studyCallback.current = onStudyResult; }, [onStudyResult]);
   useEffect(() => {
@@ -81,10 +77,6 @@ export function EpubPageViewer({
   }, [onPageInfo]);
 
   useEffect(() => {
-    searchCallback.current = onSearchResult;
-  }, [onSearchResult]);
-
-  useEffect(() => {
     setLoading(true);
     setLoaded(false);
     setLayoutReady(false);
@@ -109,12 +101,6 @@ export function EpubPageViewer({
       type: navigationRequest.pageNumber !== undefined ? "goToPage" : "navigatePage" };
     webView.current?.injectJavaScript(`window.dispatchEvent(new MessageEvent('message', { data: ${JSON.stringify(command)} })); true;`);
   }, [loaded, navigationRequest]);
-
-  useEffect(() => {
-    if (loaded && searchTerm) {
-      webView.current?.injectJavaScript(`window.searchText && window.searchText(${JSON.stringify(searchTerm)}); true;`);
-    }
-  }, [loaded, searchTerm, searchNonce]);
 
   // Fonte extra (03/12/2026): o @font-face vai à página carregada sem recarregá-la; de novo a cada documento novo.
   useEffect(() => {
@@ -181,8 +167,6 @@ export function EpubPageViewer({
         documentGestures.current.onDocumentTap?.();
       } else if (info?.type === "longPress" && typeof info.x === "number" && typeof info.y === "number") {
         documentGestures.current.onDocumentLongPress?.(info.x, info.y);
-      } else if (info?.type === "searchResult") {
-        searchCallback.current?.(Boolean(info.found));
       }
     } catch {
       /* Ignore non-reader messages */

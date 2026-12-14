@@ -17,6 +17,7 @@ import { readerUiDiagnostic } from "@/src/utils/readerUiDiagnostics";
 import { FOCUS_GOAL_MINUTES } from "@/src/domain/reader/readingSession";
 import { PAPER_TEXTURES } from "@/src/domain/reader/paperTexture";
 import { PAGE_TURNS } from "@/src/domain/reader/pageTurn";
+import type { BookSearch } from "@/src/presentation/components/EpubPageViewerProps";
 import { DEFAULT_TRANSLATE_TO, LOOKUP_LANGUAGES } from "@/src/domain/reader/textLookup";
 
 /**
@@ -57,7 +58,8 @@ interface Props {
   searchText?: string;
   onSearchTextChange?: (value: string) => void;
   onSearch?: () => void;
-  searchResult?: boolean | null;
+  search?: BookSearch | null;
+  onOpenMatch?: (index: number) => void;
 }
 
 type Palette = ReturnType<typeof useReaderSettings>["palette"];
@@ -115,7 +117,8 @@ export function ReaderSettingsPanel({
   searchText,
   onSearchTextChange,
   onSearch,
-  searchResult,
+  search,
+  onOpenMatch,
 }: Props) {
   const [section, setSection] = useState<SectionId>("text");
   // Amostras "Aa" das fontes extras (03/12/2026): carregadas para o painel; até lá, a amostra usa a letra de sempre.
@@ -235,9 +238,17 @@ export function ReaderSettingsPanel({
                 />
                 <ActionButton label="Buscar" onPress={() => onSearch?.()} palette={palette} />
               </View>
-              {searchResult !== null && searchResult !== undefined ? (
-                <Text style={[styles.hint, { color: palette.secondaryText }]}>{searchResult ? "Trecho encontrado. Busque de novo para ir ao próximo." : "Nenhum resultado"}</Text>
-              ) : null}
+              {search ? <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: palette.secondaryText }]}>{searchSummary(search)}</Text> : null}
+              <View style={styles.chapterList}>
+                {search?.results.map((item, index) => (
+                  <Pressable key={`${item.section}-${item.start}`} accessibilityRole="button" accessibilityState={{ selected: index === search.opened }} android_ripple={{ color: palette.separator }}
+                    accessibilityLabel={`Trecho ${index + 1} de ${search.results.length}${item.chapterTitle ? `, ${item.chapterTitle}` : ""}: ${item.before}${item.match}${item.after}`}
+                    onPress={() => onOpenMatch?.(index)} style={[styles.chapterItem, { borderColor: index === search.opened ? palette.accent : palette.separator }]}>
+                    {item.chapterTitle ? <Text numberOfLines={1} style={[styles.matchChapter, { color: palette.secondaryText }]}>{item.chapterTitle}</Text> : null}
+                    <Text style={[styles.matchText, { color: palette.text }]}>{item.before}<Text style={{ color: palette.accent, fontWeight: "700" }}>{item.match}</Text>{item.after}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </>
           ) : null}
 
@@ -593,8 +604,18 @@ const styles = StyleSheet.create({
   pageInput: { minWidth: 88, height: 44, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   searchInput: { flex: 1, minWidth: 120, height: 44, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   chapterList: { gap: 8 },
+  matchChapter: { fontSize: 13, marginBottom: 2 },
+  matchText: { fontSize: 15, lineHeight: 22 },
   chapterItem: { minHeight: 44, justifyContent: "center", paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
 });
+
+export function searchSummary(search: BookSearch): string {
+  if (search.message) return search.message;
+  if (search.status === "searching") return "Buscando no livro…";
+  if (search.total === 0) return `Nenhum trecho com “${search.query}”.`;
+  const count = search.total === 1 ? "1 trecho" : `${search.total} trechos`;
+  return search.total > search.results.length ? `${count}. Aqui estão os primeiros ${search.results.length}; para ver outros, busque por mais palavras.` : `${count}. Toque para abrir.`;
+}
 
 function submitPage(value: string, totalPages: number, onGoToPage: (pageNumber: number) => void): void {
   const page = Number(value);

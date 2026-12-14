@@ -101,7 +101,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Escolas, etapa 1 (03/12): pedido de professor e aprovação | `app/schools/teacher.tsx` (em Conta → Escolas; chave `SCHOOLS_ENABLED` em `dom/schools/schoolsFeature.ts`, ligada com a Política 0.22); Admin `admin/presentation/AdminTeachers.tsx` (seção `teachers`) | `dom/schools/teacherRequest.ts`, `data/schools/SchoolTeacherRepository.ts`; migration `20261203170000_school_teachers.sql`; plano em `docs/context/community-estudo.md` §13.6 | school-teachers |
 | Histórico do armazenamento no Admin (03/12) | `src/admin/presentation/AdminStorageHistory.tsx` (em `AdminMetrics.tsx`) | `admin/domain/storageHistory.ts`; RPC `aldus_admin_storage_history` e tabela `aldus_storage_daily` (`20261203150000_storage_history.sql`): retrato por dia na consulta do painel | storage-history |
 | Apoio, selo e Comprar (03/12) | botão "Apoie o Aldus" em `SettingsScreen.tsx` (só com `app.support_url`); selo em `community/presentation/CommunityReaderScreen.tsx` (`isSupporter`, RPC `community_is_supporter`); Comprar em `BookOrganizationModal.tsx` | links `dom/catalog/storeLinks.ts`; chaves novas em `dom/settings/publicSettings.ts` e `admin/domain/settingEffects.ts`; migration `20261203120000_support_and_store.sql`; Política 0.21 | support-and-store |
-| Busca no livro | `EpubReaderDocument.ts` (`rg -n "window.find"`) | botão em `comp/TopHeader.tsx` e `comp/ReaderSettingsPanel.tsx` | reader-search, `test:reader:browser` |
+| Busca no livro: lista de trechos com capítulo, até 200; tocar abre e marca por 8 s (14/12) | `comp/ReaderAnchorDocument.ts` (`studySearch`, `studySearchGo`), pelo canal das marcações (`studyRequest`) | `openSearchMatch` em `ReaderScreen.tsx`; lista em `comp/ReaderSettingsPanel.tsx`; botão em `comp/TopHeader.tsx` | reader-search, `test:reader:browser` |
 | Ajustes de leitura (fonte, tema, margens, "Ocultar porcentagem") | `comp/ReaderSettingsPanel.tsx` | `src/presentation/contexts/ReaderSettingsContext.tsx`, `comp/ReaderSettingsSlider.tsx`, tema automático `dom/reader/readerThemeAuto.ts` | reader-settings, `test:reader:settings:web` |
 | Virar página (sem animação/deslizar/folhear) | `dom/reader/pageTurn.ts` | `updateMotion` em `EpubReaderDocument.ts`, `src/presentation/hooks/useReduceMotion.ts` | page-turn |
 | Textura de papel e paletas (6; Vinho, Floresta e Âmbar são Pro, `PRO_APP_PALETTES`, 03/12) | `dom/reader/paperTexture.ts`, `src/theme/tokens.ts` (`appPalettes`, `readerChromePalette`); regra do Pro no beta em `dom/saas/proFeatures.ts` (`PRO_FREE_DURING_BETA`) | `updateSurface` em `EpubReaderDocument.ts`, `src/presentation/contexts/AppThemeContext.tsx`, `app/preferences.tsx` | paper-texture, app-design |
@@ -347,6 +347,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Busca no livro com lista de trechos (capítulo, texto em volta, contagem) no lugar de ir ao próximo às cegas; o trecho aberto fica marcado,
+  o que antes não aparecia no EPUB. Documento do Android mudou (trava recalculada). Chromium e site exportado; Android NÃO TESTADO.
 - **14/12** — Estudo 2.0 fases 7 e 9: agendamento Adaptável (FSRS-5) para comparar com o Padrão e voltar sem perda, e simulado com correção no fim
   e tempo opcional. A importação aceita o gabarito por número. Visto no site exportado a 320 e 390 px. Sem push; Android NÃO TESTADO.
 - **14/12** — Estudo 2.0 fase 5: Vocabulário. A palavra consultada em Definir fica com a frase do livro (desligável, por conta, só no aparelho)
@@ -355,5 +357,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   revisão, repetidos e linhas ruins contados, gravação única). Sem push; Android NÃO TESTADO.
 - **14/12** — Comunidade: tópicos e clubes com mais de 500 mensagens escondiam as novas. Migration `20261214120000` pronta (500 mais
   recentes) e aviso na tela; testada em Postgres local com 600 mensagens. Aplicada no Supabase e conferida por hash. Sem push.
-- **14/12** — Site no celular: o texto do leitor abria a 65% de opacidade para quem nunca mexeu no brilho. Agora abre com contraste
-  total, como no PC, e o ajuste ganhou "Automático". Visto no site exportado a 320 e 390 px; celular NÃO TESTADO. Sem push.

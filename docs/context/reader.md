@@ -257,7 +257,8 @@ cortados e começo inalcançável com zoom; Tab entrava nos menus escondidos.
   navegador. Criar e editar continuam em Marcações. Trecho ausente ou ambíguo só mostra o aviso.
 - **PDF Original:** página inteira sem barras; duas páginas opcionais (`desktopPdfPages`, padrão uma), só se cada uma ficar com 85% ou mais do
   tamanho que teria sozinha; com zoom, roda e setas movem a página e só um gesto novo na borda vira.
-- **Busca:** já existia (uma ocorrência por vez); ganhou Ctrl+F, / e foco no campo.
+- **Busca:** Ctrl+F, / e foco no campo. Desde 14/12 mostra a lista dos trechos do livro (capítulo, texto em volta, contagem inteira e até 200 na
+  lista), sem diferença de maiúsculas, acentos e aspas curvas; procurar não move a página.
 
 **BUG 06 no site (PC, PDF fictício de 500 páginas só com texto):** primeira página em 2,6 s, maior travada de 0,13 s, reabrir em 1,1 s e virar em
 0,08 s. Não reproduzido; segue aberto para celular, PDF digitalizado e os arquivos reais.
@@ -267,7 +268,7 @@ e livros fictícios; base em `reader-pc-harness.cjs`; no CDP, use posições int
 acusadas. Celular (toque, 390 e 320 px; deitado, 844 px), antes e depois: 11 de 15 capturas idênticas; as 4 deitadas diferem em até 50 pixels
 (no máximo 4 de 255), exatamente como a versão antiga difere dela mesma.
 
-**Limites:** sem lista de resultados na busca; o grifo não passa de uma página para outra; o painel não se redimensiona; janela abaixo de
+**Limites:** o grifo não passa de uma página para outra; o painel não se redimensiona; janela abaixo de
 1024 px ou tela de toque usa o leitor de toque; PDF Original sem busca, sumário ou grifo. NÃO TESTADO: trackpad e mouse físicos, leitor de
 tela, Firefox, Safari e conta real.
 

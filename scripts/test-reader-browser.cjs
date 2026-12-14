@@ -292,13 +292,13 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   assert.ok(link.scrollTop>link.H&&Math.abs(link.top)<link.H*0.2,'the chapter is at the top of the screen: '+JSON.stringify(link));
   console.log('PASS chapter link in Rolagem goes to the chapter (M9)',JSON.stringify(link));
   // Search and footnotes in Páginas (audit 08/12/2026, M11): the page comes from the column offset only; the viewport keeps no inner
-  // scroll, so the found text and the note are on the page shown. A note marked the old way (<a name>) is found too. The search runs with
-  // selectable text, as in Leitura Livre; the EPUB's text, not selectable, is the M37 check below.
+  // scroll, so the found text and the note are on the page shown. A note marked the old way (<a name>) is found too. The search in
+  // Leitura Livre has selectable text; the EPUB's text, not selectable, is the check below.
   const paged=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');
    const inside=r=>{const b=v.getBoundingClientRect();return !!r&&r.width>0&&r.left>=b.left-1&&r.right<=b.right+1;};
    const select=document.createElement('style');select.textContent='html.m11-select, html.m11-select body { user-select: text !important; -webkit-user-select: text !important; }';document.head.appendChild(select);document.documentElement.classList.add('m11-select');
-   window.goToPage(2);await sleep(300);window.searchText('Parágrafo 150.');await sleep(500);const sel=getSelection();
-   const found={text:String(sel).trim(),scroll:[v.scrollLeft,v.scrollTop],page:pages().at(-1).pageNumber,visible:sel.rangeCount?inside(sel.getRangeAt(0).getBoundingClientRect()):null};sel.removeAllRanges();document.documentElement.classList.remove('m11-select');select.remove();
+   window.goToPage(2);await sleep(300);const at=messages.length;window.readerStudy({id:901,type:'studySearch',query:'paragrafo 150.'});await sleep(100);const hit=messages.slice(at).find(m=>m.id===901);window.readerStudy({id:902,type:'studySearchGo',...hit.results[0]});await sleep(500);const r=[...CSS.highlights.get('aldus-found')][0];
+   const found={text:r.toString(),scroll:[v.scrollLeft,v.scrollTop],page:pages().at(-1).pageNumber,visible:inside(r.getBoundingClientRect())};document.documentElement.classList.remove('m11-select');select.remove();
    const ps=document.querySelectorAll('#reader-content p'),note=ps[200],anchor=document.createElement('a');note.id='m11-note';anchor.href='#m11-note';anchor.textContent='1';
    window.goToPage(1);await sleep(300);ps[0].prepend(anchor);anchor.click();await sleep(500);
    const footnote={scroll:[v.scrollLeft,v.scrollTop],page:pages().at(-1).pageNumber,visible:inside(note.getClientRects()[0])};anchor.remove();note.removeAttribute('id');
@@ -311,23 +311,32 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   assert.deepEqual(paged.footnote.scroll,[0,0],'a #id link leaves no inner scroll '+JSON.stringify(paged));assert.ok(paged.footnote.page>1&&paged.footnote.visible,'the note is on the page shown '+JSON.stringify(paged));
   assert.deepEqual(paged.legacy.scroll,[0,0],'an <a name> link leaves no inner scroll '+JSON.stringify(paged));assert.ok(paged.legacy.page>1&&paged.legacy.visible,'the <a name> note is on the page shown '+JSON.stringify(paged));
   console.log('PASS search and footnotes in Páginas keep the columns aligned (M11)',JSON.stringify(paged));
-  // Search in the EPUB (audit 08/12/2026, M37): its text is not selectable, and Chromium found the passage without selecting it, so the
-  // reader stayed on the page saying it had found it. The search now turns to the passage, searching again goes on to the next one, and
-  // the text is not selectable again afterwards.
-  const epubSearch=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');
+  // Search in the book (14/12/2026): a list over the whole book, then straight to the chosen passage. The EPUB's text is not selectable
+  // (audit 08/12/2026, M37): the passage is marked with the highlights' paint.
+  const epubSearch=await evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)),pages=()=>messages.filter(m=>m.type==='page'),v=document.getElementById('reader-viewport');let id=910;
    const inside=r=>{const b=v.getBoundingClientRect();return !!r&&r.width>0&&r.left>=b.left-1&&r.right<=b.right+1;},style=()=>{const s=getComputedStyle(document.body);return s.getPropertyValue('user-select')||s.getPropertyValue('-webkit-user-select');};
-   const look=async()=>{window.searchText('Parágrafo 15');await sleep(500);const sel=getSelection(),r=sel.rangeCount?sel.getRangeAt(0):null,p=r&&r.startContainer.parentElement.closest('p');
-    return {found:messages.filter(m=>m.type==='searchResult').at(-1).found,page:pages().at(-1).pageNumber,paragraph:p?p.textContent.slice(0,14):null,visible:r?inside(r.getBoundingClientRect()):null};};
-   const before=style();getSelection().removeAllRanges();window.goToPage(1);await sleep(300);const first=await look(),second=await look();
-   const after=style(),searching=document.documentElement.classList.contains('reader-searching');getSelection().removeAllRanges();window.goToPage(1);await sleep(300);
-   return {first,second,before,after,searching};})()`);
-  assert.equal(epubSearch.before,'none','the fixture is an EPUB: text not selectable '+JSON.stringify(epubSearch));
-  assert.deepEqual([epubSearch.first.found,epubSearch.first.paragraph,epubSearch.first.visible],[true,'Parágrafo 15. ',true],'the search turns to the passage '+JSON.stringify(epubSearch));
-  assert.ok(epubSearch.first.page>1,'on its page '+JSON.stringify(epubSearch));
-  assert.deepEqual([epubSearch.second.paragraph,epubSearch.second.visible],['Parágrafo 150.',true],'searching again goes on to the next one '+JSON.stringify(epubSearch));
-  assert.ok(epubSearch.second.page>epubSearch.first.page,'further in the book '+JSON.stringify(epubSearch));
-  assert.deepEqual([epubSearch.after,epubSearch.searching],['none',false],'and the text is not selectable again '+JSON.stringify(epubSearch));
-  console.log('PASS search in the EPUB turns to the passage and goes on to the next one (M37)',JSON.stringify(epubSearch));
+   const ask=async request=>{id++;window.readerStudy({id,...request});await sleep(request.type==='studySearchGo'?500:50);return messages.filter(m=>m.id===id).at(-1);};
+   const find=query=>ask({type:'studySearch',query}),go=async match=>{const reply=await ask({type:'studySearchGo',...match}),r=[...CSS.highlights.get('aldus-found')][0];
+    return {status:reply.status,page:pages().at(-1).pageNumber,text:r.toString(),selected:getSelection().toString(),visible:inside(r.getBoundingClientRect())};};
+   const before=style();getSelection().removeAllRanges();window.goToPage(1);await sleep(300);
+   const all=await find('PARAGRAFO 15'),first=await go(all.results[0]),second=await go(all.results[1]),many=await find('leitura'),none=await find('xyzzy'),blank=await find('  ');
+   const after=style(),still=pages().at(-1).pageNumber;
+   const section=document.querySelector('.epub-chapter'),other=section.cloneNode(true);other.querySelector('p').innerHTML='fim — “d’água”, cora\\u00adção e (a+b)* e a\\u0301rvore';
+   section.replaceWith(other);const special={};for(const q of ["d'agua",'coração','(a+b)*','árvore','cora cao'])special[q]=(await find(q)).total;
+   const joined=(await find('arvoreparagrafo')).total;const missing=(await ask({type:'studySearchGo',section:99,start:0,end:1})).status;other.replaceWith(section);
+   getSelection().removeAllRanges();window.goToPage(1);await sleep(300);
+   return {total:all.total,labels:all.results.slice(0,3).map(r=>[r.before.slice(-8),r.match,r.after.slice(0,4)]),chapter:all.results[0].chapterId,edges:[many.results[3].before[0],many.results[3].after.slice(-1),many.results[3].before.length<=62],first,second,many:[many.total,many.results.length],none:[none.total,none.results.length],blank:blank.total,before,after,still,special,joined,missing};})()`);
+  console.log(JSON.stringify(epubSearch));
+  assert.equal(epubSearch.before,'none','the fixture is an EPUB: text not selectable');
+  assert.deepEqual([epubSearch.total,epubSearch.labels.map(l=>l.slice(1))],[11,[['Parágrafo 15','. A '],['Parágrafo 15','0. A'],['Parágrafo 15','1. A']]],'every passage, without regard to case or accents');
+  assert.equal(epubSearch.chapter,chapters[0].id);
+  assert.deepEqual([epubSearch.first.status,epubSearch.first.text,epubSearch.first.visible],['found','Parágrafo 15',true]);assert.ok(epubSearch.first.page>1);
+  assert.deepEqual([epubSearch.second.text,epubSearch.second.visible],['Parágrafo 15',true]);assert.ok(epubSearch.second.page>epubSearch.first.page,'the chosen passage, not the next one');
+  assert.deepEqual([epubSearch.many,epubSearch.none,epubSearch.blank,epubSearch.still],[[1920,200],[0,0],0,epubSearch.second.page],'counted whole, listed up to 200; searching does not move the page');
+  assert.deepEqual(epubSearch.edges,['…','…',true],'a short piece around it');
+  assert.deepEqual([epubSearch.after,epubSearch.second.selected],['none',''],'marked without selecting anything');
+  assert.deepEqual([epubSearch.special,epubSearch.joined,epubSearch.missing],[{"d'agua":1,'coração':1,'(a+b)*':1,'árvore':1,'cora cao':0},0,'missing'],'curly quotes, soft hyphens, separate accents and signs; never across two paragraphs');
+  console.log('PASS search lists the passages of the book and opens the chosen one');
   // Back to the trecho the typography check expects. By the trecho, not the page number: the scroll pass loaded images that were
   // offscreen in the paged layout, which can move later pages (the app follows the anchor, so readers are not affected).
   await evaluate(`new Promise(resolve=>{window.readerStudy({type:'studyNavigate',id:98,anchor:${JSON.stringify(before.anchor)}});requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)));})`);

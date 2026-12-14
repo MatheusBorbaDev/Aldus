@@ -122,6 +122,8 @@ export function readerAnchorDocumentScript(): string {
         var style=document.getElementById('reader-study-highlights');if(!style){style=document.createElement('style');style.id='reader-study-highlights';document.head.appendChild(style);}style.textContent=rules;
         studyReply(request,{status:'rendered',missing:missing,ambiguous:ambiguous});return;
       }
+      if(request.type==='studySearch'){studySearch(request);return;}
+      if(request.type==='studySearchGo'){studySearchGo(request);return;}
       if(request.type==='studyCapture'){studyReply(request,{status:'captured',anchor:studyVisibleAnchor()});return;}
       if(request.type!=='studyNavigate')return;
       if(isAnimating || restorationPending || getPageWidth()<=0)throw new Error('Aguarde a página terminar de carregar.');
@@ -334,6 +336,56 @@ export function readerAnchorDocumentScript(): string {
     window.__studySelectionRequest=request;window.__studyLastCapture=result.anchor.chapterId+':'+result.anchor.start+':'+result.anchor.end;
     studySelectionStyle(true);studyShowSelection(result.range);
     studyReply(request,{status:'captured',anchor:result.anchor,text:result.text,sentence:studySentence(picked.model,result.anchor.start,result.anchor.end)});
+  }
+  // Busca no livro (14/12/2026): a lista dos trechos do livro inteiro, sem diferença de maiúsculas, acentos nem aspas curvas. Uma letra
+  // vira sempre uma letra, então as posições achadas no texto comparado são as do texto do livro.
+  function studyFold(text){
+    return text.replace(/[^\\x00-\\x7f]/g,function(c){
+      if(c==='’'||c==='‘')return "'";if(c==='“'||c==='”')return '"';
+      var base=c.normalize('NFD')[0];return base.toLowerCase().length===1?base:c;
+    }).toLowerCase();
+  }
+  function studySearch(request){
+    var term=studyFold(String(request.query||'').normalize('NFC').trim()),results=[],total=0;
+    var pattern=Array.from(term.replace(/\\s+/g,' ')).map(function(c){return c===' '?'\\\\s+':c.replace(/[.*+?^$(){}|[\\]\\\\]/g,'\\\\$&');}).join('[\\\\u00ad\\\\u0300-\\\\u036f]*');
+    if(pattern)content.querySelectorAll('.epub-chapter').forEach(function(section,at){
+      var model=studyText(section),text=studyFold(model.text),find=new RegExp(pattern,'g'),match,breaks=null;
+      while((match=find.exec(text))){
+        var start=match.index,end=start+match[0].length,crosses=false;
+        breaks=breaks||studyBreaks(model);
+        // O texto do capítulo junta os parágrafos sem espaço: um trecho não pode nascer da emenda de dois.
+        for(var i=start+1;i<end;i++)if(breaks[i])crosses=true;
+        if(crosses){find.lastIndex=start+1;continue;}
+        total++;if(results.length>=200)continue;
+        var from=Math.max(0,start-60),to=Math.min(text.length,end+90);
+        if(from>0)while(from<start && !breaks[from] && model.text[from-1].trim())from++;
+        if(to<text.length)while(to>end && !breaks[to] && model.text[to].trim())to--;
+        var line=function(a,b){return studyReadable(model,a,b).replace(/\\s+/g,' ');};
+        results.push({section:at,chapterId:section.getAttribute('data-chapter-id'),start:start,end:end,
+          before:(from>0?'…':'')+line(from,start).replace(/^ /,'')+(breaks[start]&&start>from?' ':''),match:line(start,end),after:(breaks[end]?' ':'')+line(end,to).replace(/ $/,'')+(to<text.length?'…':'')});
+      }
+    });
+    studyReply(request,{status:'searched',total:total,results:results});
+  }
+  // O texto do EPUB não se seleciona (auditoria 08/12/2026, M37), e a seleção ficava invisível: a marca usa a pintura dos grifos, por cima
+  // deles, e some sozinha. Motor sem essa pintura: a seleção de antes.
+  var studyFoundTimer=0;
+  function studyMarkFound(range){
+    if(!window.CSS || !CSS.highlights || !window.Highlight){studyShowSelection(range);return;}
+    var style=document.getElementById('reader-study-found');
+    if(!style){style=document.createElement('style');style.id='reader-study-found';style.textContent='::highlight(aldus-found){background-color:#ffc53d;color:#1a1a1a;}';document.head.appendChild(style);}
+    var mark=new Highlight(range);mark.priority=1;CSS.highlights.set('aldus-found',mark);
+    clearTimeout(studyFoundTimer);studyFoundTimer=setTimeout(function(){CSS.highlights.delete('aldus-found');},8000);
+  }
+  function studySearchGo(request){
+    if(isAnimating || restorationPending || getPageWidth()<=0)throw new Error('Aguarde a página terminar de carregar.');
+    var section=content.querySelectorAll('.epub-chapter')[request.section],range=section && studyRange(studyText(section),request.start,request.end);
+    if(!range){studyReply(request,{status:'missing'});return;}
+    resetPagedScroll();
+    var rect=range.getClientRects()[0] || range.getBoundingClientRect(),page=Math.max(1,pageForRect(rect));
+    if(isScrollFlow())scrollTargetTop=topForRect(rect);
+    studyMarkFound(range);
+    studyReply(request,{status:'found',pageNumber:page});window.goToPage(page);
   }
   `;
 }

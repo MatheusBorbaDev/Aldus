@@ -2,7 +2,7 @@ import { MotionCuesOverlay } from "@/src/presentation/components/MotionCuesOverl
 import { StudyBookmarksPanel } from "@/src/presentation/components/StudyBookmarksPanel";
 import { ReadingAnchor, TextReadingAnchor, parseReadingAnchor } from "@/src/domain/types/readingAnchor";
 import { decodeReaderLocation, encodeReaderLocation } from "@/src/domain/types/readerLocation";
-import { ReaderDesktopInput, ReaderScrollRequest, ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
+import { BookSearch, ReaderDesktopInput, ReaderScrollRequest, ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { latestWriteTracker } from "@/src/core/utils/latestWrite";
@@ -188,12 +188,23 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   useEffect(() => { popupIntent.current = false; pdfWordId.current = null; setPdfWordRequest(null); setSelectionPopup(null); setSelectionNotice(null); setQuoteCard(null); }, [bookId]);
   useEffect(() => { studySequence.current++; studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyAnchor(null); setStudyRequest(null); setStudyVisible(false); setStudySelecting(false); setStudyLoading(false); setStudyFeedback(null); setStudyRenderFeedback(null); }, [bookId]);
   const studySequence = useRef(0);
+  // Busca no livro (14/12/2026): lista de trechos pelo mesmo canal das marcações; `bookSearchRequest` é o último pedido feito por ela.
+  const [bookSearchText, setBookSearchText] = useState("");
+  const [bookSearch, setBookSearch] = useState<BookSearch | null>(null);
+  const bookSearchRequest = useRef(0);
   const handleStudyResult = useCallback((result: ReaderStudyResult) => {
     if (result.id === -1) {
       setStudyRenderFeedback(result.status === "unsupported" || result.status === "error" ? result.message ?? "Grifos visuais indisponíveis neste motor." : highlightPlacementNotice(result.missing ?? 0, result.ambiguous ?? 0));
       return;
     }
     if (result.id !== studySequence.current) return;
+    if (result.id === bookSearchRequest.current) {
+      if (result.status === "found") { setReaderPanel(null); setControlsVisible(false); return; }
+      setBookSearch(current => current && (result.status === "searched"
+        ? { ...current, status: "done", total: result.total ?? 0, results: (result.results ?? []).map(item => ({ ...item, chapterTitle: null })), message: undefined }
+        : { ...current, status: current.status === "searching" ? "error" : current.status, message: result.message ?? "Não foi possível ir a este trecho." }));
+      return;
+    }
     setStudyLoading(false);
     if (popupIntent.current && (result.status === "captured" || result.status === "error")) {
       let anchor: TextReadingAnchor | null = null;
@@ -300,9 +311,6 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   }, []);
   const [epubChapterIndex, setEpubChapterIndex] = useState(0);
   const [chapterLocations, setChapterLocations] = useState<NonNullable<EpubPageInfo["chapterLocations"]>>([]);
-  const [bookSearchText, setBookSearchText] = useState("");
-  const [bookSearchTerm, setBookSearchTerm] = useState(""), [bookSearchNonce, setBookSearchNonce] = useState(0);
-  const [bookSearchResult, setBookSearchResult] = useState<boolean | null>(null);
   const [bookError, setBookError] = useState<string | null>(null);
   const initialPdfProgress = useRef(0);
   const initialEpubProgress = useRef<number | null>(null);
@@ -348,8 +356,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
     setEpubChapterIndex(0);
     setChapterLocations([]);
     setBookSearchText("");
-    setBookSearchTerm("");
-    setBookSearchResult(null);
+    setBookSearch(null);
     setReaderPanel(null);
     initialEpubProgress.current = null;
     setControlsVisible(false);
@@ -1084,20 +1091,31 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
     changePage(from + direction * pdfStep, origin);
   };
 
-  const handleBookSearch = useCallback(() => {
-    const term = bookSearchText.trim();
-    if (!term) return;
-    setBookSearchResult(null);
-    setBookSearchTerm(term);
-    setBookSearchNonce(value => value + 1);
-  }, [bookSearchText]);
-
-  // 19/11/2026 (dono: "apenas diz que o trecho foi encontrado, mas não leva até ele"): achou → fecha o painel e mostra a página com o
-  // trecho selecionado; buscar de novo o mesmo termo leva à ocorrência seguinte.
-  const handleBookSearchResult = useCallback((found: boolean) => {
-    setBookSearchResult(found);
-    if (found) { setReaderPanel(null); setControlsVisible(false); }
-  }, [setControlsVisible]);
+  const handleBookSearch = () => {
+    const query = bookSearchText.trim();
+    if (!query) return;
+    bookSearchRequest.current = ++studySequence.current;
+    setBookSearch({ query, status: "searching", total: 0, results: [], opened: null });
+    setStudyRequest({ id: bookSearchRequest.current, type: "studySearch", query });
+  };
+  // Abre o trecho: o documento vira a página e o marca; a resposta fecha o painel, e a lista continua lá para o próximo.
+  const openSearchMatch = (index: number) => {
+    const match = bookSearch?.results[index];
+    if (!match) return;
+    bookSearchRequest.current = ++studySequence.current;
+    setBookSearch(current => current && { ...current, opened: index, message: undefined });
+    setStudyRequest({ id: bookSearchRequest.current, type: "studySearchGo", section: match.section, start: match.start, end: match.end });
+  };
+  const namedSearch = useMemo(() => {
+    const titles = new Map((isReflowPdf ? pdfReflowChapters : chapters).map(chapter => [chapter.id, chapter.title.trim()]));
+    return bookSearch && { ...bookSearch, results: bookSearch.results.map(item => ({ ...item, chapterTitle: titles.get(item.chapterId) || null })) };
+  },
+    [bookSearch, chapters, isReflowPdf, pdfReflowChapters]);
+  useEffect(() => {
+    if (bookSearch?.status !== "searching") return;
+    const timer = setTimeout(() => setBookSearch(current => current?.status === "searching" ? { ...current, status: "error", message: "O leitor não respondeu. Espere o livro abrir e busque de novo." } : current), 15000);
+    return () => clearTimeout(timer);
+  }, [bookSearch?.status]);
 
   const navigateToReaderChapter = (chapterIndex: number) => {
     const location = chapterLocations.find((item) => item.chapterIndex === chapterIndex);
@@ -1353,9 +1371,6 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
         onPdfScrollPage={page => { if (pdfTotalPages > 0 && page !== pdfPage) handleProgress(pdfTotalPages > 1 ? (page - 1) / (pdfTotalPages - 1) : 0); }}
         pdfReadingMode={pdfReadingMode}
         pdfReflowChapters={pdfReflowChapters}
-        searchTerm={isEpub || isReflowPdf ? bookSearchTerm : ""}
-        searchNonce={bookSearchNonce}
-        onSearchResult={handleBookSearchResult}
         epubPage={epubPage}
         initialRestorePending={(isEpub || isReflowPdf) && reflowRestoreState !== "inactive"}
         restoreTargetReady={(isEpub || isReflowPdf) && reflowRestoreState === "applying"}
@@ -1589,7 +1604,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
           searchText={isEpub || isReflowPdf ? bookSearchText : undefined}
           onSearchTextChange={isEpub || isReflowPdf ? setBookSearchText : undefined}
           onSearch={isEpub || isReflowPdf ? handleBookSearch : undefined}
-          searchResult={isEpub || isReflowPdf ? bookSearchResult : null}
+          search={namedSearch}
+          onOpenMatch={openSearchMatch}
         />
       </View>
       <PdfModeChooser

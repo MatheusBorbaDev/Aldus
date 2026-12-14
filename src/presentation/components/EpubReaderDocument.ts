@@ -94,11 +94,6 @@ export function createEpubReaderDocument(chapters: StoredChapter[], options: Rea
     color: ${safeTextColor} !important;
     touch-action: pan-y;
   }
-  /* Busca no livro (auditoria 08/12/2026, M37): só durante a busca o texto aceita seleção, para o navegador marcar o trecho achado. */
-  html.reader-searching, html.reader-searching body, html.reader-searching #reader-content, html.reader-searching #reader-content * {
-    user-select: text !important;
-    -webkit-user-select: text !important;
-  }
   #reader-viewport {
     position: absolute !important;
     top: 0 !important;
@@ -850,34 +845,6 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
     window.goToPage(currentPage, undefined, 'LAYOUT_RECALC');
   };
 
-  window.searchText = function(query) {
-    var term = String(query || "").trim();
-    if (!term) return;
-    // Texto que não se seleciona, como o do EPUB (auditoria 08/12/2026, M37): o Chromium achava o trecho sem selecioná-lo, e o leitor
-    // ficava na mesma página dizendo que achou. Durante a busca o texto aceita seleção; o trecho achado continua selecionado, e a
-    // busca seguinte segue dele.
-    var root = document.documentElement, found = false, rect = null;
-    root.classList.add("reader-searching");
-    try {
-      found = window.find(term, false, false, true, false, false, false);
-      if (found) {
-        resetPagedScroll();
-        var selection = window.getSelection();
-        rect = selection && selection.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
-      }
-    } finally {
-      root.classList.remove("reader-searching");
-    }
-    if (found) {
-      var page = rect ? Math.max(1, pageForRect(rect)) : currentPage;
-      if (rect && isScrollFlow()) scrollTargetTop = topForRect(rect);
-      window.goToPage(page);
-    }
-    var result = JSON.stringify({ type: "searchResult", found: found });
-    if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) window.ReactNativeWebView.postMessage(result);
-    if (window.parent && window.parent !== window) window.parent.postMessage(result, "*");
-  };
-
   // Textura de papel (16/11/2026): só a imagem de fundo do viewport. Não toca layout, página, âncora nem tipografia.
   window.updateSurface = function(options) {
     var image = options && typeof options.backgroundImage === "string" ? options.backgroundImage : "none";
@@ -1125,8 +1092,6 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
       window.goToPage(data.pageNumber, data.operationId, data.origin);
     } else if (data.type === "navigatePage" && typeof data.direction === "number") {
       window.navigatePage(data.direction, data.operationId, data.origin);
-    } else if (data.type === "search" && typeof data.query === "string") {
-      window.searchText(data.query);
     } else if (data.type === "display") {
       window.display();
     } else if (data.type === "updateTypography") {
