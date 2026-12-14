@@ -43,6 +43,7 @@ const FEATURES = [
   { id: 'diagnostics', pedido: '10/12: diagnóstico para o suporte (B5 do plano Bitlab): versão, aparelho, conta mascarada, sincronização, espaço e notificações, com Copiar relatório e sem e-mail', markers: ['Diagnóstico do Aldus', 'Sem e-mail, nome, senha ou conteúdo dos seus livros.'] },
   { id: 'export-hub', pedido: '10/12: hub Exportar (B3 do plano Bitlab): grifos e notas, lista da biblioteca e organização, com formato e contagem antes de gerar', markers: ['O que pode sair do Aldus, em que formato e quanto.', 'Nenhum grifo ou nota de marcador ainda.'] },
   { id: 'export-reading-time', pedido: '14/12: exportar o tempo de leitura medido em planilha, por dia e livro (sobra do B2 do plano Bitlab)', markers: ['Uma linha por dia e livro, com o tempo que o Aldus mediu.', 'Nenhuma leitura medida ainda.'] },
+  { id: 'chapter-sentence-export', pedido: '14/12: a frase de cada capítulo sai na exportação do Caderno do livro', markers: ['Capítulos em uma frase'] },
   { id: 'school-file-report', pedido: '14/12: denunciar arquivo enviado à turma (aparece quando a migration for autorizada e aplicada)', markers: ['Denunciar o arquivo ', 'Arquivo de turma'] },
   { id: 'community-edit-club', pedido: '30/11 e 14/12: editar um clube (aparece quando a migration for autorizada e aplicada)', markers: ['Editar o clube', 'Salvar alterações'] },
   { id: 'reflow-formulas', pedido: '14/12: fórmulas da Leitura Livre no lugar certo, em recorte nítido', markers: ['Fórmula: '] },

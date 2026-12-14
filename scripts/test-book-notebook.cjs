@@ -118,6 +118,7 @@ const src = (chapterId, chapterTitle = null) => ({ kind: 'highlight', bookId: 'd
   await press(byLabel(r, 'Ver no livro: olhos de ressaca'), 'grifo');
   assert.deepEqual(routes.at(-1), { pathname: '/reader/[bookId]', params: { bookId: 'dom' } }); assert.equal(takeReaderJump('dom').quote, 'olhos de ressaca', 'O leitor recebe o trecho pela memória');
   await press(byLabel(r, 'Exportar grifos e notas deste livro'), 'Exportar'); assert.equal(r.root.findByType('HighlightExportModal').props.bookId, 'dom');
+  const exportedSentences = () => r.root.findByType('HighlightExportModal').props.sentences; assert.deepEqual(exportedSentences(), [], 'sem frase escrita, nada a mais na exportação');
   await act(async () => r.root.findByType('HighlightExportModal').props.onClose());
   // Escrever, falhar, salvar, editar e apagar a frase.
   await press(byLabel(r, 'Escrever o capítulo em uma frase: II · Do livro'), 'escrever');
@@ -128,6 +129,8 @@ const src = (chapterId, chapterTitle = null) => ({ kind: 'highlight', bookId: 'd
   assert.ok(text(r.root).includes('disco cheio')); assert.equal(input().props.value, 'Bentinho  vê os olhos de Capitu.', 'Falha mantém o texto no campo');
   await press(r.root.findAll(n => n.props.label === 'Salvar frase')[0], 'Salvar');
   all = text(r.root); assert.ok(all.includes('Frase do capítulo salva.')); assert.ok(all.includes('Bentinho vê os olhos de Capitu.'), 'Frase normalizada no caderno');
+  await press(byLabel(r, 'Exportar grifos e notas deste livro'), 'Exportar'); assert.deepEqual(exportedSentences(), [{ chapter: 'II · Do livro', text: 'Bentinho vê os olhos de Capitu.' }], 'a frase vai na exportação do livro');
+  await act(async () => r.root.findByType('HighlightExportModal').props.onClose());
   assert.equal((await studyRepository.load()).chapterSentences[0].chapterKey, 'c2');
   await press(byLabel(r, 'Editar a frase do capítulo: Bentinho vê os olhos de Capitu.'), 'editar'); await act(async () => input().props.onChangeText(''));
   await press(r.root.findAll(n => n.props.label === 'Salvar frase')[0], 'Salvar'); assert.ok(text(r.root).includes('Frase do capítulo apagada.'));

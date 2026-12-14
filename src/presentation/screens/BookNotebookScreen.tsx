@@ -170,6 +170,7 @@ export function BookNotebookScreen() {
     );
   };
 
+  const sentences = (notebook?.sections ?? []).flatMap((section) => (section.sentence ? [{ chapter: section.title, text: section.sentence }] : []));
   const words = cards && data ? vocabularyList(data.snapshot, String(bookId)).length : 0;
   const empty = notebook && !notebook.sections.length;
   return (
@@ -189,7 +190,7 @@ export function BookNotebookScreen() {
             ) : null}
             <Button label="Abrir o livro" icon="book-outline" variant={cards && notebook.dueToday ? "secondary" : "primary"} onPress={() => router.push({ pathname: "/reader/[bookId]", params: { bookId: String(bookId) } })} />
             {words ? <Button label={`Vocabulário (${words})`} icon="text-outline" variant="ghost" accessibilityLabel={`Vocabulário deste livro: ${countLabel(words, "palavra", "palavras")}`} onPress={() => router.push({ pathname: "/study/vocabulary", params: { bookId: String(bookId) } } as never)} /> : null}
-            {notebook.highlightCount ? <Button label="Exportar" icon="share-outline" variant="ghost" accessibilityLabel="Exportar grifos e notas deste livro" onPress={() => setExporting(true)} /> : null}
+            {notebook.highlightCount || sentences.length ? <Button label="Exportar" icon="share-outline" variant="ghost" accessibilityLabel="Exportar grifos e notas deste livro" onPress={() => setExporting(true)} /> : null}
           </View>
           {message ? <AppText variant="bodySmall" tone="secondary" accessibilityLiveRegion="polite">{message}</AppText> : null}
           {empty ? (
@@ -205,7 +206,7 @@ export function BookNotebookScreen() {
           ) : null}
         </>
       ) : null}
-      {exporting ? <HighlightExportModal bookId={String(bookId)} onClose={() => setExporting(false)} /> : null}
+      {exporting ? <HighlightExportModal bookId={String(bookId)} sentences={sentences} onClose={() => setExporting(false)} /> : null}
     </Screen>
   );
 }

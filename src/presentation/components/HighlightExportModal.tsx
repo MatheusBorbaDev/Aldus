@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Button, space } from "@/src/ui";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
-import { buildHighlightExport, EXPORT_FILES, exportCounts, ExportedBook, HighlightExportFormat, highlightExportName, isTextExport, longReadwiseTexts } from "@/src/domain/study/highlightExport";
+import { buildHighlightExport, EXPORT_FILES, exportCounts, ExportedBook, ExportedSentence, HighlightExportFormat, highlightExportName, isTextExport, longReadwiseTexts } from "@/src/domain/study/highlightExport";
 import { highlightHtml } from "@/src/domain/study/highlightDocument";
 import { highlightDocxBase64 } from "@/src/data/study/highlightDocxFile";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -14,7 +14,7 @@ import { failureMessage } from "@/src/domain/errors/failure";
 
 const FORMATS: Array<{ value: HighlightExportFormat; label: string; description: string }> = [
   { value: "markdown", label: "Markdown", description: "Para colar no Notion ou no Obsidian (.md)" },
-  { value: "readwise", label: "CSV para o Readwise", description: "Para importar no Readwise (.csv). Sem cor, capítulo e notas dos marcadores" },
+  { value: "readwise", label: "CSV para o Readwise", description: "Para importar no Readwise (.csv). Sem cor, capítulo, frases e notas dos marcadores" },
   { value: "text", label: "Texto simples", description: "Para copiar em qualquer lugar (.txt)" },
   { value: "docx", label: "Word", description: "Para abrir no Word, no Google Docs ou no LibreOffice (.docx)" },
   { value: "pdf", label: "PDF", description: "Para ler ou imprimir (.pdf)" },
@@ -27,7 +27,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
  * Exportar grifos e notas (30/11/2026): de um livro (`bookId`) ou de todos (`null`). O arquivo é feito neste aparelho e só sai dele se a
  * pessoa compartilhar ou salvar em outro lugar. Gratuito: não depende do plano.
  */
-export function HighlightExportModal({ bookId, only, onClose }: { bookId: string | null; /** Só as anotações marcadas (chaves de Todas as anotações). */ only?: ReadonlySet<string>; onClose(): void }) {
+export function HighlightExportModal({ bookId, only, sentences, onClose }: { bookId: string | null; /** Frases dos capítulos, vindas do Caderno do livro. */ sentences?: ExportedSentence[]; /** Só as anotações marcadas (chaves de Todas as anotações). */ only?: ReadonlySet<string>; onClose(): void }) {
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [scope] = useState(() => libraryAccountScope.capture());
@@ -37,17 +37,19 @@ export function HighlightExportModal({ bookId, only, onClose }: { bookId: string
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const live = useRef(true);
+  // As frases são as de quando a janela abriu: uma lista nova a cada desenho da tela não refaz a leitura.
+  const opened = useRef(sentences);
 
   useEffect(() => {
     live.current = true;
-    (only ? loadHighlightExport(bookId, only) : loadHighlightExport(bookId)).then(found => { if (live.current) setBooks(found); })
+    (only ? loadHighlightExport(bookId, only) : opened.current?.length ? loadHighlightExport(bookId, undefined, opened.current) : loadHighlightExport(bookId)).then(found => { if (live.current) setBooks(found); })
       .catch(failure => { if (live.current) setError(failureMessage(failure, "Não foi possível ler os grifos. Tente de novo.")); });
     return () => { live.current = false; };
   }, [bookId, only]);
 
   const counts = exportCounts(books ?? []);
-  const nothing = books !== null && !counts.highlights && !counts.bookmarkNotes;
-  const onlyMarkers = format === "readwise" && !counts.highlights && counts.bookmarkNotes > 0;
+  const nothing = books !== null && !counts.highlights && !counts.bookmarkNotes && !counts.sentences;
+  const onlyMarkers = format === "readwise" && !counts.highlights && !nothing;
   const long = format === "readwise" ? longReadwiseTexts(books ?? []) : 0;
   const ready = books !== null && !nothing && !onlyMarkers && !busy;
 
@@ -102,7 +104,7 @@ export function HighlightExportModal({ bookId, only, onClose }: { bookId: string
             {books !== null && !nothing ? <>
               <AppText variant="bodySmall" tone="secondary">
                 {[bookId === null ? plural(counts.books, "livro", "livros") : books[0].title, plural(counts.highlights, "grifo", "grifos"), counts.notes ? `${counts.notes} com nota` : null,
-                  counts.bookmarkNotes ? plural(counts.bookmarkNotes, "nota de marcador", "notas de marcadores") : null].filter(Boolean).join(" · ")}
+                  counts.bookmarkNotes ? plural(counts.bookmarkNotes, "nota de marcador", "notas de marcadores") : null, counts.sentences ? plural(counts.sentences, "frase de capítulo", "frases de capítulo") : null].filter(Boolean).join(" · ")}
               </AppText>
               <View accessibilityRole="radiogroup" accessibilityLabel="Formato" style={styles.options}>
                 {FORMATS.map(item => {
@@ -119,7 +121,7 @@ export function HighlightExportModal({ bookId, only, onClose }: { bookId: string
                   );
                 })}
               </View>
-              {onlyMarkers ? <AppText variant="bodySmall" accessibilityLiveRegion="polite">O Readwise precisa de um trecho grifado, e aqui só há notas de marcadores. Use Markdown ou Texto simples.</AppText> : null}
+              {onlyMarkers ? <AppText variant="bodySmall" accessibilityLiveRegion="polite">O Readwise precisa de um trecho grifado, e aqui não há nenhum. Use Markdown ou Texto simples.</AppText> : null}
               {long ? <AppText variant="bodySmall" accessibilityLiveRegion="polite">{plural(long, "grifo tem trecho ou nota", "grifos têm trecho ou nota")} com mais de 8.191 letras. O Aldus não corta nada, mas o Readwise pode não aceitar. Confira depois de importar.</AppText> : null}
               {format === "pdf" && !canShareFile ? <AppText variant="bodySmall">{PDF_WEB_HINT}</AppText> : null}
               <AppText variant="caption" tone="secondary">Só saem os trechos que você grifou e as suas notas, nunca o livro. O arquivo é feito neste aparelho.</AppText>

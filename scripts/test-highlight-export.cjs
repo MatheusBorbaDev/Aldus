@@ -33,7 +33,15 @@ const BOOK = { id: 'b', title: 'Dom Casmurro', author: 'Machado de Assis' };
   assert.equal(ordered.highlights[3].note, 'nota de uma versão mais nova', 'a note this version cannot place is never lost');
   assert.deepEqual(ordered.highlights[4], { text: 'antigo', note: '', chapter: '', color: '', createdAt: null }, 'nothing is made up');
   assert.deepEqual(one([], [bookmark('1', '  '), bookmark('2', null), bookmark('3', 'nota', { bookId: 'z' })]).bookmarkNotes, [], 'only notes the person wrote');
-  assert.deepEqual(x.exportCounts([ordered, one([highlight('n', 'a', { note: 'b' })], [bookmark('1', 'c')])]), { books: 2, highlights: 6, notes: 2, bookmarkNotes: 1 });
+  assert.deepEqual(x.exportCounts([ordered, one([highlight('n', 'a', { note: 'b' })], [bookmark('1', 'c')])]), { books: 2, highlights: 6, notes: 2, bookmarkNotes: 1, sentences: 0 });
+
+  // --- The chapter in one sentence (14/12/2026): comes from the notebook, in the order given, right after the author ---
+  const phrases = [{ chapter: 'I. *Do título*', text: 'O narrador explica\n o apelido.' }, { chapter: '', text: '# Sem título' }, { chapter: 'III', text: '  ' }];
+  const withPhrases = x.exportedBook(BOOK, [highlight('1', 'Trecho')], [], phrases);
+  assert.deepEqual(withPhrases.sentences, [{ chapter: 'I. *Do título*', text: 'O narrador explica o apelido.' }, { chapter: '', text: '# Sem título' }]); assert.equal(x.exportCounts([withPhrases]).sentences, 2);
+  assert.ok(build(withPhrases, 'markdown').startsWith('# Dom Casmurro\n\nAutor: Machado de Assis\n\n## Capítulos em uma frase\n\n**I. \\*Do título\\*:** O narrador explica o apelido.\n\n**Sem capítulo registrado:** \\# Sem título\n\n## Capítulo I\n'));
+  assert.ok(build(withPhrases, 'text').startsWith('Dom Casmurro\nMachado de Assis\n\nCapítulos em uma frase\nI. *Do título*: O narrador explica o apelido.\nSem capítulo registrado: # Sem título\n\nCapítulo I\nTrecho\n'));
+  assert.doesNotMatch(build(withPhrases, 'readwise'), /apelido/, 'a sentence is not a highlight'); assert.ok(!('sentences' in one([highlight('1', 'a')])), 'nothing changes without sentences');
 
   // --- Markdown ---
   const rich = one([
@@ -113,6 +121,9 @@ const BOOK = { id: 'b', title: 'Dom Casmurro', author: 'Machado de Assis' };
     assert.deepEqual(seen, ['b-dois', 'a', 'vazio'], 'removed books and books without a file are not read'); seen.length = 0;
     assert.deepEqual(summary(await loadHighlightExport('a')), [['Título editado', 'Autor editado', 'trecho a']]); assert.deepEqual(seen, ['a'], 'one book reads only that book');
     assert.deepEqual([await loadHighlightExport('vazio'), await loadHighlightExport('nao-existe')], [[], []]);
+    const said = [{ chapter: 'I', text: 'Uma frase.' }];
+    assert.deepEqual((await loadHighlightExport('a', undefined, said))[0].sentences, said); assert.equal((await loadHighlightExport('vazio', undefined, said))[0].highlights.length, 0, 'a book with only sentences can be exported');
+    assert.ok((await loadHighlightExport(null, undefined, said)).every(item => !item.sentences), 'the sentences belong to one book'); assert.ok(!(await loadHighlightExport('a', new Set(['h:ha']), said))[0].sentences, 'a selection takes only what was chosen');
     records = null; assert.deepEqual(summary(await loadHighlightExport('a')), [['a', 'Autor a', 'trecho a']], 'a problem in the organization does not stop the notes from leaving'); records = {};
     switchAt = 'b-dois'; await assert.rejects(loadHighlightExport(null), /conta mudou/); account.set('A'); switchAt = null;
   }

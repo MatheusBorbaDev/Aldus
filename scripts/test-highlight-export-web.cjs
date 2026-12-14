@@ -26,11 +26,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     deps: `import{data}from'data';const list=key=>async id=>{if(data.fail)throw Error('Falha simulada ao ler.');return data[key].filter(item=>item.bookId===id)};
       export const appDependencies={bookRepository:{listActive:async()=>data.books},highlightRepository:{listByBookId:list('highlights')},bookmarkRepository:{listByBookId:list('bookmarks')},librarySync:{subscribe:()=>()=>{},status:{},engine:{status:{}},availability:()=>'AVAILABLE_LOCAL'}};
       export const libraryOrganization={list:async()=>({})};`,
-    display: `export const readableBookTitle=b=>b.title;export const catalogBookFor=()=>undefined;`,
+    display: `export const readableBookTitle=b=>b.title;export const organizedBookTitle=b=>b.title;export const catalogBookFor=()=>undefined;`,
     auth: `export const useAuth=()=>({user:null,canUse:()=>false});`,
     cards: `export const createFlashcardDeckId=()=>'';export const createFlashcardId=()=>'';export const flashcardsForUser=()=>{throw Error('no plan')};`,
     store: `export const useLibraryStore={getState:()=>({refresh:async()=>{}})};`,
-    router: `export const router={back(){},canGoBack:()=>true,replace(){},push(){}};`,
+    router: `import React from "react";export const useFocusEffect=f=>React.useEffect(f,[f]);export const useNavigation=()=>({addListener:()=>()=>{},setOptions(){}});export const router={back(){},canGoBack:()=>true,replace(){},push(){}};`,
     theme: `import{appThemeTokens}from'@/src/theme/tokens';export const useAppTheme=()=>({palette:appThemeTokens[location.search.includes('dark')?'dark':'light'],resolvedTheme:'light'});`,
     icons: `import React from'react';import{Text}from'react-native-web';const glyphs={'radio-button-on':'◉','radio-button-off':'○'};export const Ionicons=({name,size,color})=>React.createElement(Text,{'aria-hidden':true,style:{fontSize:size,width:size,lineHeight:size+2,color}},glyphs[name]??'•');export default Ionicons;`,
     insets: `export const useSafeAreaInsets=()=>({top:0,bottom:0,left:0,right:0});`,

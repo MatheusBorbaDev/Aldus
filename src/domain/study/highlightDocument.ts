@@ -1,4 +1,4 @@
-import { ExportedBook, ExportedHighlight } from "@/src/domain/study/highlightExport";
+import { ExportedBook, ExportedHighlight, SENTENCES_TITLE } from "@/src/domain/study/highlightExport";
 
 /**
  * Grifos e notas em Word (.docx) e PDF (03/12/2026, grátis). O mesmo conteúdo do Markdown: título, autor, capítulo, trecho, nota, cor e
@@ -21,6 +21,10 @@ export function documentBlocks(books: ExportedBook[]): DocumentBlock[] {
   for (const book of books) {
     blocks.push({ kind: "book", text: book.title || "Livro sem título" });
     if (book.author) blocks.push({ kind: "author", text: book.author });
+    if (book.sentences?.length) {
+      blocks.push({ kind: "chapter", text: SENTENCES_TITLE });
+      for (const item of book.sentences) blocks.push({ kind: "place", text: item.chapter || "Sem capítulo registrado" }, { kind: "bookmarkNote", text: item.text });
+    }
     let chapter: string | null = null;
     for (const item of book.highlights) {
       if (item.chapter !== chapter) { chapter = item.chapter; blocks.push({ kind: "chapter", text: chapter || "Sem capítulo registrado" }); }

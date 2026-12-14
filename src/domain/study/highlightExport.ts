@@ -14,7 +14,10 @@ export const isTextExport = (format: HighlightExportFormat): format is TextExpor
 export interface ExportedHighlight { text: string; note: string; chapter: string; color: string; createdAt: number | null }
 /** Nota escrita num marcador. O trecho da página não entra: ele não foi grifado. */
 export interface ExportedBookmarkNote { name: string; place: string; note: string; createdAt: number | null }
-export interface ExportedBook { title: string; author: string; highlights: ExportedHighlight[]; bookmarkNotes: ExportedBookmarkNote[] }
+/** "O capítulo em uma frase", escrita pela pessoa no Caderno do livro (14/12/2026). Só sai quando a exportação começa no Caderno. */
+export interface ExportedSentence { chapter: string; text: string }
+export const SENTENCES_TITLE = "Capítulos em uma frase";
+export interface ExportedBook { title: string; author: string; highlights: ExportedHighlight[]; bookmarkNotes: ExportedBookmarkNote[]; sentences?: ExportedSentence[] }
 
 export const EXPORT_FILES: Record<HighlightExportFormat, { extension: string; mimeType: string }> = {
   markdown: { extension: "md", mimeType: "text/markdown" },
@@ -66,7 +69,7 @@ function chapterOrder(chapterId: string): number {
 const compare = (a: number, b: number) => a === b ? 0 : a < b ? -1 : 1;
 
 /** Ordem de leitura; o que não tem posição vem depois, por data. */
-export function exportedBook(book: { id: string; title: string; author: string }, highlights: Highlight[], bookmarks: Bookmark[]): ExportedBook {
+export function exportedBook(book: { id: string; title: string; author: string }, highlights: Highlight[], bookmarks: Bookmark[], sentences: ExportedSentence[] = []): ExportedBook {
   const ordered = highlights.filter(highlight => highlight.bookId === book.id && clean(highlight.highlightedText))
     .map(highlight => ({ highlight, saved: savedLocation(highlight), order: chapterOrder(highlight.chapterId ?? "") }))
     .sort((a, b) => compare(a.order, b.order) || compare(a.saved.start, b.saved.start) || compare(a.highlight.createdAt, b.highlight.createdAt) || (a.highlight.id < b.highlight.id ? -1 : 1));
@@ -77,12 +80,13 @@ export function exportedBook(book: { id: string; title: string; author: string }
     bookmarkNotes: bookmarks.filter(bookmark => bookmark.bookId === book.id && clean(bookmark.note))
       .sort((a, b) => compare(a.createdAt, b.createdAt) || (a.id < b.id ? -1 : 1))
       .map(bookmark => ({ ...savedMarker(bookmark), note: clean(bookmark.note), createdAt: dateOf(bookmark.createdAt) })),
+    ...(sentences.length ? { sentences: sentences.map(item => ({ chapter: oneLine(item.chapter), text: oneLine(item.text) })).filter(item => item.text) } : {}),
   };
 }
 
-export function exportCounts(books: ExportedBook[]): { books: number; highlights: number; notes: number; bookmarkNotes: number } {
+export function exportCounts(books: ExportedBook[]): { books: number; highlights: number; notes: number; bookmarkNotes: number; sentences: number } {
   const highlights = books.flatMap(book => book.highlights), bookmarkNotes = books.reduce((total, book) => total + book.bookmarkNotes.length, 0);
-  return { books: books.length, highlights: highlights.length, notes: highlights.filter(item => item.note).length, bookmarkNotes };
+  return { books: books.length, highlights: highlights.length, notes: highlights.filter(item => item.note).length, bookmarkNotes, sentences: books.reduce((total, book) => total + (book.sentences?.length ?? 0), 0) };
 }
 
 export function buildHighlightExport(books: ExportedBook[], format: TextExportFormat): string {
@@ -124,6 +128,7 @@ function markdown(books: ExportedBook[]): string {
   for (const book of books) {
     parts.push(`${level} ${escapeMarkdown(heading(book))}`);
     if (book.author) parts.push(`Autor: ${escapeMarkdown(book.author)}`);
+    if (book.sentences?.length) parts.push(`${level}# ${SENTENCES_TITLE}`, ...book.sentences.map(item => `**${escapeMarkdown(item.chapter || NO_CHAPTER)}:** ${escapeMarkdown(item.text)}`));
     let chapter: string | null = null;
     for (const item of book.highlights) {
       if (item.chapter !== chapter) { chapter = item.chapter; parts.push(`${level}# ${escapeMarkdown(chapter || NO_CHAPTER)}`); }
@@ -149,6 +154,7 @@ function markdown(books: ExportedBook[]): string {
 function plainText(books: ExportedBook[]): string {
   const blocks = books.map(book => {
     const parts = [[heading(book), book.author].filter(Boolean).join("\n")];
+    if (book.sentences?.length) parts.push([SENTENCES_TITLE, ...book.sentences.map(item => `${item.chapter || NO_CHAPTER}: ${item.text}`)].join("\n"));
     for (const item of book.highlights) {
       parts.push([item.chapter || NO_CHAPTER, item.text, item.note && `Nota: ${item.note}`, details(item)].filter(Boolean).join("\n"));
     }
