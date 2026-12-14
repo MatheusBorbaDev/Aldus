@@ -1,95 +1,80 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
-import { PDFDocument } from "pdf-lib";
-import * as FileSystem from "expo-file-system/legacy";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
 import { PDF_WORD_SOURCE } from "@/src/domain/reader/pdfWord";
+import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
+import { createPdfTransfer, openPdfSource, PdfChunkSource, PDF_RECEIVER_SOURCE } from "./pdfWebViewTransfer";
 
-export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord }: PdfPageViewerProps) {
+export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, onReloadPrompt }: PdfPageViewerProps) {
   const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord });
   scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord };
   const webView = useRef<WebView>(null);
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [pdfBase64, setPdfBase64] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const failed = failure !== null;
+  const [pdf, setPdf] = useState<PdfChunkSource | null>(null);
+  // Páginas do arquivo, contadas pelo pdf.js da WebView; 0 enquanto o documento não abriu.
+  const [pageCount, setPageCount] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const totalPagesCallback = useRef(onTotalPages);
+  // "Tentar de novo" reabre o mesmo arquivo: avisar de novo levaria a leitura para a página em que o livro foi aberto.
+  const reportedTotal = useRef("");
+  const transfer = useMemo(() => createPdfTransfer(script => webView.current?.injectJavaScript(script)), []);
 
   useEffect(() => {
     totalPagesCallback.current = onTotalPages;
   }, [onTotalPages]);
 
-  // Load PDF file into Base64 and get page count via pdf-lib for instant feedback
+  // O aviso tem botão: o leitor tira as zonas de toque de cima dele, como no site (M35).
+  const failurePrompt = useRef(onReloadPrompt);
+  failurePrompt.current = onReloadPrompt;
   useEffect(() => {
-    let active = true;
+    if (!failed) return;
+    const callback = failurePrompt.current;
+    callback?.(true);
+    return () => callback?.(false);
+  }, [failed]);
+
+  const fail = useCallback((reason: unknown) => {
+    setFailure(pdfFailureMessage(reason, "Não foi possível abrir este PDF."));
+    setLoading(false);
+  }, []);
+
+  // Só localiza o arquivo; o conteúdo vai em pedaços para a WebView, sem passar inteiro pelo JS do app (M13).
+  useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
-    setFailed(false);
-    setPdfBase64(null);
+    setFailure(null);
+    setPdf(null);
+    setPageCount(0);
+    openPdfSource(uri, controller.signal)
+      .then(source => { if (!controller.signal.aborted) setPdf(source); })
+      .catch(reason => { if (!controller.signal.aborted) fail(reason); });
+    return () => { controller.abort(); transfer.cancel(); };
+  }, [uri, attempt, transfer, fail]);
 
-    void (async () => {
-      try {
-        let base64 = "";
-        if (uri.startsWith("data:application/pdf;base64,")) {
-          base64 = uri.split(",")[1];
-        } else if (uri.startsWith("file://") || uri.startsWith("content://") || !uri.includes("://")) {
-          base64 = await FileSystem.readAsStringAsync(uri, { encoding: "base64" } as never);
-        } else {
-          const res = await fetch(uri);
-          const blob = await res.blob();
-          base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-              const result = String(reader.result ?? "");
-              resolve(result.includes(",") ? result.split(",")[1] : result);
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          });
-        }
-
-        if (!active) return;
-
-        // Try getting page count via pdf-lib quickly
-        try {
-          const binary = atob(base64);
-          const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-          const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-          if (active) {
-            totalPagesCallback.current(pdfDoc.getPageCount() * (pageMode === "double" ? 2 : 1));
-          }
-        } catch {
-          /* pdf-lib fallback to PDF.js inside WebView */
-        }
-
-        if (active) {
-          setPdfBase64(base64);
-        }
-      } catch {
-        if (active) {
-          setFailed(true);
-          setLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [uri, pageMode]);
+  // Trocar entre uma página e duas metades não recarrega o arquivo: só muda a conta.
+  useEffect(() => {
+    const total = pageCount * (pageMode === "double" ? 2 : 1), key = `${uri}|${total}`;
+    if (!pageCount || reportedTotal.current === key) return;
+    reportedTotal.current = key;
+    totalPagesCallback.current(total);
+  }, [uri, pageCount, pageMode]);
 
   // Navigate page without reloading WebView
   useEffect(() => {
-    if (pdfBase64) {
+    if (pageCount) {
       webView.current?.injectJavaScript(`window.renderPage && window.renderPage(${pageNumber}, ${JSON.stringify(pageMode)}, ${JSON.stringify(fitMode)}, ${zoom}, ${rotation}); true;`);
     }
-  }, [pageNumber, pageMode, fitMode, zoom, rotation, pdfBase64]);
+  }, [pageNumber, pageMode, fitMode, zoom, rotation, pageCount]);
 
-  // Rolagem contínua: troca o modo sem recarregar o PDF.
+  // Rolagem contínua: troca o modo sem recarregar o PDF. Depois de abrir, é este pedido que mostra a primeira página.
   useEffect(() => {
-    if (pdfBase64) webView.current?.injectJavaScript(`window.applyFlow && window.applyFlow(${JSON.stringify(flow)}); true;`);
-  }, [flow, pdfBase64]);
+    if (pageCount) webView.current?.injectJavaScript(`window.applyFlow && window.applyFlow(${JSON.stringify(flow)}); true;`);
+  }, [flow, pageCount]);
 
   // Palavra no ponto pressionado: só lê o texto da página já aberta.
   useEffect(() => {
@@ -102,12 +87,11 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   );
 
   const handleWebViewLoaded = useCallback(() => {
-    if (pdfBase64) {
-      webView.current?.injectJavaScript(
-        `window.loadBase64 && window.loadBase64(${JSON.stringify(pdfBase64)}, ${pageNumber}, ${JSON.stringify(pageMode)}, ${JSON.stringify(fitMode)}, ${zoom}, ${rotation}, ${JSON.stringify(flow)}); true;`
-      );
-    }
-  }, [pageNumber, pageMode, fitMode, zoom, rotation, pdfBase64, flow]);
+    if (!pdf) return;
+    transfer.send(pdf)
+      .then(sent => { if (sent) webView.current?.injectJavaScript("window.openPdf(); true;"); })
+      .catch(fail);
+  }, [pdf, transfer, fail]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
     try {
@@ -117,14 +101,19 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         pageNumber?: number;
         offset?: number;
         message?: string;
+        errorName?: string;
+        transfer?: number;
+        received?: number;
+        failed?: boolean;
         id?: number;
         x?: number;
         y?: number;
         found?: { word?: unknown; context?: unknown; empty?: unknown } | null;
       };
 
+      if (transfer.receive(data)) return;
       if (data.type === "totalPages" && typeof data.totalPages === "number") {
-        totalPagesCallback.current(data.totalPages);
+        setPageCount(data.totalPages);
       } else if (data.type === "scrollPage" && typeof data.pageNumber === "number") {
         scrollCallbacks.current.onScrollPage?.(data.pageNumber, typeof data.offset === "number" ? data.offset : 0);
       } else if (data.type === "tap") {
@@ -141,8 +130,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
       } else if (data.type === "rendered") {
         setLoading(false);
       } else if (data.type === "error") {
-        setFailed(true);
-        setLoading(false);
+        fail({ name: data.errorName, message: data.message });
       }
     } catch {
       /* Ignore parse error */
@@ -151,19 +139,22 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
 
   return (
     <View style={styles.stage}>
-      {pdfBase64 ? (
+      {pdf && !failed ? (
         <WebView
+          key={attempt}
           ref={webView}
           source={source}
           style={styles.webview}
           originWhitelist={["*"]}
-          // O PDF chega em base64 por mensagem e a origem do documento é https: a WebView não precisa de acesso a arquivos.
+          // O PDF chega em pedaços por mensagem e a origem do documento é https: a WebView não precisa de acesso a arquivos.
           onShouldStartLoadWithRequest={request => allowReaderNavigation(request.url)}
           scrollEnabled={false}
           bounces={false}
           overScrollMode="never"
           onLoadEnd={handleWebViewLoaded}
           onMessage={handleMessage}
+          // Sem isto, o Android fecha o app inteiro quando falta memória para a WebView.
+          onRenderProcessGone={() => { transfer.cancel(); fail("O Android interrompeu a leitura deste PDF. Tente de novo."); }}
         />
       ) : null}
 
@@ -175,15 +166,19 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
       ) : null}
 
       {failed ? (
-        <View style={styles.status}>
-          <Text style={styles.message}>Não foi possível abrir este PDF no dispositivo.</Text>
+        <View style={[styles.status, styles.failure]} accessibilityRole="alert">
+          <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => scrollCallbacks.current.onTap?.()} />
+          <Text style={[styles.message, styles.failureText]}>{failure}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.retry}>
+            <Text style={styles.retryText}>Tentar de novo</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
   );
 }
 
-function getPdfViewerHtml(): string {
+export function getPdfViewerHtml(): string {
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -246,6 +241,8 @@ function getPdfViewerHtml(): string {
     var currentZoom = 1;
     var currentRotation = 0;
     var currentFlow = "paged", scroller = null, scrollerBuilding = false;
+    // O app responde à contagem de páginas com a posição salva e só então a página aparece, sem piscar a primeira.
+    var shown = false;
 
     function post(msg) {
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
@@ -253,16 +250,23 @@ function getPdfViewerHtml(): string {
       }
     }
 
+    function fail(error) { post({ type: "error", errorName: pdfEngineError(error), message: String(error && error.message || error) }); }
+${PDF_RECEIVER_SOURCE}
     function renderPage(logicalPageNum, pageMode, fitMode, zoom, rotation) {
       pageMode = pageMode || currentPageMode;
       fitMode = fitMode || currentFitMode;
       zoom = zoom || currentZoom;
-      rotation = rotation || currentRotation;
+      rotation = rotation == null ? currentRotation : rotation;
       var isDouble = pageMode === "double";
       var pageNum = isDouble ? Math.ceil(logicalPageNum / 2) : logicalPageNum;
       var isRightHalf = isDouble && logicalPageNum % 2 === 0;
-      if (scroller) { currentPageNum = logicalPageNum; if (scroller.current() !== logicalPageNum) scroller.goTo(logicalPageNum); return; }
-      if (!pdfDoc) {
+      if (scroller) {
+        currentPageNum = logicalPageNum; currentPageMode = pageMode; currentFitMode = fitMode;
+        if (zoom === currentZoom && rotation === currentRotation) { if (scroller.current() !== logicalPageNum) scroller.goTo(logicalPageNum); return; }
+        // Zoom ou rotação na rolagem: refaz as páginas, como no site.
+        currentZoom = zoom; currentRotation = rotation; scroller.destroy(); scroller = null; applyFlow("scroll"); return;
+      }
+      if (!pdfDoc || !shown || scrollerBuilding) {
         currentPageNum = logicalPageNum;
         currentPageMode = pageMode;
         currentFitMode = fitMode;
@@ -309,12 +313,10 @@ function getPdfViewerHtml(): string {
           post({ type: "rendered", pageNumber: logicalPageNum });
         }).catch(function(err) {
           if (err && err.name !== "RenderingCancelledException") {
-            post({ type: "error", message: err.message });
+            fail(err);
           }
         });
-      }).catch(function(err) {
-        post({ type: "error", message: err.message });
-      });
+      }).catch(fail);
     }
 
     window.renderPage = renderPage;
@@ -337,6 +339,7 @@ ${PDF_WORD_SOURCE}
     function applyFlow(flow) {
       currentFlow = flow === "scroll" ? "scroll" : "paged";
       if (!pdfDoc) return;
+      shown = true;
       var canvas = document.getElementById("pdf-canvas"), container = document.getElementById("container");
       if (currentFlow === "paged") {
         if (scroller) { scroller.destroy(); scroller = null; }
@@ -351,52 +354,29 @@ ${PDF_WORD_SOURCE}
         onLongPress: function (x, y) { post({ type: "longPress", x: x, y: y }); },
         onError: function (message) { post({ type: "error", message: message }); }
       }).then(function (created) { scrollerBuilding = false; if (currentFlow !== "scroll") { created.destroy(); return; } scroller = created; post({ type: "rendered", pageNumber: currentPageNum }); })
-        .catch(function (error) { scrollerBuilding = false; post({ type: "error", message: error.message }); });
+        .catch(function (error) { scrollerBuilding = false; fail(error); });
     }
     window.applyFlow = applyFlow;
 
-    function loadBase64(base64Data, initialPage, pageMode, fitMode, zoom, rotation, flow) {
+    window.openPdf = function () {
       try {
-        currentFlow = flow === "scroll" ? "scroll" : "paged";
-        currentPageNum = Math.max(1, Number(initialPage) || currentPageNum);
-        currentPageMode = pageMode || "single";
-        currentFitMode = fitMode || "page";
-        currentZoom = zoom || 1;
-        currentRotation = rotation || 0;
-        var raw = window.atob(base64Data);
-        var rawLength = raw.length;
-        var array = new Uint8Array(new ArrayBuffer(rawLength));
-        for (var i = 0; i < rawLength; i++) {
-          array[i] = raw.charCodeAt(i);
-        }
-
-        if (window.pdfjsLib) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-          pdfjsLib.getDocument({
-            data: array,
-            // pdf.js 3.x: sem isto um PDF hostil executa código pela fonte (CVE-2024-4367).
-            isEvalSupported: false,
-            cMapUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",
-            cMapPacked: true
-          }).promise.then(function(pdf) {
-            pdfDoc = pdf;
-            post({ type: "totalPages", totalPages: pdf.numPages * (currentPageMode === "double" ? 2 : 1) });
-            if (currentFlow === "scroll") applyFlow("scroll"); else renderPage(currentPageNum, currentPageMode, currentFitMode, currentZoom, currentRotation);
-          }).catch(function(err) {
-            post({ type: "error", message: err.message });
-          });
-        } else {
-          post({ type: "error", message: "PDF.js não foi carregado." });
-        }
-      } catch(e) {
-        post({ type: "error", message: e.message });
-      }
-    }
-
-    window.loadBase64 = loadBase64;
+        if (!window.pdfjsLib) throw new Error("PDF.js não foi carregado.");
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        pdfjsLib.getDocument({
+          data: takePdf(),
+          // pdf.js 3.x: sem isto um PDF hostil executa código pela fonte (CVE-2024-4367).
+          isEvalSupported: false,
+          cMapUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",
+          cMapPacked: true
+        }).promise.then(function (pdf) {
+          pdfDoc = pdf;
+          post({ type: "totalPages", totalPages: pdf.numPages });
+        }).catch(fail);
+      } catch (error) { fail(error); }
+    };
 
     window.addEventListener("resize", function() {
-      if (pdfDoc && !scroller) renderPage(currentPageNum, currentPageMode, currentFitMode, currentZoom, currentRotation);
+      if (pdfDoc && shown && !scroller) renderPage(currentPageNum, currentPageMode, currentFitMode, currentZoom, currentRotation);
     });
   </script>
 </body>
@@ -429,4 +409,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "500",
   },
+  failure: { padding: 24, backgroundColor: "#F4F1EA" },
+  failureText: { fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 420, color: "#3A3A3A" },
+  retry: { minHeight: 44, minWidth: 148, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: "#3A3A3A", alignItems: "center", justifyContent: "center" },
+  retryText: { color: "#3A3A3A", fontSize: 15, fontWeight: "700" },
 });

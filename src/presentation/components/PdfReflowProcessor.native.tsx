@@ -10,6 +10,7 @@ import { createPdfOcrPlanAsync, createReflowDerivation, isSufficientOcrText, Pdf
 import { beginPdfOcr, cancelPdfOcr, recognizePdfPage } from "@/src/data/local/pdfOcr.native";
 import { PdfReflowProgress, PdfReflowProcessorProps, reflowProgressLabel } from "@/src/presentation/components/PdfReflowProcessorProps";
 import { createReflowOperation } from "./reflowOperation";
+import { createPdfTransfer, openPdfSource, PdfChunkSource, PDF_RECEIVER_SOURCE } from "./pdfWebViewTransfer";
 import { reflowDiagnostic } from "@/src/utils/reflowDiagnostics";
 import { newLibraryId } from "@/src/domain/entities/libraryId";
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
@@ -32,7 +33,8 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
   const temporaryOcrUri = useRef<string | null>(null);
   const callbacks = useRef({ onComplete, onError, onProgress, onCancel, onPreview });
   callbacks.current = { onComplete, onError, onProgress, onCancel, onPreview };
-  const [pdfBase64, setPdfBase64] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<PdfChunkSource | null>(null);
+  const transfer = useMemo(() => createPdfTransfer(script => webView.current?.injectJavaScript(script)), []);
   const [progress, setProgress] = useState<PdfReflowProgress>({ currentPage: 0, totalPages: 0 });
   const [ocrPlan, setOcrPlan] = useState<PdfOcrPlan | null>(null);
   const [processingState, setProcessingState] = useState<PdfTextProcessingState>("TEXT_VALID");
@@ -51,17 +53,12 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     setOcrPlan(null);
     setProcessingState("TEXT_VALID");
     setProgress({ currentPage: 0, totalPages: 0 });
-    setPdfBase64(null);
+    setPdf(null);
 
     void (async () => {
       try {
-        const base64 = uri.startsWith("data:application/pdf;base64,")
-          ? uri.split(",", 2)[1]
-          : uri.startsWith("file://") || uri.startsWith("content://") || !uri.includes("://")
-          ? await FileSystem.readAsStringAsync(uri, { encoding: "base64" } as never)
-          : await readRemotePdf(uri, run.signal);
-        if (!base64) throw new Error("Arquivo PDF vazio.");
-        if (run.active) setPdfBase64(base64);
+        const opened = await openPdfSource(uri, run.signal);
+        if (run.active) setPdf(opened);
       } catch (failure) {
         if (run.finish()) callbacks.current.onError("Não foi possível ler o PDF neste dispositivo.");
       }
@@ -69,12 +66,13 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
 
     return () => {
       run.finish();
+      transfer.cancel();
       void cancelPdfOcr(generation.current);
       webView.current?.injectJavaScript("window.cancelPdf && window.cancelPdf(); true;");
       pages.current = [];
       if (temporaryOcrUri.current) void FileSystem.deleteAsync(temporaryOcrUri.current, { idempotent: true }).catch(() => undefined);
     };
-  }, [uri]);
+  }, [uri, transfer]);
 
   const fail = (message: string) => {
     if (operation.current?.finish()) {
@@ -99,7 +97,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
   const buildAndFinish = async (extracted: PdfReflowPageData[], totalPages: number, ocrPages: number[], ocrTried = ocrPages.length > 0) => {
     const run = operation.current;
     if (!run?.active) return;
-    setPdfBase64(null); // The extraction WebView/input no longer belong to finalization.
+    setPdf(null); // The extraction WebView/input no longer belong to finalization.
     update({ stage: "building", currentPage: totalPages, totalPages });
     const document = await buildPdfReflowDocumentAsync(
       extracted,
@@ -132,7 +130,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     try {
       await beginPdfOcr(generation.current);
       if (!run.active) return;
-      const localUri = await ensureLocalOcrUri(uri, pdfBase64, generation.current);
+      const localUri = await ensureLocalOcrUri(uri, pdf?.base64 ?? null, generation.current);
       if (!run.active) {
         if (localUri !== uri) await FileSystem.deleteAsync(localUri, { idempotent: true });
         return;
@@ -168,12 +166,12 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
   };
 
   const handleWebViewLoaded = () => {
-    if (pdfBase64 && operation.current?.active && !started.current) {
-      started.current = true;
-      webView.current?.injectJavaScript(
-        `window.processPdf && window.processPdf(${JSON.stringify(pdfBase64)},${generation.current}); true;`
-      );
-    }
+    const run = operation.current, operationId = generation.current;
+    if (!pdf || !run?.active || started.current) return;
+    started.current = true;
+    transfer.send(pdf)
+      .then(sent => { if (sent && run.active) webView.current?.injectJavaScript(`window.processPdf && window.processPdf(${operationId}); true;`); })
+      .catch(() => { if (run.active) fail("Não foi possível ler o PDF neste dispositivo."); });
   };
 
   const handleMessage = async (event: WebViewMessageEvent) => {
@@ -188,8 +186,10 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
         imageCount?: number;
         message?: string;
         phase?: string; pageNumber?: number; engine?: string; stack?: string;
+        transfer?: number; received?: number; failed?: boolean;
         file?: string; line?: number; column?: number; errorName?: string;
       };
+      if (transfer.receive(message)) return;
       const run = operation.current;
       if (!run?.active || message.operationId !== generation.current) return;
       if (message.type === "stage" || message.type === "error") {
@@ -247,7 +247,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
 
   return (
     <View style={styles.overlay}>
-      {pdfBase64 ? (
+      {pdf ? (
         <WebView
           ref={webView}
           source={source}
@@ -306,24 +306,6 @@ async function ensureLocalOcrUri(uri: string, base64: string | null, operationId
   }
 }
 
-async function readRemotePdf(uri: string, signal: AbortSignal): Promise<string> {
-  const response = await fetch(uri, { signal });
-  if (!response.ok) throw new Error("Não foi possível baixar o PDF para análise.");
-  const blob = await response.blob();
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    const abort = () => { reader.abort(); reject(new Error("Leitura cancelada.")); };
-    const finish = () => signal.removeEventListener("abort", abort);
-    signal.addEventListener("abort", abort, { once: true });
-    reader.onload = () => { finish(); resolve(String(reader.result ?? "")); };
-    reader.onerror = () => { finish(); reject(reader.error ?? new Error("Falha ao ler o PDF.")); };
-    reader.onabort = finish;
-    if (signal.aborted) { abort(); return; }
-    reader.readAsDataURL(blob);
-  });
-  return dataUrl.split(",", 2)[1] ?? "";
-}
-
 export function getProcessorHtml(): string {
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -332,8 +314,9 @@ export function getProcessorHtml(): string {
 (function(){
   var operationId=0,cancelled=false,loadingTask=null,phase="opening",currentPage=0;
   function post(value){value.operationId=operationId;if(!cancelled&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(value));}
+${PDF_RECEIVER_SOURCE}
   function stage(value){phase=value;post({type:"stage",phase:phase,pageNumber:currentPage,engine:"WebView/PDF.js 3.11.174"});}
-  function report(error,event){post({type:"error",message:String(error&&error.message||error),errorName:error&&error.name,stack:error&&error.stack,file:event&&event.filename,line:event&&event.lineno,column:event&&event.colno,phase:phase,pageNumber:currentPage,engine:"WebView/PDF.js 3.11.174"});}
+  function report(error,event){post({type:"error",message:String(error&&error.message||error),errorName:pdfEngineError(error),stack:error&&error.stack,file:event&&event.filename,line:event&&event.lineno,column:event&&event.colno,phase:phase,pageNumber:currentPage,engine:"WebView/PDF.js 3.11.174"});}
   window.addEventListener("error",function(event){report(event.error||new Error("Renderer script error"),event);});
   window.addEventListener("unhandledrejection",function(event){report(event.reason);});
   window.cancelPdf=function(){cancelled=true;if(loadingTask)loadingTask.destroy().catch(function(){});};
@@ -397,12 +380,12 @@ export function getProcessorHtml(): string {
     var resolved=await Promise.all(candidates.map(async function(candidate){var image=candidate.source instanceof Promise?await candidate.source:candidate.source;if(!image)return null;var src=imageDataUri(image);return src?Object.assign({src:src},candidate.bounds):null;}));
     return resolved.filter(function(image){return !!image;});
   }
-  window.processPdf=async function(base64,id){
+  window.processPdf=async function(id){
     operationId=id;cancelled=false;
     try{
+      if(!window.pdfjsLib)throw new Error("PDF.js não foi carregado.");
       pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-      var raw=window.atob(base64);var bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-      loadingTask=pdfjsLib.getDocument({data:bytes,isEvalSupported:false,cMapUrl:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",cMapPacked:true});
+      loadingTask=pdfjsLib.getDocument({data:takePdf(),isEvalSupported:false,cMapUrl:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",cMapPacked:true});
       var pdf=await loadingTask.promise;check();
         for(var pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
           check();currentPage=pageNumber;stage("getPage");

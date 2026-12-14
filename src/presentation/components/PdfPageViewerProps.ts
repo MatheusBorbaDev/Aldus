@@ -37,6 +37,6 @@ export interface PdfPageViewerProps {
   onTurn?: (direction: -1 | 1) => void;
   wheelTurns?: boolean;
   scrollRequest?: ReaderScrollRequest | null;
-  /** Web: o aviso de site atualizado está na tela; o leitor tira as zonas de toque de cima do botão Recarregar (auditoria 08/12/2026, M35). */
+  /** O aviso de site atualizado (Web) ou de falha ao abrir (Android) está na tela; o leitor tira as zonas de toque de cima do botão (auditoria 08/12/2026, M35). */
   onReloadPrompt?: (shown: boolean) => void;
 }

@@ -51,6 +51,7 @@
     "test:device-books:web": "node scripts/test-device-books-web.cjs",
     "test:formats:web": "node scripts/test-book-formats-web.cjs",
     "test:reader:pdf:web": "node scripts/test-pdf-viewer-browser.cjs",
+    "test:reader:pdf:native-html": "node scripts/test-pdf-native-viewer-browser.cjs",
     "test:reader:markings:web": "node scripts/test-study-panel-web.cjs",
     "test:saas": "node scripts/test-saas-schema.cjs && node scripts/test-saas-client.cjs && node scripts/test-saas-compatibility.cjs && node scripts/test-saas-experience.cjs && node scripts/test-saas-ui.cjs",
     "test:saas:web": "node scripts/test-saas-web.cjs",

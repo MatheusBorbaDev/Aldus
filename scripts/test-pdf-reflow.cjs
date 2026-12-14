@@ -64,9 +64,9 @@ function load(file) {
   const page={getTextContent:async()=>({items:[]}),getOperatorList:async()=>({fnArray:[],argsArray:[]}),getViewport:()=>({width:500,height:700}),cleanup:()=>cleaned++};
   const context={window:{ReactNativeWebView:{postMessage:x=>messages.push(JSON.parse(x))},atob:()=>'',addEventListener:(key,fn)=>listeners[key]=fn},pdfjsLib:{GlobalWorkerOptions:{},OPS:{},getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:()=>{reachedPage();return gate;}}),destroy:async()=>{destroyed++;}})},Uint8Array,Promise,JSON,Error};
   vm.runInNewContext(script,context);
-  const extraction=context.window.processPdf('',7);await pageRequested;const beforeCancel=messages.length;context.window.cancelPdf();releasePage(page);await extraction;
+  context.window.pdfjsLib=context.pdfjsLib;const deliver=()=>context.window.receivePdf(1,0,0,'');deliver();const extraction=context.window.processPdf(7);await pageRequested;const beforeCancel=messages.length;context.window.cancelPdf();releasePage(page);await extraction;
   assert.equal(messages.length,beforeCancel);assert.ok(destroyed>0);assert.equal(cleaned,1);
-  await context.window.processPdf('',8);assert.equal(messages.at(-1).type,'complete');assert.equal(messages.at(-1).operationId,8);
+  deliver();await context.window.processPdf(8);assert.equal(messages.at(-1).type,'complete');assert.equal(messages.at(-1).operationId,8);
   listeners.error({error:new ReferenceError('bytecode is not defined')});assert.equal(messages.at(-1).type,'error');assert.equal(messages.at(-1).engine,'WebView/PDF.js 3.11.174');
   const nativeSource=fs.readFileSync('src/presentation/components/PdfReflowProcessor.native.tsx','utf8');
   const webSource=fs.readFileSync('src/presentation/components/PdfReflowProcessor.web.tsx','utf8');

@@ -55,6 +55,7 @@ const FEATURES = [
   { id: 'reader-quote-card', pedido: '16/11: card de trecho para Stories e X (imagem, 400 caracteres); 18/11: capa e capítulo', markers: ['Compartilhar trecho', 'Compartilhar imagem', 'Stories 9:16', 'Mostrar título e autor', 'Mostrar capa', 'Mostrar capítulo', 'renderQuoteCard'], androidMarkers: ['public.jpeg'] },
   { id: 'reader-page-turn', pedido: '16/11: animação de virar página (Folhear) e Sem animação', markers: ['Virar página', 'Folhear', 'Sem animação', 'updateMotion', 'prefers-reduced-motion: reduce'] },
   { id: 'reader-epub-scroll', pedido: '16/11: rolagem contínua (EPUB e Leitura Livre)', markers: ['updateFlow', 'reader-scroll', 'longPress'] },
+  { id: 'android-pdf-transfer', pedido: '14/12: PDF grande no Android sem travar (M13) e aviso honesto sem internet (M36)', androidMarkers: ['ainda precisa da internet para abrir PDFs', 'receivePdf'] },
   { id: 'reader-pdf-scroll', pedido: '16/11: rolagem contínua (PDF Original, fatia 1)', markers: ['Passar página', 'Rolar para baixo', 'Virar páginas', 'createPdfScroller'] },
   { id: 'reader-panel', pedido: 'Redesenho 10/11: painel de ajustes reorganizado', markers: ['Ajustes de leitura', 'Mais ajustes: '] },
   { id: 'reader-theme-auto', pedido: 'Onda A3: tema automático', markers: ['Tema automático: seguir claro e escuro do app'] },
