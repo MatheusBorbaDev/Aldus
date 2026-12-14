@@ -45,7 +45,8 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
-- APK mais novo gerado neste PC: **v25** (versionCode 25, 10/12, 120.305.115 bytes, SHA-256 `7313bb1646833a94…`); o próximo é o 26 e leva tudo de 14/12. Anterior:
+- APK mais novo: **v26** `0238c45` (versionCode 26, 14/12, 123.341.955 bytes, SHA-256 `6f0b011410225f03…`), mesma chave do dono e mesma revisão do site, em
+  `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-26-0238c45.apk`; 131/131 no APK; NÃO instalado por mim. Antes: v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
   **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
   Lista de entrega: 131 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 214 suítes (14/12).
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
@@ -203,9 +204,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
   A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) no site desde 10/12 (`df520a1`).
-  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6, B5, B3, B1 e B2 no código, sem push (o dono adiou a publicação em 14/12). A fila de denúncias segue em cartões: quem modera precisa ler o texto inteiro. O Admin tem vistas salvas em Usuários desde 14/12 e segue sem exportação (dados pessoais); as Estatísticas exportam o tempo de leitura desde 14/12.
-  Onda 3 (pedido do dono, 14/12): C2 (nova versão do site), B4 (painel Hoje, sem páginas por dia: não são medidas) e C1 (moldura) no código, sem push.
-  Leitor de tela com pessoa: NÃO TESTADO (C1). C4 (dicas, textos aprovados em 14/12) no código. C3 (aba Operação) no código: só contadores com atalho; ações em lote recusadas pelo dono em 14/12. Plano completo no código; falta publicar e testar no aparelho.
+  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6, B5, B3, B1 e B2 no site desde 14/12. A fila de denúncias segue em cartões: quem modera precisa ler o texto inteiro. O Admin tem vistas salvas em Usuários desde 14/12 e segue sem exportação (dados pessoais); as Estatísticas exportam o tempo de leitura desde 14/12.
+  Onda 3 (pedido do dono, 14/12): C2 (nova versão do site), B4 (painel Hoje, sem páginas por dia: não são medidas) e C1 (moldura) no site desde 14/12.
+  Leitor de tela com pessoa: NÃO TESTADO (C1). C4 (dicas, textos aprovados em 14/12) no código. C3 (aba Operação) no código: só contadores com atalho; ações em lote recusadas pelo dono em 14/12. Plano completo no site e no APK 26 desde 14/12; falta testar no aparelho.
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
@@ -214,12 +215,12 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (14/12: o pdf.js 3.11.174 vai dentro do APK e o PDF abre sem internet; vale a partir do APK 26).
   A fase do PDF no Android termina com teste no Redmi (decisão do dono).
   Baixos: os 47 corrigidos no código em 10/12, um commit cada (NÃO TESTADOS no aparelho). Os do Estudo (B2, B15, B38, B39, B41) estão no
-  site desde 10/12 (`164a9e7`); os outros 42 desde 10/12 (`8042be0`). Falta: testar no aparelho (APK 25 no Drive).
+  site desde 10/12 (`164a9e7`); os outros 42 desde 10/12 (`8042be0`). Falta: testar no aparelho (APK 26 no Drive).
 
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
   Fase 3 (OK do dono 07/12): Hoje e Caderno do livro FEITOS (Android NÃO TESTADO). Caderno no site (`4306d20`).
-  Fases 4 (importar e exportar decks), 5 (Vocabulário), 7 (FSRS, opcional; o padrão é decisão do dono) e 9 (simulado; faltam os decks prontos) FEITAS em 14/12; sem push; Android NÃO TESTADO. `.apkg` fica para depois.
+  Fases 4 (importar e exportar decks), 5 (Vocabulário), 7 (FSRS, opcional; o padrão é decisão do dono) e 9 (simulado; faltam os decks prontos) FEITAS em 14/12, no site; Android NÃO TESTADO. `.apkg` fica para depois.
 
 - **Implantação dos recursos aprovados (03/12; sem cobrança):** decisões do dono A1 (recursos Pro liberados a todos no beta, marcados "Pro, grátis no beta"),
   B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e
@@ -334,7 +335,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   branch pôs CRLF nos modelos (`git ls-files --eol supabase/templates`); `node scripts/write-email-templates.cjs` os grava de novo com LF.
 - **PDF no Firefox 142 e Leitura Livre no WebKit 26 (PDF WEB 01 e 02, 01/12):** corrigido e no ar em `e33c02f`, só no site. NÃO TESTADO: Firefox atual e Safari real.
 - **Leitura Livre (01/12), revisão pedida pelo dono (rápida, sem perder imagens e o mais precisa possível):** texto (REFLOW 04 a 06) e imagens (PDF WEB 03, segunda parte)
-  corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. Negrito e itálico: no ar em `0af0fe8` no site; no Android, prontos em 14/12 (APK novo). Letra capitular e tabelas: prontas em 14/12, sem push; valem só para PDFs
+  corrigidos e no ar em `0adfbee`; o texto e a montagem também mudam no Android, só num APK novo. Negrito e itálico: no ar em `0af0fe8` no site; no Android, no APK 26. Letra capitular e tabelas: no site e no APK 26 desde 14/12; valem só para PDFs
   preparados depois. Fórmulas em linha própria: prontas em 14/12, só no site; no Android e no meio da frase seguem como texto. FALTA: testar
   PDFs reais, OCR, Android, Firefox e Safari. Refazer os PDFs já preparados: decisão em aberto (o dono cancelou "manter como estão"). Versão 12 mantida.
 - **Leitura em voz alta REMOVIDA (01/12, pedido do dono):** saíram o botão, o aviso, o teste e o `expo-speech`; no ar em `8d7de96` (conferido no site), com autorização do dono. No Android, só
@@ -351,6 +352,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Site e APK 26 na mesma revisão, `0238c45` (CI e Workers Builds verdes, `/app` 200). A trava do APK barrou dois textos que são só do site
+  ("Fórmula: " e "Não escurecer a página"); a lista foi corrigida e o mesmo APK passou, 131/131. NÃO TESTADO em aparelho.
 - **14/12** — Pacotes: `terser` e `minimatch` corrigidos; alertas do `npm audit` de 8 para 4 moderados, todos do `cheerio`, que o app usa só com o seletor
   fixo `a[href]` (ver `BUGS_ATUAIS.md`). Instalação limpa conferida no npm 10, o da Cloudflare.
 - **14/12** — PDF no Android sem internet (M36): o pdf.js 3.11.174 vai dentro do APK, conferido pelo SHA-512 publicado. No Chromium, com a versão real: abrir,
@@ -359,5 +362,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   conferidas por hash e permissões; os dois botões foram ligados. NÃO TESTADO: contas reais e celular.
 - **14/12** — Testes de navegador fora do `verify:publish` repetidos um a um: 5 estavam desatualizados (exportação, ajustes do leitor, leitor no PC,
   EPUB e Reflow com livros reais) e foram corrigidos. Nenhum defeito no app. A prova dos ajustes agora monta a própria tela antes de rodar.
-- **14/12** — Estudo: "Exportar" no Caderno do livro leva as frases dos capítulos (Markdown, texto, Word e PDF; não no CSV do Readwise nem em Exportar tudo), e livro só com
-  frases passa a ter o botão. Testes de regra, carga e tela. NÃO TESTADO: Android. Sem push.
