@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { AppText, Button, Screen, ScreenHeader, radius, space } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
+import { flashcardsForUser } from "@/src/data/local/FlashcardRepository";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { loadHighlightExport } from "@/src/presentation/services/highlightExport";
 import { exportLibraryCsv, libraryCsvCount } from "@/src/presentation/services/libraryCsvExport";
@@ -18,31 +19,35 @@ import { failureMessage } from "@/src/domain/errors/failure";
  */
 export function ExportHubScreen() {
   const { palette } = useAppTheme();
-  const { session } = useAuth();
-  const [counts, setCounts] = useState<Pick<ExportHubInput, "highlights" | "libraryBooks" | "reading" | "failed">>({ highlights: null, libraryBooks: null, reading: null });
+  const { session, canUse } = useAuth();
+  const studyUser = session && canUse("flashcards") ? session.user.id : null;
+  const [counts, setCounts] = useState<Pick<ExportHubInput, "highlights" | "libraryBooks" | "reading" | "decks" | "failed">>({ highlights: null, libraryBooks: null, reading: null });
   const [exporting, setExporting] = useState(false), [busy, setBusy] = useState<ExportHubId | null>(null);
   const [message, setMessage] = useState<{ id: ExportHubId; text: string; error: boolean } | null>(null);
   const run = useRef(0);
 
   const load = useCallback(() => {
     const current = ++run.current;
-    setCounts({ highlights: null, libraryBooks: null, reading: null });
-    void Promise.allSettled([loadHighlightExport(null), libraryCsvCount(), readingTimeCount()]).then(([highlights, library, reading]) => {
+    setCounts({ highlights: null, libraryBooks: null, reading: null, decks: studyUser ? null : undefined });
+    void Promise.allSettled([loadHighlightExport(null), libraryCsvCount(), readingTimeCount(),
+      studyUser ? flashcardsForUser(studyUser).load() : null]).then(([highlights, library, reading, study]) => {
       if (run.current !== current) return;
       const failed: Partial<Record<ExportHubId, string>> = {};
       if (highlights.status === "rejected") failed.highlights = failureMessage(highlights.reason, "Não foi possível contar os grifos. Tente de novo.");
       if (library.status === "rejected") failed.library = failureMessage(library.reason, "Não foi possível contar os livros. Tente de novo.");
       if (reading.status === "rejected") failed.reading = failureMessage(reading.reason, "Não foi possível ler o tempo de leitura. Tente de novo.");
-      setCounts({ highlights: highlights.status === "fulfilled" ? exportCounts(highlights.value) : null,
+      if (study.status === "rejected") failed.decks = failureMessage(study.reason, "Não foi possível contar os flashcards. Tente de novo.");
+      setCounts({ decks: study.status === "rejected" ? null : study.value ? { decks: study.value.decks.length, cards: study.value.cards.length } : undefined, highlights: highlights.status === "fulfilled" ? exportCounts(highlights.value) : null,
         libraryBooks: library.status === "fulfilled" ? library.value : null, reading: reading.status === "fulfilled" ? reading.value : null, failed });
     });
-  }, []);
+  }, [studyUser]);
   useEffect(() => { load(); return () => { run.current++; }; }, [load, session?.user.id]);
 
   const act = async (id: ExportHubId) => {
     setMessage(null);
     if (id === "highlights") { setExporting(true); return; }
     if (id === "organization") { router.push("/legal/data" as never); return; }
+    if (id === "decks") { router.push("/study" as never); return; }
     setBusy(id);
     try { const text = await (id === "reading" ? exportReadingTime() : exportLibraryCsv()); if (text) setMessage({ id, text, error: false }); }
     catch (failure) { setMessage({ id, text: failureMessage(failure, "Não foi possível exportar. Tente de novo."), error: true }); }

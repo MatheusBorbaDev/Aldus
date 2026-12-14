@@ -16,6 +16,8 @@ export interface FlashcardRepository {
   updateDeck(deck: FlashcardDeck): Promise<void>;
   removeDeck(deckId: string): Promise<void>;
   createCards(cards: Flashcard[]): Promise<void>;
+  /** Importação numa gravação só, para um deck novo ou o id de um que existe; ou entra tudo, ou nada. */
+  importCards(target: FlashcardDeck | string, cards: Flashcard[]): Promise<void>;
   updateCard(card: Flashcard): Promise<void>;
   removeCard(cardId: string): Promise<void>;
   recordReview(

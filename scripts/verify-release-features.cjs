@@ -103,6 +103,7 @@ const FEATURES = [
   { id: 'study-passage-flashcard', pedido: '07/12: Estudo 2.0 fase 2, do trecho ao flashcard e Ver no livro', markers: ['Estudar este trecho', 'Ver no livro', 'Este trecho não foi encontrado nesta edição'] },
   { id: 'study-today', pedido: '07/12: Estudo 2.0 fase 3, fila Hoje entre decks com limite diário e sessão retomável', markers: ['Limite por dia', 'Uma fila só, com todos os decks', 'pelo seu ritmo medido'], routes: ['study/today'] },
   { id: 'study-notebook', pedido: '07/12: Estudo 2.0 fase 3, Caderno do livro por capítulo com o capítulo em uma frase', markers: ['O capítulo em uma frase', 'Seus livros', 'Mostrar capítulos sem anotações'], routes: ['notebook/[bookId]'] },
+  { id: 'study-deck-csv', pedido: '14/12: Estudo 2.0 fase 4, importar e exportar decks em planilha e em texto para Anki e Quizlet', markers: ['Importar flashcards', 'Anki e Quizlet (texto)', 'linhas repetidas não entram de novo.'], routes: ['decks/import'] },
   { id: 'study-pinned', pedido: 'FASE 3 A1: fixar trechos', markers: ['Fixar trecho', 'Desafixar trecho', 'Fixado · '] },
   { id: 'study-all-annotations', pedido: 'FASE 3 A2: todas as anotações', markers: ['Todas as anotações', 'Buscar em trechos, notas e livros'], routes: ['annotations'] },
   { id: 'reading-diary', pedido: 'FASE 3 B1: diário de leitura', markers: ['Diário de leitura', 'Mostrar minutos de leitura'], routes: ['diary'] },

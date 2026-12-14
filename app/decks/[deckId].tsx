@@ -20,7 +20,8 @@ import { clozeFrontText } from "@/src/domain/study/flashcardCloze";
 import { dueCards } from "@/src/domain/study/flashcardSrs";
 import { startOfNextLocalDay } from "@/src/domain/study/todayQueue";
 import { FlashcardCreateModal } from "@/src/presentation/components/flashcards/FlashcardCreateModal";
-import { AppText, Button, EmptyState, radius, Screen, ScreenHeader, space, touchTarget, typography } from "@/src/ui";
+import { exportDeck } from "@/src/presentation/services/deckTransfer";
+import { ActionMenu, AppText, Button, EmptyState, radius, Screen, ScreenHeader, space, touchTarget, typography } from "@/src/ui";
 import { failureMessage } from "@/src/domain/errors/failure";
 
 export default function Deck() {
@@ -40,7 +41,9 @@ function DeckContent() {
     [card, setCard] = useState<Flashcard | null>(null),
     [name, setName] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
-    [removing, setRemoving] = useState(false);
+    [removing, setRemoving] = useState(false),
+    [exporting, setExporting] = useState(false),
+    [notice, setNotice] = useState("");
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -105,6 +108,15 @@ function DeckContent() {
       setError("Flashcard excluído. Reabra o deck para atualizar a lista.");
     }
   };
+  // Exportar (Estudo 2.0, fase 4, 14/12/2026): a planilha volta para o Aldus; o texto de frente e verso serve ao Anki e ao Quizlet.
+  const exportAs = (format: "csv" | "txt") => {
+    if (!deck || busy) return;
+    setBusy(true); setError(""); setNotice("");
+    void exportDeck(deck, cards, format)
+      .then((text) => { if (text) setNotice(text); })
+      .catch((e) => setError(failureMessage(e, "Não foi possível exportar o deck.")))
+      .finally(() => setBusy(false));
+  };
   const removeWarning = (title: string, count: number) =>
     `Excluir o deck ${title}? ${count === 0 ? "Ele não tem flashcards." : count === 1 ? "O flashcard dele também é apagado." : `Os ${count} flashcards dele também são apagados.`} Não dá para desfazer.`;
   const subtitle = deck
@@ -125,9 +137,16 @@ function DeckContent() {
             <Button label="Estudar" icon="play" variant="primary" disabled={!playable.length} accessibilityHint={playable.length ? undefined : "Complete ao menos um flashcard para estudar"} onPress={() => router.push(`/study/${deck.id}` as never)} />
             <Button label="Criar flashcard" icon="add" onPress={() => openCard(null)} />
             <Button label="Usar na batalha" icon="people-outline" variant="ghost" onPress={() => router.push({ pathname: "/battle", params: { deckId: deck.id } } as never)} />
+            {cards.length ? <Button label="Exportar" icon="download-outline" accessibilityLabel="Exportar deck" variant="ghost" disabled={busy} onPress={() => setExporting(true)} /> : null}
+            <Button label="Importar" icon="cloud-upload-outline" accessibilityLabel="Importar flashcards para este deck" variant="ghost" onPress={() => router.push({ pathname: "/decks/import", params: { deckId: deck.id } } as never)} />
             {name === null ? <Button label="Editar deck" icon="create-outline" variant="ghost" onPress={() => setName(deck.title)} /> : null}
             {name === null && !removing ? <Button label="Excluir deck" icon="trash-outline" variant="ghost" onPress={() => setRemoving(true)} /> : null}
           </View>
+          {notice ? <AppText variant="bodySmall" tone="secondary" accessibilityLiveRegion="polite">{notice}</AppText> : null}
+          <ActionMenu visible={exporting} title="Exportar deck" onClose={() => setExporting(false)} items={[
+            { key: "csv", label: "Planilha (CSV)", description: "Guarda tudo e volta para o Aldus; abre no Excel e no Planilhas Google", icon: "grid-outline", onPress: () => exportAs("csv") },
+            { key: "txt", label: "Anki e Quizlet (texto)", description: "Só frente e verso dos completos, uma linha por flashcard", icon: "document-text-outline", onPress: () => exportAs("txt") },
+          ]} />
           {name !== null ? (
             <View style={[styles.rename, { backgroundColor: palette.surface, borderColor: palette.border }]}>
               <AppText variant="label">Nome do deck</AppText>

@@ -188,7 +188,9 @@ contraste AA nas seis paletas e no escuro.
   guardados (fora da lista, pela primeira anotação; "Sem capítulo" por último), trechos na ordem do texto, flashcards do livro,
   frase do capítulo (`chapterSentences`, 300 caracteres, vazia apaga); exporta pelo modal existente (só grifos e notas: a frase
   ainda não entra na exportação). Vocabulário entra na fase 5. NÃO TESTADO: Android.
-- **Fase 4 (P) Importar e exportar CSV.**
+- **Fase 4 (P) Importar e exportar CSV.** FEITA em 14/12: a planilha do Aldus guarda os quatro tipos e volta igual (lacuna com a marca `{{c1::…}}` do
+  Anki); o texto por tabulação leva só frente e verso ao Anki e ao Quizlet. A entrada aceita os dois e tabelas de duas colunas, com revisão,
+  repetidos e linhas ruins contados, até 2.000 por arquivo. Não vão nem vêm desenhos, imagens, sons e datas de revisão; `.apkg` não é aceito.
 - **Fase 5 (P) Vocabulário** (local por conta).
 - **Fase 6 (G) Sincronizar decks, cartões, revisões e vocabulário:** tabelas com RLS por dono, outbox existente, revisões só
   acrescentadas (sem conflito), cartões por revisão (CAS), epoch na troca de conta; Política; migration com autorização.

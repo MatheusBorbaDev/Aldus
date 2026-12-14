@@ -5,7 +5,7 @@
  */
 const countLabel = (count: number, one: string, many: string) => `${count.toLocaleString("pt-BR")} ${Math.abs(count) === 1 ? one : many}`;
 
-export type ExportHubId = "highlights" | "library" | "reading" | "organization";
+export type ExportHubId = "highlights" | "library" | "reading" | "decks" | "organization";
 
 export interface ExportHubInput {
   /** `null` enquanto lê; erro de leitura vem em `failed`. */
@@ -13,6 +13,8 @@ export interface ExportHubInput {
   libraryBooks: number | null;
   /** Tempo medido da conta; `since` quando o limite guardado no aparelho já cortou o começo. */
   reading: { days: number; books: number; since: number | null } | null;
+  /** Decks do estudo local da conta; ausente quando a conta não tem flashcards. */
+  decks?: { decks: number; cards: number } | null;
   signedIn: boolean;
   failed?: Partial<Record<ExportHubId, string>>;
 }
@@ -57,6 +59,13 @@ export function exportHubItems(input: ExportHubInput): ExportHubItem[] {
         ...(reading.since === null ? [] : [`desde ${new Date(reading.since).toLocaleDateString("pt-BR")}`])].join(" · "),
       blocked: !input.signedIn ? "Entre na conta para exportar o tempo de leitura." : failed.reading ?? (reading?.days === 0 ? "Nenhuma leitura medida ainda." : null),
     },
+    ...(input.signedIn && input.decks !== undefined ? [{
+      id: "decks" as const, title: "Flashcards", action: "Escolher o deck no Estudo",
+      description: "Um deck por vez, pela tela dele: planilha que volta para o Aldus, ou texto para o Anki e o Quizlet.",
+      formats: ["CSV", "Texto (Anki, Quizlet)"],
+      summary: input.decks ? [countLabel(input.decks.decks, "deck", "decks"), countLabel(input.decks.cards, "flashcard", "flashcards")].join(" · ") : null,
+      blocked: failed.decks ?? (input.decks?.cards === 0 ? "Nenhum flashcard ainda." : null),
+    }] : []),
     {
       id: "organization", title: "Organização da biblioteca", action: "Abrir exportação dos dados",
       description: "Metadados editados, favoritos, coleções, tags, série e estado de leitura. Sem arquivos, progresso ou anotações.",

@@ -58,6 +58,25 @@ function withEditedCard(sessions: FlashcardStudySession[] | undefined, card: Fla
   });
 }
 
+function appendCards(snapshot: FlashcardSnapshot, cards: Flashcard[]) {
+  const ids = new Set(snapshot.cards.map((card) => card.id));
+  const normalized = cards
+    .filter((card) => {
+      if (ids.has(card.id)) return false;
+      ids.add(card.id);
+      return true;
+    })
+    .map((card) => ({
+      ...card,
+      statement: card.statement ?? card.front,
+      explanation: card.explanation ?? card.back,
+      title: defaultTitle(card),
+      front: card.front || card.statement || "",
+      back: card.back || card.explanation || "",
+    }));
+  snapshot.cards.push(...normalized);
+}
+
 export class LocalFlashcardRepository implements FlashcardRepository {
   private queue: Promise<unknown> = Promise.resolve();
   constructor(
@@ -125,23 +144,13 @@ export class LocalFlashcardRepository implements FlashcardRepository {
     });
   }
   async createCards(cards: Flashcard[]) {
+    await this.mutate((snapshot) => appendCards(snapshot, cards));
+  }
+  async importCards(target: FlashcardDeck | string, cards: Flashcard[]) {
     await this.mutate((snapshot) => {
-      const ids = new Set(snapshot.cards.map((card) => card.id));
-      const normalized = cards
-        .filter((card) => {
-          if (ids.has(card.id)) return false;
-          ids.add(card.id);
-          return true;
-        })
-        .map((card) => ({
-          ...card,
-          statement: card.statement ?? card.front,
-          explanation: card.explanation ?? card.back,
-          title: defaultTitle(card),
-          front: card.front || card.statement || "",
-          back: card.back || card.explanation || "",
-        }));
-      snapshot.cards.push(...normalized);
+      if (typeof target !== "string") snapshot.decks = [target, ...snapshot.decks];
+      else if (!snapshot.decks.some((deck) => deck.id === target)) throw new Error("Este deck não existe mais neste aparelho.");
+      appendCards(snapshot, cards);
     });
   }
   async updateCard(card: Flashcard) {

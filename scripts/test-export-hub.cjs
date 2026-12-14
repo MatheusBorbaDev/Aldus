@@ -25,6 +25,9 @@ const h = React.createElement;
   const reading = (value, signedIn = true) => byId(exportHubItems({ highlights: null, libraryBooks: null, reading: value, signedIn })).reading;
   assert.equal(reading({ days: 1, books: 2, since: null }).summary, '1 dia com leitura · 2 livros');
   assert.equal(reading({ days: 3, books: 1, since: new Date(2026, 2, 5, 12).getTime() }).summary, '3 dias com leitura · 1 livro · desde 05/03/2026', 'histórico cortado diz desde quando');
+  const decks = (value, signedIn = true) => byId(exportHubItems({ highlights: null, libraryBooks: null, reading: null, decks: value, signedIn })).decks;
+  assert.equal(decks({ decks: 2, cards: 1 }).summary, '2 decks · 1 flashcard'); assert.equal(decks(null).summary, null); assert.equal(decks({ decks: 1, cards: 0 }).blocked, 'Nenhum flashcard ainda.');
+  assert.deepEqual([decks(undefined), decks({ decks: 1, cards: 1 }, false)], [undefined, undefined], 'sem flashcards na conta, o item não aparece');
   assert.equal(reading({ days: 0, books: 0, since: null }).blocked, 'Nenhuma leitura medida ainda.');
   assert.deepEqual([reading({ days: 0, books: 0, since: null }, false).blocked, reading({ days: 0, books: 0, since: null }, false).summary], ['Entre na conta para exportar o tempo de leitura.', null]);
 
@@ -58,12 +61,14 @@ const h = React.createElement;
     'expo-router': { router: { push: to => routes.push(to) } },
     '@/src/ui': { AppText: Text, Button: props => h('Button', props), Screen: props => h('Screen', props, props.header, props.children), ScreenHeader: props => h('Header', props), radius: { lg: 8 }, space: { xs: 2, sm: 4, md: 8, lg: 12 } },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { border: '#ccc', surface: '#fff', danger: '#a00' } }) },
-    '@/src/presentation/contexts/AuthContext': { useAuth: () => ({ session }) },
+    '@/src/presentation/contexts/AuthContext': { useAuth: () => ({ session, canUse: () => true }) },
+    '@/src/data/local/FlashcardRepository': { flashcardsForUser: id => { assert.equal(id, 'u1'); return { load: () => study() }; } },
     '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: props => h('HighlightExportModal', props) },
     '@/src/presentation/services/highlightExport': { loadHighlightExport: id => { assert.equal(id, null, 'todos os livros'); return highlights(); } },
     '@/src/presentation/services/libraryCsvExport': { libraryCsvCount: () => count(), exportLibraryCsv: () => csv() },
     '@/src/presentation/services/readingTimeExport': { readingTimeCount: async () => ({ days: 2, books: 1, since: null }), exportReadingTime: () => time() },
   });
+  let study = async () => ({ decks: [{}], cards: [{}, {}] });
   let time = async () => { exported.push('tempo'); return 'Tempo de leitura exportado.'; };
   const { ExportHubScreen } = loader('src/presentation/screens/ExportHubScreen.tsx');
   let tree; await act(async () => { tree = create(h(ExportHubScreen)); });
@@ -81,7 +86,8 @@ const h = React.createElement;
   // Falha ao contar: diz o motivo e oferece tentar de novo; com conta, a organização abre /legal/data.
   highlights = async () => { throw new Error('IndexedDB: InvalidStateError'); }; session = { user: { id: 'u1' } };
   await act(async () => { tree = create(h(ExportHubScreen)); });
-  assert.ok(texts().includes('O armazenamento do aparelho está cheio ou indisponível.'), texts());
+  assert.ok(texts().includes('O armazenamento do aparelho está cheio ou indisponível.'), texts()); assert.ok(texts().includes('1 deck · 2 flashcards'));
+  await press('Escolher o deck no Estudo'); assert.deepEqual(routes.splice(0), ['/study']);
   assert.equal(button('Escolher formato e exportar').props.disabled, true); assert.ok(button('Tentar de novo'));
   exported.length = 0; await press('Exportar planilha'); assert.deepEqual(exported, ['tempo'], 'não gera a lista da biblioteca'); assert.ok(texts().includes('Tempo de leitura exportado.'));
   time = async () => null; await press('Exportar planilha'); assert.ok(!texts().includes('Tempo de leitura exportado.'), 'desistir não confirma'); assert.equal(button('Exportar planilha').props.disabled, false);
