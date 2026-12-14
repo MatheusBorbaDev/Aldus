@@ -101,9 +101,9 @@ Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui c
 - **B46** Rota inexistente mostra a tela padrão do expo-router em inglês ("Unmatched Route", "Sitemap") (`app/_layout.tsx:116`; Android e site). **10/12: CORRIGIDO NO CÓDIGO** (`app/+not-found.tsx`: "Página não encontrada" com "Ir para o início"; teste `account-low-bugs`.) NÃO TESTADO no aparelho.
 - **B47** No site, "Conforto durante a leitura" oferece o modo anti-enjoo e mostra mensagem técnica "expo-sensors" (`src/presentation/components/MotionCuesControl.tsx:12`; site). **10/12: CORRIGIDO NO CÓDIGO** (o modo anti-enjoo e o atalho "Conforto durante a leitura" só aparecem no Android; no site, a página diz que esses ajustes ficam no app; sem a mensagem "expo-sensors"; testes `account-low-bugs` e `settings-navigation`.) NÃO TESTADO no aparelho.
 
-**Incertos, a conferir:** a superfície do texto do leitor fica com 65% de opacidade no site em celular, por causa do brilho padrão (`ReaderScreen.tsx:746`), e pode baixar o contraste;
+**Incertos, a conferir:** a superfície do texto do leitor fica com 65% de opacidade no site em celular, por causa do brilho padrão (`ReaderScreen.tsx:746`), e pode baixar o contraste. **14/12: CONFIRMADO E CORRIGIDO NO CÓDIGO** (sem push): o celular usa a regra do PC (`webPageLight`): começa sem escurecer, a barra escurece a página toda e há o botão "Não escurecer a página"; `test:reader:desktop:web` a 320 e 390 px;
 em tópicos e clubes com mais de 500 mensagens, as mais novas ficam de fora (`supabase/migrations/*community_moderation.sql`, `limit 500`).
-**Fora da auditoria (08/12):** `test:library:bulk:web` (fora do `test:critical`) não monta a fixture do site: `expo-modules-core` importa `TurboModuleRegistry`, que o react-native-web não tem. Sem relação com o G2; causa não investigada.
+**Fora da auditoria (08/12):** `test:library:bulk:web` (fora do `test:critical`) não monta a fixture do site: `expo-modules-core` importa `TurboModuleRegistry`, que o react-native-web não tem. Sem relação com o G2; causa não investigada. **14/12:** voltou a passar, sem mudança feita para isso.
 
 
 ## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS E NO AR no site (Android só num APK novo); PDF WEB 04 ABERTO

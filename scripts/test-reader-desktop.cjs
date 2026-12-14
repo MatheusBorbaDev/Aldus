@@ -82,7 +82,7 @@ assert.deepEqual(wheel(Array.from({ length: 21 }, (_, i) => [i * 100, 120])), [1
 assert.deepEqual(wheel([[0, 120], [260, -120]]), [1, -1], 'changing direction'); assert.deepEqual(wheel([[0, 120], [100, -120]]), [1], 'too soon');
 
 // --- Linha, folha e luz ---
-const { comfortableTextWidth, desktopPageLight, desktopReaderFrame, dimColor, DESKTOP_PAGE_WIDTH } = load('src/presentation/layout/desktopReaderFrame.ts');
+const { comfortableTextWidth, webPageLight, desktopReaderFrame, dimColor, DESKTOP_PAGE_WIDTH } = load('src/presentation/layout/desktopReaderFrame.ts');
 assert.deepEqual([comfortableTextWidth(16, 900), comfortableTextWidth(22, 900), comfortableTextWidth(30, 900), comfortableTextWidth(16, 500), comfortableTextWidth(16, 1200)], [560, 770, 900, 500, 1200], 'grows with the letter, never wider than chosen; "Larga" is respected');
 const frame = (width, layout, text) => desktopReaderFrame({ width, height: 900, layout, text });
 for (const [width, layout, columns] of [[1280, 'spread', 2], [1440, 'spread', 2], [1920, 'spread', 2], [1440, 'single', 1], [1440, 'scroll', 1]]) {
@@ -90,7 +90,7 @@ for (const [width, layout, columns] of [[1280, 'spread', 2], [1440, 'spread', 2]
   assert.equal(got.left + got.width + got.right, width); assert.ok(Math.abs(got.left - got.right) <= 1, 'centred');
 }
 assert.equal(frame(1920, 'spread', { width: 1200, margin: 12 }).width, 1440); assert.equal(frame(1920, 'spread').width, 1440, 'without the text it is as before');
-assert.deepEqual([desktopPageLight(65, true, 65), desktopPageLight(65, false, 65), desktopPageLight(40, true, 65), desktopPageLight(100, false, 65), desktopPageLight(20, false, 65)], [1, 0.65, 0.4, 1, 0.35], 'never touched: full light; an earlier choice still counts');
+assert.deepEqual([webPageLight(65, true, 65), webPageLight(65, false, 65), webPageLight(40, true, 65), webPageLight(100, false, 65), webPageLight(20, false, 65)], [1, 0.65, 0.4, 1, 0.35], 'never touched: full light; an earlier choice still counts');
 assert.deepEqual([dimColor('#F3E5C8', 1), dimColor('#F3E5C8', 0.5), dimColor('#ffffff', 0.65), dimColor('red', 0.5)], ['#F3E5C8', '#7a7364', '#a6a6a6', 'red']);
 // Contraste do texto em todos os temas, da luz inicial (100%) até 70%. Abaixo disso é escolha de quem lê: no Sépia, 65% já dá 4,44:1.
 const { readerThemes, contrastRatio } = load('src/theme/tokens.ts');

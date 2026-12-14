@@ -57,7 +57,7 @@ import { ReaderControls } from "@/src/presentation/components/ReaderControls";
 import { ReaderSettingsPanel } from "@/src/presentation/components/ReaderSettingsPanel";
 import { DocumentReaderAdapter } from "@/src/presentation/components/reader/DocumentReaderAdapter";
 import { documentSafeInsets, readerFeedbackTop } from "@/src/presentation/components/reader/ReaderGeometry";
-import { comfortableTextWidth, desktopPageLight, desktopReaderFrame, desktopReaderLayout, dimColor } from "@/src/presentation/layout/desktopReaderFrame";
+import { comfortableTextWidth, webPageLight, desktopReaderFrame, desktopReaderLayout, dimColor } from "@/src/presentation/layout/desktopReaderFrame";
 import { readerUiDiagnostic, ReaderUiContext } from "@/src/utils/readerUiDiagnostics";
 import { readerNavigationDiagnostic, ReaderNavigationOrigin } from "@/src/utils/readerNavigationDiagnostics";
 import { EpubNavigationRequest, EpubPageInfo } from "@/src/presentation/components/EpubPageViewerProps";
@@ -767,10 +767,10 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const activePalette = isPdf && pdfReaderSettings
     ? readerChromePalette(pdfReaderThemes[pdfTheme(pdfReaderSettings.theme)], appPaletteName)
     : settings.palette;
-  // PC (30/11/2026): a luminosidade escurece a página toda, e não só o texto (no Sépia inicial o contraste caía para 3,2:1).
-  const pageLight = desktopReader ? desktopPageLight(settings.brightness, settings.useSystemBrightness, DEFAULT_READER_BRIGHTNESS) : 1;
+  // Site (30/11/2026 no PC, 14/12/2026 no celular): a luminosidade escurece a página toda, e não só o texto (no Sépia inicial o contraste
+  // caía para 3,2:1), e quem nunca mexeu nela lê sem escurecer.
+  const pageLight = Platform.OS === "web" ? webPageLight(settings.brightness, settings.useSystemBrightness, DEFAULT_READER_BRIGHTNESS) : 1;
   const textWidth = (chosen: number, fontSize: number) => desktopReader ? comfortableTextWidth(fontSize, chosen) : chosen;
-  const documentBrightnessFactor = Platform.OS === "web" && !desktopReader ? Math.max(0.35, Math.min(1, settings.brightness / 100)) : 1;
   // Fonte extra (03/12/2026): o arquivo embutido chega à página à parte; enquanto carrega, vale a reserva (serifada ou sem serifa).
   const readerFontFace = useReaderFontFace(isReflowPdf && pdfReaderSettings ? fontFamilies[pdfReaderSettings.font] : settings.fontFamily);
   const activeReaderSettings = isReflowPdf && pdfReaderSettings
@@ -1336,8 +1336,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const readerDocument = (
     <View style={[styles.documentSurface, documentSafeInsets(Platform.OS, insets), dockLeft || dockRight ? { left: dockLeft, right: dockRight } : null,
       desktopSheet ? [styles.desktopSheet, { left: dockLeft + desktopSheet.left, right: dockRight + desktopSheet.right, top: desktopSheet.top, bottom: desktopSheet.bottom, backgroundColor: activePalette.background }] : null,
-      pageLight < 1 ? { filter: `brightness(${pageLight})` } as ViewStyle : null,
-      { opacity: Platform.OS === "web" ? documentBrightnessFactor : 1 }]}>
+      pageLight < 1 ? { filter: `brightness(${pageLight})` } as ViewStyle : null]}>
       {!(isReflowPdf && !pdfReflowDocument) ? <DocumentReaderAdapter
         mimeType={bookMimeType}
         filePath={bookFilePath}

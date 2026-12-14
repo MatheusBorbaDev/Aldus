@@ -178,6 +178,17 @@ const WORD = (side, line = 1) => `(() => {
     for (const label of ['Página anterior', 'Alternar menus e controles de leitura', 'Próxima página']) assert.equal(await there(label), true, label);
     assert.equal(await there('Atalhos do teclado'), false); assert.equal(await evaluate(`!!document.querySelector('[data-testid="reader-side-panel"]')`), false);
     await changed('the touch area turns the page', () => click('Próxima página'), 1); await shot('phone-390');
+    // Contraste (14/12/2026): a página começa sem escurecer; a barra escurece a página toda, sem apagar o texto; e o botão volta ao começo.
+    const layers = () => evaluate(`(() => { const out = []; for (let e = document.querySelector('iframe'); e && e.id !== 'root'; e = e.parentElement) { const s = getComputedStyle(e); if (s.opacity !== '1' || s.filter !== 'none') out.push([s.opacity, s.filter]); } return out; })()`);
+    assert.deepEqual(await layers(), [], 'full contrast on the phone too');
+    const phoneSettings = async act => { if (!(await menus())) { await click('Alternar menus e controles de leitura'); await until(menus, 'phone menus'); } await click('Abrir configurações de leitura'); await wait(500); await act(); await click('Fechar ajustes de leitura'); await wait(500); };
+    const checked = () => evaluate(`document.querySelector('[aria-label="Não escurecer a página"]').getAttribute('aria-checked')`);
+    await phoneSettings(async () => {
+      assert.equal(await checked(), 'true');
+      for (const width of [320, 390]) { await size(width, 844, true); const box = await evaluate(`(() => { const r = document.querySelector('[aria-label="Não escurecer a página"]').getBoundingClientRect(); return [r.left, r.right, r.height, document.documentElement.scrollWidth]; })()`); assert.ok(box[0] >= 0 && box[1] <= width && box[2] >= 44 && box[3] <= width, `the button fits at ${width}: ${box}`); await shot('phone-light-' + width); }
+      await click('Não escurecer a página'); });
+    assert.deepEqual(await layers(), [['1', 'brightness(0.65)']], 'the whole page dims, the text does not fade');
+    await phoneSettings(async () => { assert.equal(await checked(), 'false'); await click('Não escurecer a página'); }); assert.deepEqual(await layers(), []);
 
     assert.deepEqual(t.errors, [], 'no page errors'); assert.deepEqual(t.blocked, [], 'the published Content-Security-Policy blocks nothing of the reader');
   });

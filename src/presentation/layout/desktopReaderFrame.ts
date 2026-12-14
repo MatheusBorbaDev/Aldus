@@ -21,8 +21,8 @@ export function comfortableTextWidth(fontSize: number, chosen: number): number {
 /** Espaço extra de cada lado do texto quando a folha encolhe para acompanhar a linha. */
 const DESKTOP_TEXT_ROOM = 20;
 
-/** PC: quanto da luz da página fica. No automático (valor inicial, nunca mexido) a página não escurece. */
-export function desktopPageLight(brightness: number, automatic: boolean, initial: number): number {
+/** Site: quanto da luz da página fica. No automático (valor inicial, nunca mexido) a página não escurece. */
+export function webPageLight(brightness: number, automatic: boolean, initial: number): number {
   return automatic && brightness === initial ? 1 : Math.max(0.35, Math.min(1, brightness / 100));
 }
 

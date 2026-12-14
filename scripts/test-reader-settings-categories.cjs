@@ -6,7 +6,7 @@ const React = require('../.expo/auth-test-tools/node_modules/react');
 const { act, create } = require('../.expo/auth-test-tools/node_modules/react-test-renderer');
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const palette = { background: '#fafafa', text: '#222', secondaryText: '#555', accent: '#174', onAccent: '#fefefe', separator: '#ddd', panel: '#eee' };
-const changes = []; const settings = { palette, saveError: null, hideReadingCounts: false, theme: 'paper', font: 'serif', fontSize: 20, lineHeight: 1.5, paragraphSpacing: .8, marginSize: 24, maxWidth: 900, brightness: 80, useSystemBrightness: true };
+const platform = { OS: 'android' }; const changes = []; const settings = { palette, saveError: null, hideReadingCounts: false, theme: 'paper', font: 'serif', fontSize: 20, lineHeight: 1.5, paragraphSpacing: .8, marginSize: 24, maxWidth: 900, brightness: 80, useSystemBrightness: true };
 for (const key of ['HideReadingCounts', 'Theme', 'Font', 'FontSize', 'LineHeight', 'ParagraphSpacing', 'Margin', 'MaxWidth', 'Brightness', 'UseSystemBrightness', 'PaperTexture', 'PageTurn', 'TranslateTo', 'ReadingFlow']) settings['set' + key] = value => changes.push([key, value]);
 const themesMap = Object.fromEntries(['light', 'paper', 'sepia', 'dark', 'black'].map(k => [k, palette]));
 const output = {}; const source = fs.readFileSync('src/presentation/components/ReaderSettingsPanel.tsx', 'utf8');
@@ -14,9 +14,9 @@ new Function('require', 'exports', ts.transpileModule(source, { compilerOptions:
   if (name === 'react') return React; if (name === 'react/jsx-runtime') return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');
   if (name.includes('layout/useFormFactor')) return { useFormFactor: () => 'phone' }; // the PC side panel is covered by test:reader:settings:web
   if (name.includes('layout/desktopSheet')) return { desktopSheetStyles: () => ({ backdrop: {}, panel: {} }) };
-  if (name === 'react-native') return { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Switch: 'Switch', TextInput: 'TextInput', Platform: { OS: 'android' }, StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } };
+  if (name === 'react-native') return { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Switch: 'Switch', TextInput: 'TextInput', Platform: platform, StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } };
   if (name.includes('vector-icons')) return { Ionicons: 'Icon' };
-  if (name.includes('ReaderSettingsContext')) return { useReaderSettings: () => settings, DEFAULT_READER_LINE_HEIGHT: 1.65, DEFAULT_READER_PARAGRAPH_SPACING: 1 };
+  if (name.includes('ReaderSettingsContext')) return { useReaderSettings: () => settings, DEFAULT_READER_BRIGHTNESS: 65, DEFAULT_READER_LINE_HEIGHT: 1.65, DEFAULT_READER_PARAGRAPH_SPACING: 1 };
   if (name.includes('pdfReader')) return { defaultPdfReaderSettings: { font: 'serif', fontSize: 18, lineHeight: 1.6, paragraphSpacing: 1, margin: 24, maxWidth: 760, alignment: 'left' } };
   if (name.includes('safe-area')) return { useSafeAreaInsets: () => ({ top: 24, bottom: 24 }) };
   if (name.includes('ReaderSettingsSlider')) return { ReaderSettingsSlider: 'Slider' };
@@ -79,6 +79,13 @@ new Function('require', 'exports', ts.transpileModule(source, { compilerOptions:
   const brightness = tree.root.findAllByType('Slider').find(x => x.props.accessibilityLabel === 'Brilho do leitor'); const before = changes.length;
   await act(async () => brightness.props.onValueChange(60)); assert.deepEqual(changes.slice(before), [['UseSystemBrightness', false], ['Brightness', 60]]);
   const auto = byLabel('Usar brilho do aparelho'); assert.equal(auto.props.accessibilityState.checked, true); await act(async () => auto.props.onPress()); assert.deepEqual(changes.at(-1), ['UseSystemBrightness', false]);
+  { // Site no celular (14/12/2026): como no PC, a página começa sem escurecer e há um botão para voltar a isso.
+    platform.OS = 'web'; const saved = settings.brightness; let web; const props = { visible: true, panelMode: 'appearance', onClose() {}, onReadInFocus() {} }; const draw = () => React.createElement(output.ReaderSettingsPanel, { ...props });
+    const light = () => web.root.findAllByType('Pressable').find(x => x.props.accessibilityLabel === 'Não escurecer a página'), text = () => light().findAllByType('Text').map(x => x.children.join('')).join('');
+    settings.brightness = 65; await act(async () => { web = create(draw()); }); assert.equal(light().props.accessibilityState.checked, true); assert.equal(text(), 'Automático');
+    settings.brightness = 40; await act(async () => web.update(draw())); assert.equal(light().props.accessibilityState.checked, false, 'quem escurecia antes continua com a escolha'); assert.equal(text(), '40%');
+    const at = changes.length; await act(async () => light().props.onPress()); assert.deepEqual(changes.slice(at), [['Brightness', 65], ['UseSystemBrightness', true]]);
+    await act(async () => web.unmount()); settings.brightness = saved; platform.OS = 'android'; }
   const hide = tree.root.findAllByType('Switch').find(x => x.props.accessibilityLabel === 'Ocultar porcentagem e contagem de páginas'); await act(async () => hide.props.onValueChange(true)); assert.deepEqual(changes.at(-1), ['HideReadingCounts', true]);
   await act(async () => byLabel('Ler em foco').props.onPress()); assert.equal(focused, 1);
   // Fase 2: "Ler em foco por X min", encerrar com minutos ocultáveis, resumo desligável e Não perturbe só quando oferecido (Android).

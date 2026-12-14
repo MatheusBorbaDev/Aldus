@@ -133,8 +133,7 @@ export function ReaderSettingsPanel({
   const updatePdfSettings = (patch: Partial<PdfReaderSettings>) => {
     if (pdfSettings) onPdfSettingsChange?.({ ...pdfSettings, ...patch });
   };
-  // Brilho automático: no Android, o do aparelho; no PC, o da tela (a página não escurece). Na Web do celular segue só a barra.
-  const autoBrightness = Platform.OS !== "web" || !!sheet;
+  // Brilho automático: no Android, o do aparelho; no site, o da tela (a página não escurece).
   const brightnessIsAuto = settings.useSystemBrightness && (Platform.OS !== "web" || settings.brightness === DEFAULT_READER_BRIGHTNESS);
   const toggleAutoBrightness = () => {
     if (Platform.OS === "web") settings.setBrightness(DEFAULT_READER_BRIGHTNESS);
@@ -303,7 +302,7 @@ export function ReaderSettingsPanel({
                   <Ionicons name="sunny-outline" size={18} color={palette.secondaryText} />
                   <Slider
                     accessibilityLabel={Platform.OS === "web" ? "Luminosidade da página" : "Brilho do leitor"}
-                    style={[styles.slider, autoBrightness && brightnessIsAuto ? styles.muted : null]}
+                    style={[styles.slider, brightnessIsAuto ? styles.muted : null]}
                     minimumValue={20}
                     maximumValue={100}
                     step={1}
@@ -311,16 +310,14 @@ export function ReaderSettingsPanel({
                     minimumTrackTintColor={palette.accent}
                     maximumTrackTintColor={palette.separator}
                     thumbTintColor={palette.accent}
-                    onValueChange={value => { if (autoBrightness && settings.useSystemBrightness) settings.setUseSystemBrightness(false); settings.setBrightness(value); }}
+                    onValueChange={value => { if (settings.useSystemBrightness) settings.setUseSystemBrightness(false); settings.setBrightness(value); }}
                   />
-                  {!autoBrightness ? <Text style={[styles.sizeValue, { color: palette.secondaryText }]}>{settings.brightness}%</Text> : (
-                    <Pressable accessibilityRole="switch" accessibilityLabel={sheet ? "Não escurecer a página" : "Usar brilho do aparelho"} accessibilityState={{ checked: brightnessIsAuto }} aria-checked={brightnessIsAuto}
-                      onPress={toggleAutoBrightness} android_ripple={{ color: palette.separator }}
-                      style={[styles.autoChip, { borderColor: brightnessIsAuto ? palette.accent : palette.separator, borderWidth: brightnessIsAuto ? 2 : 1 }]}>
-                      {brightnessIsAuto ? <Ionicons name="checkmark" size={14} color={palette.text} /> : null}
-                      <Text style={{ color: palette.text, fontSize: 13, fontWeight: brightnessIsAuto ? "600" : "400" }}>{sheet && !brightnessIsAuto ? `${settings.brightness}%` : "Automático"}</Text>
-                    </Pressable>
-                  )}
+                  <Pressable accessibilityRole="switch" accessibilityLabel={Platform.OS === "web" ? "Não escurecer a página" : "Usar brilho do aparelho"} accessibilityState={{ checked: brightnessIsAuto }} aria-checked={brightnessIsAuto}
+                    onPress={toggleAutoBrightness} android_ripple={{ color: palette.separator }}
+                    style={[styles.autoChip, { borderColor: brightnessIsAuto ? palette.accent : palette.separator, borderWidth: brightnessIsAuto ? 2 : 1 }]}>
+                    {brightnessIsAuto ? <Ionicons name="checkmark" size={14} color={palette.text} /> : null}
+                    <Text style={{ color: palette.text, fontSize: 13, fontWeight: brightnessIsAuto ? "600" : "400" }}>{Platform.OS === "web" && !brightnessIsAuto ? `${settings.brightness}%` : "Automático"}</Text>
+                  </Pressable>
                 </View>
               </Field>
 
