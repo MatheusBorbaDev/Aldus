@@ -54,7 +54,7 @@ export const PALETTE_DESTINATIONS: readonly PaletteDestination[] = [
   { id: "edit-profile", title: "Editar perfil", description: "Nome, foto e apresentação", group: "Conta", href: "/account/edit-profile", keywords: ["foto", "nome", "bio"] },
   { id: "change-password", title: "Trocar senha", description: "Definir uma nova senha", group: "Conta", href: "/account/change-password", keywords: ["senha", "seguranca"] },
   { id: "plan", title: "Meu Plano", description: "Plano, limites e armazenamento", group: "Conta", href: "/plan", keywords: ["pro", "assinatura", "cota", "armazenamento"] },
-  { id: "export", title: "Exportar", description: "Grifos e notas, lista da biblioteca e organização", group: "Conta", href: "/export", keywords: ["exportar", "baixar", "backup", "csv", "markdown", "pdf", "word", "goodreads", "readwise"] },
+  { id: "export", title: "Exportar", description: "Grifos e notas, lista da biblioteca, tempo de leitura e organização", group: "Conta", href: "/export", keywords: ["exportar", "baixar", "backup", "csv", "markdown", "pdf", "word", "goodreads", "readwise"] },
   { id: "diagnostics", title: "Diagnóstico", description: "Versão, sincronização e espaço, para copiar ao suporte", group: "Ajuda", href: "/diagnostics", keywords: ["diagnostico", "relatorio", "suporte", "versao", "problema", "copiar"] },
   { id: "support", title: "Ajuda e feedback", description: "Relatar um problema ou sugerir algo", group: "Ajuda", href: "/support", keywords: ["ajuda", "suporte", "erro", "problema", "sugestao", "bug"] },
   { id: "beta", title: "O que esperar desta beta", description: "Limites e novidades da beta", group: "Ajuda", href: "/beta", keywords: ["beta", "novidades", "teste"] },

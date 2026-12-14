@@ -1,16 +1,18 @@
 /**
  * Hub "Exportar" (plano Bitlab, Onda 2, B3; 10/12/2026): um lugar que diz o que pode sair do Aldus, em que formato e quanto, antes de
- * gerar. Reaproveita os exportadores que já existem (grifos, lista da biblioteca, organização); não cria formato novo.
+ * gerar: grifos, lista da biblioteca, tempo de leitura (14/12/2026) e organização.
  * NÃO INVENTAR DADOS: contagem ainda não lida é `null` ("Contando…"), nunca zero.
  */
 const countLabel = (count: number, one: string, many: string) => `${count.toLocaleString("pt-BR")} ${Math.abs(count) === 1 ? one : many}`;
 
-export type ExportHubId = "highlights" | "library" | "organization";
+export type ExportHubId = "highlights" | "library" | "reading" | "organization";
 
 export interface ExportHubInput {
   /** `null` enquanto lê; erro de leitura vem em `failed`. */
   highlights: { books: number; highlights: number; notes: number; bookmarkNotes: number } | null;
   libraryBooks: number | null;
+  /** Tempo medido da conta; `since` quando o limite guardado no aparelho já cortou o começo. */
+  reading: { days: number; books: number; since: number | null } | null;
   signedIn: boolean;
   failed?: Partial<Record<ExportHubId, string>>;
 }
@@ -31,7 +33,7 @@ export function exportHubItems(input: ExportHubInput): ExportHubItem[] {
   const h = input.highlights, failed = input.failed ?? {};
   const highlightsSummary = h ? [countLabel(h.books, "livro", "livros"), countLabel(h.highlights, "grifo", "grifos"),
     countLabel(h.notes, "nota", "notas"), ...(h.bookmarkNotes ? [countLabel(h.bookmarkNotes, "nota de marcador", "notas de marcador")] : [])].join(" · ") : null;
-  const libraryCount = input.libraryBooks;
+  const libraryCount = input.libraryBooks, reading = input.reading;
   return [
     {
       id: "highlights", title: "Grifos e notas", action: "Escolher formato e exportar",
@@ -46,6 +48,14 @@ export function exportHubItems(input: ExportHubInput): ExportHubItem[] {
       formats: ["CSV (Goodreads)"],
       summary: libraryCount === null ? null : countLabel(libraryCount, "livro", "livros"),
       blocked: failed.library ?? (libraryCount === 0 ? "A biblioteca está vazia." : null),
+    },
+    {
+      id: "reading", title: "Tempo de leitura", action: "Exportar planilha",
+      description: "Uma linha por dia e livro, com o tempo que o Aldus mediu. Abre no Excel e no Planilhas Google.",
+      formats: ["CSV"],
+      summary: !input.signedIn || !reading ? null : [countLabel(reading.days, "dia com leitura", "dias com leitura"), countLabel(reading.books, "livro", "livros"),
+        ...(reading.since === null ? [] : [`desde ${new Date(reading.since).toLocaleDateString("pt-BR")}`])].join(" · "),
+      blocked: !input.signedIn ? "Entre na conta para exportar o tempo de leitura." : failed.reading ?? (reading?.days === 0 ? "Nenhuma leitura medida ainda." : null),
     },
     {
       id: "organization", title: "Organização da biblioteca", action: "Abrir exportação dos dados",

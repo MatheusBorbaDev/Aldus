@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { AppText, EmptyState, Screen, ScreenHeader } from "@/src/ui";
+import { router } from "expo-router";
+import { AppText, Button, EmptyState, Screen, ScreenHeader } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { useReaderSettings } from "@/src/presentation/contexts/ReaderSettingsContext";
 import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
@@ -87,6 +88,7 @@ export function ReadingStatsScreen() {
             <AppText key={book.bookId} tone="secondary">{book.title} · {showTime ? `${formatActiveTime(book.seconds)} em ` : ""}{days(book.days)}</AppText>
           ))}
         </View> : null}
+        {stats.totalSeconds > 0 ? <Button label="Exportar tempo de leitura" variant="secondary" onPress={() => router.push("/export" as never)} /> : null}
         {stats.firstMeasuredAt ? <AppText variant="caption" tone="secondary">Medido pelo Aldus desde {new Date(stats.firstMeasuredAt).toLocaleDateString("pt-BR")}.</AppText> : null}
       </> : null}
     </Screen>

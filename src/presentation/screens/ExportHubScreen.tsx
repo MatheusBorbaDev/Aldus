@@ -7,6 +7,7 @@ import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { loadHighlightExport } from "@/src/presentation/services/highlightExport";
 import { exportLibraryCsv, libraryCsvCount } from "@/src/presentation/services/libraryCsvExport";
+import { exportReadingTime, readingTimeCount } from "@/src/presentation/services/readingTimeExport";
 import { exportCounts } from "@/src/domain/study/highlightExport";
 import { exportHubItems, type ExportHubId, type ExportHubInput } from "@/src/domain/export/exportHub";
 import { failureMessage } from "@/src/domain/errors/failure";
@@ -18,21 +19,22 @@ import { failureMessage } from "@/src/domain/errors/failure";
 export function ExportHubScreen() {
   const { palette } = useAppTheme();
   const { session } = useAuth();
-  const [counts, setCounts] = useState<Pick<ExportHubInput, "highlights" | "libraryBooks" | "failed">>({ highlights: null, libraryBooks: null });
+  const [counts, setCounts] = useState<Pick<ExportHubInput, "highlights" | "libraryBooks" | "reading" | "failed">>({ highlights: null, libraryBooks: null, reading: null });
   const [exporting, setExporting] = useState(false), [busy, setBusy] = useState<ExportHubId | null>(null);
   const [message, setMessage] = useState<{ id: ExportHubId; text: string; error: boolean } | null>(null);
   const run = useRef(0);
 
   const load = useCallback(() => {
     const current = ++run.current;
-    setCounts({ highlights: null, libraryBooks: null });
-    void Promise.allSettled([loadHighlightExport(null), libraryCsvCount()]).then(([highlights, library]) => {
+    setCounts({ highlights: null, libraryBooks: null, reading: null });
+    void Promise.allSettled([loadHighlightExport(null), libraryCsvCount(), readingTimeCount()]).then(([highlights, library, reading]) => {
       if (run.current !== current) return;
       const failed: Partial<Record<ExportHubId, string>> = {};
       if (highlights.status === "rejected") failed.highlights = failureMessage(highlights.reason, "Não foi possível contar os grifos. Tente de novo.");
       if (library.status === "rejected") failed.library = failureMessage(library.reason, "Não foi possível contar os livros. Tente de novo.");
+      if (reading.status === "rejected") failed.reading = failureMessage(reading.reason, "Não foi possível ler o tempo de leitura. Tente de novo.");
       setCounts({ highlights: highlights.status === "fulfilled" ? exportCounts(highlights.value) : null,
-        libraryBooks: library.status === "fulfilled" ? library.value : null, failed });
+        libraryBooks: library.status === "fulfilled" ? library.value : null, reading: reading.status === "fulfilled" ? reading.value : null, failed });
     });
   }, []);
   useEffect(() => { load(); return () => { run.current++; }; }, [load, session?.user.id]);
@@ -42,8 +44,8 @@ export function ExportHubScreen() {
     if (id === "highlights") { setExporting(true); return; }
     if (id === "organization") { router.push("/legal/data" as never); return; }
     setBusy(id);
-    try { setMessage({ id, text: await exportLibraryCsv(), error: false }); }
-    catch (failure) { setMessage({ id, text: failureMessage(failure, "Não foi possível exportar a lista. Tente de novo."), error: true }); }
+    try { const text = await (id === "reading" ? exportReadingTime() : exportLibraryCsv()); if (text) setMessage({ id, text, error: false }); }
+    catch (failure) { setMessage({ id, text: failureMessage(failure, "Não foi possível exportar. Tente de novo."), error: true }); }
     finally { setBusy(null); }
   };
 

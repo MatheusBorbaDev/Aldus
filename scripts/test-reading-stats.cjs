@@ -40,11 +40,12 @@ let historyStart = null;
 (async () => {
   const realNow = Date.now; Date.now = () => now;
   let hide = false;
-  const ui = { AppText: ({ children }) => React.createElement('Text', null, children), EmptyState: ({ title }) => React.createElement('Text', null, title),
+  const routes = [];
+  const ui = { Button: 'Button', AppText: ({ children }) => React.createElement('Text', null, children), EmptyState: ({ title }) => React.createElement('Text', null, title),
     Screen: ({ header, children }) => React.createElement('View', null, header, children), ScreenHeader: ({ title, subtitle }) => React.createElement('Text', null, `${title} | ${subtitle}`) };
   const load = require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-    'react-native': { View: 'View', StyleSheet: { create: x => x, hairlineWidth: 1 } }, '@/src/ui': ui,
+    'react-native': { View: 'View', StyleSheet: { create: x => x, hairlineWidth: 1 } }, '@/src/ui': ui, 'expo-router': { router: { push: to => routes.push(to) } },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { border: '#ddd', surface: '#fff', surfaceSecondary: '#eee', accent: '#a00' } }) },
     '@/src/presentation/contexts/ReaderSettingsContext': { useReaderSettings: () => ({ hideReadingCounts: hide }) },
     '@/src/presentation/services/dependencies': { libraryOrganization: { list: async () => records }, appDependencies: { readingSessions: { list: async () => sessions, historyStart: async () => historyStart }, bookRepository: { listActive: async () => books.map(b => ({ ...b, title: { b1: 'Dom Casmurro', b2: 'Quincas Borba', b3: 'Helena', b4: 'Iaiá' }[b.id] })) } } },
@@ -67,6 +68,8 @@ let historyStart = null;
   assert.ok(!/sessões mais recentes/.test(text()), 'histórico inteiro: sem aviso');
   // B21 (auditoria 08/12/2026): com o histórico cortado pelo limite do aparelho, a tela diz desde quando as contas começam.
   historyStart = new Date(2024, 2, 5, 12).getTime(); await render(); assert.match(text(), /O aparelho guarda as 2\.000 sessões mais recentes: as contas começam em 05\/03\/2024\./); historyStart = null;
+  // Sobra do B2 (14/12/2026): dali se chega ao hub Exportar, que tem a planilha do tempo.
+  await act(async () => tree.root.findByProps({ label: 'Exportar tempo de leitura' }).props.onPress()); assert.deepEqual(routes, ['/export']);
   hide = true; await render();
   assert.ok(!/\d+ min|\d+ h/.test(text() + labels().join('\n')), 'minutos ocultos em tudo'); assert.match(text(), /Os minutos estão ocultos/); assert.match(text(), /Quincas Borba · 3 dias/);
   await act(async () => tree.unmount()); Date.now = realNow;

@@ -62,7 +62,7 @@ export default function SettingsScreen() {
       <SettingsLink title="Mostrar as dicas de novo" icon="bulb-outline" onPress={showTips}
         description={tips === 'shown' ? 'Pronto. As dicas voltaram.' : tips === 'failed' ? 'Não deu para mostrar de novo. Tente outra vez.' : 'As dicas da Biblioteca, de Descobrir, do Estudo e das anotações voltam a aparecer.'} />
       <SettingsLink title="Diagnóstico" description="Versão, sincronização e espaço, para copiar ao suporte" icon="pulse-outline" onPress={() => go('/diagnostics')} />
-      <SettingsLink title="Exportar" description="Grifos e notas, lista da biblioteca e organização" icon="download-outline" onPress={() => go('/export')} />
+      <SettingsLink title="Exportar" description="Grifos e notas, lista da biblioteca, tempo de leitura e organização" icon="download-outline" onPress={() => go('/export')} />
       <SettingsLink title="Privacidade e Dados" description="Exportar ou apagar seus dados" icon="shield-checkmark-outline" onPress={() => go('/legal/data')} />
       <SettingsLink title="O que esperar desta beta" description="Limites desta fase de testes e como nos ajudar" icon="flask-outline" onPress={() => go('/beta')} />
       <SettingsLink title="Legal e informações" description="Sobre o Aldus, termos, privacidade e licenças." icon="information-circle-outline" onPress={() => go('/legal')} />
