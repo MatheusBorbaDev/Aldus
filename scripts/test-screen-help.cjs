@@ -41,7 +41,7 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     library: ['app/(tabs)/library.tsx'],
     discover: ['src/presentation/screens/CatalogScreen.tsx'],
     study: ['app/(tabs)/study.tsx'],
-    annotations: ['src/presentation/screens/AllAnnotationsScreen.tsx'],
+    annotations: ['src/presentation/screens/AllAnnotationsScreen.tsx', 'src/presentation/components/DataGrid.tsx'],
     account: ['src/presentation/screens/SettingsScreen.tsx'],
     admin: ['src/admin/presentation/AdminScreen.tsx'],
   };

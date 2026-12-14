@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScreenTips } from "@/src/presentation/components/TipsCard";
 import { AppText, Button, Chip, EmptyState, IconButton, Screen, ScreenHeader, SearchField } from "@/src/ui";
 import { useCommandPalette } from "@/src/presentation/components/CommandPalette";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
@@ -114,6 +115,7 @@ export function CatalogScreen({ tab = false }: { tab?: boolean } = {}) {
       ? <ScreenHeader title="Descobrir" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." large help="discover"
           actions={commands.available && !desktop ? <IconButton icon="navigate-outline" label="Ir para uma tela" appearance="tonal" onPress={commands.open} /> : undefined} />
       : <ScreenHeader title="Buscar livros" subtitle="Qualquer livro, só as informações. Guarde na sua biblioteca mesmo sem o arquivo." back />}>
+      {tab && !browsing ? <ScreenTips screen="discover" /> : null}
       <View style={styles.searchRow}>
         <View style={{ flex: 1 }}><SearchField value={query} onChangeText={setQuery} placeholder="Título, autor ou ISBN" label="Buscar no catálogo" onSubmit={search} /></View>
         <Button label="Buscar" variant="primary" onPress={search} disabled={query.trim().length < 2 || loading} loading={loading} />

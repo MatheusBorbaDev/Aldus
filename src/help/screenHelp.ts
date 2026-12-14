@@ -70,9 +70,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Em Mostrar, escolha Tudo, Fixados, Grifos ou Marcadores.",
       "Toque numa anotação para abrir o livro dela.",
       "Exportar grifos e notas gera um arquivo de todos os livros: Markdown, CSV para o Readwise, texto simples, Word ou PDF.",
+      "Para exportar só algumas, marque as que quer e toque em Exportar marcadas. No celular, toque antes em Selecionar.",
     ],
     related: ["library", "study"],
-    mentions: ["Buscar em trechos, notas e livros", "Mostrar", "Tudo", "Fixados", "Grifos", "Marcadores", "Exportar grifos e notas"],
+    mentions: ["Buscar em trechos, notas e livros", "Mostrar", "Tudo", "Fixados", "Grifos", "Marcadores", "Exportar grifos e notas", "Exportar marcadas", "Selecionar"],
   },
   {
     key: "account",

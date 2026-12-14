@@ -94,6 +94,8 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
     '@/src/ui': ui, '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { separator: '#ccc', panel: '#fff', border: '#ddd', surfaceSecondary: '#eee' } }) },
     '@/src/presentation/services/dependencies': { appDependencies: { bookRepository: { listActive: async () => library, findById: async id => library.find(book => book.id === id) ?? null, save: async book => { saved.push(book); library = [...library.filter(item => item.id !== book.id), book]; } } }, libraryOrganization: { save: async value => organized.push(value), list: async () => organizationRecords } },
     '@/src/data/catalog/catalogDependencies': { catalog }, '@/src/data/catalog/catalogSources': { CatalogUnavailableError },
+    // Dicas têm suíte própria (`screen-tips`); aqui só o catálogo.
+    '@/src/presentation/components/TipsCard': { ScreenTips: () => null },
     '@/src/presentation/components/BookCover': { BookCover: props => h('Cover', props) },
     'expo-router': { router: { back: () => routes.push('back'), push: route => routes.push(route) }, useLocalSearchParams: () => params,
       useFocusEffect: callback => { React.useEffect(() => { focusCallbacks.add(callback); callback(); return () => { focusCallbacks.delete(callback); }; }, [callback]); } },

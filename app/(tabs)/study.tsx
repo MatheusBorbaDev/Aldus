@@ -42,6 +42,7 @@ import {
 import { FlashcardCreateModal } from "@/src/presentation/components/flashcards/FlashcardCreateModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookCover } from '@/src/presentation/components/BookCover';
+import { ScreenTips } from "@/src/presentation/components/TipsCard";
 import { ActionMenu, AppText, Button, EmptyState, ListGroup, ListRow, Screen, ScreenHeader } from '@/src/ui';
 import { DesktopSplit } from '@/src/presentation/components/desktop/DesktopColumns';
 import { useFormFactor } from '@/src/presentation/layout/useFormFactor';
@@ -322,6 +323,7 @@ function StudyContent() {
 
   return (
     <Screen inTabs width={desktop ? "content" : "narrow"} header={<ScreenHeader title="Estudo" subtitle="Revise o que você leu, no seu ritmo." large help="study" />}>
+      <ScreenTips screen="study" />
       <DesktopSplit desktop={desktop} main={<>
       <VestibularEntry />
       {review && snapshot?.decks.length ? (

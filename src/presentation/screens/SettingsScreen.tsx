@@ -10,6 +10,8 @@ import { SettingsGroup, SettingsLayout, SettingsLink } from '../components/Setti
 import { AdminEntry } from '@/src/admin/presentation/AdminEntry';
 import { SCHOOL_CLASSES_ENABLED, SCHOOLS_ENABLED } from '@/src/domain/schools/schoolsFeature';
 import { getAppMetadata } from '@/src/legal/appMetadata';
+import { FIRST_STEPS_KEY, screenTipsStore, tipsKey } from '@/src/data/local/ScreenTipsStore';
+import { SCREEN_TIPS } from '@/src/help/screenTips';
 import { AppText, ListRow, radius, space } from '@/src/ui';
 
 /** Iniciais para o avatar: só do nome informado; sem nome, um marcador neutro. */
@@ -24,6 +26,8 @@ export default function SettingsScreen() {
   const { profile, user } = useAuth(), { palette } = useAppTheme();
   const [readerVisible, setReaderVisible] = useState(false), metadata = getAppMetadata();
   const { communityEnabled, supportUrl } = usePublicSettings().settings;
+  const [tips, setTips] = useState<'shown' | 'failed' | null>(null);
+  const showTips = () => { setTips(null); void screenTipsStore.reset([FIRST_STEPS_KEY, ...Object.keys(SCREEN_TIPS).map(tipsKey)]).then(() => setTips('shown'), () => setTips('failed')); };
   const go = (path: string) => router.push(path as never);
   const name = profile?.display_name || profile?.username || 'Leitor';
   return <><SettingsLayout title="Conta" back={false} help="account">
@@ -55,6 +59,8 @@ export default function SettingsScreen() {
     {supportUrl ? <SettingsGroup title="Apoie o Aldus"><SettingsLink title="Apoie o Aldus" description="O Aldus é independente e gratuito durante o beta. Se ele faz parte das suas leituras, você pode apoiar o projeto com qualquer valor." icon="heart-outline" onPress={() => void Linking.openURL(supportUrl).catch(() => undefined)} /></SettingsGroup> : null}
     <SettingsGroup title="Privacidade e informações">
       <SettingsLink title="Ajuda e feedback" icon="chatbubble-ellipses-outline" onPress={() => go('/support')} />
+      <SettingsLink title="Mostrar as dicas de novo" icon="bulb-outline" onPress={showTips}
+        description={tips === 'shown' ? 'Pronto. As dicas voltaram.' : tips === 'failed' ? 'Não deu para mostrar de novo. Tente outra vez.' : 'As dicas da Biblioteca, de Descobrir, do Estudo e das anotações voltam a aparecer.'} />
       <SettingsLink title="Diagnóstico" description="Versão, sincronização e espaço, para copiar ao suporte" icon="pulse-outline" onPress={() => go('/diagnostics')} />
       <SettingsLink title="Exportar" description="Grifos e notas, lista da biblioteca e organização" icon="download-outline" onPress={() => go('/export')} />
       <SettingsLink title="Privacidade e Dados" description="Exportar ou apagar seus dados" icon="shield-checkmark-outline" onPress={() => go('/legal/data')} />

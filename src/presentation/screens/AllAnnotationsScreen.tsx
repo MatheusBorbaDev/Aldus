@@ -4,6 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { HighlightExportModal } from "@/src/presentation/components/HighlightExportModal";
 import { AppText, Button, Chip, ChipRow, EmptyState, Screen, ScreenHeader, SearchField } from "@/src/ui";
 import { DataGrid, type GridColumn } from "@/src/presentation/components/DataGrid";
+import { ScreenTips } from "@/src/presentation/components/TipsCard";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
 import { organizedBookTitle } from "@/src/presentation/services/bookDisplay";
@@ -85,6 +86,7 @@ export function AllAnnotationsScreen() {
       {!error && items === null ? <AppText tone="secondary">Carregando anotações…</AppText> : null}
       {items && items.length === 0 ? <EmptyState icon="bookmark-outline" title="Nenhuma anotação ainda" description="Grife um trecho ou crie um marcador dentro de um livro e ele aparece aqui." /> : null}
       {items && items.length > 0 ? <>
+        <ScreenTips screen="annotations" />
         <Button label="Exportar grifos e notas" icon="share-outline" accessibilityLabel="Exportar grifos e notas de todos os livros" onPress={() => setExporting(true)} style={styles.export} />
         <SearchField value={query} onChangeText={setQuery} placeholder="Buscar em trechos, notas e livros" label="Buscar nas anotações" />
         <ChipRow label="Mostrar">{filters.map(([value, label]) => <Chip key={value} label={label} selected={filter === value} onPress={() => setFilter(value)} />)}</ChipRow>
