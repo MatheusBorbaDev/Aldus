@@ -5,6 +5,7 @@ import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope'
 import { privateBookPath } from './BookFileIntegrity';
 import { throwIfAborted, withAbort } from '@/src/core/utils/cancellation';
 import { findBundledAsset } from './BundledBookIdentity';
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export interface BookFileReference { uri: string; size: number; blob?: Blob; }
 export interface BookFileDriver {
@@ -62,7 +63,7 @@ export class PrivateBookFileService {
       check(); this.states.delete(id); this.emit(); return book;
     }).catch(error => {
       if (run.userId === this.scope.userId && !controller.signal.aborted && this.jobs.get(id)?.promise === promise) {
-        this.states.set(id, { state: 'ERROR', error: error instanceof Error ? error.message : 'Falha na transferência privada.' }); this.emit();
+        this.states.set(id, { state: 'ERROR', error: failureMessage(error, 'Falha na transferência privada.') }); this.emit();
       }
       throw error;
     }).finally(() => {

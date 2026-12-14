@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { appDependencies } from "@/src/presentation/services/dependencies";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 interface LibraryState { books: LibraryBook[]; status: "idle" | "loading" | "success" | "error"; error: string | null; load: () => Promise<void>; refresh: () => Promise<void>; }
 export const useLibraryStore = create<LibraryState>((set) => ({
@@ -18,7 +19,7 @@ export const useLibraryStore = create<LibraryState>((set) => ({
     } catch (failure) {
       try{run.check();}catch{return;}
       // Preserve the visible snapshot; failed persistence is never an empty success.
-      set({ status: "error", error: failure instanceof Error ? failure.message : "Não foi possível carregar a biblioteca." });
+      set({ status: "error", error: failureMessage(failure, "Não foi possível carregar a biblioteca.") });
     }
   },
 }));

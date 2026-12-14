@@ -217,9 +217,7 @@ export function FlashcardCreateModal({
       setError(null);
     } catch (failure) {
       setError(
-        failure instanceof Error
-          ? failure.message
-          : "Não foi possível anexar a imagem.",
+        failureMessage(failure, "Não foi possível anexar a imagem."),
       );
     } finally {
       saving.current = false;
@@ -290,9 +288,7 @@ export function FlashcardCreateModal({
       onClose();
     } catch (failure) {
       setError(
-        failure instanceof Error
-          ? failure.message
-          : "Não foi possível salvar o flashcard.",
+        failureMessage(failure, "Não foi possível salvar o flashcard."),
       );
     } finally {
       saving.current = false;

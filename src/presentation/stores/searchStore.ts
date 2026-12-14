@@ -10,6 +10,7 @@ import { withAbort } from "@/src/core/utils/cancellation";
 import { searchDiagnostic } from "@/src/utils/searchDiagnostics";
 import { rankCatalogBooks } from "@/src/domain/search/catalogRanking";
 import { libraryAccountScope } from "@/src/data/library/LibraryAccountScope";
+import { failureMessage } from "@/src/domain/errors/failure";
 let requestVersion = 0;
 let activeRequest: AbortController | null = null;
 type SearchStatus = "idle" | "loading" | "success" | "empty" | "partial" | "error" | "cancelled";
@@ -108,7 +109,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
 			searchDiagnostic(version, "set-status", { status: get().status, resultsCount: response.results.length });
 		} catch (failure) {
 			if (version !== requestVersion) return;
-			set({ status: "error", isSearching: false, pendingSources: [], sourceStatuses: get().sourceStatuses.map(source => source.status === "loading" ? { ...source, status: "error", error: "Não foi possível concluir a consulta." } : source), error: failure instanceof Error ? failure.message : "Não foi possível buscar livros." });
+			set({ status: "error", isSearching: false, pendingSources: [], sourceStatuses: get().sourceStatuses.map(source => source.status === "loading" ? { ...source, status: "error", error: "Não foi possível concluir a consulta." } : source), error: failureMessage(failure, "Não foi possível buscar livros.") });
 			searchDiagnostic(version, "set-status", { status: "error" });
 		}
 	},
@@ -148,7 +149,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
 			});
 		} catch (failure) {
 			if (version !== requestVersion) return;
-			set({ status: "partial", isSearching: false, pendingSources: [], sourceStatuses: sourceStatuses.map(source => source.sourceName === nextPageSource ? { ...source, status: "error", error: "Não foi possível carregar mais resultados." } : source), error: failure instanceof Error ? failure.message : "Não foi possível carregar mais resultados." });
+			set({ status: "partial", isSearching: false, pendingSources: [], sourceStatuses: sourceStatuses.map(source => source.sourceName === nextPageSource ? { ...source, status: "error", error: "Não foi possível carregar mais resultados." } : source), error: failureMessage(failure, "Não foi possível carregar mais resultados.") });
 		}
 	},
 }));

@@ -3,6 +3,7 @@ import { newLibraryId } from '@/src/domain/entities/libraryId';
 import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope';
 import { equalSyncPayload, keepConflict, LibraryEntityKind, LibraryRemoteAdapter, LibrarySyncEntry, LibrarySyncPersistence, LibrarySyncState, nextConflict, RemoteLibraryRow, syncKey, validateRemoteRow } from '@/src/domain/types/librarySync';
 import { holdsLocalPosition, holdsRemotePosition, isPositionKind, positionRetreats } from '@/src/domain/library/syncPosition';
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /** Books first (tombstones), then PDF positions, which decide for the book's plain progress. */
 const rank=(kind: LibraryEntityKind)=>kind==='book'?0:kind==='pdf_position'?1:2;
@@ -263,7 +264,7 @@ export class LibrarySyncService {
       const blocked=Object.values(blocks).find(b=>this.quotaKey==='unavailable'||b.signature===this.quotaKey);
       if(blocked)this.status={...this.status,error:blocked.message};
     } catch(error) {
-      if(this.scope.userId===owner && !signal.aborted) this.status={...this.status,error:error instanceof Error?error.message:'Não foi possível sincronizar.'};
+      if(this.scope.userId===owner && !signal.aborted) this.status={...this.status,error:failureMessage(error, 'Não foi possível sincronizar.')};
       throw error;
     } finally {
       if(this.scope.userId===owner && !signal.aborted){this.status={...this.status,running:false};await this.refreshStatus();}

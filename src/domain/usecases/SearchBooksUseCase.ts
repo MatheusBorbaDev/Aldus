@@ -10,6 +10,7 @@ import { searchDiagnostic } from "@/src/utils/searchDiagnostics";
 import { readOpdsCatalog } from "@/src/data/scraping/OpdsCatalog";
 import { GutenbergSearchPlugin } from "@/src/data/scraping/GutenbergSearchPlugin";
 import { catalogRemoteQueries, rankCatalogBooks } from "@/src/domain/search/catalogRanking";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export class SearchBooksUseCase {
   constructor(private readonly plugins: SearchPlugin[], private readonly fetcher: NetworkFetcherService, private readonly robots: RobotsCacheService, private readonly throttle: ThrottleQueue, private readonly validator: LinkValidatorService, private readonly history: SearchHistoryRepository) {}
@@ -113,7 +114,7 @@ export class SearchBooksUseCase {
           status: {
             sourceName,
             status: "error" as const,
-            error: failure instanceof Error ? failure.message : "Falha desconhecida na fonte.",
+            error: failureMessage(failure, "Falha desconhecida na fonte."),
           },
         };
       }

@@ -15,6 +15,7 @@ import { formatBytes } from '@/src/domain/saas/planPresentation';
 // Plurais do painel (auditoria 08/12/2026, B29): "1 livro", "1 envio".
 import { countLabel } from '@/src/presentation/i18n/ptBR';
 import { planLabel,numberLabel } from '@/src/presentation/i18n/ptBR';
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export function useLibrarySync(){const sync=appDependencies.librarySync;useSyncExternalStore(sync.subscribe,()=>sync.version,()=>sync.version);return sync;}
 const entityLabels:Record<LibraryEntityKind,string>={book:'Livro',progress:'Posição de leitura',bookmark:'Marcador e nota',highlight:'Grifo e comentário',organization:'Organização',pdf_position:'Posições do PDF'};
@@ -24,7 +25,7 @@ function Dialog({children,onClose}:{children:React.ReactNode;onClose:()=>void}){
 export function LibrarySyncControls({showPlanLink=true,showQuotaSummary=true}:{showPlanLink?:boolean;showQuotaSummary?:boolean}={}){
   const sync=useLibrarySync(),{palette}=useAppTheme();
   const [error,setError]=useState<string|null>(null),[legacy,setLegacy]=useState<LibraryBook[]|null>(null),[selected,setSelected]=useState<string[]>([]),[conflicts,setConflicts]=useState<Array<LibrarySyncEntry & {parentDeleted?:boolean}>|null>(null),[busy,setBusy]=useState(false);
-  const operate=async(work:()=>Promise<unknown>)=>{setBusy(true);setError(null);try{await work();}catch(e){setError(e instanceof Error?e.message:'Não foi possível concluir.');}finally{setBusy(false);}};
+  const operate=async(work:()=>Promise<unknown>)=>{setBusy(true);setError(null);try{await work();}catch(e){setError(failureMessage(e, 'Não foi possível concluir.'));}finally{setBusy(false);}};
   const pending=sync.engine.status.pending+sync.status.pendingFiles;
   return <View style={{gap:10}}>
     <Text style={{color:palette.text,fontWeight:'600'}}>Sincronização da biblioteca</Text>
@@ -75,7 +76,7 @@ export function BookCloudControls({book,title,status,onOpen,onOrganize,organizeD
   const deviceBlocked=!book.filePath||!book.remotePath||!!book.bundledAssetId;
   const deviceHint=isRecordBook(book)?'Livro sem arquivo: só as informações estão guardadas, não há arquivo para apagar.':book.bundledAssetId?'Livro do acervo do app: não ocupa espaço extra neste aparelho.':!book.remotePath?'Disponível depois que o livro for enviado para a sua conta.':!book.filePath?'O arquivo já não está neste aparelho.':'O arquivo sai deste aparelho. O livro, o progresso e as notas continuam na sua conta e ele é baixado de novo ao abrir.';
   const run=(action:()=>void)=>{setVisible(false);setConfirm(null);action();};
-  const remove=async()=>{setBusy(true);setError(null);try{if(confirm==='device')await sync.removeDeviceCopy(book.id);else{await appDependencies.bookRepository.softDelete(book.id);await useLibraryStore.getState().refresh();sync.schedule(0);}setVisible(false);setConfirm(null);}catch(e){setError(e instanceof Error?e.message:'Falha na remoção.');}finally{setBusy(false);}};
+  const remove=async()=>{setBusy(true);setError(null);try{if(confirm==='device')await sync.removeDeviceCopy(book.id);else{await appDependencies.bookRepository.softDelete(book.id);await useLibraryStore.getState().refresh();sync.schedule(0);}setVisible(false);setConfirm(null);}catch(e){setError(failureMessage(e, 'Falha na remoção.'));}finally{setBusy(false);}};
   return <><View style={menu.line}>
     <Text numberOfLines={2} style={[menu.lineText,{color:palette.secondaryText}]}>{status?status+' · ':''}{availabilityLabels[state]}</Text>
     {state==='QUOTA_BLOCKED'?<Pressable accessibilityRole="button" accessibilityLabel="Ver franquia em Meu Plano" onPress={()=>router.push('/plan' as never)} style={menu.planLink}><Text style={{color:palette.accent,fontSize:12}}>Meu Plano</Text></Pressable>:null}

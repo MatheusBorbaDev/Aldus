@@ -334,7 +334,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
 - **14/12** — Plano Bitlab, Onda 3, C2: aviso de nova versão no site, sem recarregar sozinho e fora do leitor; o Diagnóstico mostra o
-  commit do site. Sem push.
+  commit do site. Sem push. Depois, B6: 32 pontos que ainda mostravam o erro cru (Sync,
+  Estudo, Batalha, leitor, busca) passam pela causa em português, e o teste acha qualquer formatação.
 - **11/12** — Plano Bitlab, Onda 2, B1: vistas salvas na Biblioteca e em Todas as anotações, por conta e no aparelho; vista padrão
   só com as coleções lidas; coleção apagada avisa. Site: a Biblioteca pede conta, não conferida no navegador (sem conta de teste).
   Sem push; Android NÃO TESTADO.

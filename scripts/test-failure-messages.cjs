@@ -37,6 +37,9 @@ for (const text of ['Sem conexão', 'Entre na sua conta para participar.', 'Sele
 const files = [];
 const walk = dir => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const full = path.join(dir, entry.name); if (entry.isDirectory()) walk(full); else if (full.endsWith('.tsx')) files.push(full); } };
 walk(path.join(__dirname, '..', 'src')); walk(path.join(__dirname, '..', 'app'));
-const raw = files.filter(file => /instanceof Error \? \w+\.message/.test(fs.readFileSync(file, 'utf8'))).map(file => path.relative(path.join(__dirname, '..'), file));
+// Qualquer quebra de linha ou espaçamento (14/12/2026: a versão antiga só via uma linha e deixou passar 25 pontos), e o `setError(e.message)` direto.
+const RAW = [/(\w+)\s+instanceof\s+Error\s*(?:&&\s*\1\.message\s*)?\?\s*\1\.message/, /catch\(\s*\(?(\w+)\)?\s*=>\s*\{?[^;]*?set\w+\(\1\.message\)/];
+for (const sample of ['e instanceof Error?e.message:1', 'failure instanceof Error\n ? failure.message\n : 1', '.catch((e) => {\n if (active) setError(e.message)', '.catch(e => setError(e.message))']) assert.ok(RAW.some(re => re.test(sample)), sample);
+const raw = files.filter(file => RAW.some(re => re.test(fs.readFileSync(file, 'utf8')))).map(file => path.relative(path.join(__dirname, '..'), file));
 assert.deepEqual(raw, [], 'telas mostrando error.message cru');
 console.log('PASS failure messages: rede, sessão, permissão, armazenamento, arquivo e cancelamento viram causa e ação em português (com "tentar de novo" só quando adianta); a mensagem do Aldus passa; inglês técnico vira a frase do lugar; nenhuma tela mostra error.message cru.');

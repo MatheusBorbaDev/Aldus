@@ -2,6 +2,7 @@ import { createRecordBook, recordBookOrganization, RecordBookFormat } from "@/sr
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { candidateCatalogItem, GoodreadsCandidate } from "@/src/domain/library/goodreadsImport";
 import { BookOrganization, LibraryOrganizationRepository } from "@/src/domain/types/libraryOrganization";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 /**
  * Grava os livros escolhidos na revisão da importação do Goodreads (18/11/2026), um por vez. Se algo falhar no meio, os já gravados
@@ -29,8 +30,8 @@ export async function importGoodreadsCandidates(
       onProgress?.(done);
     }
   } catch (failure) {
-    const reason = failure instanceof Error ? failure.message : "erro desconhecido";
-    throw new Error(done ? `${done === 1 ? "1 livro entrou" : `${done} livros entraram`}; os demais não puderam ser gravados (${reason}).` : `Nenhum livro pôde ser gravado (${reason}).`);
+    const reason = failureMessage(failure, "Tente de novo.");
+    throw new Error(done ? `${done === 1 ? "1 livro entrou" : `${done} livros entraram`}; os demais não puderam ser gravados. ${reason}` : `Nenhum livro pôde ser gravado. ${reason}`);
   }
   return done;
 }

@@ -9,6 +9,7 @@ import { PrivateBookFileService } from './PrivateBookFileService';
 import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope';
 import { libraryMutationEvents } from './LibrarySyncPayload';
 import { findBundledAsset } from './BundledBookIdentity';
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export type LibraryAvailability = 'LOCAL' | 'SYNC_PENDING' | 'UPLOADING' | 'SYNCED' | 'CLOUD_ONLY' | 'DOWNLOADING' | 'ERROR' | 'CONFLICT' | 'QUOTA_BLOCKED';
 export const availabilityLabels: Record<LibraryAvailability,string> = { LOCAL:'Neste dispositivo', SYNC_PENDING:'Sincronização pendente', UPLOADING:'Enviando arquivo…', SYNCED:'Sincronizado na nuvem', CLOUD_ONLY:'Na nuvem · baixar ao abrir', DOWNLOADING:'Baixando arquivo…', ERROR:'Falha na sincronização', CONFLICT:'Conflito · revisar sincronização', QUOTA_BLOCKED:'Envio aguardando franquia' };
@@ -86,7 +87,7 @@ export class LibrarySyncCoordinator {
           const blocked=await this.engine.quotaBlock('file:'+book.id,uploadState);check();
           if(blocked){fileError=blocked;continue;}
           try{await this.files.upload(book.id);}catch(error){
-            check();fileError=error instanceof Error?error.message:'Falha no envio do arquivo.';
+            check();fileError=failureMessage(error, 'Falha no envio do arquivo.');
             if(isQuotaError(error))await this.engine.blockQuota('file:'+book.id,fileError);
           }
         }
@@ -98,14 +99,14 @@ export class LibrarySyncCoordinator {
         check();const confirmed=state?.entries[syncKey('book',book.id)]?.shadow;
         if(book.isDeleted && !book.remoteCleanupDone && confirmed?.deleted_at) {
           try {await this.files.cleanupRemovedBook(book,confirmed.payload.remotePath??book.remotePath);}
-          catch(error){check();fileError=error instanceof Error?error.message:'Exclusão do arquivo pendente.';}
+          catch(error){check();fileError=failureMessage(error, 'Exclusão do arquivo pendente.');}
         }
       }
       // Por último e à parte: um erro no diário não impede a biblioteca, mas aparece.
-      if(this.diary)try{await this.diary.sync();}catch(error){check();fileError??=error instanceof Error?error.message:'Não foi possível sincronizar o diário.';}
+      if(this.diary)try{await this.diary.sync();}catch(error){check();fileError??=failureMessage(error, 'Não foi possível sincronizar o diário.');}
       check();this.status={...this.status,error:fileError};libraryMutationEvents.error=null;
       for(const listener of this.completedListeners)listener();
-    }catch(error){run.check();if(this.lifecycle!==lifecycle||!this.enabled)return;this.status={...this.status,error:error instanceof Error?error.message:'Não foi possível sincronizar.'};this.runFailed=true;throw error;}
+    }catch(error){run.check();if(this.lifecycle!==lifecycle||!this.enabled)return;this.status={...this.status,error:failureMessage(error, 'Não foi possível sincronizar.')};this.runFailed=true;throw error;}
     finally {if(this.lifecycle===lifecycle&&(this.scope.generation===this.active?.generation || this.scope.userId===run.userId)){try{run.check();this.status={...this.status,running:false};await this.refresh();}catch{/* revoked account */}}}
   }
   async removeDeviceCopy(id:string){

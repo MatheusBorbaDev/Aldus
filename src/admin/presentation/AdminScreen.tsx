@@ -20,6 +20,7 @@ import { AdminReports } from './AdminReports';
 import { COMMUNITY_MODERATION_ENABLED } from '@/src/community/domain/serverFeatures';
 import { AdminWebStyles } from './AdminWebStyles';
 import { Button,Card,ConfirmChange,dateLabel,Field,Label,Muted,PendingChange,rowStyle } from './components';
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const sections:{id:AdminSection;label:string;icon:React.ComponentProps<typeof Ionicons>['name'];description:string}[]=[
  // Primeira da lista = tela de entrada do Admin (29/11/2026: painel de contas com resumo, lista e visão 360).
@@ -73,7 +74,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
   // Usuários consulta o próprio painel (resumo e lista com o mesmo filtro).
   if(!permitted||section==='users'||section==='reports'||section==='teachers'){setLoading(false);return()=>controller.abort();}
   void adminRepository.read(section,filters,controller.signal).then(v=>{if(!controller.signal.aborted)setData(v);}).catch(e=>{
-   if(!controller.signal.aborted){setError(e instanceof Error?e.message:'Consulta indisponível.');if(e instanceof AdminError&&e.code==='denied')refreshAccess();}
+   if(!controller.signal.aborted){setError(failureMessage(e, 'Consulta indisponível.'));if(e instanceof AdminError&&e.code==='denied')refreshAccess();}
   }).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
  },[section,filters,reload,permitted,refreshAccess]);

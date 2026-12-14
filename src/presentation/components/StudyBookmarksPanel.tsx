@@ -38,7 +38,7 @@ export function StudyBookmarksPanel({ book, capture, highlightMode, chapterTitle
   const leave = (action: () => void, drafts = highlightDraft || bookmarkDraft) => { if (drafts) setLeaving(() => action); else action(); };
   const discard = () => { const action = leaving; setLeaving(null); setHighlightDraft(false); action?.(); };
   const load = async () => setBookmarks(await appDependencies.bookmarkRepository.listByBookId(book.id));
-  useEffect(() => { let active = true; setBookmarks([]); appDependencies.bookmarkRepository.listByBookId(book.id).then(values => { if (active) setBookmarks(values); }).catch(e => { if (active) setError(e.message); }); return () => { active = false; }; }, [book.id]);
+  useEffect(() => { let active = true; setBookmarks([]); appDependencies.bookmarkRepository.listByBookId(book.id).then(values => { if (active) setBookmarks(values); }).catch(e => { if (active) setError(failureMessage(e, "Não foi possível carregar os marcadores.")); }); return () => { active = false; }; }, [book.id]);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(null); setMessage(null); try { await fn(); } catch (e) { setError(failureMessage(e, "Não foi possível concluir. Tente novamente.")); } finally { setBusy(false); } };
   const button = (label: string, fn: () => void, disabled = false, primary = false) => <StudyAction label={label} onPress={fn} disabled={working || disabled} primary={primary} />;
   const save = () => run(async () => {

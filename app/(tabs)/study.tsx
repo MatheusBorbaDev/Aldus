@@ -48,6 +48,7 @@ import { useFormFactor } from '@/src/presentation/layout/useFormFactor';
 import { getBookCover } from '@/src/utils/coverHelper';
 import { useSingleFlight } from '@/src/presentation/hooks/useSingleFlight';
 import { countLabel } from "@/src/presentation/i18n/ptBR";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export default function Study() {
   const { allowed } = useFeatureAccess("flashcards");
@@ -109,7 +110,7 @@ function StudyContent() {
           if (active) setSnapshot(value);
         })
         .catch((failure) => {
-          if (active) setError(failure.message);
+          if (active) setError(failureMessage(failure, "Não foi possível carregar os flashcards."));
         });
       return () => {
         active = false;
@@ -209,9 +210,7 @@ function StudyContent() {
       await reload();
     } catch (failure) {
       setError(
-        failure instanceof Error
-          ? failure.message
-          : "Não foi possível criar o deck.",
+        failureMessage(failure, "Não foi possível criar o deck."),
       );
     } finally {
       setBusy(false);
@@ -248,9 +247,7 @@ function StudyContent() {
       setModal(null);
     } catch (failure) {
       setError(
-        failure instanceof Error
-          ? failure.message
-          : "Não foi possível gerar a prévia.",
+        failureMessage(failure, "Não foi possível gerar a prévia."),
       );
     } finally {
       setBusy(false);
@@ -305,9 +302,7 @@ function StudyContent() {
       await reload();
     } catch (failure) {
       setError(
-        failure instanceof Error
-          ? failure.message
-          : "Não foi possível salvar os flashcards.",
+        failureMessage(failure, "Não foi possível salvar os flashcards."),
       );
     } finally {
       setBusy(false);

@@ -12,6 +12,7 @@ import { DeviceCandidate, DeviceFile, DeviceFileStatus, DeviceFolder } from "@/s
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies } from "@/src/presentation/services/dependencies";
 import { useLibraryStore } from "@/src/presentation/stores/libraryStore";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 const STATUS: Record<Exclude<DeviceFileStatus, "new">, string> = { library: "Já na Biblioteca", removed: "Removido da Biblioteca", ignored: "Oculto por você" };
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -63,7 +64,7 @@ function DeviceBooksContent() {
     try {
       await job(current.signal);
     } catch (failure) {
-      if (live.current && !current.signal.aborted) setError(failure instanceof Error && failure.message ? failure.message : "Não foi possível concluir. Tente de novo.");
+      if (live.current && !current.signal.aborted) setError(failureMessage(failure, "Não foi possível concluir. Tente de novo."));
     } finally {
       if (live.current && controller.current === current) { controller.current = null; setBusy(null); setProgress(null); }
     }

@@ -31,6 +31,7 @@ import { FLASHCARD_SCORING_DESCRIPTION } from "@/src/domain/study/flashcardScori
 import { FlashcardSessionView } from "@/src/presentation/components/flashcards/FlashcardSessionView";
 import { Button, ScreenHeader, typography } from "@/src/ui";
 import { countLabel } from "@/src/presentation/i18n/ptBR";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export default function Battle() {
   const { allowed } = useFeatureAccess("flashcards");
@@ -81,9 +82,7 @@ function BattleContent() {
     } catch (e) {
       if (mounted.current && version === revision.current)
         setError(
-          e instanceof Error
-            ? e.message
-            : "Conexão indisponível. Tente reconectar.",
+          failureMessage(e, "Conexão indisponível. Tente reconectar."),
         );
     }
   }, []);
@@ -99,7 +98,7 @@ function BattleContent() {
             setDeckId((id) => id || s.decks[0]?.id || "");
           }
         })
-        .catch((e) => { if (mounted.current && version === revision.current) setError(e.message); });
+        .catch((e) => { if (mounted.current && version === revision.current) setError(failureMessage(e, "Não foi possível carregar os decks.")); });
       void refresh();
       return () => {
         setFocused(false);
@@ -145,9 +144,7 @@ function BattleContent() {
     } catch (e) {
       if (mounted.current && version === revision.current)
         setError(
-          e instanceof Error
-            ? e.message
-            : "Conexão indisponível. Retome para consultar o resultado aceito.",
+          failureMessage(e, "Conexão indisponível. Retome para consultar o resultado aceito."),
         );
     } finally {
       locked.current = false;

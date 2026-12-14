@@ -52,7 +52,7 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
         if (active) setSnapshot(s);
       })
       .catch((e) => {
-        if (active) setError(e.message);
+        if (active) setError(failureMessage(e, "Não foi possível carregar os flashcards."));
       });
     return () => {
       active = false;
@@ -71,9 +71,7 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
       setSession(await job());
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível salvar. Sua resposta não foi perdida; tente novamente.",
+        failureMessage(e, "Não foi possível salvar. Sua resposta não foi perdida; tente novamente."),
       );
     } finally {
       locked.current = false;

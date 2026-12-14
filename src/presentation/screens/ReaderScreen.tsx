@@ -183,7 +183,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const [studyRenderFeedback, setStudyRenderFeedback] = useState<string | null>(null);
   const [studyStorageError, setStudyStorageError] = useState<string | null>(null);
   const reloadHighlights = useCallback(async () => { setStudyHighlights(await appDependencies.highlightRepository.listByBookId(bookId)); setStudyStorageError(null); }, [bookId]);
-  useEffect(() => { let active = true; setStudyHighlights([]); appDependencies.highlightRepository.listByBookId(bookId).then(values => { if (active) { setStudyHighlights(values); setStudyStorageError(null); } }).catch(e => { if (active) setStudyStorageError(e.message); }); return () => { active = false; }; }, [bookId]);
+  useEffect(() => { let active = true; setStudyHighlights([]); appDependencies.highlightRepository.listByBookId(bookId).then(values => { if (active) { setStudyHighlights(values); setStudyStorageError(null); } }).catch(e => { if (active) setStudyStorageError(failureMessage(e, "Não foi possível carregar os grifos.")); }); return () => { active = false; }; }, [bookId]);
   useEffect(() => { popupIntent.current = false; pdfWordId.current = null; setPdfWordRequest(null); setSelectionPopup(null); setSelectionNotice(null); setQuoteCard(null); }, [bookId]);
   useEffect(() => { studySequence.current++; studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyAnchor(null); setStudyRequest(null); setStudyVisible(false); setStudySelecting(false); setStudyLoading(false); setStudyFeedback(null); setStudyRenderFeedback(null); }, [bookId]);
   const studySequence = useRef(0);
@@ -522,9 +522,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
       .catch((failure: unknown) => {
         if (!active) return;
         setBookError(
-          failure instanceof Error
-            ? failure.message
-            : "Não foi possível carregar o arquivo deste livro."
+          failureMessage(failure, "Não foi possível carregar o arquivo deste livro.")
         );
         setBookStatus("error");
       });

@@ -66,8 +66,8 @@ const EXPORT = [HEADER,
   assert.deepEqual(goalProgress(allBooks, allOrg, [], new Date().getFullYear()), new Date().getFullYear() === 2025 ? { done: 1, undated: 1 } : { done: 0, undated: 1 }, 'nada conta como lido hoje');
   assert.equal(a.sync.status.pending, 8, 'four books and their organization are journaled for the account (migration 20261118120000)');
   let failAt = 2, m = 0;
-  await assert.rejects(importGoodreadsCandidates({ books: { save: async () => { if (++m === failAt) throw Error('disco cheio'); } }, organization: { save: async () => {} }, newId: () => `gr-fail-${m}0000` }, [dom, torto, quoted], 'physical'),
-    /1 livro entrou; os demais não puderam ser gravados \(disco cheio\)/);
+  await assert.rejects(importGoodreadsCandidates({ books: { save: async () => { if (++m === failAt) throw Object.assign(new Error('The quota has been exceeded.'), { name: 'QuotaExceededError' }); } }, organization: { save: async () => {} }, newId: () => `gr-fail-${m}0000` }, [dom, torto, quoted], 'physical'),
+    /1 livro entrou; os demais não puderam ser gravados\. .*(espaço|armazenamento)/i);
   a.db.close();
 
   // 5. Review screen: read the chosen CSV locally, owned unchecked, choose the format, import the checked ones.

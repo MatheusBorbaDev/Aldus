@@ -21,6 +21,7 @@ import { dueCards } from "@/src/domain/study/flashcardSrs";
 import { startOfNextLocalDay } from "@/src/domain/study/todayQueue";
 import { FlashcardCreateModal } from "@/src/presentation/components/flashcards/FlashcardCreateModal";
 import { AppText, Button, EmptyState, radius, Screen, ScreenHeader, space, touchTarget, typography } from "@/src/ui";
+import { failureMessage } from "@/src/domain/errors/failure";
 
 export default function Deck() {
   const { allowed } = useFeatureAccess("flashcards");
@@ -49,7 +50,7 @@ function DeckContent() {
           if (active) setSnapshot(s);
         })
         .catch((e) => {
-          if (active) setError(e.message);
+          if (active) setError(failureMessage(e, "Não foi possível carregar o deck."));
         });
       return () => {
         active = false;
@@ -79,7 +80,7 @@ function DeckContent() {
         setSnapshot(s);
         setName(null);
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(failureMessage(e, "Não foi possível salvar o nome do deck.")))
       .finally(() => setBusy(false));
   };
   const openCard = (value: Flashcard | null) => { setCard(value); setEditing(true); };
@@ -91,7 +92,7 @@ function DeckContent() {
       .removeDeck(deck.id)
       .then(() => router.replace("/study" as never))
       .catch((e) => {
-        setError(e.message);
+        setError(failureMessage(e, "Não foi possível excluir o deck."));
         setBusy(false);
       });
   };
