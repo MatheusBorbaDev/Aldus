@@ -214,6 +214,9 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
 
 ## BIBLIOTECAS — novos avisos em 01/12/2026 (sem mudança no projeto). Status: ABERTO
 
+- **14/12 — de 8 para 4 moderados, com autorização do dono:** `terser` 5.51.4 e `minimatch` 11.0.13 (por `overrides`, só dentro do `@expo/fingerprint`). Lockfile escrito pelo npm 10;
+  instalação limpa conferida no npm 10 e simulada no 11. Ficam `css-what`, `css-select`, `cheerio-select` e `cheerio`: o `cheerio` mais novo ainda usa o `css-what` 6, e corrigir exigiria
+  forçar duas versões principais dentro do app. O aviso é sobre seletores vindos de fora; o app só usa o seletor fixo `a[href]` (`UserSourceSearchPlugin.ts`). Refazer quando o `cheerio` atualizar.
 - **03/12 — `npm audit fix` (sem `--force`), a pedido do dono ("corrigir os bugs"):** de 7 (1 alto) para 4 moderados; `ws`, `node-forge` e `fast-xml-parser` corrigidos, só versões de correção
   (Expo 57.0.33 → 57.0.34 e módulos 57.0.x). Ficam `minimatch` (exige trocar a versão do Expo) e `terser` (das ferramentas de montagem). Efeito no APK NÃO TESTADO.
   **REVERTIDO no mesmo dia (`f955254`):** a partir dele o build da Cloudflare falhou (8ccacd3 e 6ebd113; o site ficou em a4a39a4), embora o mesmo `npm run build` passe numa

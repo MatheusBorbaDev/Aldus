@@ -351,6 +351,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Pacotes: `terser` e `minimatch` corrigidos; alertas do `npm audit` de 8 para 4 moderados, todos do `cheerio`, que o app usa só com o seletor
+  fixo `a[href]` (ver `BUGS_ATUAIS.md`). Instalação limpa conferida no npm 10, o da Cloudflare.
 - **14/12** — PDF no Android sem internet (M36): o pdf.js 3.11.174 vai dentro do APK, conferido pelo SHA-512 publicado. No Chromium, com a versão real: abrir,
   girar, rolar, senha e Leitura Livre sem pedido à internet. Vale a partir do APK 26; NÃO TESTADO no aparelho.
 - **14/12** — Publicado `f8d6374` (32 commits) com autorização do dono. Migrations de editar clube e de denunciar arquivo aplicadas pelo conector e
@@ -359,5 +361,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   EPUB e Reflow com livros reais) e foram corrigidos. Nenhum defeito no app. A prova dos ajustes agora monta a própria tela antes de rodar.
 - **14/12** — Estudo: "Exportar" no Caderno do livro leva as frases dos capítulos (Markdown, texto, Word e PDF; não no CSV do Readwise nem em Exportar tudo), e livro só com
   frases passa a ter o botão. Testes de regra, carga e tela. NÃO TESTADO: Android. Sem push.
-- **14/12** — Escolas: o aluno denuncia um arquivo enviado à turma, e o Admin oculta ou restaura na fila que já existe. Migration `20261214190000` escrita e testada em
-  PostgreSQL local, NÃO APLICADA; botão desligado. Telas e fila testadas com dados fictícios; 300 px visto no Chromium. NÃO TESTADO: contas reais e celular.
