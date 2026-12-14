@@ -50,7 +50,7 @@ export function AdminReports({ enabled, owner, reload, onDenied, onOpenAccount }
             <Muted>{[person ? `${person} · conta: ${termLabel(row.author!.status)}` : null, row.content.createdAt ? `publicado em ${dateLabel(row.content.createdAt)}` : null].filter(Boolean).join(' · ')}</Muted>
             {row.content.hidden ? <Muted>Oculta pela moderação.</Muted> : null}
             {row.content.removed ? <Muted>Já removida por quem escreveu ou por quem cuida da conversa.</Muted> : null}
-          </> : <Muted>Esta publicação não existe mais. Ela foi apagada com a conta ou com o clube.</Muted>}
+          </> : <Muted>Esta publicação não existe mais. Ela foi apagada com a conta, com o clube ou com a turma.</Muted>}
           <Muted>{`${row.total} ${row.total === 1 ? 'denúncia' : 'denúncias'}${row.total > row.reports.length ? `; as ${row.reports.length} mais recentes:` : ':'}`}</Muted>
           {row.reports.map((item, index) => <View key={index}><Label>{reasonLabel(item.reason)}{item.details ? `: ${item.details}` : ''}</Label><Muted>{dateLabel(item.createdAt)}</Muted></View>)}
           {locked ? <Muted>Só o proprietário decide sobre quem é da administração.</Muted> : null}

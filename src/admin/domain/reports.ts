@@ -1,7 +1,7 @@
 import { reportReasonLabels, reportReasons, type ReportReason } from '@/src/community/domain/social';
 
-/** Fila de denúncias da Comunidade (30/11/2026). Nunca traz quem denunciou nem conversas que não foram denunciadas. */
-export const REPORT_KINDS = { club_comment: 'Comentário de clube', thread: 'Tópico do fórum', post: 'Resposta do fórum', club: 'Clube', profile: 'Pessoa' } as const;
+/** Fila de denúncias da Comunidade (30/11/2026) e dos arquivos das turmas (14/12/2026). Nunca traz quem denunciou nem conversas que não foram denunciadas. */
+export const REPORT_KINDS = { club_comment: 'Comentário de clube', thread: 'Tópico do fórum', post: 'Resposta do fórum', club: 'Clube', profile: 'Pessoa', school_book: 'Arquivo de turma' } as const;
 export type ReportKind = keyof typeof REPORT_KINDS;
 export type ReportStatus = 'open' | 'closed';
 export type ReportAction = 'hide' | 'restore' | 'close';
@@ -44,7 +44,7 @@ export const REPORT_FAILURE_TEXT: Record<ReportFailure, string> = {
   invalid: 'O servidor não aceitou esta decisão. Feche e atualize a fila.',
 };
 export const REPORT_ACTIONS: Record<ReportAction, { label: string; detail: string; done: string }> = {
-  hide: { label: 'Ocultar publicação', detail: 'A publicação deixa de aparecer para todos, inclusive para quem escreveu, e a denúncia é encerrada. Nada é apagado, e você pode restaurar depois.', done: 'Publicação ocultada. A denúncia foi encerrada.' },
+  hide: { label: 'Ocultar publicação', detail: 'A publicação deixa de aparecer para todos, inclusive para quem escreveu, e a denúncia é encerrada. Arquivo de turma deixa de aparecer só para os alunos. Nada é apagado, e você pode restaurar depois.', done: 'Publicação ocultada. A denúncia foi encerrada.' },
   restore: { label: 'Restaurar publicação', detail: 'A publicação volta a aparecer, a menos que a própria pessoa a tenha removido ou que a conta dela esteja pausada ou banida.', done: 'Publicação restaurada.' },
   close: { label: 'Encerrar sem ocultar', detail: 'A publicação continua como está. Uma nova denúncia abre o caso de novo.', done: 'Denúncia encerrada.' },
 };

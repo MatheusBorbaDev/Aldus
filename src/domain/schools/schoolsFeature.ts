@@ -9,3 +9,9 @@ export const SCHOOLS_ENABLED = true;
  * mais, livros enviados e campeonatos. Textos aprovados pelo dono em 03/12/2026 (Política 0.23, Termos item 16, página "Para escolas"): ligado.
  */
 export const SCHOOL_CLASSES_ENABLED = true;
+
+/**
+ * Denunciar um arquivo da turma. Depende da migração `20261214190000_school_file_reports.sql`, que espera a autorização do dono: desligado
+ * até ela ser aplicada (depois de o site novo ir ao ar, porque o Admin antigo não conhece esse tipo de denúncia) e conferida.
+ */
+export const SCHOOL_FILE_REPORTS_ENABLED: boolean = false;

@@ -455,4 +455,6 @@ divulgação. Cobrança de escolas particulares e cursinhos só depois dos 50 pr
 Termos item 16 (e o item 7 passou a citar o envio à turma; a seção 11 da Política aponta para a 12), página "Para escolas". Diferenças do plano: uma
 migração para as fatias 2 a 7; o ao vivo consulta o servidor a cada 2 s, sem Realtime; arquivos da turma são apagados pela API do Storage (o Supabase
 recusa apagar direto na tabela, `protect_objects_delete`). NÃO TESTADO: contas reais (professor e alunos), celular (só num APK novo), carga de uma sala inteira
-ao vivo. Pendente: denúncia de arquivo da turma (o texto dos Termos prevê a retirada; hoje só o professor tira).
+ao vivo. **Denúncia de arquivo da turma (14/12):** pronta e desligada; o aluno denuncia um arquivo enviado, o Admin decide na fila da Comunidade (título,
+autor, formato e turma; o arquivo não é aberto por lá, nem se diz quem denunciou), e ocultar só tira o arquivo dos alunos. Migration `20261214190000`,
+NÃO APLICADA: o site com o Admin novo vai ao ar antes dela.

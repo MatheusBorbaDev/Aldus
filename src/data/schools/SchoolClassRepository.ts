@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import { supabase } from "@/src/data/remote/supabase";
-import { AgeGroup, ChampionshipState, ClassDetail, ClassSummary, DeckCard, parseChampionshipState, parseClassDetail, parseClassReport, parseClassSummaries, StudentReport } from "@/src/domain/schools/classes";
+import { AgeGroup, ChampionshipState, ClassDetail, ClassSummary, DeckCard, FileReportReason, parseChampionshipState, parseClassDetail, parseClassReport, parseClassSummaries, StudentReport } from "@/src/domain/schools/classes";
 
 /** Mensagens das recusas do servidor das turmas, em português; o resto vira a genérica. */
 const FAILURES: Array<[RegExp, string]> = [
@@ -14,6 +14,7 @@ const FAILURES: Array<[RegExp, string]> = [
   [/class limit/, "Você chegou ao limite de 30 turmas."],
   [/book limit/, "A turma chegou ao limite de 20 livros."],
   [/deck limit/, "A turma chegou ao limite de 50 decks."],
+  [/report limit/, "Você já enviou 20 denúncias hoje. Tente de novo amanhã."],
   [/rights declaration required/, "Para enviar um arquivo, confirme que pode distribuí-lo à turma."],
   [/invalid cards/, "Confira as afirmações do deck."],
   [/invalid championship/, "Escolha um prazo entre agora e 60 dias."],
@@ -24,7 +25,7 @@ const FAILURES: Array<[RegExp, string]> = [
   [/active account/, "Sua conta precisa estar ativa."],
   [/school: not found/, "Esta turma ou este item não existe mais. Atualize a tela."],
   [/invalid answer/, "Resposta inválida. Escolha uma das opções."],
-  [/invalid (source|result|action)/, "O servidor recusou este pedido. Atualize a tela e tente de novo."],
+  [/invalid (source|result|action|report)/, "O servidor recusou este pedido. Atualize a tela e tente de novo."],
 ];
 /**
  * Recusa do servidor não é falta de conexão (auditoria 08/12/2026, B43): uma recusa que a lista não conhece (vem com código do
@@ -110,6 +111,8 @@ export class SchoolClassRepository {
     if (error) throw error;
   }
   async removeBook(bookId: string, filePath: string | null = null) { if (filePath) await this.removeFiles([filePath]); await this.call("school_remove_book", { p_book: bookId }); }
+  /** Só com a migração de 14/12 aplicada (`SCHOOL_FILE_REPORTS_ENABLED`). O professor não fica sabendo quem denunciou. */
+  async reportBook(bookId: string, reason: FileReportReason, details: string) { await this.call("school_report_book", { p_book: bookId, p_reason: reason, p_details: details.trim() }); }
   async linkBook(bookId: string, libraryBookId: string | null) { await this.call("school_link_book", { p_book: bookId, p_library_book: libraryBookId }); }
   /** Endereço temporário (10 min) para baixar o arquivo da turma; só para quem é da turma (regra do Storage). */
   async fileUrl(path: string): Promise<string> {

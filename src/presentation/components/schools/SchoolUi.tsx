@@ -48,7 +48,7 @@ export function SchoolChoice<T extends string>({ label, options, value, onChange
   const { palette } = useAppTheme();
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
     {options.map(([option, text]) => <Pressable key={option} accessibilityRole="radio" accessibilityLabel={text} accessibilityState={{ checked: value === option }} onPress={() => onChange(option)}
-      style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: value === option ? palette.accent : palette.border, backgroundColor: value === option ? palette.accentSoft : 'transparent' }}>
+      style={{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 16, justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: value === option ? palette.accent : palette.border, backgroundColor: value === option ? palette.accentSoft : 'transparent' }}>
       <Text style={{ color: palette.text }}>{text}</Text></Pressable>)}
   </View>;
 }

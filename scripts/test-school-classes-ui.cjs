@@ -28,6 +28,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
     detail: async () => detail, report: async () => report,
     linkBook: async (book, lib) => { calls.push(['link', book, lib]); }, removeMember: async (c, u) => { calls.push(['removeMember', u]); },
     remove: async c => { calls.push(['remove', c]); }, leave: async c => { calls.push(['leave', c]); },
+    reportBook: async (...args) => { calls.push(['reportBook', ...args]); if (reportFails) throw new Error('Sem conexão.'); },
     removeBook: async (book, path) => { calls.push(['removeBook', book, path]); }, removeDeck: async deck => { calls.push(['removeDeck', deck]); },
     submitResult: async (deck, correct, total) => { calls.push(['result', deck, correct, total]); },
     addDeck: async (c, title, cards) => { calls.push(['deck', title, cards]); return 'd2'; },
@@ -36,8 +37,8 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
     answer: async (id, index, value) => { calls.push(['answer', index, value]); return { correct: value === true, explanation: 'Capítulo XXXII.' }; },
     liveControl: async (id, action) => { calls.push(['control', action]); },
   } };
-  const routes = []; let params = {}, picked = { canceled: true };
-  const load = (enabled = true) => require('./community-test-loader.cjs')({
+  const routes = []; let reportFails = false, params = {}, picked = { canceled: true };
+  const load = (enabled = true, fileReports = false) => require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
     'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput' },
     'expo-router': { router: { push: r => routes.push(r), replace: r => routes.push(r) }, useLocalSearchParams: () => params },
@@ -50,7 +51,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
     '@/src/presentation/services/dependencies': { appDependencies: { bookRepository: { listActive: async () => [{ id: 'lib-1', title: 'Dom Casmurro (meu)', isDeleted: false }] } } },
     '@/src/presentation/services/classBookImport': { importClassBook: async (path, title) => { calls.push(['import', path, title]); return { id: 'lib-new' }; } },
     '@/src/presentation/services/bookDisplay': { readableBookTitle: b => b.title },
-    '@/src/domain/schools/schoolsFeature': { SCHOOL_CLASSES_ENABLED: enabled, SCHOOLS_ENABLED: true },
+    '@/src/domain/schools/schoolsFeature': { SCHOOL_CLASSES_ENABLED: enabled, SCHOOLS_ENABLED: true, SCHOOL_FILE_REPORTS_ENABLED: fileReports },
   });
   let tree; const flush = () => act(async () => { await new Promise(r => setTimeout(r, 0)); });
   const render = async element => { if (tree) await act(async () => tree.unmount()); await act(async () => { tree = create(element); }); await flush(); };
@@ -152,6 +153,23 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
   assert.match(text(), /Ao vivo: pergunta 2 de 2/); assert.match(text(), /Ranking parcial/); assert.match(text(), /1º Ana — 1 de 1/);
   await press('Encerrar (última pergunta)'); assert.deepEqual(calls.filter(c => c[0] === 'control').at(-1), ['control', 'next']);
   global.setInterval = realSetInterval;
+  // Denunciar um arquivo da turma (14/12): desligado não aparece; ligado, só arquivo enviado e só para o aluno; falhar não apaga o que foi escrito.
+  const files = [{ id: 'b1', title: 'Apostila', author: '', source: 'upload', filePath: 'c1/x.pdf', linkedBookId: null, hidden: false }, { id: 'b2', title: 'Dom Casmurro', author: '', source: 'acervo', filePath: null, linkedBookId: null, hidden: false }];
+  detail = { ...detail, role: 'student', books: files, decks: [], championships: [] };
+  await render(React.createElement(load()('app/schools/class/[id].tsx').ClassScreen, { id: 'c1' })); assert.ok(!by('Denunciar o arquivo Apostila'), 'desligado até a migração ser aplicada');
+  const Reports = load(true, true)('app/schools/class/[id].tsx').ClassScreen;
+  await render(React.createElement(Reports, { id: 'c1' })); assert.ok(!by('Denunciar o arquivo Dom Casmurro'), 'livro do acervo não se denuncia');
+  await press('Denunciar o arquivo Apostila'); assert.equal(by('Enviar denúncia').props.disabled, true, 'sem motivo não envia'); assert.match(text(), /O professor não fica sabendo quem denunciou/);
+  await press('Ilegal ou enviado sem direito'); await act(async () => by('Detalhes (opcional)').props.onChangeText('Está à venda.'));
+  reportFails = true; await press('Enviar denúncia'); assert.match(text(), /Sem conexão/); assert.equal(by('Detalhes (opcional)').props.value, 'Está à venda.', 'a falha não apaga o texto');
+  reportFails = false; await press('Enviar denúncia'); assert.deepEqual(calls.at(-1), ['reportBook', 'b1', 'illegal_content', 'Está à venda.']); assert.match(text(), /Denúncia enviada/); assert.ok(!by('Enviar denúncia'), 'o formulário fecha');
+  await press('Denunciar o arquivo Apostila'); await press('Cancelar denúncia'); assert.ok(!by('Enviar denúncia'));
+  detail = { ...detail, books: [{ ...files[0], filePath: null, hidden: true }] };
+  await render(React.createElement(Reports, { id: 'c1' })); assert.match(text(), /retirado pela moderação do Aldus/); assert.ok(!by('Denunciar o arquivo Apostila') && !by('Baixar Apostila para a biblioteca'), 'arquivo retirado não se baixa nem se denuncia de novo');
+  detail = { ...detail, role: 'teacher', inviteCode: 'ABCD2345', books: files }; report = [];
+  await render(React.createElement(Reports, { id: 'c1' })); assert.ok(!by('Denunciar o arquivo Apostila'), 'o professor não denuncia');
+  const parsedBooks = domain.parseClassDetail({ id: 'c', name: 'n', role: 'student', teacher: 't', decks: [], championships: [], books: [{ id: 'a', title: 'A', source: 'upload' }, { id: 'b', title: 'B', source: 'upload', hidden: true }] }).books;
+  assert.deepEqual(parsedBooks.map(b => b.hidden), [false, true], 'o servidor de hoje, sem o campo, continua valendo');
   // Para escolas: o texto aprovado e o caminho para ser professor.
   const About = load()('app/schools/about.tsx');
   await render(React.createElement(About.default)); assert.match(text(), /Para escolas públicas, é de graça/); assert.match(text(), /nunca vê o que cada um grifou ou anotou, só quantas vezes/);

@@ -9,10 +9,10 @@ import { schoolClasses } from '@/src/data/schools/SchoolClassRepository';
 import { appDependencies } from '@/src/presentation/services/dependencies';
 import { importClassBook } from '@/src/presentation/services/classBookImport';
 import { readableBookTitle } from '@/src/presentation/services/bookDisplay';
-import { bookReportText, ClassDeck, ClassDetail, DeckCard, deckProblem, StudentReport } from '@/src/domain/schools/classes';
+import { bookReportText, ClassDeck, ClassDetail, DeckCard, deckProblem, FILE_REPORT_REASONS, FileReportReason, StudentReport } from '@/src/domain/schools/classes';
 import { formatActiveTime } from '@/src/domain/reader/readingDiary';
 import { LibraryBook } from '@/src/domain/entities/LibraryBook';
-import { SCHOOL_CLASSES_ENABLED } from '@/src/domain/schools/schoolsFeature';
+import { SCHOOL_CLASSES_ENABLED, SCHOOL_FILE_REPORTS_ENABLED } from '@/src/domain/schools/schoolsFeature';
 import { failureMessage } from '@/src/domain/errors/failure';
 
 /** Uma turma (03/12/2026, Escolas etapas 2 a 6): livros, decks e campeonatos; o professor vê também os alunos, só com números. */
@@ -61,7 +61,7 @@ function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
   const teacher = detail.role === 'teacher';
   const [title, setTitle] = useState(''), [author, setAuthor] = useState(''), [rights, setRights] = useState(false);
   const [file, setFile] = useState<{ name: string; uri: string | null; body: Blob | null; extension: 'epub' | 'pdf' } | null>(null);
-  const [library, setLibrary] = useState<LibraryBook[] | null>(null), [picking, setPicking] = useState<string | null>(null);
+  const [library, setLibrary] = useState<LibraryBook[] | null>(null), [picking, setPicking] = useState<string | null>(null), [reporting, setReporting] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
   const pick = async () => {
@@ -78,6 +78,7 @@ function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
     {detail.books.map(book => <View key={book.id} style={{ gap: 6 }}>
       <SchoolText>{`${book.title}${book.author ? ` — ${book.author}` : ''}`}</SchoolText>
       <SchoolText muted>{book.source === 'upload' ? 'Arquivo enviado pelo professor' : 'Do acervo: procure o livro e ponha na sua biblioteca'}</SchoolText>
+      {book.hidden ? <SchoolText muted>{teacher ? 'Retirado pela moderação do Aldus: os alunos não conseguem mais baixar este arquivo.' : 'Este arquivo foi retirado pela moderação do Aldus.'}</SchoolText> : null}
       {teacher ? <SchoolConfirmButton label={`Tirar ${book.title} da turma`} kind="secondary" confirmLabel={`Sim, tirar ${book.title} da turma`} disabled={busy}
         warning={`Tirar ${book.title} da turma? Os alunos deixam de vê-lo e o acompanhamento de leitura dele sai do painel.${book.filePath ? ' O arquivo enviado é apagado.' : ''} Quem já tem o livro na biblioteca continua com ele.`}
         onConfirm={() => void run(async () => { await schoolClasses.removeBook(book.id, book.filePath); return 'Livro tirado da turma.'; })} /> : <>
@@ -88,6 +89,9 @@ function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
           await schoolClasses.linkBook(book.id, imported.id); return 'Livro na sua biblioteca.';
         })} /> : null}
         <SchoolButton label={book.linkedBookId ? `Trocar o livro de ${book.title}` : `Escolher na biblioteca para ${book.title}`} kind="secondary" disabled={busy} onPress={() => void openLibrary(book.id)} />
+        {SCHOOL_FILE_REPORTS_ENABLED && book.source === 'upload' && !book.hidden ? reporting === book.id
+          ? <FileReport title={book.title} busy={busy} onCancel={() => setReporting(null)} onSend={(reason, details) => run(async () => { await schoolClasses.reportBook(book.id, reason, details); setReporting(null); return 'Denúncia enviada. O Aldus vai analisar o arquivo.'; })} />
+          : <SchoolButton label={`Denunciar o arquivo ${book.title}`} kind="secondary" disabled={busy} onPress={() => setReporting(book.id)} /> : null}
         {book.linkedBookId ? <SchoolButton label={`Desligar ${book.title}`} kind="secondary" disabled={busy} onPress={() => void run(async () => { await schoolClasses.linkBook(book.id, null); return 'O professor deixa de acompanhar este livro.'; })} /> : null}
         {picking === book.id && library ? <View style={{ gap: 6 }}>
           {library.length === 0 ? <SchoolText muted>Sua biblioteca está vazia.</SchoolText> : library.slice(0, 50).map(item => <SchoolButton key={item.id} label={readableBookTitle(item)} kind="secondary" disabled={busy}
@@ -107,6 +111,19 @@ function Books({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run:
       })} />
     </View> : null}
   </SchoolBox>;
+}
+
+/** Denunciar um arquivo enviado à turma: nenhum motivo vem marcado, e a falha ao enviar não apaga o que foi escrito. */
+function FileReport({ title, busy, onSend, onCancel }: { title: string; busy: boolean; onSend(reason: FileReportReason, details: string): Promise<void>; onCancel(): void }) {
+  const [reason, setReason] = useState<FileReportReason | null>(null), [details, setDetails] = useState('');
+  return <View style={{ gap: 8 }}>
+    <SchoolText>{`Por que denunciar ${title}?`}</SchoolText>
+    <SchoolChoice<FileReportReason> label={`Por que denunciar ${title}?`} value={reason} onChange={setReason} options={FILE_REPORT_REASONS} />
+    <SchoolField label="Detalhes (opcional)" value={details} onChange={setDetails} multiline maxLength={1000} editable={!busy} />
+    <SchoolText muted>Quem analisa é o Aldus. O professor não fica sabendo quem denunciou.</SchoolText>
+    <SchoolButton label="Enviar denúncia" disabled={busy || !reason} onPress={() => { if (reason) void onSend(reason, details); }} />
+    <SchoolButton label="Cancelar denúncia" kind="secondary" disabled={busy} onPress={onCancel} />
+  </View>;
 }
 
 function Decks({ detail, busy, run }: { detail: ClassDetail; busy: boolean; run: Run }) {

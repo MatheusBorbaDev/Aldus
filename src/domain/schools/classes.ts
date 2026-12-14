@@ -5,7 +5,10 @@
 export type ClassRole = "teacher" | "student";
 export type AgeGroup = "13-17" | "18+";
 export interface ClassSummary { id: string; name: string; role: ClassRole; inviteCode: string | null; members: number | null; teacher: string | null }
-export interface ClassBook { id: string; title: string; author: string; source: "acervo" | "upload"; filePath: string | null; linkedBookId: string | null }
+export interface ClassBook { id: string; title: string; author: string; source: "acervo" | "upload"; filePath: string | null; linkedBookId: string | null; /** Arquivo retirado dos alunos pela moderação. */ hidden: boolean }
+/** Motivos para denunciar um arquivo, com as chaves da fila de denúncias que o Admin já usa. */
+export const FILE_REPORT_REASONS = [["illegal_content", "Ilegal ou enviado sem direito"], ["harassment", "Ofensivo ou impróprio"], ["spam", "Propaganda"], ["other", "Outro motivo"]] as const;
+export type FileReportReason = (typeof FILE_REPORT_REASONS)[number][0];
 export interface DeckCard { statement: string; isTrue: boolean; explanation: string }
 export interface ClassDeck { id: string; title: string; size: number; cards: DeckCard[] | null }
 export interface ClassChampionship { id: string; deckId: string; mode: "period" | "live"; status: "open" | "live" | "finished"; endsAt: string | null }
@@ -48,7 +51,7 @@ const parseCards = (raw: unknown): DeckCard[] | null => list(raw, item => record
 export function parseClassDetail(raw: unknown): ClassDetail | null {
   if (!record(raw) || !isString(raw.id) || !isString(raw.name) || (raw.role !== "teacher" && raw.role !== "student") || !isString(raw.teacher)) return null;
   const books = list<ClassBook>(raw.books, item => record(item) && isString(item.id) && isString(item.title) && (item.source === "acervo" || item.source === "upload")
-    ? { id: item.id, title: item.title, author: isString(item.author) ? item.author : "", source: item.source as ClassBook["source"], filePath: isString(item.filePath) ? item.filePath : null, linkedBookId: isString(item.linkedBookId) ? item.linkedBookId : null } : null);
+    ? { id: item.id, title: item.title, author: isString(item.author) ? item.author : "", source: item.source as ClassBook["source"], filePath: isString(item.filePath) ? item.filePath : null, linkedBookId: isString(item.linkedBookId) ? item.linkedBookId : null, hidden: item.hidden === true } : null);
   const decks = list<ClassDeck>(raw.decks, item => {
     if (!record(item) || !isString(item.id) || !isString(item.title) || !isCount(item.size)) return null;
     const cards = item.cards === null || item.cards === undefined ? null : parseCards(item.cards);
