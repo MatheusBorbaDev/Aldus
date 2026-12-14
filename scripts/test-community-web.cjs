@@ -38,6 +38,7 @@ const modules = {
       clubDetail: call('clubDetail', () => ({ club: { id: id(10), name: s.name, description: 'Um texto de exemplo.', bookTitle: s.book, milestones: s.milestones, ownerId: s.owner ? id(1) : id(2), inviteCode: s.owner ? s.code : null }, me: { role: s.owner ? 'owner' : 'member', reachedMilestone: s.reached },
         members: s.members.filter(m => !s.blocked.has(m.userId)).map((m, i) => ({ ...m, role: (s.owner ? i === 0 : i === 1) ? 'owner' : 'member', reachedMilestone: i + 1 })) })),
       listClubComments: call('listClubComments', () => s.comments.filter(c => c.milestone <= s.reached && seen(c)).map(mine)),
+      updateClub: call('updateClub', (_, name, description, book, milestones) => { Object.assign(s, { name, book, milestones }); }),
       setClubMilestone: call('setClubMilestone', (_, n) => { s.reached = n; }), addClubComment: call('addClubComment', (_, milestone, body) => { s.comments.push({ id: id(s.next++), milestone, body, createdAt: at, author: ana }); return id(99); }),
       removeClubComment: call('removeClubComment', x => { s.comments = s.comments.filter(c => c.id !== x); }), removeClubMember: call('removeClubMember', (_, user) => { s.members = s.members.filter(m => m.userId !== user); }),
       regenerateInvite: call('regenerateInvite', () => (s.code = 'NOVOCOD456')), leaveClub: call('leaveClub', () => { s.clubs = []; }), deleteClub: call('deleteClub', () => { s.clubs = []; }),
@@ -56,13 +57,15 @@ const modules = {
   provider: `import React from 'react'; import { context } from 'fake'; export const useCommunity = () => context; export const useCommunityFocus = () => {}; export const useCommunityLoad = load => React.useEffect(() => { void load(); }, [load]);`,
   theme: `import { appThemeTokens } from '@/src/theme/tokens'; const dark = location.search.includes('dark'); export const useAppTheme = () => ({ palette: appThemeTokens[dark ? 'dark' : 'light'], resolvedTheme: dark ? 'dark' : 'light' });`,
   icons: `import React from 'react'; import { Text } from 'react-native-web'; const glyphs = { 'arrow-back': '←', 'ellipsis-horizontal': '⋯' }; export const Ionicons = ({ name, size, color }) => React.createElement(Text, { 'aria-hidden': true, style: { fontSize: size, lineHeight: size + 2, color } }, glyphs[name] ?? '•'); export default Ionicons;`,
+  // As the app ships, except for editing a club: it waits for the server, so it only opens here with ?edit.
+  features: `export * from '@/src/community/domain/serverFeatures.ts'; export const COMMUNITY_CLUB_EDIT_ENABLED = location.search.includes('edit');`,
   insets: `export const useSafeAreaInsets = () => ({ top: 0, bottom: 0, left: 0, right: 0 });`,
 };
 
 (async () => {
   const root = path.resolve(__dirname, '..'), out = path.join(root, '.expo', 'community-web'); fs.mkdirSync(out, { recursive: true });
   const stub = { name: 'stubs', setup(b) {
-    for (const [filter, name] of [[/^fake$/, 'fake'], [/CommunityProvider$/, 'provider'], [/^expo-router$/, 'router'], [/AppThemeContext$/, 'theme'], [/^@expo\/vector-icons/, 'icons'], [/^react-native-safe-area-context$/, 'insets']]) b.onResolve({ filter }, () => ({ path: name, namespace: 'stub' }));
+    for (const [filter, name] of [[/^fake$/, 'fake'], [/CommunityProvider$/, 'provider'], [/\/serverFeatures$/, 'features'], [/^expo-router$/, 'router'], [/AppThemeContext$/, 'theme'], [/^@expo\/vector-icons/, 'icons'], [/^react-native-safe-area-context$/, 'insets']]) b.onResolve({ filter }, () => ({ path: name, namespace: 'stub' }));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, ({ path: name }) => ({ contents: modules[name], resolveDir: root, loader: 'jsx' }));
   } };
   // The second page has the server features on: they are off in the app until the migration is authorised and applied.
@@ -174,6 +177,11 @@ const modules = {
     await share('undefined'); await until('Este navegador não compartilha. Use Copiar convite.'); await share(`async () => { throw Error('x'); }`); await until('Não foi possível compartilhar.'); await share(`async () => { throw Object.assign(Error('x'), { name: 'AbortError' }); }`); await gone('Não foi possível compartilhar.');
     await click('Gerar outro código'); assert.deepEqual(await calls('regenerateInvite'), []); await until('O código atual deixa de valer'); await click('Gerar outro código'); await until('NOVOCOD456');
     await click('Excluir o clube'); assert.deepEqual(await calls('deleteClub'), []); await shot('delete-club'); await click('Excluir o clube'); await until('Leia junto, no seu ritmo'); assert.deepEqual(await move(), ['dismissTo', '/community']);
+    // Editing (only with ?edit): the form opens filled in, existing parts stay, the new one can go.
+    assert.equal(await there('Editar o clube'), false); await open(CLUB, 'edit'); await click('Sobre'); await click('Editar o clube'); assert.equal(await value('Nome do trecho 4'), 'SEGREDO do final'); assert.equal(await off('Menos um trecho'), true);
+    for (const width of [320, 390, 1280]) { await size(width); await fits('edit-club-' + width, ['Salvar alterações', 'Cancelar']); } await size(390);
+    await type('Nome do clube', 'Clube das quintas'); await click('Mais um trecho'); await type('Nome do trecho 5', 'Epílogo'); await click('Salvar alterações'); await until('Clube atualizado para todos os membros.'); await until('Clube das quintas');
+    assert.deepEqual((await last('updateClub')).slice(1), ['Clube das quintas', 'Um texto de exemplo.', 'Dom Casmurro', ['Capítulos 1 a 20', 'Capítulos 21 a 60', 'SEGREDO do terceiro trecho', 'SEGREDO do final', 'Epílogo']]);
     await open(CLUB, 'member'); await click('Sobre'); assert.ok(!await has('EXEMPLO123')); assert.equal(await there('Copiar convite'), false); await click('Sair do clube'); assert.deepEqual(await calls('leaveClub'), []); await click('Sair do clube'); assert.equal((await calls('leaveClub')).length, 1);
     await open(CLUB, 'start&member'); await until('Quando você terminar o primeiro trecho'); assert.ok(!(await body()).includes('Comentário'));
 

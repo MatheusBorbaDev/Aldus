@@ -3,9 +3,10 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Pressable, Switch, Text, View } from "react-native";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { copyInvite, shareInvite } from "../adapters/invite";
-import { CLUB_DRM_NOTICE, messageLimitNotice, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
+import { CLUB_DRM_NOTICE, messageLimitNotice, parseMilestoneLines, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
 import { milestoneChange, milestoneName, postDate, readableMilestones } from "../domain/reading";
-import { COMMUNITY_MODERATION_ENABLED, COMMUNITY_READING_TOGETHER_ENABLED } from "../domain/serverFeatures";
+import { COMMUNITY_CLUB_EDIT_ENABLED, COMMUNITY_MODERATION_ENABLED, COMMUNITY_READING_TOGETHER_ENABLED } from "../domain/serverFeatures";
+import { ClubBookFields, ClubPartsFields, readyBook } from "./ClubFields";
 import { HeroAction } from "./CommunityClubsScreen";
 import { useCommunity, useCommunityFocus, useCommunityLoad } from "./CommunityProvider";
 import { Action, Card, Choice, CommunityGate, CommunityPage, Copy, Dialog, Field, Notice, styles, Tabs } from "./components";
@@ -28,7 +29,7 @@ export function CommunityClubScreen() {
   const [state, setState] = useState<{ gateway: CommunityClubsGateway; clubId: string; detail: ClubDetail; comments: ClubComment[] } | null>(null);
   const [failure, setFailure] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
   const [area, setArea] = useState<Area>("talk"), [closed, setClosed] = useState<Record<number, boolean>>({});
-  const [dialog, setDialog] = useState<"milestone" | "comment" | "invite" | "leave" | "delete" | "report" | { remove: string; username: string } | null>(null);
+  const [dialog, setDialog] = useState<"milestone" | "comment" | "invite" | "leave" | "delete" | "report" | "edit" | { remove: string; username: string } | null>(null);
   // O rascunho fica na página: fechar a janela ou falhar o envio não apaga o que foi escrito.
   const [draft, setDraft] = useState({ text: "", milestone: 0 });
   const run = useRef(0);
@@ -121,6 +122,7 @@ export function CommunityClubScreen() {
               <Action label="Gerar outro código" variant="ghost" onPress={() => setDialog("invite")} />
             </View>
           </Card> : null}
+          {COMMUNITY_CLUB_EDIT_ENABLED && owner ? <Action label="Editar o clube" icon="create-outline" onPress={() => setDialog("edit")} /> : null}
           {COMMUNITY_MODERATION_ENABLED && !owner ? <Action label="Denunciar este clube" icon="flag-outline" onPress={() => setDialog("report")} /> : null}
           {canLeave ? <Action label="Sair do clube" icon="exit-outline" onPress={() => setDialog("leave")} /> : null}
           {owner ? <Action label="Excluir o clube" icon="trash-outline" onPress={() => setDialog("delete")} /> : null}
@@ -131,6 +133,9 @@ export function CommunityClubScreen() {
         }} /> : null}
         {dialog === "comment" ? <CommentDialog milestones={milestones} reached={reached} draft={draft} onDraft={setDraft} onClose={close} onSend={async () => {
           const sent = draft.milestone; await social!.addClubComment(clubId, sent, draft.text); setDraft({ text: "", milestone: 0 }); setClosed(value => ({ ...value, [sent]: false })); close(); done("Comentário publicado para o clube.");
+        }} /> : null}
+        {dialog === "edit" ? <EditDialog club={detail.club} onClose={close} onSave={async (book, parts) => {
+          await social!.updateClub(clubId, book.name.trim(), book.description.trim(), book.bookTitle.trim(), parts); close(); done("Clube atualizado para todos os membros.");
         }} /> : null}
         {dialog === "invite" ? <ConfirmDialog title="Gerar outro código?" text="O código atual deixa de valer, e quem ainda não entrou vai precisar do novo. Os membros continuam no clube." confirm="Gerar outro código" onClose={close}
           onConfirm={async () => { await social!.regenerateInvite(clubId); done("Novo código gerado. O anterior não vale mais."); }} /> : null}
@@ -174,6 +179,24 @@ function Conversation({ title, open, onToggle, children }: PropsWithChildren<{ t
     </Pressable>
     {open ? children : null}
   </View>;
+}
+
+/** Corrigir o clube: o livro, o combinado e os nomes dos trechos. Os que já existem não saem nem mudam de lugar. */
+function EditDialog({ club, onSave, onClose }: { club: ClubDetail["club"]; onSave(book: { bookTitle: string; name: string; description: string }, parts: string[]): Promise<void>; onClose(): void }) {
+  const [book, setBook] = useState({ bookTitle: club.bookTitle, name: club.name, description: club.description }), [parts, setParts] = useState(club.milestones);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const changed = JSON.stringify([book, parts]) !== JSON.stringify([{ bookTitle: club.bookTitle, name: club.name, description: club.description }, club.milestones]);
+  const save = async () => {
+    setBusy(true); setError(null);
+    try { await onSave(book, parseMilestoneLines(parts.join("\n"))); } catch (failure) { setError(socialMessage(failure)); setBusy(false); }
+  };
+  return <Dialog title="Editar o clube" busy={busy} error={error} onClose={onClose}
+    actions={<Action label={busy ? "Salvando…" : "Salvar alterações"} variant="primary" disabled={busy || !changed || !readyBook(book) || !parts.every(part => part.trim())} onPress={() => void save()} />}>
+    <ClubBookFields value={book} onChange={setBook} busy={busy} />
+    <Copy>Os trechos que já existem só mudam de nome: cada pessoa continua no mesmo ponto, e as conversas ficam onde estão. Trechos novos entram no fim.</Copy>
+    <ClubPartsFields parts={parts} onChange={setParts} busy={busy} min={club.milestones.length} />
+    <Copy secondary>Evite nomes que contem o que acontece.</Copy>
+  </Dialog>;
 }
 
 /** Escolher o trecho e, só depois de ver a consequência, confirmar. */

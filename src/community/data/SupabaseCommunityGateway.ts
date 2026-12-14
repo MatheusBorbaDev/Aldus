@@ -128,6 +128,9 @@ export class SupabaseCommunityGateway implements CommunitySocialGateway, Communi
     if (!row || typeof row.invite_code !== "string" || !/^[A-Z0-9]{10}$/.test(row.invite_code)) throw new SocialError("contract");
     return { clubId: this.uuidResult(row.club_id), inviteCode: row.invite_code };
   }
+  async updateClub(clubId: string, name: string, description: string, bookTitle: string, milestones: string[]): Promise<void> {
+    await this.rpc("community_update_club", { p_club: this.id(clubId), p_name: name, p_description: description, p_book_title: bookTitle, p_milestones: milestones });
+  }
   private inviteCode(value: string): string {
     const code = normalizeInviteCode(value);
     if (!/^[A-Z0-9]{10}$/.test(code)) throw new SocialError("target");

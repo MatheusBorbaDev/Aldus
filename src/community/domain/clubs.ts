@@ -101,6 +101,8 @@ export function commentsByMilestone(comments: ClubComment[], milestones: string[
 
 export interface CommunityClubsGateway {
   createClub(name: string, description: string, bookTitle: string, milestones: string[]): Promise<{ clubId: string; inviteCode: string }>;
+  /** Só com a migração da edição aplicada (`serverFeatures.ts`). Os trechos que existem só mudam de nome; os novos entram no fim. */
+  updateClub(clubId: string, name: string, description: string, bookTitle: string, milestones: string[]): Promise<void>;
   /** Só com a migração nova aplicada (`serverFeatures.ts`). */
   previewClub(inviteCode: string): Promise<ClubPreview>;
   joinClub(inviteCode: string): Promise<string>;

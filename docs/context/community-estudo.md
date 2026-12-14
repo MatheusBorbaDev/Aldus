@@ -318,7 +318,12 @@ interface nova e não desfaz a migration (a situação da conta vale em qualquer
   (as de 12/11 e 16/11 não estão no ledger; nunca `db push`); (3) conferir funções, permissões e recusa a anônimo; (4) ligar a chave num commit
   próprio e publicar; (5) homologar com contas de teste. Apps antigos seguem funcionando: nomes, parâmetros e permissões não mudam.
 
-**Limites:** um clube não pode ser editado nem transferido; a lista traz os 50 tópicos mais recentes e cada conversa até 500 mensagens; fechar a
+**Editar o clube (14/12, PRONTO E DESLIGADO):** `20261214180000_community_edit_club.sql` cria só `community_update_club`; nenhuma tabela ou função
+que já existe muda. Só quem cuida do clube edita, em Sobre: livro, nome, combinado e nomes dos trechos. Trechos gravados não saem nem mudam
+de número (o ponto de cada pessoa e os comentários usam o número); os novos entram no fim, até 12. Falta a autorização do dono; depois de
+aplicar e conferir, `COMMUNITY_CLUB_EDIT_ENABLED = true` num commit próprio. O caso denunciado mostra ao Admin o texto atual do clube.
+
+**Limites:** um clube não pode ser transferido por escolha; a lista traz os 50 tópicos mais recentes e cada conversa até 500 mensagens; fechar a
 página apaga rascunhos; sem aviso de mensagem nova. Os testes não comprovam contas, RLS gerenciada, teclado ou TalkBack.
 
 **Roteiro (duas contas de teste, A e B; textos fictícios). NÃO TESTADO com contas reais nem em celular.**
