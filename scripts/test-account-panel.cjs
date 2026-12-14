@@ -8,8 +8,10 @@ const palette = { text: '#111', secondaryText: '#555', surface: '#fff', surfaceS
 let width = 1440, next = 0, rpc = async () => ({ data: null, error: null });
 const repo = {}, opened = [];
 const load = makeLoader({ react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-  'react-native': { View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput', ActivityIndicator: 'ActivityIndicator', Modal: 'Modal', Platform: { OS: 'web' }, StyleSheet: { create: s => s }, useWindowDimensions: () => ({ width }), Linking: { openURL: async url => { opened.push(url); } } },
-  '@expo/vector-icons/Ionicons': () => null,
+  'react-native': { View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TextInput: 'TextInput', ActivityIndicator: 'ActivityIndicator', Modal: 'Modal', Platform: { OS: 'web', select: options => options.web ?? options.default }, StyleSheet: { create: s => s }, useWindowDimensions: () => ({ width }), Linking: { openURL: async url => { opened.push(url); } } },
+  '@expo/vector-icons/Ionicons': () => null, '@expo/vector-icons': { Ionicons: () => null },
+  '@/src/data/local/GridStateStore': { gridStateStore: { get: async () => null, set: async () => {} } }, '@/src/data/library/LibraryAccountScope': { libraryAccountScope: { userId: 'owner' } },
+  'expo-router': { router: {} }, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) },
   '@/src/domain/entities/libraryId': { newLibraryId: () => 'request-' + (++next) },
   '@/src/data/remote/supabase': { supabase: { rpc: (...args) => rpc(...args) } },

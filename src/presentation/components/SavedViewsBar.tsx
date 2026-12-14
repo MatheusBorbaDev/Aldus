@@ -82,7 +82,8 @@ export function SavedViewsBar<F>({ state, count, canSave }: { state: SavedViewsS
   const [editing, setEditing] = useState<{ id: string | null; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { views, active, notice } = state;
-  if (!views) return null;
+  // Nada salvo e nada a salvar: sem bloco vazio abrindo um vão na tela.
+  if (!views || (!views.length && !editing && !canSave && !notice)) return null;
 
   const submit = async () => {
     if (!editing) return;

@@ -46,6 +46,7 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
     bookmarkRepository: { listByBookId: async id => library[account].bookmarks[id] ?? [] },
   } };
   const ui = {
+    ActionMenu: () => null, radius: {}, space: {}, touchTarget: 44,
     Button: props => React.createElement('Pressable', { accessibilityLabel: props.accessibilityLabel ?? props.label, onPress: props.onPress }),
     AppText: ({ children }) => React.createElement('Text', null, children), Screen: ({ header, children }) => React.createElement('View', null, header, children),
     ScreenHeader: ({ title }) => React.createElement('Text', null, title), EmptyState: ({ title, description }) => React.createElement('Text', null, `${title} ${description ?? ''}`),
@@ -53,9 +54,11 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
   };
   const load = require('./community-test-loader.cjs')({
     react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-    'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: x => x, hairlineWidth: 1 }, Platform: { OS: 'android' } },
+    'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: x => x, hairlineWidth: 1 }, Platform: { OS: 'android' }, useWindowDimensions: () => ({ width: 390 }) },
     'expo-router': { router: { push: target => navigations.push(target) }, useFocusEffect: callback => { React.useEffect(() => { focusCallbacks.add(callback); callback(); return () => { focusCallbacks.delete(callback); }; }, [callback]); } },
-    '@/src/ui': ui,
+    '@/src/ui': ui, '@expo/vector-icons': { Ionicons: 'Icon' },
+    '@/src/presentation/layout/useFormFactor': { useFormFactor: () => 'mobile' },
+    '@/src/data/local/GridStateStore': { gridStateStore: { get: async () => null, set: async () => {} } },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { border: '#ddd', surface: '#fff' } }) },
     '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' },
     '@/src/presentation/services/dependencies': deps,
@@ -74,7 +77,11 @@ assert.deepEqual(filterAnnotations(items, '', 'highlight').map(i => i.key), ['h:
   const open = tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel?.startsWith('Abrir Dom Casmurro'));
   await act(async () => open.props.onPress()); assert.deepEqual(navigations.at(-1), { pathname: '/reader/[bookId]', params: { bookId: 'b1' } });
   await act(async () => tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === 'Exportar grifos e notas de todos os livros').props.onPress());
-  assert.equal(tree.root.findByType('HighlightExportModal').props.bookId, null, 'exports every book');
+  assert.equal(tree.root.findByType('HighlightExportModal').props.bookId, null, 'exports every book'); assert.equal(tree.root.findByType('HighlightExportModal').props.only, undefined);
+  // Grade (B2): no celular, marcar e exportar só o marcado.
+  const tap = label => act(async () => tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel === label).props.onPress());
+  await tap('Selecionar'); await act(async () => tree.root.findAllByType('Pressable').find(n => n.props.accessibilityLabel?.startsWith('Abrir Dom Casmurro')).props.onPress()); assert.equal(navigations.length, 1, 'marcar não abre o livro');
+  assert.match(text(), /1 anotação marcada/); await tap('Exportar marcadas'); assert.deepEqual([...tree.root.findByType('HighlightExportModal').props.only], ['h:h1']); await tap('Cancelar a seleção');
   // B17: voltar do livro (a tela recebe o foco de novo) mostra o grifo feito lá.
   library.A.highlights.b1.push(hl('h9', 'b1', 'Grifo feito agora', 9));
   await act(async () => { for (const callback of [...focusCallbacks]) callback(); }); await flush(); assert.match(text(), /Grifo feito agora/, 'B17: relê ao voltar');

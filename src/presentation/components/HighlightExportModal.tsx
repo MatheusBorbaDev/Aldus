@@ -27,7 +27,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
  * Exportar grifos e notas (30/11/2026): de um livro (`bookId`) ou de todos (`null`). O arquivo é feito neste aparelho e só sai dele se a
  * pessoa compartilhar ou salvar em outro lugar. Gratuito: não depende do plano.
  */
-export function HighlightExportModal({ bookId, onClose }: { bookId: string | null; onClose(): void }) {
+export function HighlightExportModal({ bookId, only, onClose }: { bookId: string | null; /** Só as anotações marcadas (chaves de Todas as anotações). */ only?: ReadonlySet<string>; onClose(): void }) {
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [scope] = useState(() => libraryAccountScope.capture());
@@ -40,10 +40,10 @@ export function HighlightExportModal({ bookId, onClose }: { bookId: string | nul
 
   useEffect(() => {
     live.current = true;
-    loadHighlightExport(bookId).then(found => { if (live.current) setBooks(found); })
+    (only ? loadHighlightExport(bookId, only) : loadHighlightExport(bookId)).then(found => { if (live.current) setBooks(found); })
       .catch(failure => { if (live.current) setError(failureMessage(failure, "Não foi possível ler os grifos. Tente de novo.")); });
     return () => { live.current = false; };
-  }, [bookId]);
+  }, [bookId, only]);
 
   const counts = exportCounts(books ?? []);
   const nothing = books !== null && !counts.highlights && !counts.bookmarkNotes;
@@ -98,7 +98,7 @@ export function HighlightExportModal({ bookId, onClose }: { bookId: string | nul
           <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
             <AppText variant="heading" accessibilityRole="header">Exportar grifos e notas</AppText>
             {books === null && !error ? <View style={styles.row}><ActivityIndicator color={palette.accent} /><AppText variant="bodySmall" tone="secondary">Reunindo seus grifos…</AppText></View> : null}
-            {nothing ? <AppText variant="body" tone="secondary">{bookId === null ? "Você ainda não tem grifos nem notas." : "Este livro ainda não tem grifos nem notas."}</AppText> : null}
+            {nothing ? <AppText variant="body" tone="secondary">{only ? "As anotações marcadas não têm grifo nem nota para exportar." : bookId === null ? "Você ainda não tem grifos nem notas." : "Este livro ainda não tem grifos nem notas."}</AppText> : null}
             {books !== null && !nothing ? <>
               <AppText variant="bodySmall" tone="secondary">
                 {[bookId === null ? plural(counts.books, "livro", "livros") : books[0].title, plural(counts.highlights, "grifo", "grifos"), counts.notes ? `${counts.notes} com nota` : null,

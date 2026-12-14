@@ -115,6 +115,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Vistas salvas (11/12, B1 do plano Bitlab): Biblioteca (busca, situação, coleção, formato, ordem, agrupamento) e Todas as anotações (busca e filtro); salvar, aplicar, renomear, excluir, "Abrir sempre nela"; até 12, por tela e por conta no aparelho (sem conta: "local"); coleção apagada avisa | regra `dom/views/savedViews.ts`; guarda `data/local/SavedViewsStore.ts` (`@aldus/saved-views.v1:<tela>:<conta>`); hook e barra `comp/SavedViewsBar.tsx`; teste `scripts/test-saved-views.cjs` |
 | Nova versão do site (14/12, C2 do plano Bitlab): faixa "Nova versão do Aldus disponível" com Recarregar e Depois; confere ao voltar à aba e a cada 30 min (mín. 5), nunca recarrega sozinha, nada no leitor; commit do site no Diagnóstico | `comp/AppUpdateBanner.tsx` (montada em `app/_layout.tsx`), `checkForUpdate` e `pageRevision` em `src/core/utils/appUpdate.ts`; teste `scripts/test-update-banner.cjs` |
 | Painel Hoje (14/12, B4 do plano Bitlab): tempo e sequência das sessões, flashcards que vencem, livros em andamento, com link direto; ilegível ≠ nunca medido ≠ zero; páginas por dia não existem (sessões não as guardam) | `src/domain/reader/todayPanel.ts`, `screens/TodayScreen.tsx`, rota `app/today.tsx`; entradas na Biblioteca ("Continue lendo" e ⋯) e na paleta; teste `scripts/test-today-panel.cjs` |
+| Grade de dados (14/12, B2 do plano Bitlab): tabela no PC, cartões no celular; colunas, densidade e ordem por tela e conta no aparelho; marcar e exportar só o marcado. Em Todas as anotações e na lista de contas do Admin (sem lote nem exportação: dado pessoal) | `src/domain/grid/dataGrid.ts`, `src/data/local/GridStateStore.ts`, `comp/DataGrid.tsx`; teste `scripts/test-data-grid.cjs` |
 | Acessibilidade da moldura (14/12, C1 do plano Bitlab): título que não quebra no meio da palavra (encolhe ou desce os botões), nomes das abas que cabem, chip com alvo de 44 px, foco, reduzir movimento e chave na Web | `src/ui/headerFit.ts`, `src/ui/Screen.tsx`, `src/ui/Chip.tsx`, `app/(tabs)/_layout.tsx`, `comp/AppWebStyles.web.tsx`; teste `scripts/test-frame-accessibility.cjs` |
 | Aba do site de antes de uma publicação (09/12, M35): aviso para recarregar, com botão | `src/core/utils/appUpdate.ts` (`explainLoadFailure`, `workerFailure`) | `comp/pdfjsRuntime.web.ts`, `data/formats/BookConversionService.ts`, worker em `comp/PdfPageViewer.web.tsx` e `comp/PdfReflowProcessor.web.tsx`, botão em `comp/BookImportModal.tsx` e no PDF Original (zonas de toque tiradas em `comp/reader/DocumentReaderAdapter.tsx`) | app-update, `test-pdf-viewer-browser.cjs` |
 | PDF Original | `comp/PdfPageViewer.{web,native}.tsx` | `comp/pdfjsRuntime.web.ts`, `comp/pdfjs.worker.ts`, `comp/pdfjsCompat.ts` (recursos que faltam em navegadores; antes do pdf.js, só no site), `comp/PdfModeChooser.tsx` | `test:reader:pdf:web`, `test-pdf-compat.cjs`, `test:pdf:compat:web` |
@@ -195,7 +196,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
   A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) no site desde 10/12 (`df520a1`).
-  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6, B5, B3 e B1 no código, sem push (o dono adiou a publicação em 14/12); falta o B2 (grade). Admin sem vistas salvas; Estatísticas e Admin sem exportação.
+  Onda 1 completa no site; todas NÃO TESTADAS no Android. Onda 2 começou com o OK do dono (10/12): B6, B5, B3, B1 e B2 no código, sem push (o dono adiou a publicação em 14/12). A fila de denúncias segue em cartões: quem modera precisa ler o texto inteiro. Admin sem vistas salvas; Estatísticas e Admin sem exportação.
   Onda 3 (pedido do dono, 14/12): C2 (nova versão do site), B4 (painel Hoje, sem páginas por dia: não são medidas) e C1 (moldura) no código, sem push.
   Leitor de tela com pessoa: NÃO TESTADO (C1). Faltam C4 (textos a aprovar) e C3 (decisão do dono).
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
@@ -336,6 +337,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Plano Bitlab, Onda 2, B2: grade de dados em Todas as anotações e nas contas do Admin, vista no site com 500 grifos
+  fictícios (1280, 390 e 320 px). Sem push.
 - **14/12** — Plano Bitlab, Onda 3, C1: moldura auditada no site com conta fictícia (17 telas e o leitor: nomes, alvos, foco, 200%).
   Corrigidos título e abas cortados, chips, chave, foco e reduzir movimento. Sem push.
 - **14/12** — Plano Bitlab, Onda 3, B4: painel Hoje, visto no site com conta fictícia local e leitura real (390, 320 e 1280 px).
@@ -346,6 +349,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **11/12** — Plano Bitlab, Onda 2, B1: vistas salvas na Biblioteca e em Todas as anotações, por conta e no aparelho; vista padrão
   só com as coleções lidas; coleção apagada avisa. Site: a Biblioteca pede conta, não conferida no navegador (sem conta de teste).
   Sem push; Android NÃO TESTADO.
-- **11/12** — Plano Bitlab, Onda 2, B3: tela Exportar com grifos e notas, lista da biblioteca e organização, cada uma com formato,
-  contagem antes de gerar e motivo quando não dá; CSV do Diário virou serviço comum. Conferida no site local (390 e 320 px). Sem push;
-  Android NÃO TESTADO.

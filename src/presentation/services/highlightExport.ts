@@ -7,9 +7,9 @@ import { appDependencies, libraryOrganization } from "@/src/presentation/service
 
 /**
  * Grifos e notas da conta atual: de um livro ou de todos (`null`). Lê só o que já está no aparelho, um livro por vez, e nunca os
- * capítulos. Título e autor são os que a pessoa vê na Biblioteca. Livros sem grifo nem nota não entram.
+ * capítulos. `only` (seleção em Todas as anotações): chaves "h:<id>" e "b:<id>"; só elas saem. Título e autor são os que a pessoa vê na Biblioteca. Livros sem grifo nem nota não entram.
  */
-export async function loadHighlightExport(bookId: string | null): Promise<ExportedBook[]> {
+export async function loadHighlightExport(bookId: string | null, only?: ReadonlySet<string>): Promise<ExportedBook[]> {
   const run = libraryAccountScope.capture();
   const [books, records] = await Promise.all([
     appDependencies.bookRepository.listActive(),
@@ -19,11 +19,13 @@ export async function loadHighlightExport(bookId: string | null): Promise<Export
   const result: ExportedBook[] = [];
   for (const original of books) {
     if (original.isDeleted || isRecordBook(original) || (bookId !== null && original.id !== bookId)) continue;
-    const [highlights, bookmarks] = await Promise.all([
+    const [allHighlights, allBookmarks] = await Promise.all([
       appDependencies.highlightRepository.listByBookId(original.id),
       appDependencies.bookmarkRepository.listByBookId(original.id),
     ]);
     run.check();
+    const highlights = only ? allHighlights.filter(item => only.has(`h:${item.id}`)) : allHighlights;
+    const bookmarks = only ? allBookmarks.filter(item => only.has(`b:${item.id}`)) : allBookmarks;
     if (!highlights.length && !bookmarks.length) continue;
     const record = records[original.id], book = applyBookOrganization(original, record);
     const exported = exportedBook({

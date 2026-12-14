@@ -3,8 +3,7 @@
  * visão 360. Resumo e lista vêm do servidor com o mesmo filtro; a tela não calcula nem estima nada.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { numberLabel, planLabel } from '@/src/presentation/i18n/ptBR';
 import { AdminSession } from '../domain/contracts';
@@ -12,6 +11,7 @@ import { ACCESS_RANGES, AccountFilters, AccountRow, AccountSort, AccountsPanel, 
 import { AdminError, adminRepository } from '../data/AdminRepository';
 import { AdminAccount360 } from './AdminAccount360';
 import { Button, dateLabel, Field, Muted, PendingChange, rowStyle } from './components';
+import { DataGrid, type GridColumn } from '@/src/presentation/components/DataGrid';
 import { BarFilter, MonthColumns, Panel, SituationBadge } from './panels';
 
 const SORTS: { id: AccountSort; label: string }[] = [
@@ -19,13 +19,31 @@ const SORTS: { id: AccountSort; label: string }[] = [
 ];
 const accountName = (row: AccountRow) => row.display_name || row.username || 'Conta sem nome';
 
+function AccountCell({ row }: { row: AccountRow }) {
+  const { palette } = useAppTheme();
+  return <View><Text numberOfLines={1} style={{ color: palette.text, fontWeight: '700' }}>{accountName(row)}{row.is_admin ? ' · Administração' : ''}</Text><Text numberOfLines={1} style={{ color: palette.secondaryText, fontSize: 13 }}>{[row.username ? `@${row.username}` : '', row.email ?? ''].filter(Boolean).join(' · ')}</Text></View>;
+}
+function SituationCell({ row }: { row: AccountRow }) {
+  const { palette } = useAppTheme();
+  return <View style={{ gap: 3 }}><SituationBadge value={row.situation} deleting={row.deleting} />{row.situation === 'paused' ? <Text style={{ color: palette.secondaryText, fontSize: 12 }}>{row.until ? `Volta em ${dateLabel(row.until)}` : 'Sem prazo'}</Text> : null}</View>;
+}
+/** Colunas da grade (Bitlab B2). A ordem é do servidor, pelos botões acima: ordenar só a página enganaria. */
+const columns: GridColumn<AccountRow>[] = [
+  { id: 'account', label: 'Conta', flex: 3, required: true, text: accountName, render: row => <AccountCell row={row} /> },
+  { id: 'situation', label: 'Situação', flex: 2, text: row => row.situation, render: row => <SituationCell row={row} /> },
+  { id: 'plan', label: 'Plano', flex: 1, text: row => row.effective_plan ? planLabel(row.effective_plan) : 'Indisponível' },
+  { id: 'books', label: 'Livros', flex: 1, text: row => numberLabel(row.books) },
+  { id: 'created', label: 'Cadastro', flex: 2, text: row => dateLabel(row.created_at) },
+  { id: 'access', label: 'Último login', flex: 2, text: row => row.last_sign_in_at ? dateLabel(row.last_sign_in_at) : 'Nunca entrou' },
+];
+
 export function AdminAccounts({ session, ask, reload, onDenied, selected, setSelected }: {
   session: AdminSession; ask: (change: PendingChange) => void; reload: number; onDenied: () => void; selected: string | null; setSelected: (id: string | null) => void;
 }) {
   const [filters, setFilters] = useState<AccountFilters>({}), [search, setSearch] = useState('');
   const [data, setData] = useState<AccountsPanel | null>(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState('');
-  const { width } = useWindowDimensions(), { palette } = useAppTheme(), wide = width >= 1200;
+  const { palette } = useAppTheme();
   useEffect(() => {
     if (selected) return;
     const controller = new AbortController(); setLoading(true); setError('');
@@ -44,7 +62,6 @@ export function AdminAccounts({ session, ask, reload, onDenied, selected, setSel
   const filtered = !!(filters.search || filters.status || filters.plan || filters.access || filters.books);
   const summary = data?.summary, total = data?.total ?? 0, page = data?.page ?? 0, pages = Math.max(1, Math.ceil(total / (data?.pageSize ?? 25)));
   const plans = summary ? [...new Set(['free', 'pro', ...Object.keys(summary.plan)])] : [];
-  const cell = (flex: number) => ({ flex: wide ? flex : undefined, minWidth: 0 });
   return <View style={{ gap: 16 }}>
     {notice ? <Text accessibilityLiveRegion="polite" style={{ color: palette.success, fontWeight: '700' }}>{notice}</Text> : null}
     <Panel title="Buscar contas" icon="search-outline" basis="100%">
@@ -75,22 +92,8 @@ export function AdminAccounts({ session, ask, reload, onDenied, selected, setSel
       </View>
       <Panel title="Usuários" icon="people-outline" basis="100%" subtitle="Toque numa conta para abrir a visão 360.">
         <View accessibilityLabel="Ordenar contas" style={rowStyle}>{SORTS.map(item => <Button key={item.id} title={item.label} selected={(filters.sort ?? 'recent') === item.id} onPress={() => apply({ sort: item.id })} />)}</View>
-        <View>
-          {wide && data.rows.length ? <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: palette.surfaceSecondary, borderRadius: 8 }}>
-            {([['Conta', 3], ['Situação', 2], ['Plano', 1], ['Livros', 1], ['Cadastro', 2], ['Último login', 2]] as const).map(([label, flex]) => <Text key={label} style={{ flex, color: palette.secondaryText, fontSize: 12, fontWeight: '700' }}>{label}</Text>)}<View style={{ width: 18 }} />
-          </View> : null}
-          {data.rows.map(row => <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`Gerenciar ${row.username || row.id}`} onPress={() => open(row.id)}
-            style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 12 : 6, paddingHorizontal: 12, paddingVertical: 14, borderBottomWidth: 1, borderColor: palette.border }}>
-            <View style={cell(3)}><Text numberOfLines={1} style={{ color: palette.text, fontWeight: '700' }}>{accountName(row)}{row.is_admin ? ' · Administração' : ''}</Text><Text numberOfLines={1} style={{ color: palette.secondaryText, fontSize: 13 }}>{[row.username ? `@${row.username}` : '', row.email ?? ''].filter(Boolean).join(' · ')}</Text></View>
-            <View style={[cell(2), { gap: 3 }]}><SituationBadge value={row.situation} deleting={row.deleting} />{row.situation === 'paused' ? <Text style={{ color: palette.secondaryText, fontSize: 12 }}>{row.until ? `Volta em ${dateLabel(row.until)}` : 'Sem prazo'}</Text> : null}</View>
-            <View style={cell(1)}><Text style={{ color: palette.text }}>{wide ? '' : 'Plano: '}{row.effective_plan ? planLabel(row.effective_plan) : 'Indisponível'}</Text></View>
-            <View style={cell(1)}><Text style={{ color: palette.text }}>{wide ? '' : 'Livros: '}{numberLabel(row.books)}</Text></View>
-            <View style={cell(2)}><Text style={{ color: palette.text, fontSize: 13 }}>{wide ? '' : 'Cadastro: '}{dateLabel(row.created_at)}</Text></View>
-            <View style={cell(2)}><Text style={{ color: palette.text, fontSize: 13 }}>{wide ? '' : 'Último login: '}{row.last_sign_in_at ? dateLabel(row.last_sign_in_at) : 'Nunca entrou'}</Text></View>
-            {wide ? <Ionicons name="chevron-forward" size={18} color={palette.secondaryText} /> : null}
-          </Pressable>)}
-          {!data.rows.length ? <Muted>Nenhuma conta encontrada. Ajuste ou limpe os filtros.</Muted> : null}
-        </View>
+        {data.rows.length ? <DataGrid screen="admin-accounts" columns={columns} rows={data.rows} noun={['conta', 'contas']} pageSize={data.rows.length} countText={`${numberLabel(data.rows.length)} nesta página`}
+          keyOf={row => row.id} labelOf={row => `Gerenciar ${row.username || row.id}`} onOpen={row => open(row.id)} /> : <Muted>Nenhuma conta encontrada. Ajuste ou limpe os filtros.</Muted>}
         <View style={[rowStyle, { justifyContent: 'space-between' }]}>
           <Muted>Página {numberLabel(page + 1)} de {numberLabel(pages)}</Muted>
           <View style={rowStyle}>
