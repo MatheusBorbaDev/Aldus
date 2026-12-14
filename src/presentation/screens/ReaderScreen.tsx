@@ -17,7 +17,8 @@ import { ReaderFeedbackBanner } from "@/src/presentation/components/reader/Reade
 import { HighlightSelectionPopup } from "@/src/presentation/components/reader/HighlightSelectionPopup";
 import { QuoteCardModal } from "@/src/presentation/components/reader/QuoteCardModal";
 import { readableQuote } from "@/src/domain/reader/quoteCard";
-import { LookupActions } from "@/src/presentation/components/reader/LookupActions";
+import { ReaderLookup } from "@/src/presentation/components/reader/ReaderLookup";
+import { sentenceFromContext } from "@/src/domain/study/vocabulary";
 import { DEFAULT_TRANSLATE_TO } from "@/src/domain/reader/textLookup";
 import { PdfWordFound, pdfWordMessage, PdfWordRequest } from "@/src/domain/reader/pdfWord";
 import { anchorChapterTitle, createStudyHighlight, highlightsForReaderMode } from "@/src/domain/usecases/StudyHighlights";
@@ -164,7 +165,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   // documento continua armada (as alças recapturam) e os toques de página ficam suspensos.
   // Toque longo nas zonas de toque ainda com o dedo na tela: as zonas seguem montadas para o arraste chegar ao documento.
   const [textGesture, setTextGesture] = useState(false);
-  const [selectionPopup, setSelectionPopup] = useState<{ anchor: TextReadingAnchor | null; text?: string | null; error: string | null; busy: boolean; pdfWord?: PdfWordFound | null; original?: boolean } | null>(null);
+  const [selectionPopup, setSelectionPopup] = useState<{ anchor: TextReadingAnchor | null; text?: string | null; sentence?: ReaderStudyResult["sentence"]; error: string | null; busy: boolean; pdfWord?: PdfWordFound | null; original?: boolean } | null>(null);
   // PDF Original: palavra sob o toque longo (só definir e traduzir). Uma resposta de pedido antigo ou de pop-up fechado é ignorada.
   const [pdfWordRequest, setPdfWordRequest] = useState<PdfWordRequest | null>(null);
   const pdfWordId = useRef<number | null>(null);
@@ -198,7 +199,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
       let anchor: TextReadingAnchor | null = null;
       try { const parsed = result.anchor ? parseReadingAnchor(result.anchor) : null; anchor = parsed && parsed.kind === "epub-text" ? parsed : null; } catch { anchor = null; }
       setStudySelecting(false);
-      setSelectionPopup(current => result.status === "captured" && anchor ? { anchor, text: typeof result.text === "string" ? result.text : null, error: null, busy: false }
+      setSelectionPopup(current => result.status === "captured" && anchor ? { anchor, text: typeof result.text === "string" ? result.text : null, sentence: result.sentence ?? null, error: null, busy: false }
         : { anchor: current?.anchor ?? null, error: result.message ?? "Não foi possível selecionar este trecho.", busy: false });
       return;
     }
@@ -1240,6 +1241,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const lookupAnchor = selectionPopup?.anchor, lookupWord = selectionPopup?.pdfWord;
   const lookupText = lookupAnchor ? { text: readableQuote(lookupAnchor.quote, selectionPopup?.text), context: `${lookupAnchor.prefix}${lookupAnchor.quote}${lookupAnchor.suffix}` }
     : lookupWord?.word ? { text: lookupWord.word, context: lookupWord.context } : null;
+  // Vocabulário: a frase vem do leitor; no PDF Original, do texto em volta da palavra.
+  const lookupSentence = selectionPopup?.sentence ?? null;
   // Capítulo do trecho pela âncora (B10); o título da tela só quando o capítulo não está na lista.
   const shownChapter = chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null;
   const chapterOf = (anchor: TextReadingAnchor) => anchorChapterTitle(anchor, isReflowPdf ? pdfReflowChapters : chapters, shownChapter);
@@ -1452,7 +1455,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
         <MotionCuesOverlay color={activePalette.text} />
         {studySelecting ? <View style={{ position: "absolute", bottom: Math.max(insets.bottom, 12) + 64, left: 16, right: 16, zIndex: 30, backgroundColor: activePalette.panel, padding: 12, borderRadius: 8 }}><Text style={{ color: activePalette.text }}>{Platform.OS === "web" ? "Arraste sobre o texto. Solte para escolher a cor." : "Toque e segure uma palavra. Ajuste a seleção e solte para escolher a cor."}</Text>{studyFeedback ? <Text accessibilityRole="alert" style={{ color: activePalette.text }}>{studyFeedback}</Text> : null}<Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={() => { studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudySelecting(false); setStudyVisible(true); setStudyRequest({ id: ++studySequence.current, type: "studySelection", enabled: false }); }}><Text style={{ color: activePalette.accent, paddingVertical: 10 }}>Cancelar seleção</Text></Pressable></View> : null}
         {selectionPopup ? <HighlightSelectionPopup quote={selectionPopup.anchor?.quote ?? selectionPopup.pdfWord?.word ?? null} markable={!selectionPopup.original}
-          lookup={lookupText ? <LookupActions text={lookupText.text} context={lookupText.context} target={settings.translateTo ?? DEFAULT_TRANSLATE_TO} busy={selectionPopup.busy} palette={activePalette} /> : null} error={selectionPopup.error} busy={selectionPopup.busy} palette={activePalette}
+          lookup={lookupText ? <ReaderLookup passage={currentBook ? { bookId: currentBook.id, bookTitle, sentence: lookupAnchor ? lookupSentence?.text ?? null : sentenceFromContext(lookupText.context, lookupText.text), at: lookupSentence?.at, chapterTitle: lookupAnchor ? chapterOf(lookupAnchor) : shownChapter, anchor: lookupAnchor ?? null } : null} text={lookupText.text} context={lookupText.context} target={settings.translateTo ?? DEFAULT_TRANSLATE_TO} busy={selectionPopup.busy} palette={activePalette} /> : null} error={selectionPopup.error} busy={selectionPopup.busy} palette={activePalette}
           desktop={desktopReader ? { left: dockLeft, right: dockRight, top: popupOnTop && !selectionPopup.original } : null} narrow={width < 440}
           bottom={Math.max(insets.bottom, 12) + 12} onColor={color => void saveSelection(color)} onAdjust={adjustSelection} onNote={noteSelection}
           onShare={() => { if (selectionPopup.anchor) setQuoteCard(readableQuote(selectionPopup.anchor.quote, selectionPopup.text)); }}

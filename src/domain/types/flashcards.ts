@@ -1,4 +1,4 @@
-import type { ReadingAnchor } from "./readingAnchor";
+import type { ReadingAnchor, TextReadingAnchor } from "./readingAnchor";
 
 export type FlashcardDifficulty = "EASY" | "MEDIUM" | "HARD";
 export type FlashcardStatus = "draft" | "approved" | "archived";
@@ -194,6 +194,26 @@ export interface FlashcardSnapshot {
   dailyLimit?: number;
   /** "O capítulo em uma frase" do Caderno do livro (Estudo 2.0, fase 3), escrita pelo leitor. */
   chapterSentences?: ChapterSentence[];
+  /** Vocabulário (Estudo 2.0, fase 5): palavras consultadas em "Definir", da mais recente para a mais antiga. */
+  vocabulary?: VocabularyEntry[];
+  /** A pessoa desligou o Vocabulário; ausente = ligado. */
+  vocabularyPaused?: true;
+}
+
+export interface VocabularyEntry {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  word: string;
+  /** Frase do livro com a palavra e onde ela começa; `null` quando o leitor não conseguiu a frase. */
+  sentence: string | null;
+  wordStart: number | null;
+  chapterTitle: string | null;
+  anchor: TextReadingAnchor | null;
+  lookups: number;
+  lookedUpAt: number;
+  /** Flashcard criado desta palavra. */
+  cardId?: string;
 }
 
 export interface ChapterSentence {

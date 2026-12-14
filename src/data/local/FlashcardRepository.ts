@@ -16,6 +16,7 @@ import { computeFlashcardSrs } from "@/src/domain/study/flashcardSrs";
 import { FLASHCARD_SCORING_VERSION } from "@/src/domain/study/flashcardScoring";
 import { answerFlashcard, normalizeResponse, sessionCopy } from "@/src/domain/study/flashcardAnswers";
 import { withChapterSentence } from "@/src/domain/study/bookNotebook";
+import { LookedUpWord, withLookedUpWord } from "@/src/domain/study/vocabulary";
 import { MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, isCurrentSession, localDayKey, startOfNextLocalDay, todayPlan, todaySessionCards, validDailyLimit } from "@/src/domain/study/todayQueue";
 
 export const FLASHCARD_STORAGE_KEY = "@kindle/flashcards.v1";
@@ -262,6 +263,37 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       const next = withChapterSentence(snapshot.chapterSentences, bookId, chapterKey, text, now);
       if (next.length) snapshot.chapterSentences = next;
       else delete snapshot.chapterSentences;
+    });
+  }
+  async rememberWord(input: LookedUpWord): Promise<boolean> {
+    let kept = false;
+    await this.mutate((snapshot) => {
+      if (snapshot.vocabularyPaused) return;
+      snapshot.vocabulary = withLookedUpWord(snapshot.vocabulary, input, id("word"), Date.now());
+      kept = true;
+    });
+    return kept;
+  }
+  async setVocabularyPaused(paused: boolean) {
+    await this.mutate((snapshot) => {
+      if (paused) snapshot.vocabularyPaused = true;
+      else delete snapshot.vocabularyPaused;
+    });
+  }
+  async forgetWords(ids: string[]) {
+    const gone = new Set(ids);
+    await this.mutate((snapshot) => {
+      snapshot.vocabulary = (snapshot.vocabulary ?? []).filter((entry) => !gone.has(entry.id));
+    });
+  }
+  async createWordCard(entryId: string, deck: FlashcardDeck, card: Flashcard) {
+    await this.mutate((snapshot) => {
+      const entry = snapshot.vocabulary?.find((value) => value.id === entryId);
+      if (!entry) throw new Error("Esta palavra não está mais no vocabulário.");
+      if (entry.cardId && snapshot.cards.some((value) => value.id === entry.cardId)) return;
+      if (!snapshot.decks.some((value) => value.id === deck.id)) snapshot.decks = [deck, ...snapshot.decks];
+      appendCards(snapshot, [card]);
+      entry.cardId = card.id;
     });
   }
   async setDailyLimit(limit: number) {

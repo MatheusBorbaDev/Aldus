@@ -15,6 +15,8 @@ import { readHighlightLocation } from "@/src/domain/usecases/StudyHighlights";
 import { isPinned } from "@/src/domain/study/pinnedHighlights";
 import { BookNotebook, buildNotebook, CHAPTER_SENTENCE_LIMIT, NotebookChapterInfo, NotebookHighlight, NotebookSection } from "@/src/domain/study/bookNotebook";
 import { FlashcardSnapshot, flashcardKindMeta, flashcardKind } from "@/src/domain/types/flashcards";
+import { vocabularyList } from "@/src/domain/study/vocabulary";
+import { countLabel } from "@/src/presentation/i18n/ptBR";
 import { clozeFrontText } from "@/src/domain/study/flashcardCloze";
 import { AppText, Button, EmptyState, radius, Screen, ScreenHeader, space } from "@/src/ui";
 import { failureMessage } from "@/src/domain/errors/failure";
@@ -168,6 +170,7 @@ export function BookNotebookScreen() {
     );
   };
 
+  const words = cards && data ? vocabularyList(data.snapshot, String(bookId)).length : 0;
   const empty = notebook && !notebook.sections.length;
   return (
     <Screen header={<ScreenHeader title="Caderno" subtitle={data?.title} back backLabel="Voltar" fallbackHref="/study" />}>
@@ -185,6 +188,7 @@ export function BookNotebookScreen() {
                 onPress={() => router.push({ pathname: "/study/today", params: { bookId: String(bookId) } } as never)} />
             ) : null}
             <Button label="Abrir o livro" icon="book-outline" variant={cards && notebook.dueToday ? "secondary" : "primary"} onPress={() => router.push({ pathname: "/reader/[bookId]", params: { bookId: String(bookId) } })} />
+            {words ? <Button label={`Vocabulário (${words})`} icon="text-outline" variant="ghost" accessibilityLabel={`Vocabulário deste livro: ${countLabel(words, "palavra", "palavras")}`} onPress={() => router.push({ pathname: "/study/vocabulary", params: { bookId: String(bookId) } } as never)} /> : null}
             {notebook.highlightCount ? <Button label="Exportar" icon="share-outline" variant="ghost" accessibilityLabel="Exportar grifos e notas deste livro" onPress={() => setExporting(true)} /> : null}
           </View>
           {message ? <AppText variant="bodySmall" tone="secondary" accessibilityLiveRegion="polite">{message}</AppText> : null}

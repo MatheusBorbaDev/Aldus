@@ -318,11 +318,22 @@ export function readerAnchorDocumentScript(): string {
   window.studyDragTo=function(x,y,final){
     try{studyDragTo(x,y,final);}catch(error){if(final && studyPress)studyReply(studyPress.request,{status:'error',message:error.message});}
   };
+  // Vocabulário (14/12/2026): a frase em volta de uma palavra ou expressão curta, sem atravessar parágrafo.
+  function studySentence(model,start,end){
+    var text=model.text,breaks=studyBreaks(model),i=start,j=end;
+    if(end-start>120)return null;
+    while(i>0 && start-i<400 && !breaks[i] && '.!?…'.indexOf(text[i-1])<0)i--;
+    while(j<text.length && j-end<400 && !breaks[j] && '.!?…'.indexOf(text[j-1])<0)j++;
+    while(j<text.length && !breaks[j] && '.!?…»”)'.indexOf(text[j])>=0)j++;
+    if(start-i>=400 || j-end>=400)return null;
+    var bounds=studyTrim(text,i,j);
+    return {text:studyReadable(model,bounds[0],bounds[1]),at:start-bounds[0]};
+  }
   function studyReplySelection(request,picked){
     var result=studyAnchorFor(picked.section,picked.model,picked.start,picked.end);
     window.__studySelectionRequest=request;window.__studyLastCapture=result.anchor.chapterId+':'+result.anchor.start+':'+result.anchor.end;
     studySelectionStyle(true);studyShowSelection(result.range);
-    studyReply(request,{status:'captured',anchor:result.anchor,text:result.text});
+    studyReply(request,{status:'captured',anchor:result.anchor,text:result.text,sentence:studySentence(picked.model,result.anchor.start,result.anchor.end)});
   }
   `;
 }

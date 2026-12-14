@@ -21,19 +21,24 @@ type Translation = { source: LookupLanguage; target: LookupLanguage } & (
   | { step: "done"; text: string }
   | { step: "failed"; message: string });
 
-export function LookupActions({ text, context, target, busy, palette }: {
+export function LookupActions({ text, context, target, busy, palette, onDefine }: {
   text: string;
   /** Texto em volta da seleção, usado só aqui para adivinhar o idioma. Nunca sai do app. */
   context: string;
   target: LookupLanguage;
   busy: boolean;
   palette: ReaderPalette;
+  /** Vocabulário: guarda a palavra definida e diz se guardou. Ausente = sem Vocabulário. */
+  onDefine?: (word: string) => Promise<boolean>;
 }) {
   const [message, setMessage] = useState<string | null>(null);
+  const [kept, setKept] = useState(false);
   const [translation, setTranslation] = useState<Translation | null>(null);
   // Resposta antiga (outro texto, outro idioma ou pop-up fechado) é ignorada.
   const run = useRef(0);
-  useEffect(() => { setMessage(null); setTranslation(null); return () => { run.current += 1; }; }, [text]);
+  const textNow = useRef<string | null>(text); textNow.current = text;
+  useEffect(() => { setMessage(null); setKept(false); setTranslation(null); return () => { run.current += 1; }; }, [text]);
+  useEffect(() => () => { textNow.current = null; }, []);
 
   const open = async (url: string) => {
     const current = ++run.current;
@@ -46,7 +51,11 @@ export function LookupActions({ text, context, target, busy, palette }: {
   };
   const define = () => {
     const word = definitionText(text);
-    if (word.ok) void open(definitionUrl(word.text)); else { run.current += 1; setTranslation(null); setMessage(word.message); }
+    if (!word.ok) { run.current += 1; setTranslation(null); setMessage(word.message); return; }
+    // Abrir vem antes: no site, o navegador só libera a aba dentro do clique.
+    void open(definitionUrl(word.text));
+    const shown = text;
+    void onDefine?.(word.text).then(saved => { if (saved && textNow.current === shown) setKept(true); }, () => undefined);
   };
   const translateTo = async (source: LookupLanguage, to: LookupLanguage, download = false) => {
     const value = translationText(text);
@@ -117,6 +126,7 @@ export function LookupActions({ text, context, target, busy, palette }: {
         {action(deviceTranslator ? "Traduzir neste aparelho" : "Traduzir no Google Tradutor (abre outra aba)", "language-outline", "Traduzir", translate)}
       </View>
       {message ? note(message, true) : null}
+      {kept ? note("Guardada no Vocabulário, em Estudo.") : null}
       {translation ? <ScrollView style={styles.result} contentContainerStyle={styles.resultContent} keyboardShouldPersistTaps="handled">
         {translation.step === "working" ? note("Traduzindo…") : null}
         {translation.step === "downloading" ? note("Baixando o idioma… Você pode fechar e continuar lendo.") : null}

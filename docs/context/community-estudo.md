@@ -191,7 +191,10 @@ contraste AA nas seis paletas e no escuro.
 - **Fase 4 (P) Importar e exportar CSV.** FEITA em 14/12: a planilha do Aldus guarda os quatro tipos e volta igual (lacuna com a marca `{{c1::…}}` do
   Anki); o texto por tabulação leva só frente e verso ao Anki e ao Quizlet. A entrada aceita os dois e tabelas de duas colunas, com revisão,
   repetidos e linhas ruins contados, até 2.000 por arquivo. Não vão nem vêm desenhos, imagens, sons e datas de revisão; `.apkg` não é aceito.
-- **Fase 5 (P) Vocabulário** (local por conta).
+- **Fase 5 (P) Vocabulário.** FEITA em 14/12: Definir guarda a palavra com a frase inteira do livro (o documento do leitor a manda na captura; no PDF
+  Original sai do texto em volta, e só quando a palavra aparece uma vez nele), depois de abrir o dicionário e sem atrapalhar se a gravação falhar.
+  Repetida no mesmo livro conta em vez de duplicar; até 2.000, saindo a mais antiga. Desligável na própria tela. O flashcard é a lacuna da palavra na
+  frase, no deck do livro; a definição não passa pelo app e não é inventada. Traduzir não guarda. Fica no estudo da conta, só neste aparelho.
 - **Fase 6 (G) Sincronizar decks, cartões, revisões e vocabulário:** tabelas com RLS por dono, outbox existente, revisões só
   acrescentadas (sem conflito), cartões por revisão (CAS), epoch na troca de conta; Política; migration com autorização.
 - **Fase 7 (M) FSRS:** função pura no domínio, migração do histórico do SM-2, chave para comparar antes de virar padrão.

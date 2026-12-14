@@ -113,11 +113,13 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
    window.readerStudy({type:'studyAdjust',id:14,anchor:grown.anchor,op:'shrinkEnd'});const shrunk=study(14).at(-1);
    window.readerStudy({type:'studyAdjust',id:15,anchor:word.anchor,op:'shrinkStart'});const single=study(15).at(-1);
    window.readerStudy({type:'studyAdjust',id:16,anchor:word.anchor,op:'sentence'});const sentence=study(16).at(-1);
+   const paragraphs=Array.from(document.querySelectorAll('.epub-chapter p,.epub-chapter h1,.epub-chapter h2,.epub-chapter h3,.epub-chapter li')).map(p=>p.textContent.replace(/\\s+/g,' '));const around=word.sentence,inParagraph=!!around&&paragraphs.some(p=>p.includes(around.text))&&around.text.slice(around.at,around.at+w.word.length)===w.word;
    window.readerStudy({type:'studySelectAt',id:17,x:2,y:2});const outside=study(17).at(-1);
    await sleep(800);
-   return {dragged,settled:settled.map(m=>({status:m.status,quote:m.anchor&&m.anchor.quote})),cleared,word:w.word,selected:word,shown,grown:grown.anchor.quote,shrunk:shrunk.anchor.quote,single:single.anchor.quote,sentence:sentence.anchor.quote,outside,pageMessages:messages.slice(start).filter(m=>m.type==='page').length,extra:study(12).length+study(13).length};})()`);
+   return {dragged,settled:settled.map(m=>({status:m.status,quote:m.anchor&&m.anchor.quote})),cleared,around,inParagraph,word:w.word,selected:word,shown,grown:grown.anchor.quote,shrunk:shrunk.anchor.quote,single:single.anchor.quote,sentence:sentence.anchor.quote,outside,pageMessages:messages.slice(start).filter(m=>m.type==='page').length,extra:study(12).length+study(13).length};})()`);
   if(selection.skipped)console.log('SKIP highlight selection: this fixture has no visible word on the current page');
   else {
+  assert.equal(selection.inParagraph,true,'Vocabulário: the reply carries the sentence around the word, inside its own paragraph: '+JSON.stringify(selection.around));
   assert.equal(selection.settled.length,1,'one capture once the selection settles, without pointerup: '+JSON.stringify(selection.settled));
   assert.equal(selection.settled[0].status,'captured');assert.equal(selection.settled[0].quote,selection.dragged,'captured quote is the trimmed selection');
   assert.equal(selection.cleared,true,'disabling selection mode clears the selection');

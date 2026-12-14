@@ -39,6 +39,7 @@ export const PALETTE_DESTINATIONS: readonly PaletteDestination[] = [
   { id: "study", title: "Estudo", description: "Decks de flashcards e revisão", group: "Estudar", href: "/study", keywords: ["flashcards", "cartoes", "decks", "revisar"] },
   { id: "study-today", title: "Revisões de hoje", description: "A fila do dia entre todos os decks", group: "Estudar", href: "/study/today", keywords: ["hoje", "revisao", "fila", "flashcards", "srs"] },
   { id: "deck-import", title: "Importar flashcards", description: "De uma planilha, do Anki ou do Quizlet", group: "Estudar", href: "/decks/import", keywords: ["csv", "anki", "quizlet", "deck", "importar", "planilha"] },
+  { id: "vocabulary", title: "Vocabulário", description: "Palavras que você consultou em Definir", group: "Estudar", href: "/study/vocabulary", keywords: ["palavras", "dicionario", "definir", "significado"] },
   { id: "annotations", title: "Todas as anotações", description: "Grifos e notas de todos os livros; exportar", group: "Estudar", href: "/annotations", keywords: ["grifos", "notas", "destaques", "marcacoes", "exportar", "readwise"] },
   { id: "vestibular", title: "Leituras de vestibular", description: "As obras que cada vestibular pede", group: "Estudar", href: "/vestibular", keywords: ["enem", "fuvest", "obras", "lista"] },
   { id: "battle", title: "Batalha", description: "Partida de flashcards", group: "Estudar", href: "/battle", keywords: ["jogo", "duelo", "competir"] },

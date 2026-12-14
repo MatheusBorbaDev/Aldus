@@ -17,8 +17,9 @@ const html = options => createEpubReaderDocument(chapters, options).replace(/\r\
 // 09/12/2026: M11 (só `resetPagedScroll` e `fragmentTarget`: busca e links #id sem rolagem interna no modo Páginas; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
 // 09/12/2026: M37 (só a classe `reader-searching`: o texto aceita seleção durante a busca; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
 // 14/12/2026: tabelas da Leitura Livre (só acréscimos: o CSS de `pdf-reflow-table` e `fitReflowTables`, que não faz nada sem tabela; `test:reader:reflow:table:web`). Teste no aparelho: NÃO TESTADO.
-assert.equal(hash(html(base)), 'e66e79d9983e74393c66ca3c246f44eb406f04ec5c1a3d4fe96d490f17a22353', 'the Android document is the same, byte by byte');
-assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), 'b8df0b7e5b5ab93b816810bb73fb89f421f4a50451afe6ea60ef0d38306afff9', 'with every option too');
+// 14/12/2026: Vocabulário (só acréscimos: `studySentence` e o campo `sentence` na resposta da seleção; `test:reader:browser`). Teste no aparelho: NÃO TESTADO.
+assert.equal(hash(html(base)), '6b449fedce168c971cb20136d5e135b6366f737254e7aae5e07a5298cc7d4c0d', 'the Android document is the same, byte by byte');
+assert.equal(hash(html({ ...base, initialRestorePending: true, lineHeight: 1.8, paragraphSpacing: 1.2, maxWidth: 600, alignment: 'justify', allowTextSelection: true })), 'aa2995fafc3645a9d24e3f9c363e337cd01dfea7613472e03f262093e629c2ef', 'with every option too');
 assert.ok(!/desktop(?:Input|On|Wheel|Scroll)|reader-desktop|createWheelTurner/.test(html(base)), 'nothing of the PC reaches Android');
 assert.ok(!/desktopInput|\bspread\b/.test(require('node:fs').readFileSync('src/presentation/components/EpubPageViewer.native.tsx', 'utf8')), 'the Android viewer never asks for it');
 const web = html({ ...base, desktopInput: true }); assert.match(web, /updateDesktop/); assert.match(web, /html\.reader-desktop/);

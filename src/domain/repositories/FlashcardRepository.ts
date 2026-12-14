@@ -8,6 +8,7 @@ import {
   FlashcardSnapshot,
   FlashcardStudySession,
 } from "@/src/domain/types/flashcards";
+import type { LookedUpWord } from "@/src/domain/study/vocabulary";
 
 export interface FlashcardRepository {
   load(): Promise<FlashcardSnapshot>;
@@ -33,6 +34,12 @@ export interface FlashcardRepository {
   setDailyLimit(limit: number): Promise<void>;
   /** Caderno do livro: "o capítulo em uma frase"; texto vazio apaga. */
   setChapterSentence(bookId: string, chapterKey: string, text: string): Promise<void>;
+  /** Vocabulário: guarda a palavra consultada; `false` quando a pessoa o desligou. */
+  rememberWord(input: LookedUpWord): Promise<boolean>;
+  setVocabularyPaused(paused: boolean): Promise<void>;
+  forgetWords(ids: string[]): Promise<void>;
+  /** Flashcard de uma palavra, com o deck do livro se ele ainda não existe, numa gravação só. */
+  createWordCard(entryId: string, deck: FlashcardDeck, card: Flashcard): Promise<void>;
   answerStudy(
     sessionId: string,
     cardId: string,
