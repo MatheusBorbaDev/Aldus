@@ -29,17 +29,19 @@ export function Chip({ label, selected = false, onPress, icon, disabled = false,
       disabled={disabled}
       onPress={onPress}
       android_ripple={{ color: palette.separator }}
-      style={[
+      style={[styles.target, { opacity: disabled ? 0.5 : 1 }]}
+    >
+      {/* O desenho tem 36 px; a área que responde ao toque, 44 (C1, 14/12/2026). */}
+      <View style={[
         styles.chip,
         {
           backgroundColor: selected ? palette.accentSoft : palette.surface,
           borderColor: selected ? palette.accent : palette.border,
-          opacity: disabled ? 0.5 : 1,
         },
-      ]}
-    >
+      ]}>
       {selected ? <Ionicons name="checkmark" size={15} color={ink} /> : icon ? <Ionicons name={icon} size={15} color={ink} /> : null}
       <AppText variant="label" style={{ color: ink }} numberOfLines={1}>{label}</AppText>
+      </View>
     </Pressable>
   );
 }
@@ -76,6 +78,7 @@ export function ChipRow({ children, label }: PropsWithChildren<{ label?: string 
 }
 
 const styles = StyleSheet.create({
+  target: { minHeight: touchTarget, justifyContent: "center", borderRadius: radius.pill },
   chip: {
     minHeight: touchTarget - 8,
     paddingHorizontal: space.md + 2,
@@ -85,7 +88,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.xs + 2,
   },
-  row: { gap: space.sm, paddingVertical: space.xs, alignItems: "center" },
+  row: { gap: space.sm, alignItems: "center" },
   rowWrap: { position: "relative" },
   fade: { position: "absolute", top: 0, bottom: 0, right: 0, width: 36, flexDirection: "row" },
   fadeStep: { flex: 1 },

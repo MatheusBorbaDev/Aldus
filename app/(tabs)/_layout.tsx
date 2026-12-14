@@ -7,6 +7,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
 import { PublicNotices } from "@/src/presentation/components/PublicNotices";
 import { layout, typography } from "@/src/ui";
+import { tabLabelSize } from "@/src/ui/headerFit";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 import { DesktopSidebar, DesktopSidebarProps } from "@/src/presentation/components/desktop/DesktopSidebar";
 
@@ -24,7 +25,7 @@ const icon = (outline: IconName, filled: IconName) =>
 export default function TabsLayout() {
   const { palette } = useAppTheme();
   const flashcards = useFeatureAccess("flashcards");
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const desktop = useFormFactor() === "desktop";
   const sidebar = Platform.OS === "web" && width >= layout.sidebarBreakpoint;
@@ -33,6 +34,11 @@ export default function TabsLayout() {
   // Configurações do painel (02/12/2026): avisos no topo e Comunidade desligada para todos. Com aviso, as telas não somam de novo a margem do topo.
   const { settings, notices } = usePublicSettings();
   const screenInsets = notices.length ? { ...insets, top: 0 } : insets;
+
+  // Texto ampliado (C1, 14/12/2026): o nome cresce até caber na fração da aba; antes, a 200%, a barra cortava todos, e a 360 px "Comunidade" já saía cortado.
+  // O navegador de abas reserva 5 px de cada lado; a largura mínima devolve esse espaço ao nome.
+  const tabCount = settings.communityEnabled ? 5 : 4;
+  const labelSize = sidebar ? wideSidebar ? 14 : 12 : tabLabelSize({ width, fontScale: fontScale ?? 1, tabs: tabCount, longest: "Comunidade".length });
 
   return (
     <View style={{ flex: 1 }}>
@@ -57,7 +63,8 @@ export default function TabsLayout() {
             ? { width: sidebarWidth, minWidth: sidebarWidth, maxWidth: sidebarWidth, borderTopWidth: 0, borderRightWidth: 1, borderRightColor: palette.border, paddingTop: 28 }
             : { height: 64 + insets.bottom, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 6) }),
         },
-        tabBarLabelStyle: { ...typography.caption, fontWeight: "600", fontSize: wideSidebar ? 14 : 12 },
+        tabBarLabelStyle: { ...typography.caption, fontWeight: "600", fontSize: labelSize, ...(sidebar ? null : { marginHorizontal: -4, minWidth: Math.floor(width / tabCount) - 2, textAlign: "center" as const }) },
+        tabBarAllowFontScaling: sidebar,
       }}
     >
       <Tabs.Screen name="library" options={{ title: "Biblioteca", tabBarIcon: icon("library-outline", "library") }} />

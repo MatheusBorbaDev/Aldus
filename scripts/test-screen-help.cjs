@@ -169,7 +169,7 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     'expo-router': { router: { canGoBack: () => false, back() {}, replace() {} } },
     './Button': { IconButton: 'IconButton' },
     './Text': { AppText: 'AppText' },
-    './tokens': { layout: { content: 1120, narrow: 640, gutter: () => 16 }, space: { xs: 4, sm: 8, md: 12, lg: 16, xxs: 2, xxl: 24 } },
+    './tokens': { layout: { content: 1120, narrow: 640, gutter: () => 16 }, space: { xs: 4, sm: 8, md: 12, lg: 16, xxs: 2, xxl: 24 }, touchTarget: 44, typography: { display: { fontSize: 32 }, title: { fontSize: 26 } } },
     '@/src/presentation/contexts/ScreenHelpContext': contextModule,
   });
   const { ScreenHeader } = screenLoad('src/ui/Screen.tsx');

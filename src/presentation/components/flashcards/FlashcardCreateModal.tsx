@@ -362,6 +362,7 @@ export function FlashcardCreateModal({
         <View style={[styles.header, { borderBottomColor: palette.separator }]}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Fechar"
             onPress={handleClose}
             style={styles.headerButton}
           >
@@ -372,6 +373,7 @@ export function FlashcardCreateModal({
           </Text>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={busy ? "Salvando o flashcard" : "Salvar"}
             disabled={busy}
             onPress={() => void handleSave()}
             style={[styles.saveButton, { backgroundColor: palette.accent }]}

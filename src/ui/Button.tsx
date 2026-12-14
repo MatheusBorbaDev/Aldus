@@ -114,6 +114,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "flex-start",
+    // Texto ampliado: o botão quebra o rótulo em vez de sair da tela (C1, 14/12/2026).
+    maxWidth: "100%",
     gap: space.sm,
   },
   ghost: { paddingHorizontal: space.sm },

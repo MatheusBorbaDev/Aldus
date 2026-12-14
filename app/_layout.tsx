@@ -33,6 +33,7 @@ import { opensWithoutQuote } from "@/src/presentation/services/publicWebRoutes";
 import { ReleaseNotesModal } from "@/src/presentation/components/ReleaseNotesModal";
 import { nativeAuthCallbacks } from '@/src/data/remote/nativeAuthCallback';
 import { startWebPeriodicSync } from "@/src/presentation/services/webPeriodicSync";
+import { AppWebStyles } from "@/src/presentation/components/AppWebStyles";
 import { AppUpdateBanner } from "@/src/presentation/components/AppUpdateBanner";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 
@@ -128,6 +129,7 @@ function AppShell() {
   return (
     <>
       {!publicLanding ? <Head><meta name="robots" content="noindex,nofollow" /></Head> : null}
+      <AppWebStyles focus={palette.focus} />
       <StatusBar barStyle={resolvedTheme === "dark" ? "light-content" : "dark-content"} backgroundColor={palette.background} />
       <View style={usePhoneFrame ? [styles.webBackground, { backgroundColor: palette.background }] : [styles.fill, { backgroundColor: palette.background }]}>
         <View

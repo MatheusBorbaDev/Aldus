@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { PropsWithChildren, ReactNode } from "react";
+import { PropsWithChildren, ReactNode, useState } from "react";
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -8,7 +8,8 @@ import type { HelpKey } from "@/src/help/screenHelp";
 import { useNoticeCenter } from "@/src/presentation/contexts/NoticeCenterContext";
 import { IconButton } from "./Button";
 import { AppText } from "./Text";
-import { layout, space } from "./tokens";
+import { fitHeaderTitle } from "./headerFit";
+import { layout, space, touchTarget, typography } from "./tokens";
 
 export interface ScreenProps {
   /** `false` quando a tela tem sua própria lista virtualizada (FlatList). */
@@ -88,8 +89,15 @@ export function ScreenHeader({ title, subtitle, back = false, backLabel = "Volta
   // Central de avisos (A3, 10/12/2026): o sino fica no topo das abas (cabeçalho grande), com o número de não lidos.
   const notices = useNoticeCenter();
   const bell = large && notices.available ? <NoticeBell unread={notices.unread} /> : null;
-  return (
-    <View style={styles.header}>
+  // C1 (14/12/2026): o título nunca quebra no meio da palavra; com pouco espaço ou texto ampliado, encolhe um pouco ou os botões descem.
+  const { fontScale } = useWindowDimensions();
+  const [headerWidth, setHeaderWidth] = useState(0), [actionsWidth, setActionsWidth] = useState(0);
+  const size = typography[large ? "display" : "title"].fontSize!, hasActions = !!(actions || helpButton || bell);
+  const fit = fitHeaderTitle({ title, fontSize: size, fontScale: fontScale ?? 1, beside: hasActions && headerWidth && actionsWidth ? headerWidth - actionsWidth - space.sm - (back ? touchTarget : 0) : 0 });
+  const titleStyle = fit.fontSize === size ? null : { fontSize: fit.fontSize, lineHeight: Math.round(fit.fontSize * 1.25) };
+  const actionRow = hasActions ? <View style={[styles.actions, fit.stacked ? styles.actionsBelow : null]} onLayout={event => setActionsWidth(event.nativeEvent.layout.width)}>{bell}{helpButton}{actions}</View> : null;
+  const main = (
+    <View style={styles.header} onLayout={event => setHeaderWidth(event.nativeEvent.layout.width)}>
       {back ? (
         <IconButton
           icon="arrow-back"
@@ -99,12 +107,13 @@ export function ScreenHeader({ title, subtitle, back = false, backLabel = "Volta
         />
       ) : null}
       <View style={styles.titles}>
-        <AppText variant={large ? "display" : "title"}>{title}</AppText>
+        <AppText variant={large ? "display" : "title"} style={titleStyle}>{title}</AppText>
         {subtitle ? <AppText variant="bodySmall" tone="secondary">{subtitle}</AppText> : null}
       </View>
-      {actions || helpButton || bell ? <View style={styles.actions}>{bell}{helpButton}{actions}</View> : null}
+      {fit.stacked ? null : actionRow}
     </View>
   );
+  return fit.stacked ? <View style={styles.stacked}>{main}{actionRow}</View> : main;
 }
 
 /** "9+" acima de nove: o número exato está na central. */
@@ -147,6 +156,8 @@ const styles = StyleSheet.create({
   back: { marginLeft: -space.md + 2 },
   titles: { flex: 1, minWidth: 0, gap: space.xxs },
   actions: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  stacked: { gap: space.xs },
+  actionsBelow: { alignSelf: "flex-end", flexWrap: "wrap" },
   badge: { position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   badgeText: { fontSize: 11, lineHeight: 14, fontWeight: "700" },
   section: { gap: space.md },
