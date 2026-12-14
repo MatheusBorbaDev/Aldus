@@ -4,6 +4,8 @@ import { needsReload, reloadPage, workerFailure } from "@/src/core/utils/appUpda
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "./pdfjsRuntime.web";
+import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
+import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
 import { PDF_WORD_SOURCE, PdfWordFound } from "@/src/domain/reader/pdfWord";
@@ -49,16 +51,18 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   const [failure, setFailure] = useState<string | null>(null);
   const failed = failure !== null;
   const setFailed = (value: unknown) => setFailure(value === false ? null : pdfFailureMessage(value === true ? null : value, "Não foi possível abrir este PDF."));
+  // PDF protegido: o documento espera a senha (14/12/2026).
+  const [passwordRequest, setPasswordRequest] = useState<PdfPasswordRequest | null>(null);
   // Aviso de site atualizado (auditoria 08/12/2026, M35): o botão recarrega e o leitor tira as zonas de toque de cima dele.
   const reloadPrompt = needsReload(failure);
   const reloadPromptCallback = useRef(onReloadPrompt);
   reloadPromptCallback.current = onReloadPrompt;
   useEffect(() => {
-    if (!reloadPrompt) return;
+    if (!reloadPrompt && !passwordRequest) return;
     const callback = reloadPromptCallback.current;
     callback?.(true);
     return () => callback?.(false);
-  }, [reloadPrompt]);
+  }, [reloadPrompt, passwordRequest]);
 
   useEffect(() => {
     totalPagesCallback.current = onTotalPages;
@@ -68,7 +72,11 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     let active = true;
     setLoading(true);
     setFailed(false);
+    setPasswordRequest(null);
     setDocument(null);
+    const gate = createPasswordGate(uri, request => {
+      if (active) setPasswordRequest({ ...request, answer: password => { setPasswordRequest(null); request.answer(password); } });
+    });
 
     // pdf.js sob demanda (onda D1); mesma configuração de worker e documento de antes.
     let task: PDFDocumentLoadingTask | null = null;
@@ -92,6 +100,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
           cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
           cMapPacked: true,
         });
+        // 2 = senha recusada (PasswordResponses.INCORRECT_PASSWORD).
+        task.onPassword = (answer: (password: string) => void, reason: number) => gate(answer, reason === 2);
         return workerFailed ? Promise.race([task.promise, workerFailed]) : task.promise;
       })
       .then((pdf) => {
@@ -312,7 +322,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     >
       {scrolling ? <div ref={scrollRef} data-pdf-flow="scroll" style={scrollStyle} /> : desktop ? <div data-pdf-pages="" style={desktopPages}><canvas ref={canvasRef} style={canvasStyle} /><canvas ref={secondRef} style={{ ...canvasStyle, display: "none" }} /></div>
         : <canvas ref={canvasRef} style={canvasStyle} />}
-      {loading && !failed ? (
+      {passwordRequest && !failed ? <PdfPasswordPrompt request={passwordRequest} onOutside={() => scrollCallbacks.current.onTap?.()} /> : null}
+      {loading && !failed && !passwordRequest ? (
         <View style={styles.status}>
           <ActivityIndicator size="large" color="#315D56" />
           <Text style={styles.message}>Carregando página...</Text>

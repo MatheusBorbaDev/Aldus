@@ -156,6 +156,7 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   **Limites:** negrito feito só com contorno e fontes sem marca nem nome reconhecível. PDFs reais e o Android, que não envia o estilo, NÃO TESTADOS.
 - **PDF WEB 04 — PDF com senha ou danificado (BAIXA).** A Leitura Livre mostra texto em inglês ("No password given", "Invalid PDF structure."). No PDF Original, o aviso fica
   no canto superior esquerdo, com uma caixa branca vazia no meio. O app não pede a senha.
+  **14/12 — O APP PERGUNTA A SENHA** (Original e Leitura Livre, site e Android; só na memória). Validado no Chromium com PDF protegido gerado no teste; aparelho NÃO TESTADO.
   **03/12 — CORRIGIDO NO CÓDIGO (site; Android: a volta ao Original também traduz o motivo, num APK novo).** `pdfFailure.ts`: senha, danificado e não encontrado viram frases
   em português, e o inglês do pdf.js nunca aparece; no Original o aviso fica centralizado e cobre a página. `test-pdf-failure` (crítico) abre com o pdf.js real 6.3.289 um PDF
   com senha gerado no teste (RC4), um danificado e um vazio. O app continua sem pedir a senha (fica para depois). NÃO TESTADO: Firefox, Safari e Android.

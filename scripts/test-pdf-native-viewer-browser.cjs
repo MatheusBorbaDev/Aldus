@@ -52,7 +52,8 @@ async function makePdf() {
   await esbuild.build({ entryPoints: [path.join(legacy, 'pdf.mjs')], outfile: path.join(out, 'pdf.min.js'), bundle: true, platform: 'browser', format: 'iife', globalName: 'pdfjsLib', logLevel: 'error', define: { 'import.meta.url': '"https://cdnjs.cloudflare.com/x/pdf.js"' }, footer: { js: 'window.pdfjsLib=pdfjsLib;' } });
   await esbuild.build({ entryPoints: [path.join(legacy, 'pdf.worker.mjs')], outfile: path.join(out, 'pdf.worker.min.js'), bundle: true, platform: 'browser', format: 'iife', logLevel: 'error', define: { 'import.meta.url': '"https://cdnjs.cloudflare.com/x/pdf.worker.js"' } });
 
-  const files = { 'a.pdf': await makePdf(), 'ruim.pdf': Buffer.from('%PDF-1.4\nisto nao e um pdf\n%%EOF') };
+  const { encryptedPdf } = require('./pdf-encrypted-fixture.cjs');
+  const files = { 'senha.pdf': encryptedPdf('segredo "1"', { pages: 3, lines: 20 }), 'a.pdf': await makePdf(), 'ruim.pdf': Buffer.from('%PDF-1.4\nisto nao e um pdf\n%%EOF') };
   const cdn = { script: true, worker: true }, errors = [], outside = [];
   const server = http.createServer((req, res) => {
     if (req.url === '/fixture.js') { res.setHeader('Content-Type', 'text/javascript'); fs.createReadStream(path.join(out, 'fixture.js')).pipe(res); return; }
@@ -146,9 +147,26 @@ async function makePdf() {
     await evaluate('window.fixture.reads.length=0'); await configure({ uri: 'file:///books/a.pdf', reflow: true });
     await until('window.fixture.done||window.fixture.failed!==null', 'Leitura Livre'); assert.equal(await evaluate('window.fixture.failed'), null);
     const done = await evaluate('window.fixture.done'); assert.ok(done.characters > 4000, JSON.stringify(done)); assert.equal(await evaluate('window.fixture.reads.length'), 3);
+    // PDF protegido (14/12/2026): pergunta sem recarregar, recusa a errada, abre com a certa; a Leitura Livre não pergunta de novo.
+    const form = "document.body.innerText.includes('Este PDF tem senha')", field = "document.querySelector('input')", button = name => `[...document.querySelectorAll('[role=button]')].find(b=>b.innerText.trim()==='${name}')`;
+    const type = async text => { await evaluate(field + '.focus()'); await command('Input.insertText', { text }); await wait(50); };
+    const enter = async () => { for (const kind of ['keyDown', 'keyUp']) await command('Input.dispatchKeyEvent', { type: kind, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: kind === 'keyDown' ? '\r' : undefined }); };
+    await command('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
+    await evaluate('window.fixture.reads.length=0'); await configure({ uri: 'file:///books/senha.pdf', reflow: false, pageNumber: 1 }); await until(form, 'pede a senha');
+    assert.equal(await evaluate('window.fixture.prompts.at(-1)'), true, 'as zonas de toque saem de cima do campo'); assert.equal(await evaluate(field + '.type'), 'password');
+    assert.equal(await evaluate("document.body.innerText.includes('Senha incorreta')"), false);
+    await type('errada'); await enter(); await until("document.body.innerText.includes('Senha incorreta. Confira e tente de novo.')", 'recusa'); assert.equal(await evaluate(field + '.value'), '');
+    const fit = await evaluate(`(()=>{const r=[...document.querySelectorAll('[role=button],input')].map(e=>e.getBoundingClientRect());return{left:Math.min(...r.map(b=>b.left)),right:Math.max(...r.map(b=>b.right)),height:Math.min(...r.map(b=>b.height)),scroll:document.documentElement.scrollWidth}})()`);
+    assert.ok(fit.left >= 0 && fit.right <= 320 && fit.height >= 44 && fit.scroll <= 320, JSON.stringify(fit));
+    fs.writeFileSync(path.join(out, 'senha-320.png'), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+    await type('segredo "1"'); await evaluate(button('Abrir PDF') + '.click()'); await until(`!${form} && ` + drawn, 'abre com a senha'); assert.equal(await evaluate('window.fixture.totals.at(-1)'), 3);
+    assert.equal(await evaluate('window.fixture.reads.length'), 1, 'o arquivo não é lido de novo a cada tentativa'); assert.equal(await evaluate('window.fixture.prompts.at(-1)'), false);
+    await evaluate('window.fixture.done=null;window.fixture.failed=null'); await configure({ reflow: true }); await until('window.fixture.done||window.fixture.failed!==null||' + form, 'Leitura Livre do protegido');
+    assert.equal(await evaluate('window.fixture.failed'), null); assert.ok((await evaluate('window.fixture.done')).characters > 2000);
+    await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     cdn.script = false; await evaluate('window.fixture.done=null'); await configure({ generation: 99 }); await until('window.fixture.failed!==null', 'Leitura Livre sem internet');
     assert.match(await evaluate('window.fixture.failed'), /ainda precisa da internet para abrir PDFs/);
     assert.deepEqual(outside, []); assert.deepEqual(await evaluate('window.fixture.errors'), []); assert.deepEqual(errors, []);
-    console.log('PASS Android PDF viewer in Chromium: file sent in 3 confirmed chunks, no whole-file read (M13), saved page shown first, rotation back to 0, halves and scroll zoom without reloading, offline reason with retry at the same page (M36), killed WebView, damaged and missing file; Reflow through the same transfer. WebView/filesystem are stand-ins and pdf.js is 6.3.289, not 3.11.174: no device proof.');
+    console.log('PASS Android PDF viewer in Chromium: file sent in 3 confirmed chunks, no whole-file read (M13), saved page shown first, rotation back to 0, halves and scroll zoom without reloading, offline reason with retry at the same page (M36), killed WebView, damaged and missing file; Reflow through the same transfer; password-protected PDF asks, refuses and opens without a new read, and the Reflow does not ask again. WebView/filesystem are stand-ins and pdf.js is 6.3.289, not 3.11.174: no device proof.');
   } finally { ws?.close(); chrome.kill(); server.closeAllConnections(); await new Promise(r => server.close(r)); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

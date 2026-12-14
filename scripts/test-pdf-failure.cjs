@@ -2,36 +2,8 @@
 // O pdf.js real (6.3.289, o do site) abre um PDF danificado, um vazio e um protegido por senha (gerado aqui, criptografia RC4 padrão),
 // e o erro dele passa pela regra do app.
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
-
-// PDF mínimo com senha de usuário (Standard Security Handler, R2, RC4 40 bits): o suficiente para o pdf.js pedir a senha.
-function encryptedPdf() {
-  const pad = Buffer.from('28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A', 'hex');
-  const userPassword = Buffer.concat([Buffer.from('senha'), pad]).subarray(0, 32), ownerPassword = Buffer.concat([Buffer.from('dono'), pad]).subarray(0, 32);
-  // RC4 à mão (o OpenSSL 3 do Node não o oferece por padrão).
-  const rc4 = (key, data) => {
-    const S = [...Array(256).keys()]; let j = 0;
-    for (let i = 0; i < 256; i++) { j = (j + S[i] + key[i % key.length]) & 255; [S[i], S[j]] = [S[j], S[i]]; }
-    const out = Buffer.alloc(data.length); let i = 0; j = 0;
-    for (let n = 0; n < data.length; n++) { i = (i + 1) & 255; j = (j + S[i]) & 255; [S[i], S[j]] = [S[j], S[i]]; out[n] = data[n] ^ S[(S[i] + S[j]) & 255]; }
-    return out;
-  };
-  const ownerKey = crypto.createHash('md5').update(ownerPassword).digest().subarray(0, 5);
-  const O = rc4(ownerKey, userPassword), P = Buffer.alloc(4); P.writeInt32LE(-44);
-  const id = Buffer.from('0123456789abcdef0123456789abcdef', 'hex');
-  const key = crypto.createHash('md5').update(Buffer.concat([userPassword, O, P, id])).digest().subarray(0, 5);
-  const U = rc4(key, pad);
-  const hex = b => '<' + b.toString('hex') + '>';
-  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>',
-    `<< /Filter /Standard /V 1 /R 2 /O ${hex(O)} /U ${hex(U)} /P -44 >>`];
-  let body = '%PDF-1.4\n', offsets = [];
-  objects.forEach((object, index) => { offsets.push(body.length); body += `${index + 1} 0 obj\n${object}\nendobj\n`; });
-  const xref = body.length;
-  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n` + offsets.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Encrypt 4 0 R /ID [${hex(id)} ${hex(id)}] >>\nstartxref\n${xref}\n%%EOF\n`;
-  return new Uint8Array(Buffer.from(body, 'latin1'));
-}
+const { encryptedPdf } = require('./pdf-encrypted-fixture.cjs');
 
 (async () => {
   const load = require('./community-test-loader.cjs')({});
@@ -39,11 +11,31 @@ function encryptedPdf() {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const open = async data => { try { await pdfjs.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise; return null; } catch (error) { return error; } };
 
-  const locked = await open(encryptedPdf());
+  const locked = await open(new Uint8Array(encryptedPdf()));
   assert.equal(locked?.name, 'PasswordException', 'o pdf.js real pede senha');
   assert.match(locked.message, /password/i, 'e responde em inglês');
   assert.equal(rule.pdfFailureKind(locked), 'password');
-  assert.match(rule.pdfFailureMessage(locked, 'x'), /^Este PDF tem senha\. O Aldus ainda não abre PDFs com senha/);
+  assert.match(rule.pdfFailureMessage(locked, 'x'), /^Este PDF tem senha\. Abra o livro no PDF Original e digite a senha/);
+
+  // O documento espera a senha (14/12/2026): errada pede de novo, certa abre o mesmo carregamento.
+  {
+    const { pdfPasswords, createPasswordGate } = load('src/presentation/services/pdfPasswords.ts');
+    const { libraryAccountScope } = load('src/data/library/LibraryAccountScope.ts');
+    const asked = [];
+    const openWith = async (uri, typed) => {
+      const task = pdfjs.getDocument({ data: new Uint8Array(encryptedPdf('senha', { pages: 2, lines: 3 })), isEvalSupported: false, verbosity: 0 });
+      const gate = createPasswordGate(uri, request => { asked.push(request.incorrect); if (request.incorrect) assert.equal(pdfPasswords.has(uri), false, 'a senha recusada é esquecida'); request.answer(typed.shift()); });
+      task.onPassword = (answer, reason) => gate(answer, reason === 2);
+      const pdf = await task.promise, text = (await (await pdf.getPage(2)).getTextContent()).items.map(item => item.str).join(' ');
+      return text;
+    };
+    assert.match(await openWith('a', ['errada', 'senha']), /Pagina protegida 2/); assert.deepEqual(asked.splice(0), [false, true]);
+    assert.match(await openWith('a', []), /Pagina protegida 2/); assert.deepEqual(asked, [], 'nesta sessão não pergunta de novo');
+    pdfPasswords.remember('a', 'antiga'); await openWith('a', ['senha']); assert.deepEqual(asked.splice(0), [false], 'senha lembrada que não serve: pergunta sem acusar erro');
+    await openWith('b', ['senha']); assert.deepEqual(asked.splice(0), [false], 'cada arquivo tem a sua');
+    libraryAccountScope.set('conta-b'); assert.equal(pdfPasswords.has('a') || pdfPasswords.has('b'), false, 'trocar de conta esquece as senhas');
+    const source = fs.readFileSync('src/presentation/services/pdfPasswords.ts', 'utf8'); assert.doesNotMatch(source, /Storage|fetch\(|console\.|supabase/i, 'a senha não é gravada, enviada nem registrada');
+  }
 
   const damaged = await open(new Uint8Array(Buffer.from('%PDF-1.4\nisto não é um pdf de verdade\n%%EOF')));
   assert.ok(damaged, 'PDF danificado falha'); assert.equal(rule.pdfFailureKind(damaged), 'damaged', `${damaged.name}: ${damaged.message}`);

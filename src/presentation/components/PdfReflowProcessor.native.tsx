@@ -10,6 +10,8 @@ import { createPdfOcrPlanAsync, createReflowDerivation, isSufficientOcrText, Pdf
 import { beginPdfOcr, cancelPdfOcr, recognizePdfPage } from "@/src/data/local/pdfOcr.native";
 import { PdfReflowProgress, PdfReflowProcessorProps, reflowProgressLabel } from "@/src/presentation/components/PdfReflowProcessorProps";
 import { createReflowOperation } from "./reflowOperation";
+import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
+import { createPasswordGate, PdfPasswordRequest, pdfPasswords } from "@/src/presentation/services/pdfPasswords";
 import { createPdfTransfer, openPdfSource, PdfChunkSource, PDF_RECEIVER_SOURCE } from "./pdfWebViewTransfer";
 import { reflowDiagnostic } from "@/src/utils/reflowDiagnostics";
 import { newLibraryId } from "@/src/domain/entities/libraryId";
@@ -35,6 +37,8 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
   callbacks.current = { onComplete, onError, onProgress, onCancel, onPreview };
   const [pdf, setPdf] = useState<PdfChunkSource | null>(null);
   const transfer = useMemo(() => createPdfTransfer(script => webView.current?.injectJavaScript(script)), []);
+  const [passwordRequest, setPasswordRequest] = useState<PdfPasswordRequest | null>(null);
+  const passwordGate = useMemo(() => createPasswordGate(uri, request => setPasswordRequest({ ...request, answer: password => { setPasswordRequest(null); request.answer(password); } })), [uri]);
   const [progress, setProgress] = useState<PdfReflowProgress>({ currentPage: 0, totalPages: 0 });
   const [ocrPlan, setOcrPlan] = useState<PdfOcrPlan | null>(null);
   const [processingState, setProcessingState] = useState<PdfTextProcessingState>("TEXT_VALID");
@@ -54,6 +58,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
     setProcessingState("TEXT_VALID");
     setProgress({ currentPage: 0, totalPages: 0 });
     setPdf(null);
+    setPasswordRequest(null);
 
     void (async () => {
       try {
@@ -158,7 +163,10 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
       pages.current = recognized;
       await buildAndFinish(recognized, plan.totalPages, recognizedPages, plan.pageNumbers.length > 0);
     } catch (failure) {
-      if (run.active) fail(failureMessage(failure, "Falha no reconhecimento local de texto."));
+      if (run.active) fail(pdfPasswords.has(uri)
+        // O leitor de imagens do Android não abre arquivo protegido.
+        ? "As páginas deste PDF são imagens, e o reconhecimento de texto não funciona em PDF com senha."
+        : failureMessage(failure, "Falha no reconhecimento local de texto."));
     }
   };
   const update = (next: PdfReflowProgress) => {
@@ -186,7 +194,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
         imageCount?: number;
         message?: string;
         phase?: string; pageNumber?: number; engine?: string; stack?: string;
-        transfer?: number; received?: number; failed?: boolean;
+        transfer?: number; received?: number; failed?: boolean; incorrect?: boolean;
         file?: string; line?: number; column?: number; errorName?: string;
       };
       if (transfer.receive(message)) return;
@@ -200,6 +208,10 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
         });
       }
       if (assembling.current && message.type !== "error") return;
+      if (message.type === "password") {
+        passwordGate(password => webView.current?.injectJavaScript(`window.answerPassword(${JSON.stringify(password)}); true;`), message.incorrect === true);
+        return;
+      }
       if (message.type === "page" && message.page) {
         pages.current.push(message.page);
         if (pages.current.length === REFLOW_PREVIEW_PAGES && callbacks.current.onPreview) {
@@ -264,6 +276,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
           onContentProcessDidTerminate={() => fail("O processo de renderização PDF foi encerrado.")}
         />
       ) : null}
+      {passwordRequest ? <PdfPasswordPrompt request={passwordRequest} onCancel={cancel} /> : null}
       <View style={styles.panel}>
         {ocrPlan ? (
           <>
@@ -386,6 +399,7 @@ ${PDF_RECEIVER_SOURCE}
       if(!window.pdfjsLib)throw new Error("PDF.js não foi carregado.");
       pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       loadingTask=pdfjsLib.getDocument({data:takePdf(),isEvalSupported:false,cMapUrl:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",cMapPacked:true});
+      loadingTask.onPassword=function(answer,reason){window.answerPassword=answer;post({type:"password",incorrect:reason===2});};
       var pdf=await loadingTask.promise;check();
         for(var pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
           check();currentPage=pageNumber;stage("getPage");

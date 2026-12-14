@@ -93,6 +93,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Tempo por página e para terminar (rodapé) | `dom/reader/readingPace.ts` | `src/presentation/hooks/useChapterTimeLeft.ts`, `comp/BottomFooter.tsx` | reading-pace |
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Mensagens de PDF com senha, danificado ou sem internet no Android (03/12, PDF WEB 04; 14/12, M36) | `dom/reader/pdfFailure.ts` | usado por `PdfPageViewer.{web,native}.tsx`, `PdfReflowProcessor.web.tsx` e `ReaderScreen.tsx` (volta ao Original) | pdf-failure |
+| Senha de PDF protegido (14/12): pergunta no Original e na Leitura Livre, só na memória | `services/pdfPasswords.ts` (portão; esquece ao trocar de conta), `components/PdfPasswordPrompt.tsx` | `task.onPassword` nos quatro componentes de PDF; o Android responde por `window.answerPassword`. O texto extraído pela Leitura Livre fica no cache do aparelho, como nos outros PDFs; capa e OCR de PDF protegido não existem | pdf-failure, `test:reader:pdf:web`, `test:reader:pdf:native-html` |
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`); chegar ao fim ou reabrir já no fim grava “Concluído” (`finishedBookRecord`, `UpdateReadingProgressUseCase`, `OpenBookUseCase`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
@@ -340,6 +341,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — **PDF com senha** abre no Original e na Leitura Livre (site e Android): o app pergunta, recusa a errada e não pergunta de novo na sessão.
+  A senha fica só na memória; trocar de conta esquece. Chromium com PDF protegido gerado no teste: PASS; aparelho NÃO TESTADO.
 - **14/12** — PDF no Android: o arquivo vai em pedaços para a WebView, sem pdf-lib nem o PDF inteiro no JS (M13); sem internet, o aviso
   diz isso e tem "Tentar de novo" (M36, parcial: o pdf.js ainda vem do cdnjs). Componentes reais exercitados no Chromium. Android NÃO TESTADO.
 - **14/12** — Sobra do B2: Exportar ganhou a planilha do tempo de leitura (CSV por dia e livro), com atalho nas Estatísticas. Vista no
@@ -348,5 +351,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   no Android. Medidas a 200% no site (15 telas sem rolagem lateral); o efeito no Android vem do código, NÃO TESTADO. Sem push.
 - **14/12** — Plano Bitlab, Onda 3, C3: aba Operação do Admin, só contadores com atalho; servidor e permissões sem mudança.
   Vista no site com Admin fictício (1440 e 390 px). Ondas 1 a 3 completas no código. Sem push.
-- **14/12** — Plano Bitlab, Onda 3, C4: dicas por tela com os textos aprovados pelo dono; Primeiros passos usa o mesmo cartão.
-  Visto no site com conta fictícia (390 e 1280 px). Sem push; Android NÃO TESTADO.

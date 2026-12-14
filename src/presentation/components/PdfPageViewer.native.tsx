@@ -5,6 +5,8 @@ import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerP
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
 import { PDF_WORD_SOURCE } from "@/src/domain/reader/pdfWord";
+import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
+import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { createPdfTransfer, openPdfSource, PdfChunkSource, PDF_RECEIVER_SOURCE } from "./pdfWebViewTransfer";
 
@@ -15,6 +17,9 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<string | null>(null);
   const failed = failure !== null;
+  // PDF protegido: o documento espera a senha na WebView (14/12/2026).
+  const [passwordRequest, setPasswordRequest] = useState<PdfPasswordRequest | null>(null);
+  const passwordGate = useMemo(() => createPasswordGate(uri, request => setPasswordRequest({ ...request, answer: password => { setPasswordRequest(null); request.answer(password); } })), [uri]);
   const [pdf, setPdf] = useState<PdfChunkSource | null>(null);
   // Páginas do arquivo, contadas pelo pdf.js da WebView; 0 enquanto o documento não abriu.
   const [pageCount, setPageCount] = useState(0);
@@ -32,13 +37,14 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   const failurePrompt = useRef(onReloadPrompt);
   failurePrompt.current = onReloadPrompt;
   useEffect(() => {
-    if (!failed) return;
+    if (!failed && !passwordRequest) return;
     const callback = failurePrompt.current;
     callback?.(true);
     return () => callback?.(false);
-  }, [failed]);
+  }, [failed, passwordRequest]);
 
   const fail = useCallback((reason: unknown) => {
+    setPasswordRequest(null);
     setFailure(pdfFailureMessage(reason, "Não foi possível abrir este PDF."));
     setLoading(false);
   }, []);
@@ -48,6 +54,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     const controller = new AbortController();
     setLoading(true);
     setFailure(null);
+    setPasswordRequest(null);
     setPdf(null);
     setPageCount(0);
     openPdfSource(uri, controller.signal)
@@ -105,6 +112,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         transfer?: number;
         received?: number;
         failed?: boolean;
+        incorrect?: boolean;
         id?: number;
         x?: number;
         y?: number;
@@ -127,6 +135,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
           context: typeof found.context === "string" ? found.context : "",
           empty: found.empty === true,
         } : null);
+      } else if (data.type === "password") {
+        passwordGate(password => webView.current?.injectJavaScript(`window.answerPassword(${JSON.stringify(password)}); true;`), data.incorrect === true);
       } else if (data.type === "rendered") {
         setLoading(false);
       } else if (data.type === "error") {
@@ -158,7 +168,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         />
       ) : null}
 
-      {loading && !failed ? (
+      {passwordRequest && !failed ? <PdfPasswordPrompt request={passwordRequest} onOutside={() => scrollCallbacks.current.onTap?.()} /> : null}
+      {loading && !failed && !passwordRequest ? (
         <View style={styles.status}>
           <ActivityIndicator size="large" color="#315D56" />
           <Text style={styles.message}>Carregando PDF...</Text>
@@ -362,13 +373,16 @@ ${PDF_WORD_SOURCE}
       try {
         if (!window.pdfjsLib) throw new Error("PDF.js não foi carregado.");
         pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-        pdfjsLib.getDocument({
+        var task = pdfjsLib.getDocument({
           data: takePdf(),
           // pdf.js 3.x: sem isto um PDF hostil executa código pela fonte (CVE-2024-4367).
           isEvalSupported: false,
           cMapUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",
           cMapPacked: true
-        }).promise.then(function (pdf) {
+        });
+        // 2 = senha recusada; o documento espera a resposta do app.
+        task.onPassword = function (answer, reason) { window.answerPassword = answer; post({ type: "password", incorrect: reason === 2 }); };
+        task.promise.then(function (pdf) {
           pdfDoc = pdf;
           post({ type: "totalPages", totalPages: pdf.numPages });
         }).catch(fail);

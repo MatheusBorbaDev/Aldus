@@ -11,6 +11,8 @@ import { assessTextExtractionQuality, isClearlyCorruptedTextExtraction, CORRUPT_
 import { createPdfOcrPlanAsync, createReflowDerivation } from "@/src/data/local/pdfOcrPolicy";
 import { PdfReflowProgress, PdfReflowProcessorProps, reflowProgressLabel } from "@/src/presentation/components/PdfReflowProcessorProps";
 import { createReflowOperation } from "./reflowOperation";
+import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
+import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 import { createPictureStore, extractPagePictures, finishPictures, FontStyle, keepFirstRepeated, pagesForWebOcrPlan, placeText, readFontStyles, readingRotation } from "./pdfReflowImages";
 import { appThemeTokens } from "@/src/theme/tokens";
 
@@ -27,12 +29,18 @@ interface PdfTextItem {
 export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCancel, onPreview }: PdfReflowProcessorProps) {
   const [progress, setProgress] = useState<PdfReflowProgress>({ currentPage: 0, totalPages: 0 });
   const [ocrRequiredPages, setOcrRequiredPages] = useState(0);
+  const [passwordRequest, setPasswordRequest] = useState<PdfPasswordRequest | null>(null);
   const cancel = useRef<() => void>(() => {});
   const callbacks = useRef({ onComplete, onError, onProgress, onCancel, onPreview });
   callbacks.current = { onComplete, onError, onProgress, onCancel, onPreview };
 
   useEffect(() => {
     const operation = createReflowOperation();
+    setPasswordRequest(null);
+    // Já digitada no PDF Original nesta sessão? O portão responde sozinho.
+    const gate = createPasswordGate(uri, request => {
+      if (operation.active) setPasswordRequest({ ...request, answer: password => { setPasswordRequest(null); request.answer(password); } });
+    });
     // pdf.js sob demanda (onda D1); worker, documento e liberação iguais aos de antes, só depois da carga do módulo.
     let worker: Worker | undefined;
     let task: PDFDocumentLoadingTask | null = null;
@@ -67,6 +75,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
         cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.3.289/cmaps/",
         cMapPacked: true,
       });
+      task.onPassword = (answer: (password: string) => void, reason: number) => gate(answer, reason === 2);
       return task.promise;
     });
 
@@ -154,6 +163,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
 
   return (
     <View style={styles.overlay}>
+      {passwordRequest ? <PdfPasswordPrompt request={passwordRequest} onCancel={() => cancel.current()} /> : null}
       <View style={styles.panel}>
         {ocrRequiredPages > 0 ? (
           <>
