@@ -316,6 +316,7 @@ function LibraryContent() {
   const moreItems: ActionMenuItem[] = [
     { key: "select", label: "Selecionar livros", description: "Organizar vários livros de uma vez", icon: "checkbox-outline", onPress: startSelecting },
     { key: "collections", label: "Coleções", description: collections.length ? `${collections.length} ${collections.length === 1 ? "coleção" : "coleções"}` : "Agrupe livros por tema", icon: "albums-outline", onPress: () => setManageCollections(true) },
+    { key: "today", label: "Hoje", description: "Tempo lido, sequência, revisões e livros em andamento", icon: "today-outline", onPress: () => router.push("/today" as never) },
     { key: "diary", label: "Diário de leitura", description: "Sequência de dias, meta do ano, sessões medidas e exportação para o Goodreads", icon: "calendar-outline", onPress: () => router.push("/diary" as never) },
     { key: "stats", label: "Estatísticas de leitura", description: "Tempo por mês e por livro, sequências e livros do ano · Pro, grátis no beta", icon: "stats-chart-outline", onPress: () => router.push("/stats" as never) },
     { key: "annotations", label: "Todas as anotações", description: "Grifos, notas e marcadores de todos os livros", icon: "bookmarks-outline", onPress: () => router.push("/annotations" as never) },
@@ -432,7 +433,10 @@ function LibraryContent() {
 
       {!selecting && !filtersActive && continueBooks.length ? (
         <View style={styles.shelf}>
-          <AppText variant="overline" tone="accent">Continue lendo</AppText>
+          <View style={styles.shelfHead}>
+            <AppText variant="overline" tone="accent">Continue lendo</AppText>
+            <Button label="Hoje" variant="ghost" accessibilityLabel="Hoje: leitura e revisões do dia" onPress={() => router.push("/today" as never)} />
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelfRow}>
             {continueBooks.map((book, index) => {
               const card = toCardBook(book, organization[book.id]);
@@ -692,6 +696,7 @@ const styles = StyleSheet.create({
   continueReading: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, },
   continueIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   shelf: { gap: space.sm, marginTop: space.xs },
+  shelfHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   shelfRow: { gap: space.md, paddingRight: space.lg },
   shelfTrack: { height: 3, borderRadius: 2, overflow: "hidden", marginTop: space.xs },
   cardMeta: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 36 },

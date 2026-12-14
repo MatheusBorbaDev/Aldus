@@ -33,6 +33,7 @@ export const PALETTE_DESTINATIONS: readonly PaletteDestination[] = [
   { id: "catalog", title: "Catálogo de livros", description: "Buscar um livro pelo título ou autor", group: "Ler", href: "/catalog", keywords: ["buscar livro", "autor", "titulo"] },
   { id: "sources", title: "Minhas bibliotecas", description: "Catálogos OPDS e fontes que você adicionou", group: "Ler", href: "/sources", keywords: ["fontes", "opds", "catalogos", "drive"] },
   { id: "device-books", title: "Livros do aparelho", description: "Pastas do Android e importação em lote", group: "Ler", href: "/import/device", keywords: ["pastas", "importar", "arquivos", "celular"], requires: "android" },
+  { id: "today", title: "Hoje", description: "Sua leitura e suas revisões deste dia", group: "Ler", href: "/today", keywords: ["painel", "dia", "tempo", "sequencia", "continuar"] },
   { id: "diary", title: "Diário de leitura", description: "Calendário, sessões e meta do ano", group: "Ler", href: "/diary", keywords: ["calendario", "sessoes", "meta", "sequencia", "historico"] },
   { id: "stats", title: "Estatísticas de leitura", description: "Tempo, sequência e livros concluídos", group: "Ler", href: "/stats", keywords: ["numeros", "graficos", "tempo", "paginas"] },
   { id: "study", title: "Estudo", description: "Decks de flashcards e revisão", group: "Estudar", href: "/study", keywords: ["flashcards", "cartoes", "decks", "revisar"] },
