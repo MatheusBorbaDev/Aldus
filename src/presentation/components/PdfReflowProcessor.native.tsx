@@ -334,8 +334,33 @@ ${PDF_RECEIVER_SOURCE}
   window.addEventListener("unhandledrejection",function(event){report(event.reason);});
   window.cancelPdf=function(){cancelled=true;if(loadingTask)loadingTask.destroy().catch(function(){});};
   function check(){if(cancelled)throw new Error("cancelled");}
-  function toTextItems(items){
-    return items.filter(function(item){return item&&typeof item.str==="string"&&item.str.length>0&&item.transform;}).map(function(item){return {text:item.str,direction:item.dir||"ltr",x:item.transform[4],y:item.transform[5],width:item.width||0,height:item.height||0,fontName:item.fontName||"",hasEOL:!!item.hasEOL};});
+  // Mesmas regras de fontStyle e isSlanted (pdfReflowImages.ts), escritas aqui porque a página não alcança o código do app.
+  // O teste test-pdf-reflow-native.cjs compara as duas.
+  function fontStyle(font){
+    var name=String(font&&font.name||"").replace(/^[A-Z]{6}\\+/,"");
+    return {bold:!!(font&&(font.bold||font.black))||/bold|heavy|[-, ]black|^(?:CM|SF)(?:BX|SSBX)|-(?:Bd|Blk)(?:It)?$/i.test(name),italic:!!(font&&font.italic)||/italic|oblique|^(?:CM|SF)(?:TI|SL|MI|BXTI|SSI)|-(?:\\p{L}*)It$/iu.test(name)};
+  }
+  function isSlanted(m){var size=Math.hypot(m[0],m[1])*Math.hypot(m[2],m[3]);return size>0&&(m[0]*m[2]+m[1]*m[3])/size>0.15;}
+  function readFont(page,name){
+    return new Promise(function(resolve){
+      var timer=setTimeout(function(){resolve(null);},1500);
+      function finish(font){clearTimeout(timer);resolve(font);}
+      try{page.commonObjs.get(name,finish);}catch(e){finish(null);}
+    });
+  }
+  // Cada fonte é pedida uma vez por livro. Sem resposta, o texto segue, só sem o estilo.
+  async function readFontStyles(page,items,known){
+    var names=[];
+    items.forEach(function(item){var name=item&&item.fontName;if(name&&!known[name]&&names.indexOf(name)<0)names.push(name);});
+    await Promise.all(names.map(async function(name){known[name]=fontStyle(await readFont(page,name));}));
+  }
+  function toTextItems(items,fonts){
+    return items.filter(function(item){return item&&typeof item.str==="string"&&item.str.length>0&&item.transform;}).map(function(item){
+      var style=fonts[item.fontName],entry={text:item.str,direction:item.dir||"ltr",x:item.transform[4],y:item.transform[5],width:item.width||0,height:item.height||0,fontName:item.fontName||"",hasEOL:!!item.hasEOL};
+      if(style&&style.bold)entry.bold=true;
+      if(style&&style.italic||isSlanted(item.transform))entry.italic=true;
+      return entry;
+    });
   }
   function multiplyTransform(first,second){
     var a=first[0],b=first[1],c=first[2],d=first[3],e=first[4],f=first[5];
@@ -361,20 +386,26 @@ ${PDF_RECEIVER_SOURCE}
     });
   }
   function imageDataUri(image){
-    if(!image||!image.width||!image.height||!image.data)return null;
+    if(!image||!image.width||!image.height||typeof image.data==="string"||!(image.data||image.bitmap))return null;
     var width=image.width,height=image.height,data=image.data;
+    // Com OffscreenCanvas, o pdf.js entrega a imagem pronta em bitmap, sem data. Ele é do pdf.js: aqui nunca é fechado.
+    if(image.bitmap)return pictureDataUri(image.bitmap,width,height);
     var source=document.createElement("canvas");source.width=width;source.height=height;
     var sourceContext=source.getContext("2d");if(!sourceContext)return null;
     var pixels=sourceContext.createImageData(width,height);
     var imageKind=pdfjsLib.ImageKind||{};
     if(image.kind===imageKind.RGBA_32BPP||data.length>=width*height*4){pixels.data.set(data.subarray(0,width*height*4));}
     else if(image.kind===imageKind.RGB_24BPP||data.length>=width*height*3){for(var p=0,s=0;p<width*height;p++,s+=3){var t=p*4;pixels.data[t]=data[s];pixels.data[t+1]=data[s+1];pixels.data[t+2]=data[s+2];pixels.data[t+3]=255;}}
-    else if(image.kind===imageKind.GRAYSCALE_1BPP){for(var n=0;n<width*height;n++){var gray=data[n>>3]&(1<<(7-(n&7)))?0:255;var at=n*4;pixels.data[at]=gray;pixels.data[at+1]=gray;pixels.data[at+2]=gray;pixels.data[at+3]=255;}}
+    else if(image.kind===imageKind.GRAYSCALE_1BPP){// Cada linha começa num byte novo, e 1 é branco.
+      var line=(width+7)>>3;for(var n=0;n<width*height;n++){var column=n%width,gray=data[Math.floor(n/width)*line+(column>>3)]&(128>>(column&7))?255:0;var at=n*4;pixels.data[at]=gray;pixels.data[at+1]=gray;pixels.data[at+2]=gray;pixels.data[at+3]=255;}}
     else{source.width=0;source.height=0;return null;}
     sourceContext.putImageData(pixels,0,0);
+    var result=pictureDataUri(source,width,height);source.width=0;source.height=0;return result;
+  }
+  function pictureDataUri(picture,width,height){
     var scale=Math.min(1,1400/Math.max(width,height));var output=document.createElement("canvas");output.width=Math.max(1,Math.round(width*scale));output.height=Math.max(1,Math.round(height*scale));
-    var context=output.getContext("2d");if(!context)return null;context.fillStyle="#fff";context.fillRect(0,0,output.width,output.height);context.drawImage(source,0,0,output.width,output.height);
-    var result=output.toDataURL("image/jpeg",.82);source.width=0;source.height=0;output.width=0;output.height=0;return result;
+    var context=output.getContext("2d");if(!context)return null;context.fillStyle="#fff";context.fillRect(0,0,output.width,output.height);context.drawImage(picture,0,0,output.width,output.height);
+    var result=output.toDataURL("image/jpeg",.82);output.width=0;output.height=0;return result;
   }
   async function extractImages(page,list,width,height){
     var imageOps=[pdfjsLib.OPS.paintImageXObject,pdfjsLib.OPS.paintInlineImageXObject,pdfjsLib.OPS.paintImageMaskXObject,pdfjsLib.OPS.paintXObject];
@@ -400,15 +431,16 @@ ${PDF_RECEIVER_SOURCE}
       pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       loadingTask=pdfjsLib.getDocument({data:takePdf(),isEvalSupported:false,cMapUrl:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",cMapPacked:true});
       loadingTask.onPassword=function(answer,reason){window.answerPassword=answer;post({type:"password",incorrect:reason===2});};
-      var pdf=await loadingTask.promise;check();
+      var pdf=await loadingTask.promise,fonts={};check();
         for(var pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
           check();currentPage=pageNumber;stage("getPage");
           var page=await pdf.getPage(pageNumber);
           try{check();stage("getTextContent");var text=await page.getTextContent();check();stage("getOperatorList");var operators=await page.getOperatorList();check();var viewport=page.getViewport({scale:1});
           stage("extractImages");
+          await readFontStyles(page,text.items,fonts);check();
           var images=await extractImages(page,operators,viewport.width,viewport.height);
           check();stage("bridge");
-          post({type:"page",page:{pageNumber:pageNumber,pageWidth:viewport.width,pageHeight:viewport.height,textItems:toTextItems(text.items),images:images}});
+          post({type:"page",page:{pageNumber:pageNumber,pageWidth:viewport.width,pageHeight:viewport.height,textItems:toTextItems(text.items,fonts),images:images}});
           post({type:"progress",currentPage:pageNumber,totalPages:pdf.numPages,imageCount:images.length});
           }finally{page.cleanup();}
         }

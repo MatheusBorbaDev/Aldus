@@ -11,10 +11,10 @@ export interface PdfReflowPreview { pageCount: number; blocks: PdfReflowPreviewB
 
 /**
  * The start of the book while the rest is prepared. Same builder and the same text check as the complete document, on copies of
- * the first pages without images; null when that text would not pass (scanned pages, too little text), so nothing unchecked is shown.
+ * the first pages without images (a formula keeps its place as its own letters); null when that text would not pass (scanned pages, too little text), so nothing unchecked is shown.
  */
 export async function buildPdfReflowPreviewAsync(pages: PdfReflowPageData[], signal: AbortSignal): Promise<PdfReflowPreview | null> {
-  const first = pages.slice(0, REFLOW_PREVIEW_PAGES).map(page => ({ ...page, textItems: page.textItems.slice(), images: [] }));
+  const first = pages.slice(0, REFLOW_PREVIEW_PAGES).map(page => ({ ...page, textItems: page.textItems.slice(), images: page.images.filter(image => image.formula) }));
   if (first.length === 0) return null;
   let document;
   try {
@@ -27,8 +27,8 @@ export async function buildPdfReflowPreviewAsync(pages: PdfReflowPageData[], sig
   const blocks: PdfReflowPreviewBlock[] = [];
   for (const chapter of document.chapters) {
     for (const block of chapter.blocks) {
-      const text = block.text?.trim();
-      if (!text || block.type === "image") continue;
+      const text = (block.presentation === "formula" ? block.alt : block.text)?.trim();
+      if (!text || (block.type === "image" && block.presentation !== "formula")) continue;
       blocks.push(block.type === "heading" ? { type: "heading", text, level: block.level } : { type: "paragraph", text });
     }
   }

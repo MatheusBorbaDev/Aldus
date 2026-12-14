@@ -106,7 +106,7 @@ em tópicos e clubes com mais de 500 mensagens, as mais novas ficam de fora (`su
 **Fora da auditoria (08/12):** `test:library:bulk:web` (fora do `test:critical`) não monta a fixture do site: `expo-modules-core` importa `TurboModuleRegistry`, que o react-native-web não tem. Sem relação com o G2; causa não investigada. **14/12:** voltou a passar, sem mudança feita para isso.
 
 
-## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS E NO AR no site (Android só num APK novo); PDF WEB 04 ABERTO
+## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS E NO AR no site (Android só num APK novo); PDF WEB 04 CORRIGIDO NO CÓDIGO (14/12)
 
 Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictícios e o Supabase simulado, no Chrome 158 e no Edge 158 (mesmos resultados).
 - **PDF WEB 03 — As imagens testadas somem da Leitura Livre no site (prioridade ALTA).** PNG, JPEG e imagem impressa pelo Chrome: 0 na Leitura Livre. No teste direto do
@@ -148,7 +148,7 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   275.673 letras (antes faltavam 2.085), e 160 títulos completos (antes, 162 capítulos: dois eram frases do texto; "CAPÍTULO PRIMEIRO" segue como texto); e 3.000 PDFs sorteados, fora dos usados para criar as regras: 0 com texto
   perdido, fora de ordem ou cortado no meio, e 47.794/47.870 separações de parágrafo (99,8%). Na comparação com o código antigo, 45/200 saíam completos e na ordem.
   **Limites:** quando a última linha enche a coluna ou a página, o PDF não mostra onde o parágrafo termina, e dois podem ficar juntos; num PDF de uma página, o cabeçalho fica
-  (em bloco próprio); fórmulas ainda não são tratadas (negrito e itálico, tabelas e letra capitular: abaixo). Os PDFs sorteados são fictícios: PDFs reais,
+  (em bloco próprio); fórmulas, negrito e itálico, tabelas e letra capitular: abaixo. Os PDFs sorteados são fictícios: PDFs reais,
   OCR e Android NÃO TESTADOS. Textos já preparados não mudam (versão 12 mantida).
 - **Letra capitular e tabelas na Leitura Livre (14/12, só local, sem push).** A letra grande do começo do capítulo volta para a palavra ("D" + "esci" → "Desci"); se a letra sozinha também é
   palavra ("A psicologia"), o resto do livro decide. Três linhas ou mais com as mesmas colunas (duas, se há cabeçalho em negrito) viram tabela de verdade; índice com número de página segue como texto.
@@ -158,7 +158,14 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
 - **Negrito e itálico na Leitura Livre (01/12, no ar em `0af0fe8`; só no site; CI 46763114538, e o teste repetido no site no Chrome e no Edge).** `fontStyle` (`pdfReflowImages.ts`) usa as marcas e o nome da fonte ("MinionPro-BoldIt", CMBX10), e
   também reconhece a letra comum inclinada. O estilo fica em `styles`, à parte do texto (`styleRanges`, `pdfReflowLayout.ts`), e vira `<strong>` e `<em>`: as letras, os grifos e as
   posições não mudam; se a conta das letras não fechar, o trecho fica sem estilo. Nos títulos, só o itálico. 19/19 proteções acusadas (na 1ª rodada, 16/17 nas regras).
-  **Limites:** negrito feito só com contorno e fontes sem marca nem nome reconhecível. PDFs reais e o Android, que não envia o estilo, NÃO TESTADOS.
+  **Limites:** negrito feito só com contorno e fontes sem marca nem nome reconhecível. PDFs reais NÃO TESTADOS.
+  **14/12 — ANDROID, no código (só num APK novo):** a página da WebView passou a enviar o estilo, com as mesmas regras. Na mesma revisão: a imagem que o pdf.js entrega pronta (`bitmap`, sem `data`) era descartada, como
+  no site antes da PDF WEB 03, e a preto e branco saía em negativo; as duas corrigidas. Validado com o script real no Node e no Chromium (pdf.js 6.3.289 no lugar do 3.11.174); aparelho NÃO TESTADO.
+- **Fórmulas na Leitura Livre (14/12, só local, sem push; só no site).** Uma fórmula em linha própria com partes em mais de uma altura (fração, raiz, somatório, integral, índice, matriz) vira um recorte nítido da página,
+  no lugar exato da frase; o número "(3.1)" fica perto dela, e as letras viram a descrição (`pdfReflowFormulas.ts`). Conta numa linha só segue como texto. Se o recorte falhar, o texto fica.
+  **VALIDADO neste PC:** PDF com fórmulas feitas no Chrome (MathML) e PDF montado no teste, no site exportado (Chromium, 390 px); em 33 livros do projeto, 1 fórmula encontrada (uma real, em O Capital) e nenhuma falsa.
+  **Limites:** fração no meio de uma frase continua como texto, e a parte de baixo pode cair em outro parágrafo; em tema escuro o recorte tem fundo branco, como as outras figuras; PDF feito em LaTeX NÃO TESTADO;
+  no Android as fórmulas seguem como texto; PDFs já preparados não mudam.
 - **PDF WEB 04 — PDF com senha ou danificado (BAIXA).** A Leitura Livre mostra texto em inglês ("No password given", "Invalid PDF structure."). No PDF Original, o aviso fica
   no canto superior esquerdo, com uma caixa branca vazia no meio. O app não pede a senha.
   **14/12 — O APP PERGUNTA A SENHA** (Original e Leitura Livre, site e Android; só na memória). Validado no Chromium com PDF protegido gerado no teste; aparelho NÃO TESTADO.

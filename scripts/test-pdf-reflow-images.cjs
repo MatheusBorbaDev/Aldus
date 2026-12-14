@@ -132,6 +132,6 @@ const box = (x, y, width, height) => ({ x, y, width, height });
   assert.match(web, /createPdfOcrPlanAsync\(pagesForWebOcrPlan\(pages\), operation\.signal\)/);
   assert.ok(['keepFirstRepeated(pages);', 'await finishPictures(pages, store, () => operation.active);', 'if (!operation.active) return;\n          update({ stage: "building"', 'await buildPdfReflowDocumentAsync('].map(part => web.indexOf(part)).every((at, n, all) => at > 0 && (n === 0 || at > all[n - 1])), 'repetidas, tamanho e só depois a montagem');
   assert.doesNotMatch(fs.readFileSync('src/presentation/components/pdfReflowImages.ts', 'utf8'), /\.toBlob\(/, 'toBlob quase para numa aba em segundo plano');
-  assert.doesNotMatch(fs.readFileSync('src/presentation/components/PdfReflowProcessor.native.tsx', 'utf8'), /pdfReflow(?:Images|Figures)/);
+  assert.doesNotMatch(fs.readFileSync('src/presentation/components/PdfReflowProcessor.native.tsx', 'utf8'), /from "[^"]*pdfReflow(?:Images|Figures|Formulas)"/);
   console.log('PASS Leitura Livre images on the site: right pdf.js store without waiting, every data kind (1-bit not inverted), reading direction, drawings, charts, tables, split and masked pictures found, scans told apart from pictures behind visible text, figures inside scans, repeated margin logo kept once, and no picture ever dropped for space; Android untouched.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

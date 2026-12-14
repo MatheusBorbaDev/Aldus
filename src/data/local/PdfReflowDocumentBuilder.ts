@@ -115,7 +115,7 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
     const visible = lines.filter((line) => !furniture.has(line));
     const pageText = visible.reduce((total, line) => total + line.text.length, 0);
     const bodyFontSize = pageText >= 200 ? bodyFont(visible.filter((line) => !line.note)) : documentFont;
-    const dropCapImages = new Set(page.images.filter((image) => isDropCapImage(image, page, lines)));
+    const dropCapImages = new Set(page.images.filter((image) => !image.formula && isDropCapImage(image, page, lines)));
     const placed = placeImages(visible, page.images);
     const tables = findTables(visible, pages.length, (line) => getChapterHeadingKey(line.text) !== null);
     const events: Array<{ kind: "line"; line: VisualLine; after?: VisualLine } | { kind: "image"; image: PdfReflowImage } | { kind: "table"; rows: LineCell[][] }> = [];
@@ -129,17 +129,19 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
     for (const event of events) {
       yield;
       if (event.kind === "image") {
-        if (event.image.width < 24 || event.image.height < 24) continue;
+        const { formula } = event.image;
+        if (!formula && (event.image.width < 24 || event.image.height < 24)) continue;
         const dropCap = dropCapImages.has(event.image);
         const block: PdfReflowBlock = {
           type: "image",
           src: event.image.src,
           alt: dropCap ? "Letra capitular decorativa" : event.image.alt ?? "Ilustração",
-          presentation: dropCap ? "drop-cap" : undefined,
+          presentation: dropCap ? "drop-cap" : formula ? "formula" : undefined,
           width: dropCap ? undefined : Math.round(event.image.width),
           pageNumber: page.pageNumber,
         };
-        if (isOpen() && !dropCap) { flushNote(); waiting.push(block); }
+        // A fórmula faz parte da frase: fica entre o texto de antes e o de depois.
+        if (isOpen() && !dropCap && !formula) { flushNote(); waiting.push(block); }
         else { flushParagraph(); chapters[chapters.length - 1].blocks.push(block); }
         imagePages.add(page.pageNumber);
         continue;
@@ -504,7 +506,7 @@ function* storedChapterSteps(bookId: string, document: PdfReflowDocument): Gener
     for (const block of chapter.blocks) {
       yield;
       if (block.type === "image" && block.src) {
-        const className = block.presentation === "drop-cap" ? " class=\"pdf-reflow-drop-cap\"" : "";
+        const className = block.presentation ? ` class="pdf-reflow-${block.presentation}"` : "";
         const src = yield* escapeHtmlSteps(block.src, true);
         const alt = yield* escapeHtmlSteps(block.alt ?? "Ilustração", true);
         // O tamanho é o do PDF (1 ponto = 4/3 de pixel), e não o número de pixels do arquivo. O leitor limita à largura da tela.

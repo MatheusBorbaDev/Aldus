@@ -5,6 +5,7 @@
  */
 import type { PDFPageProxy, PageViewport } from "pdfjs-dist";
 import type { PdfReflowImage, PdfReflowPageData, PdfReflowTextItem } from "@/src/domain/types/pdfReader";
+import { findFormulas, Formula, formulaText, MathKind, mathFont } from "./pdfReflowFormulas";
 import { Box, Figure, findFigures, findScanFigures, isScan, multiply, PageDrawings, readDrawings, sizeLimit, TextBox } from "./pdfReflowFigures";
 
 interface ObjectStore { get(id: string, callback: (value: unknown) => void): unknown }
@@ -156,7 +157,7 @@ async function convertImage(page: PDFPageProxy, figure: Figure, behindText: bool
 }
 
 /** Recortes da página desenhada pelo próprio pdf.js: saem iguais ao PDF Original, com máscaras, gráficos e imagens viradas. */
-async function cropPage(page: PDFPageProxy, rotation: number, boxes: Box[], store: PictureStore): Promise<Array<string | null>> {
+async function cropPage(page: PDFPageProxy, rotation: number, boxes: Array<Box & Pick<Formula, "gap">>, store: PictureStore): Promise<Array<string | null>> {
   const base = page.getViewport({ scale: 1, rotation }), largest = Math.max(...boxes.map(box => Math.max(box.width, box.height)));
   const scale = Math.min(3, Math.max(1.5, LARGEST / largest), Math.sqrt(16_000_000 / (base.width * base.height)));
   const viewport = page.getViewport({ scale, rotation }), canvas = createCanvas(viewport.width, viewport.height), result: Array<string | null> = [];
@@ -165,8 +166,10 @@ async function cropPage(page: PDFPageProxy, rotation: number, boxes: Box[], stor
     for (const box of boxes) {
       // Uma margem pequena, para não cortar a espessura das linhas da borda.
       const x = Math.max(0, (box.x - 2) * scale), y = Math.max(0, (box.y - 2) * scale), width = Math.min(canvas.width - x, (box.width + 4) * scale), height = Math.min(canvas.height - y, (box.height + 4) * scale);
-      const piece = createCanvas(width, height);
-      piece.getContext("2d")?.drawImage(canvas, x, y, width, height, 0, 0, piece.width, piece.height);
+      // `gap`: a faixa vazia entre a fórmula e o número dela fica de fora.
+      const cut = box.gap ? box.gap.width * scale : 0, first = box.gap ? box.gap.x * scale - x : width, piece = createCanvas(width - cut, height), context = piece.getContext("2d");
+      context?.drawImage(canvas, x, y, first, height, 0, 0, first, piece.height);
+      if (cut) context?.drawImage(canvas, x + first + cut, y, width - first - cut, height, first, 0, width - first - cut, piece.height);
       result.push(await keep(store, toJpeg(piece, 0.88)));
       release(piece);
     }
@@ -210,12 +213,14 @@ export function readingRotation(items: Array<Pick<RawTextItem, "str" | "transfor
   return best ? best[0] : ((pageRotation % 360) + 360) % 360;
 }
 
-export interface FontStyle { bold: boolean; italic: boolean }
+export interface FontStyle { bold: boolean; italic: boolean; math?: MathKind }
 
 /** Estilo pelo nome e pelas marcas da fonte. Inclui as abreviações de editoras ("MinionPro-BoldIt") e as fontes do LaTeX (CMBX10, CMTI10). */
 export function fontStyle(font: { name?: string; bold?: boolean; black?: boolean; italic?: boolean } | null | undefined): FontStyle {
   const name = (font?.name ?? "").replace(/^[A-Z]{6}\+/, "");
+  const math = mathFont(name);
   return {
+    ...(math ? { math } : {}),
     bold: !!font?.bold || !!font?.black || /bold|heavy|[-, ]black|^(?:CM|SF)(?:BX|SSBX)|-(?:Bd|Blk)(?:It)?$/i.test(name),
     italic: !!font?.italic || /italic|oblique|^(?:CM|SF)(?:TI|SL|MI|BXTI|SSI)|-(?:\p{L}*)It$/iu.test(name),
   };
@@ -242,10 +247,10 @@ export function placeText(items: RawTextItem[], viewport: Pick<PageViewport, "tr
 }
 
 /** Imagens da página. `src` é uma chave até `finishPictures`. Os rótulos de um gráfico recortado saem do texto e viram a descrição dele. */
-export async function extractPagePictures(page: PDFPageProxy, operators: ArrayLike<number>, argumentsList: ArrayLike<unknown>, textItems: PdfReflowTextItem[], viewport: PageViewport, pdfjs: { OPS: Record<string, number>; ImageKind: ImageKinds }, store: PictureStore): Promise<{ images: PdfReflowImage[]; textItems: PdfReflowTextItem[] }> {
+export async function extractPagePictures(page: PDFPageProxy, operators: ArrayLike<number>, argumentsList: ArrayLike<unknown>, textItems: PdfReflowTextItem[], viewport: PageViewport, pdfjs: { OPS: Record<string, number>; ImageKind: ImageKinds }, store: PictureStore, fonts: Map<string, FontStyle> = new Map()): Promise<{ images: PdfReflowImage[]; textItems: PdfReflowTextItem[] }> {
   const size = { width: viewport.width, height: viewport.height }, { rotation } = viewport;
   const content = readDrawings(operators, argumentsList, pdfjs.OPS, viewport.transform, size);
-  if (content.drawings.length === 0) return { images: [], textItems };
+  const kindOf = (name: string) => fonts.get(name)?.math ?? null;
   const text = textItems.map(item => ({ item, text: item.text, bounds: { x: item.x, y: size.height - item.y - item.height * 0.8, width: item.width, height: item.height } }));
   const letters = text.reduce((sum, item) => sum + item.text.trim().length, 0);
   try {
@@ -257,15 +262,21 @@ export async function extractPagePictures(page: PDFPageProxy, operators: ArrayLi
       keys.set(figure, await convertImage(page, figure, over >= 24, pdfjs.ImageKind, store));
     }));
     // Além dos desenhos, é recortada a imagem que não pôde ser convertida direto.
-    const crops = figures.filter(figure => !keys.has(figure) || keys.get(figure) === null);
-    if (crops.length) (await cropPage(page, rotation, crops.map(figure => figure.bounds), store)).forEach((key, at) => keys.set(crops[at], key));
-    const labels = new Set(figures.filter(figure => keys.get(figure)).flatMap(figure => figure.label) as typeof text);
+    // O que já aparece numa figura recortada não é recortado de novo.
+    const free = text.filter(({ bounds: b }) => !figures.some(({ bounds: f }) => b.x + b.width / 2 >= f.x && b.x + b.width / 2 <= f.x + f.width && b.y + b.height / 2 >= f.y && b.y + b.height / 2 <= f.y + f.height)).map(entry => entry.item);
+    const formulas = findFormulas(free, content.drawings.filter(drawing => drawing.kind === "rule").map(drawing => drawing.bounds), kindOf, size);
+    if (figures.length === 0 && formulas.length === 0) return { images: [], textItems };
+    const crops = figures.filter(figure => !keys.has(figure) || keys.get(figure) === null), cropped = crops.length + formulas.length ? await cropPage(page, rotation, [...crops.map(figure => figure.bounds), ...formulas.map(({ bounds, gap }) => ({ ...bounds, gap }))], store) : [];
+    crops.forEach((figure, at) => keys.set(figure, cropped[at]));
+    const shown = formulas.map((formula, at) => ({ ...formula, src: cropped[crops.length + at] })).filter(formula => formula.src);
+    const labels = new Set(figures.filter(figure => keys.get(figure)).flatMap(figure => figure.label as typeof text).map(entry => entry.item));
+    for (const formula of shown) for (const item of formula.items) labels.add(item);
     return {
-      images: figures.flatMap(figure => {
+      images: [...figures.flatMap(figure => {
         const src = keys.get(figure), label = figure.label.map(item => item.text.trim()).join(" ");
         return src ? [{ src, ...figure.bounds, ...(label ? { alt: `Figura: ${label}` } : {}) }] : [];
-      }),
-      textItems: labels.size ? text.filter(entry => !labels.has(entry)).map(entry => entry.item) : textItems,
+      }), ...shown.map(({ src, bounds, gap, items }) => ({ src: src!, ...bounds, width: bounds.width - (gap?.width ?? 0), formula: true, alt: `Fórmula: ${formulaText(items)}` }))],
+      textItems: labels.size ? textItems.filter(item => !labels.has(item)) : textItems,
     };
   } catch {
     // Uma figura com problema nunca impede a leitura do texto.
@@ -279,8 +290,8 @@ export async function extractPagePictures(page: PDFPageProxy, operators: ArrayLi
  */
 export function keepFirstRepeated(pages: PdfReflowPageData[]): void {
   const places = new Map<string, Array<{ x: number; y: number; base: number; pages: Set<number> }>>();
-  const outer = (image: PdfReflowImage, page: PdfReflowPageData) => image.y + image.height <= page.pageHeight * 0.15 || image.y >= page.pageHeight * 0.85
-    || image.width * image.height >= page.pageWidth * page.pageHeight * 0.85;
+  const outer = (image: PdfReflowImage, page: PdfReflowPageData) => !image.formula && (image.y + image.height <= page.pageHeight * 0.15 || image.y >= page.pageHeight * 0.85
+    || image.width * image.height >= page.pageWidth * page.pageHeight * 0.85);
   const find = (image: PdfReflowImage, page: PdfReflowPageData) => places.get(image.src)?.find(place => Math.abs(place.x - image.x) <= 3
     && (Math.abs(place.y - image.y) <= 3 || Math.abs(place.base - (page.pageHeight - image.y)) <= 3));
   for (const page of pages) for (const image of page.images) {

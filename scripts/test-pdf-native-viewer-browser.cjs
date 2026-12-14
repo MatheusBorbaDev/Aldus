@@ -18,6 +18,16 @@ async function makePdf() {
   return Buffer.from(await pdf.save());
 }
 
+/** Negrito, itálico, letra inclinada e uma foto, para a extração do Android. */
+async function styledPdf() {
+  const { PDFDocument, StandardFonts, degrees } = require('pdf-lib'), pdf = await PDFDocument.create(), page = pdf.addPage([500, 750]);
+  const [plain, bold, italic] = await Promise.all([StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanItalic].map(font => pdf.embedFont(font)));
+  for (let line = 0; line < 12; line++) page.drawText(`Linha ${line + 1} com palavras comuns para a extracao do texto do livro.`, { x: 40, y: 640 - line * 16, size: 12, font: plain });
+  page.drawText('Trecho em negrito.', { x: 40, y: 400, size: 12, font: bold }); page.drawText('Trecho em italico.', { x: 40, y: 360, size: 12, font: italic }); page.drawText('Trecho inclinado.', { x: 40, y: 320, size: 12, font: plain, ySkew: degrees(15) });
+  const red = await pdf.embedPng('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='); page.drawImage(red, { x: 60, y: 120, width: 200, height: 120 });
+  return Buffer.from(await pdf.save());
+}
+
 (async () => {
   const out = path.resolve('.expo/no-device-pdf-native'); fs.mkdirSync(out, { recursive: true });
   const esbuild = require('../.expo/reader-matrix-tools/node_modules/esbuild');
@@ -44,7 +54,7 @@ async function makePdf() {
     window.fixture={totals:[],rendered:[],prompts:[],taps:0,scrolls:[],errors:[],injected:[],reads:[],done:null,failed:null,progress:[]};
     import{PdfPageViewer}from'./src/presentation/components/PdfPageViewer.native';import{PdfReflowProcessor}from'./src/presentation/components/PdfReflowProcessor.native';
     function App(){const[s,set]=React.useState({uri:'file:///books/a.pdf',pageNumber:1,pageMode:'single',fitMode:'page',zoom:1,rotation:0,flow:'paged',reflow:false,generation:0});window.fixture.state=s;window.fixture.configure=p=>set(v=>({...v,...p}));
-      return <div style={{display:'flex',height:'100%',width:'100%',position:'relative'}}>{s.reflow?<PdfReflowProcessor key={s.generation} uri={s.uri} onProgress={p=>window.fixture.progress.push(p.stage)} onCancel={()=>{}} onError={m=>{window.fixture.failed=m}} onComplete={async d=>{window.fixture.done={pages:d.pageCount,characters:d.characterCount}}}/>
+      return <div style={{display:'flex',height:'100%',width:'100%',position:'relative'}}>{s.reflow?<PdfReflowProcessor key={s.generation} uri={s.uri} onProgress={p=>window.fixture.progress.push(p.stage)} onCancel={()=>{}} onError={m=>{window.fixture.failed=m}} onComplete={async d=>{window.fixture.done={pages:d.pageCount,characters:d.characterCount,blocks:d.chapters.flatMap(c=>c.blocks)}}}/>
         :<PdfPageViewer key={s.generation} {...s} onTotalPages={n=>{window.fixture.totals.push(n);if(window.fixture.restore){const p=window.fixture.restore;window.fixture.restore=0;set(v=>({...v,pageNumber:p}))}}} onScrollPage={p=>window.fixture.scrolls.push(p)} onTap={()=>window.fixture.taps++} onReloadPrompt={v=>window.fixture.prompts.push(v)}/>}</div>}
     window.fixture.restore=3;createRoot(document.getElementById('root')).render(<App/>);`;
   await esbuild.build({ stdin: { contents: entry, resolveDir: process.cwd(), sourcefile: 'pdf-native-fixture.jsx', loader: 'jsx' }, outfile: path.join(out, 'fixture.js'), bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', plugins: [plugin], alias: { 'react-native': 'react-native-web', '@': process.cwd() }, define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false' }, banner: { js: 'var process={env:{NODE_ENV:"production"}};' } });
@@ -53,7 +63,7 @@ async function makePdf() {
   await esbuild.build({ entryPoints: [path.join(legacy, 'pdf.worker.mjs')], outfile: path.join(out, 'pdf.worker.min.js'), bundle: true, platform: 'browser', format: 'iife', logLevel: 'error', define: { 'import.meta.url': '"https://cdnjs.cloudflare.com/x/pdf.worker.js"' } });
 
   const { encryptedPdf } = require('./pdf-encrypted-fixture.cjs');
-  const files = { 'senha.pdf': encryptedPdf('segredo "1"', { pages: 3, lines: 20 }), 'a.pdf': await makePdf(), 'ruim.pdf': Buffer.from('%PDF-1.4\nisto nao e um pdf\n%%EOF') };
+  const files = { 'senha.pdf': encryptedPdf('segredo "1"', { pages: 3, lines: 20 }), 'a.pdf': await makePdf(), 'estilos.pdf': await styledPdf(), 'ruim.pdf': Buffer.from('%PDF-1.4\nisto nao e um pdf\n%%EOF') };
   const cdn = { script: true, worker: true }, errors = [], outside = [];
   const server = http.createServer((req, res) => {
     if (req.url === '/fixture.js') { res.setHeader('Content-Type', 'text/javascript'); fs.createReadStream(path.join(out, 'fixture.js')).pipe(res); return; }
@@ -147,6 +157,12 @@ async function makePdf() {
     await evaluate('window.fixture.reads.length=0'); await configure({ uri: 'file:///books/a.pdf', reflow: true });
     await until('window.fixture.done||window.fixture.failed!==null', 'Leitura Livre'); assert.equal(await evaluate('window.fixture.failed'), null);
     const done = await evaluate('window.fixture.done'); assert.ok(done.characters > 4000, JSON.stringify(done)); assert.equal(await evaluate('window.fixture.reads.length'), 3);
+    // Negrito, itálico, letra inclinada e foto chegam ao livro pelo script da WebView (14/12/2026).
+    await evaluate('window.fixture.done=null'); await configure({ uri: 'file:///books/estilos.pdf', generation: await evaluate('window.fixture.state.generation') + 1 }); await until('window.fixture.done||window.fixture.failed!==null', 'Leitura Livre com estilos'); assert.equal(await evaluate('window.fixture.failed'), null);
+    const styled = (await evaluate('window.fixture.done')).blocks, look = text => { const block = styled.find(entry => entry.text?.includes(text)); assert.ok(block, text + ' ' + JSON.stringify(styled).slice(0, 900)); return (block.styles ?? []).map(({ start, end, ...style }) => [block.text.slice(start, end), Object.keys(style).join()]); };
+    assert.deepEqual([look('Trecho em negrito.'), look('Trecho em italico.'), look('Trecho inclinado.'), look('Linha 2 ')], [[['Trecho em negrito.', 'bold']], [['Trecho em italico.', 'italic']], [['Trecho inclinado.', 'italic']], []]);
+    const photo = styled.find(entry => entry.type === 'image'); assert.equal(photo?.width, 200);
+    assert.deepEqual(await evaluate(`new Promise(done=>{const image=new Image();image.onload=()=>{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(image,0,0,1,1);done([...x.getImageData(0,0,1,1).data].map(v=>v>128))};image.src=${JSON.stringify(photo.src)}})`), [true, false, false, true], 'a foto tem a cor do PDF');
     // PDF protegido (14/12/2026): pergunta sem recarregar, recusa a errada, abre com a certa; a Leitura Livre não pergunta de novo.
     const form = "document.body.innerText.includes('Este PDF tem senha')", field = "document.querySelector('input')", button = name => `[...document.querySelectorAll('[role=button]')].find(b=>b.innerText.trim()==='${name}')`;
     const type = async text => { await evaluate(field + '.focus()'); await command('Input.insertText', { text }); await wait(50); };

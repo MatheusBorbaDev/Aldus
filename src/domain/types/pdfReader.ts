@@ -16,7 +16,7 @@ export interface PdfReflowTextItem {
   height: number;
   fontName: string;
   hasEOL: boolean;
-  /** Estilo da fonte, quando a extração informa (por enquanto, só o site). */
+  /** Estilo da fonte, quando a extração informa (site e Android). */
   bold?: boolean;
   italic?: boolean;
 }
@@ -26,8 +26,10 @@ export interface PdfTextStyle { start: number; end: number; bold?: boolean; ital
 
 export interface PdfReflowImage {
   src: string;
-  /** Descrição, quando há: os rótulos de um gráfico recortado. */
+  /** Descrição, quando há: os rótulos de um gráfico recortado ou as letras de uma fórmula. */
   alt?: string;
+  /** Fórmula em linha própria: fica no lugar exato e aparece em qualquer tamanho. */
+  formula?: boolean;
   x: number;
   y: number;
   width: number;
@@ -43,7 +45,7 @@ export interface PdfReflowBlock {
   level?: number;
   src?: string;
   alt?: string;
-  presentation?: "drop-cap";
+  presentation?: "drop-cap" | "formula";
   /** Tabela: as células de cada linha; `text` traz as mesmas letras em sequência. `header`: a primeira linha é de títulos. */
   rows?: PdfReflowTableCell[][];
   header?: boolean;

@@ -116,7 +116,7 @@ export function PdfReflowProcessor({ uri, onProgress, onComplete, onError, onCan
           if (quality.totalChars === 0 && isPdfReflowDiagnosticsEnabled()) {
             console.warn("[PDF Reflow] página sem texto extraído", { pageNumber, totalPages: pdf.numPages });
           }
-          const content = await extractPagePictures(page, operatorList.fnArray, operatorList.argsArray, textItems, viewport, loadedPdfJs(), store);
+          const content = await extractPagePictures(page, operatorList.fnArray, operatorList.argsArray, textItems, viewport, loadedPdfJs(), store, fonts);
           pages.push({ pageNumber, pageWidth: viewport.width, pageHeight: viewport.height, ...content });
           if (pages.length === REFLOW_PREVIEW_PAGES && callbacks.current.onPreview) {
             void buildPdfReflowPreviewAsync(pages, operation.signal)
