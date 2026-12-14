@@ -243,6 +243,27 @@ export function createEpubReaderDocument(chapters: StoredChapter[], options: Rea
     overflow-x: auto;
     break-inside: avoid;
   }
+  table.pdf-reflow-table {
+    width: 100%;
+    margin: 1em auto !important;
+    border-collapse: collapse;
+    overflow: visible;
+    break-inside: auto;
+  }
+  table.pdf-reflow-table tr { break-inside: avoid; }
+  table.pdf-reflow-table td, table.pdf-reflow-table th {
+    padding: 0.35em 0.45em;
+    border: 1px solid;
+    border-color: color-mix(in srgb, currentColor 35%, transparent) !important;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.pdf-reflow-table span { word-break: normal !important; }
+  /* Não cabe com as palavras inteiras (letra grande no celular): cada linha vira uma ficha, com as células uma embaixo da outra. */
+  table.pdf-reflow-table.is-stacked, table.pdf-reflow-table.is-stacked tbody, table.pdf-reflow-table.is-stacked tr,
+  table.pdf-reflow-table.is-stacked td, table.pdf-reflow-table.is-stacked th { display: block; }
+  table.pdf-reflow-table.is-stacked td, table.pdf-reflow-table.is-stacked th { border: 0; padding: 0.1em 0.45em; }
+  table.pdf-reflow-table.is-stacked tr { padding: 0.3em 0; border-top: 1px solid; border-color: color-mix(in srgb, currentColor 35%, transparent); }
   h1, h2, h3, h4, h5, h6 {
       column-width: 100% !important;
     page-break-after: avoid;
@@ -418,7 +439,23 @@ ${options.desktopInput ? READER_DESKTOP_CSS : ""}</style>
     return 0;
   }
 
+  var reflowTables = content ? content.getElementsByClassName("pdf-reflow-table") : [], reflowTablesFit = "";
+  function fitReflowTables() {
+    if (!reflowTables.length) return;
+    var cell = getComputedStyle(reflowTables[0].querySelector("span") || reflowTables[0]);
+    var fit = [getPageWidth(), cell.font, cell.letterSpacing, cell.wordSpacing, (reflowTables[0].parentNode.getClientRects()[0] || {}).width, document.fonts && document.fonts.status].join("|");
+    if (fit === reflowTablesFit) return;
+    reflowTablesFit = fit;
+    Array.prototype.forEach.call(reflowTables, function(table) {
+      table.classList.remove("is-stacked");
+      // A tabela e o texto em volta passam de uma coluna (página) para a outra: vale a largura do primeiro pedaço, não a soma.
+      var own = table.getClientRects()[0], around = table.parentNode.getClientRects()[0], box = getComputedStyle(table.parentNode);
+      if (own && around && own.width > around.width - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) + 1) table.classList.add("is-stacked");
+    });
+  }
+
   function calculateTotalPages() {
+    fitReflowTables();
     if (content && isScrollFlow()) return Math.max(1, Math.ceil((content.scrollHeight - 2) / Math.max(1, getPageHeight())));
     var width = getPageWidth();
     if (!content || width <= 0) return 1;

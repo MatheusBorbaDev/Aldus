@@ -5,6 +5,7 @@ import {
   PdfReflowDerivation,
   PdfReflowImage,
   PdfReflowPageData,
+  PdfReflowTableCell,
   PdfReflowTextItem,
   PdfReflowTocEntry,
   PdfTextStyle,
@@ -12,7 +13,7 @@ import {
 import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { validateReflowPagesSteps } from "./pdfReflowQuality";
 import { runCooperatively } from "@/src/core/utils/cooperativeWork";
-import { bodyFont, findPageFurniture, HyphenWords, inkLength, MARGIN, median, placeImages, readPageLines, startsParagraph, styleRanges, VisualLine } from "./pdfReflowLayout";
+import { bodyFont, findPageFurniture, findTables, HyphenWords, inkLength, LineCell, MARGIN, median, placeImages, readPageLines, startsParagraph, styleRanges, VisualLine } from "./pdfReflowLayout";
 
 interface FlowParagraph {
   /**
@@ -50,7 +51,13 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
   for (const page of pages) { pageLines.push({ page, lines: readPageLines(page, reconstructLine, columns) }); yield; }
   const furniture = findPageFurniture(pageLines);
   const words = new HyphenWords();
-  for (const { lines } of pageLines) { for (const line of lines) words.add(line.text); yield; }
+  // A palavra da capitular ainda pode estar junta ou separada: ela não serve de prova.
+  for (const { lines } of pageLines) { for (const line of lines) words.add(line.capital ? line.text.replace(/^\S+/u, "") : line.text); yield; }
+  for (const { lines } of pageLines) for (const line of lines) {
+    if (!line.capital) continue;
+    const rest = line.text.slice(line.capital.text.length);
+    line.text = `${line.capital.text}${line.capital.spaced || words.separates(line.capital.text, rest) ? " " : ""}${rest}`;
+  }
   const documentFont = bodyFont(pageLines.flatMap(({ lines }) => lines.filter((line) => !line.note)));
   const toc: PdfReflowTocEntry[] = [];
   const textPages = new Set<number>();
@@ -87,6 +94,15 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
     paragraph = null;
   };
   const isOpen = () => paragraph !== null && !/[.!?…:;]["”’»')\]]*[⁰¹²³⁴⁵⁶⁷⁸⁹]*$/u.test(paragraphEnd(paragraph.parts).trim());
+  const tableOf = (rows: LineCell[][], pageNumber: number): PdfReflowBlock => {
+    const bold = (cell: LineCell) => !cell.text || (/^[13]+$/u.test(cell.styles) && cell.styles.length === inkLength(cell.text));
+    const header = rows[0].every(bold) && !rows[1].every(bold);
+    const cells = rows.map((row, at) => row.map((cell): PdfReflowTableCell => {
+      const styles = styleRanges(cell.text, cell.styles, header && at === 0 ? 2 : 3);
+      return { text: cell.text, ...(styles ? { styles } : {}) };
+    }));
+    return { type: "table", text: tableText(cells), rows: cells, ...(header ? { header } : {}), pageNumber };
+  };
   const endToc = () => {
     // Nenhuma linha do sumário foi reconhecida: o título dele volta a ser texto comum.
     if (tocTitle) { flushParagraph(); chapters[chapters.length - 1].blocks.push(tocTitle); characterCount += tocTitle.text?.length ?? 0; textPages.add(tocTitle.pageNumber); }
@@ -101,9 +117,12 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
     const bodyFontSize = pageText >= 200 ? bodyFont(visible.filter((line) => !line.note)) : documentFont;
     const dropCapImages = new Set(page.images.filter((image) => isDropCapImage(image, page, lines)));
     const placed = placeImages(visible, page.images);
-    const events: Array<{ kind: "line"; line: VisualLine; after?: VisualLine } | { kind: "image"; image: PdfReflowImage }> = [];
+    const tables = findTables(visible, pages.length, (line) => getChapterHeadingKey(line.text) !== null);
+    const events: Array<{ kind: "line"; line: VisualLine; after?: VisualLine } | { kind: "image"; image: PdfReflowImage } | { kind: "table"; rows: LineCell[][] }> = [];
     for (let index = 0; index <= visible.length; index += 1) {
       while (placed.length && placed[0].before <= index) events.push({ kind: "image", image: placed.shift()!.image });
+      const table = tables.find(({ from, to }) => index >= from && index < to);
+      if (table) { if (index === table.from) events.push({ kind: "table", rows: table.rows }); continue; }
       if (index < visible.length) events.push({ kind: "line", line: visible[index], after: visible[index + 1] });
     }
 
@@ -123,6 +142,17 @@ function* buildReflowSteps(pages: PdfReflowPageData[], pageCount: number, deriva
         if (isOpen() && !dropCap) { flushNote(); waiting.push(block); }
         else { flushParagraph(); chapters[chapters.length - 1].blocks.push(block); }
         imagePages.add(page.pageNumber);
+        continue;
+      }
+
+      if (event.kind === "table") {
+        flushParagraph();
+        if (tocMode) endToc();
+        openTitle = null;
+        const block = tableOf(event.rows, page.pageNumber);
+        chapters[chapters.length - 1].blocks.push(block);
+        characterCount += block.text!.length;
+        textPages.add(page.pageNumber);
         continue;
       }
 
@@ -444,6 +474,8 @@ function normalizeChapterHeading(value: string): string {
   return normalizeText(`${match[1]} ${number}${space}${match[3]}`);
 }
 
+const tableText = (rows: PdfReflowTableCell[][]): string => rows.flatMap((row) => row.map((cell) => cell.text).filter(Boolean)).join(" ");
+
 export function toStoredReflowChapters(
   bookId: string,
   document: PdfReflowDocument
@@ -482,6 +514,15 @@ function* storedChapterSteps(bookId: string, document: PdfReflowDocument): Gener
         const level = Math.min(3, Math.max(1, block.level ?? 2));
         const text = yield* styledHtmlSteps(block);
         fragments.push(`<h${level}>${text}</h${level}>`);
+      } else if (block.type === "table" && block.rows) {
+        const rows: string[] = [];
+        for (const [at, row] of block.rows.entries()) {
+          const cells: string[] = [], tag = block.header && at === 0 ? ["th scope=\"col\"", "th"] : ["td", "td"];
+          // O leitor aplica letra e entrelinha ao <span>; o espaço entre as células separa as palavras na cópia e na busca.
+          for (const cell of row) cells.push(`<${tag[0]}><span>${yield* styledHtmlSteps(cell)}</span></${tag[1]}>`);
+          rows.push(`<tr>${cells.join(" ")}</tr>`);
+        }
+        fragments.push(`<table class="pdf-reflow-table"><tbody>${rows.join(" ")}</tbody></table>`);
       } else {
         const text = yield* styledHtmlSteps(block);
         fragments.push(`<p>${text}</p>`);
@@ -504,7 +545,7 @@ function* storedChapterSteps(bookId: string, document: PdfReflowDocument): Gener
 }
 
 /** Texto do bloco com `<strong>` e `<em>`. As letras são as mesmas, na mesma ordem: grifos e posições não mudam. */
-function* styledHtmlSteps(block: PdfReflowBlock): Generator<void, string> {
+function* styledHtmlSteps(block: Pick<PdfReflowBlock, "text" | "styles">): Generator<void, string> {
   const text = block.text ?? "", parts: string[] = [];
   let from = 0;
   for (const { start, end, bold, italic } of block.styles ?? []) {

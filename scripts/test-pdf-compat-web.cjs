@@ -126,7 +126,7 @@ async function imagesPdf(jpeg) {
     assert.ok(seen.every((image, n) => n === 0 || Number(image.after) >= Number(seen[n - 1].after)), 'as figuras seguem o texto: ' + brief); assert.deepEqual([named('capa'), named('ilustracao'), named('bloco'), named('grafico'), named('tabela')].map(image => Number(image.after)), [0, 2, 5, 16, 18], brief);
     const words = (await frame().evaluate(() => [...document.querySelectorAll('.epub-chapter p')].map(item => item.textContent).join(' '))).replace(/\s+/g, ' ');
     for (let n = 1, from = 0; n <= pictures.paragraphs; n++) { const at = words.indexOf(paragraph(n, 60), from); assert.ok(at >= 0, `parágrafo ${n} do PDF com imagens, na ordem`); from = at; }
-    for (const row of ['Cidade Ano', 'Curitiba 1893', 'Recife 1901']) assert.ok(words.includes(row), 'texto da tabela: ' + row); assert.ok(!words.includes('Vendas'), 'o rótulo do gráfico não entra no texto');
+    assert.deepEqual(await frame().evaluate(() => [...document.querySelectorAll('.epub-chapter table.pdf-reflow-table')].map(table => [...table.rows].map(row => [...row.cells].map(cell => cell.textContent.trim())))), [[['Cidade', 'Ano'], ['Curitiba', '1893'], ['Recife', '1901']]], 'a tabela do PDF vira uma tabela, uma vez só'); assert.ok(!words.includes('Vendas'), 'o rótulo do gráfico não entra no texto');
     await page.screenshot({ path: path.join(shots, `${engine}-imagens.png`) });
 
     // Negrito e itálico com fontes de verdade, e itálico feito só inclinando a letra comum. O texto é igual ao do PDF.

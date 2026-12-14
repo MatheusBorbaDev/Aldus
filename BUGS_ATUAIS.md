@@ -148,8 +148,13 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   275.673 letras (antes faltavam 2.085), e 160 títulos completos (antes, 162 capítulos: dois eram frases do texto; "CAPÍTULO PRIMEIRO" segue como texto); e 3.000 PDFs sorteados, fora dos usados para criar as regras: 0 com texto
   perdido, fora de ordem ou cortado no meio, e 47.794/47.870 separações de parágrafo (99,8%). Na comparação com o código antigo, 45/200 saíam completos e na ordem.
   **Limites:** quando a última linha enche a coluna ou a página, o PDF não mostra onde o parágrafo termina, e dois podem ficar juntos; num PDF de uma página, o cabeçalho fica
-  (em bloco próprio); tabelas ficam uma linha por parágrafo; fórmulas e letra capitular ainda não são tratadas (negrito e itálico: abaixo). Os PDFs sorteados são fictícios: PDFs reais,
+  (em bloco próprio); fórmulas ainda não são tratadas (negrito e itálico, tabelas e letra capitular: abaixo). Os PDFs sorteados são fictícios: PDFs reais,
   OCR e Android NÃO TESTADOS. Textos já preparados não mudam (versão 12 mantida).
+- **Letra capitular e tabelas na Leitura Livre (14/12, só local, sem push).** A letra grande do começo do capítulo volta para a palavra ("D" + "esci" → "Desci"); se a letra sozinha também é
+  palavra ("A psicologia"), o resto do livro decide. Três linhas ou mais com as mesmas colunas (duas, se há cabeçalho em negrito) viram tabela de verdade; índice com número de página segue como texto.
+  **VALIDADO neste PC:** 37 PDFs montados com o texto exato; em 28 livros do projeto, cerca de 80 letras capitulares corrigidas em 8 livros, nenhuma letra perdida ou a mais e os mesmos capítulos.
+  No Chromium (320 e 392 px, páginas e rolagem) nada é cortado; com letra grande demais, cada linha vira uma ficha.
+  **Limites:** tabela cuja célula ocupa várias linhas pode seguir como texto; na prévia, a tabela aparece como texto; PDFs já preparados não mudam (versão 12). Android NÃO TESTADO.
 - **Negrito e itálico na Leitura Livre (01/12, no ar em `0af0fe8`; só no site; CI 46763114538, e o teste repetido no site no Chrome e no Edge).** `fontStyle` (`pdfReflowImages.ts`) usa as marcas e o nome da fonte ("MinionPro-BoldIt", CMBX10), e
   também reconhece a letra comum inclinada. O estilo fica em `styles`, à parte do texto (`styleRanges`, `pdfReflowLayout.ts`), e vira `<strong>` e `<em>`: as letras, os grifos e as
   posições não mudam; se a conta das letras não fechar, o trecho fica sem estilo. Nos títulos, só o itálico. 19/19 proteções acusadas (na 1ª rodada, 16/17 nas regras).

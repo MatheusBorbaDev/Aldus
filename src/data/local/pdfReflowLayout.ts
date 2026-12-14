@@ -9,6 +9,9 @@ export type LayoutItem = PdfReflowTextItem & { fontSize: number };
 /** Medidas do trecho da página (a página toda ou uma coluna) a que a linha pertence. Justificado: quase todas as linhas chegam à borda. */
 export interface LineRegion { left: number; right: number; leading: number; justified: boolean }
 
+/** Parte de uma linha separada das outras por um espaço largo. */
+export interface LineCell { text: string; x: number; right: number; styles: string }
+
 export interface VisualLine {
   pageNumber: number;
   pageHeight: number;
@@ -26,6 +29,10 @@ export interface VisualLine {
   note: boolean;
   /** Estilo de cada letra, sem contar espaços: 0 comum, 1 negrito, 2 itálico, 3 os dois. Vazio quando a linha não tem nenhum. */
   styles: string;
+  /** Só nas linhas com espaços largos: as partes, para montar a tabela. */
+  cells?: LineCell[];
+  /** A linha começa com uma letra capitular do texto. `spaced`: o PDF mostra um espaço depois dela. */
+  capital?: { text: string; spaced: boolean };
 }
 
 const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
@@ -154,17 +161,133 @@ export function styleRanges(text: string, codes: string, keep = 3): PdfTextStyle
   return ranges.length ? ranges : undefined;
 }
 
+interface DropCapital { item: LayoutItem; bottom: number; spaced: boolean }
+
+/**
+ * Letra capitular do texto (14/12/2026): uma maiúscula grande ao lado do começo de duas ou mais linhas, com o topo na altura da primeira. Ela
+ * fica na base da segunda ou da terceira linha, e por isso entrava no meio delas ("Eoutra vez"). Passa para o começo da primeira, do tamanho
+ * do texto. Uma maiúscula grande sem linhas ao lado (título, letra de um dicionário) não muda.
+ */
+function settleDropCapitals(items: LayoutItem[]): DropCapital[] {
+  const filled = items.filter(item => item.text.trim()), size = median(filled.map(item => item.fontSize)), found: DropCapital[] = [];
+  for (const item of filled) {
+    if (item.fontSize < size * 1.8 || !/^["“«'‘]?\p{Lu}['’]?$/u.test(item.text.trim())) continue;
+    const bottom = item.y, top = item.y + item.fontSize * 0.7;
+    const beside = rowsOf(filled.filter(other => other !== item && other.fontSize < item.fontSize * 0.6 && other.x >= right(item) - size * 0.3 && other.y >= bottom - size * 0.3 && other.y <= top))
+      .filter(row => row[0].x - right(item) <= size * 2);
+    if (beside.length < 2) continue;
+    const first = beside[0][0];
+    if (first.y - bottom < size * 0.5 || Math.abs(first.y + first.fontSize * 0.7 - top) > size * 0.9 || !/^\s*["“«'‘(]?\p{L}/u.test(first.text)) continue;
+    const margin = Math.min(...beside.slice(1).map(row => row[0].x));
+    item.y = first.y; item.fontSize = first.fontSize;
+    found.push({ item, bottom, spaced: /^\s/u.test(first.text) || first.x - margin >= size * 0.15 });
+  }
+  return found;
+}
+
+/** As linhas ao lado da capitular começam na margem, como as outras: o recuo é só o lugar da letra. */
+function besideCapital(built: VisualLine[], { item, bottom }: DropCapital): void {
+  for (const line of built) {
+    if (line.y >= item.y - 1 || line.y < bottom - line.fontSize * 0.3 || line.x < right(item) - line.fontSize * 0.3 || line.x - right(item) > line.fontSize * 2) continue;
+    line.width += line.x - item.x; line.x = item.x;
+  }
+}
+
+/** Partes da linha separadas por um espaço de pelo menos uma letra. */
+function cellsOf(row: LayoutItem[], fontSize: number, reconstruct: (items: LayoutItem[]) => string): LineCell[] {
+  const parts: LayoutItem[][] = [];
+  let edge = -Infinity;
+  for (const item of row) {
+    if (!item.text.trim()) { parts[parts.length - 1]?.push(item); continue; }
+    if (item.x - edge > fontSize) parts.push([item]); else parts[parts.length - 1].push(item);
+    edge = Math.max(edge, right(item));
+  }
+  return parts.map(part => {
+    const filled = part.filter(item => item.text.trim()), text = reconstruct(part).replace(/\s+/gu, " ").trim();
+    return { text, x: filled[0].x, right: Math.max(...filled.map(right)), styles: styleCodes(part, text) };
+  });
+}
+
+const MAX_COLUMNS = 6;
+
+/** Última coluna só com números de página, em ordem e dentro do livro: é um sumário sem pontinhos, que continua como texto. */
+function isContents(rows: LineCell[][], pageCount: number): boolean {
+  let last = 0;
+  return rows.every(row => {
+    const page = row[row.length - 1].text.replace(/\s/gu, "");
+    if (!page || /^[ivxlc]+$/iu.test(page)) return true;
+    if (!/^\d{1,4}$/u.test(page) || Number(page) < last || Number(page) > pageCount + 50) return false;
+    last = Number(page); return true;
+  });
+}
+
+/**
+ * Tabelas (14/12/2026): três ou mais linhas seguidas com a mesma quantidade de partes, uma embaixo da outra, e uma faixa vazia entre as colunas.
+ * Uma linha sem a primeira coluna, encostada na de cima, continua as células dela. Lista com marcador ou número e sumário não são tabela; linha que não
+ * se encaixa termina a tabela e segue como texto. `refuse` deixa de fora linhas com outro sentido (sumário, capítulo).
+ */
+export function findTables(lines: VisualLine[], pageCount: number, refuse: (line: VisualLine) => boolean): Array<{ from: number; to: number; rows: LineCell[][] }> {
+  const tables: Array<{ from: number; to: number; rows: LineCell[][] }> = [];
+  for (let from = 0; from < lines.length; from += 1) {
+    const first = lines[from], count = first.cells?.length ?? 0;
+    if (count < 2 || count > MAX_COLUMNS) continue;
+    let spans = first.cells!.map(cell => ({ x: cell.x, right: cell.right })), to = from, full = 0;
+    const rows: LineCell[][] = [];
+    for (; to < lines.length; to += 1) {
+      const line = lines[to], above = lines[to - 1], size = first.fontSize;
+      if (line.region !== first.region || line.note || line.capital || LEADER_END.test(line.text.trim()) || refuse(line) || Math.abs(line.fontSize - size) > size * 0.12) break;
+      if (to > from && above.y - line.y > size * 4) break;
+      const parts: LineCell[] = line.cells ?? [{ text: line.text.replace(/\s+/gu, " ").trim(), x: line.x, right: line.x + line.width, styles: line.styles }];
+      if (parts.length > count) break;
+      // Cada parte fica na coluna que ela toca; uma linha completa pode alargar as colunas, se a faixa vazia continuar entre elas.
+      const places = parts.length === count ? parts.map((_, at) => at) : parts.map(part => {
+        const touched = spans.flatMap((span, at) => (part.x < span.right && part.right > span.x ? [at] : []));
+        return touched.length === 1 ? touched[0] : -1;
+      });
+      if (places.includes(-1) || new Set(places).size !== places.length) break;
+      const wider = spans.map((span, at) => { const part = parts[places.indexOf(at)]; return part ? { x: Math.min(span.x, part.x), right: Math.max(span.right, part.right) } : span; });
+      if (wider.some((span, at) => at > 0 && span.x - wider[at - 1].right < size * 0.5)) break;
+      if (parts.length === count) {
+        if (!line.tabular) break;
+        rows.push(parts); full += 1;
+      } else {
+        const last = rows[rows.length - 1], near = above.y - line.y <= Math.min(first.region.leading, size * 1.6) * 1.15;
+        if (places[0] !== 0 && near && places.every((at, n) => last[at].text && (Math.abs(last[at].x - parts[n].x) <= 3 || Math.abs(last[at].right - parts[n].right) <= 3))) {
+          rows[rows.length - 1] = last.map((cell, at) => {
+            const more = parts[places.indexOf(at)];
+            return more ? { ...cell, text: `${cell.text} ${more.text}`, styles: joinStyles(cell, more) } : cell;
+          });
+        } else if (parts.length >= 2) rows.push(spans.map((span, at) => parts[places.indexOf(at)] ?? { text: "", x: span.x, right: span.right, styles: "" }));
+        else break;
+      }
+      spans = wider;
+    }
+    if (full < 3 || isContents(rows, pageCount) || (count === 2 && rows.every(row => /^(?:[•▪‣◦●■*—–-]|\(?[\p{L}\d]{1,3}[.)ºª°]?)$/u.test(row[0].text)))) continue;
+    tables.push({ from, to, rows });
+    from = to - 1;
+  }
+  return tables;
+}
+
+function joinStyles(first: LineCell, second: LineCell): string {
+  if (!first.styles && !second.styles) return "";
+  return (first.styles || "0".repeat(inkLength(first.text))) + (second.styles || "0".repeat(inkLength(second.text)));
+}
+
 /** Linhas da página, na ordem de leitura. `columns` passa de uma página para a outra. */
 export function readPageLines(page: PdfReflowPageData, reconstruct: (items: LayoutItem[]) => string, columns: number[] = []): VisualLine[] {
   const items: LayoutItem[] = page.textItems.map(item => ({ ...item, fontSize: Math.max(6, item.height || 12) }));
+  const capitals = settleDropCapitals(items);
   const lines = readingRegions(items, columns).flatMap(part => {
     const region: LineRegion = { left: 0, right: 0, leading: 0, justified: false };
     const built = attachRaised(rowsOf(part)).map((row): VisualLine => {
-      const filled = row.filter(item => item.text.trim()), text = reconstruct(row), fontSize = median(filled.map(item => item.fontSize)), x = filled[0].x;
+      const drop = capitals.find(({ item }) => item === row.find(other => other.text.trim())), own = drop ? row.filter(item => item !== drop.item) : row;
+      const filled = row.filter(item => item.text.trim()), text = drop ? drop.item.text.trim() + reconstruct(own).trimStart() : reconstruct(row), fontSize = median(filled.map(item => item.fontSize)), x = filled[0].x;
       const width = Math.max(...filled.map(right)) - x, word = text.trim().split(/\s/u)[0] ?? "";
-      const tabular = filled.some((item, at) => at > 0 && item.x - right(filled[at - 1]) > fontSize * 2);
-      return { pageNumber: page.pageNumber, pageHeight: page.pageHeight, text, x, y: median(filled.map(item => item.y)), width, fontSize, pageLeft: 0, region, firstWord: width * Math.min(1, word.length / Math.max(1, text.trim().length)), tabular, note: false, styles: styleCodes(row, text) };
+      const tabular = filled.some((item, at) => at > (drop ? 1 : 0) && item.x - right(filled[at - 1]) > fontSize * 2);
+      return { pageNumber: page.pageNumber, pageHeight: page.pageHeight, text, x, y: median(filled.map(item => item.y)), width, fontSize, pageLeft: 0, region, firstWord: width * Math.min(1, word.length / Math.max(1, text.trim().length)), tabular, note: false, styles: styleCodes(row, text), ...(tabular && !drop ? { cells: cellsOf(row, fontSize, reconstruct) } : {}), ...(drop ? { capital: { text: drop.item.text.trim(), spaced: drop.spaced } } : {}) };
     });
+    for (const drop of capitals) if (part.includes(drop.item)) besideCapital(built, drop);
     const size = bodyFont(built), body = built.filter(line => Math.abs(line.fontSize - size) <= size * 0.1 && line.text.trim().length > 1);
     const edges = body.map(line => line.x + line.width).sort((a, b) => b - a), lefts = body.map(line => line.x).sort((a, b) => a - b);
     const gaps = body.slice(1).map((line, at) => body[at].y - line.y).filter(gap => gap > size * 0.7 && gap <= size * 2.6).sort((a, b) => a - b);
@@ -289,6 +412,19 @@ export class HyphenWords {
       if (part.length > 60 || (at === parts.length - 1 && /[-\u00ad]$/u.test(part))) return;
       for (const word of part.toLocaleLowerCase("pt-BR").split(/[^\p{L}-]+/u)) if (/^\p{L}/u.test(word)) (word.includes("-") ? this.hyphenated : this.plain).add(word);
     });
+  }
+
+  /**
+   * "A" capitular + "casa": uma ou duas palavras? Vale o que o livro escreve em outro lugar; sem isso, o que pode começar uma palavra.
+   * "E" + "ra" e "O" + "s" nunca ficam separados.
+   */
+  separates(capital: string, next: string): boolean {
+    const letter = capital.replace(/[^\p{L}]/gu, "").toLocaleLowerCase("pt-BR"), word = (next.match(/^[\p{L}-]+/u)?.[0] ?? "").toLocaleLowerCase("pt-BR");
+    if (!word || !/^[aoeàéói]$/u.test(letter) || /['’]$/u.test(capital) || this.plain.has(letter + word) || this.hyphenated.has(letter + word)) return false;
+    if (word.length === 1) return letter === "e" && /^[aoeé]$/u.test(word);
+    if (/^[aoà]$/u.test(letter) && /-(?:se|me|te|nos|vos|lhes?|[oa]s?|l[oa]s?|n[oa]s?)$/u.test(word)) return false; // "Apagaram-se": artigo não vem antes de verbo.
+    if (this.plain.has(word) || this.hyphenated.has(word)) return true;
+    return letter !== "i" && /^(?:[aeiouáéíóúâêôãõà]|h[aeiouáéíóú]|[bcdfgjklmnpqrstvwxz][aeiouáéíóúâêôãõ]|[bcdfgptv][rl]|[cln]h|qu)/u.test(word);
   }
 
   /** "guarda-" + "chuva": fica com hífen se o livro usa "guarda-chuva" e não "guardachuva". "amá-" + "lo" sempre fica. */

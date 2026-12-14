@@ -34,14 +34,19 @@ export interface PdfReflowImage {
   height: number;
 }
 
+export interface PdfReflowTableCell { text: string; styles?: PdfTextStyle[] }
+
 export interface PdfReflowBlock {
-  type: "heading" | "paragraph" | "image";
+  type: "heading" | "paragraph" | "image" | "table";
   text?: string;
   styles?: PdfTextStyle[];
   level?: number;
   src?: string;
   alt?: string;
   presentation?: "drop-cap";
+  /** Tabela: as células de cada linha; `text` traz as mesmas letras em sequência. `header`: a primeira linha é de títulos. */
+  rows?: PdfReflowTableCell[][];
+  header?: boolean;
   /** Largura da imagem no PDF, em pontos. */
   width?: number;
   pageNumber: number;
