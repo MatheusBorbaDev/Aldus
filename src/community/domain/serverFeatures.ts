@@ -6,10 +6,10 @@
 export const COMMUNITY_MODERATION_ENABLED = true;
 
 /**
- * Editar o clube. Depende da migração `20261214180000_community_edit_club.sql`, que espera a autorização do dono: desligado até ela ser
- * aplicada e conferida no servidor.
+ * Editar o clube. Depende da migração `20261214180000_community_edit_club.sql`, autorizada pelo dono, aplicada e conferida no
+ * servidor em 14/12/2026 (histórico `20261214175645`): ligado.
  */
-export const COMMUNITY_CLUB_EDIT_ENABLED: boolean = false;
+export const COMMUNITY_CLUB_EDIT_ENABLED: boolean = true;
 
 /**
  * Mostrar o próprio trecho só com permissão e deixar quem criou o clube sair sem apagá-lo. Dependem da migração

@@ -306,9 +306,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
   de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular).
-- **Editar clube (14/12):** pronto e desligado (`COMMUNITY_CLUB_EDIT_ENABLED`). FALTA (dono): autorizar a migration `20261214180000`; depois de aplicada e conferida, ligar a chave num commit próprio. Sem push.
-- **Denunciar arquivo da turma (14/12):** pronto e desligado (`SCHOOL_FILE_REPORTS_ENABLED`). FALTA (dono), nesta ordem: publicar o site (o Admin antigo recusa a fila inteira ao ver o tipo novo), autorizar a
-  migration `20261214190000`, ligar a chave num commit próprio. NÃO TESTADO com contas reais.
+- **Editar clube e denunciar arquivo da turma (14/12):** LIGADOS, com as migrations `20261214180000` e `20261214190000` aplicadas e conferidas por hash
+  no servidor (histórico `20261214175645` e `20261214180115`). FALTA (dono): testar com contas reais (clube; turma com professor e aluno; fila do Admin).
 - **Mensagens da Comunidade (14/12, pedido do dono):** com mais de 500, as novas não apareciam. Migration `20261214120000` APLICADA com autorização do dono e conferida (as duas
   funções no ar têm o hash do arquivo; mesmo dono e permissões). O aviso na tela sai com o próximo site. NÃO TESTADO com contas reais.
 - **Leitura em conjunto (tarefa 8 de 8), LIGADA em 01/12; APK NÃO:** progresso no clube só com permissão e saída de quem cuida do clube (o membro ativo mais antigo
@@ -351,6 +350,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **14/12** — Publicado `f8d6374` (32 commits) com autorização do dono. Migrations de editar clube e de denunciar arquivo aplicadas pelo conector e
+  conferidas por hash e permissões; os dois botões foram ligados. NÃO TESTADO: contas reais e celular.
 - **14/12** — Testes de navegador fora do `verify:publish` repetidos um a um: 5 estavam desatualizados (exportação, ajustes do leitor, leitor no PC,
   EPUB e Reflow com livros reais) e foram corrigidos. Nenhum defeito no app. A prova dos ajustes agora monta a própria tela antes de rodar.
 - **14/12** — Estudo: "Exportar" no Caderno do livro leva as frases dos capítulos (Markdown, texto, Word e PDF; não no CSV do Readwise nem em Exportar tudo), e livro só com
@@ -359,5 +360,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   PostgreSQL local, NÃO APLICADA; botão desligado. Telas e fila testadas com dados fictícios; 300 px visto no Chromium. NÃO TESTADO: contas reais e celular.
 - **14/12** — Comunidade: editar o clube (livro, nome, combinado e trechos; os que existem não saem). Migration `20261214180000` escrita e testada em
   Postgres local, NÃO APLICADA; botão desligado até lá. Visto no Chromium a 320, 390 e 1280 px. Sem push; Android NÃO TESTADO.
-- **14/12** — Leitura Livre: fórmulas em linha própria viram recorte nítido no lugar certo (site); no Android, negrito, itálico e as imagens
-  que chegam prontas do pdf.js, antes descartadas. PDFs já preparados não mudam. Chromium e site exportado; Android NÃO TESTADO.

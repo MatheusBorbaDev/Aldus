@@ -318,10 +318,10 @@ interface nova e não desfaz a migration (a situação da conta vale em qualquer
   (as de 12/11 e 16/11 não estão no ledger; nunca `db push`); (3) conferir funções, permissões e recusa a anônimo; (4) ligar a chave num commit
   próprio e publicar; (5) homologar com contas de teste. Apps antigos seguem funcionando: nomes, parâmetros e permissões não mudam.
 
-**Editar o clube (14/12, PRONTO E DESLIGADO):** `20261214180000_community_edit_club.sql` cria só `community_update_club`; nenhuma tabela ou função
+**Editar o clube (14/12, LIGADO):** `20261214180000_community_edit_club.sql` cria só `community_update_club`; nenhuma tabela ou função
 que já existe muda. Só quem cuida do clube edita, em Sobre: livro, nome, combinado e nomes dos trechos. Trechos gravados não saem nem mudam
-de número (o ponto de cada pessoa e os comentários usam o número); os novos entram no fim, até 12. Falta a autorização do dono; depois de
-aplicar e conferir, `COMMUNITY_CLUB_EDIT_ENABLED = true` num commit próprio. O caso denunciado mostra ao Admin o texto atual do clube.
+de número (o ponto de cada pessoa e os comentários usam o número); os novos entram no fim, até 12. Aplicada e conferida em
+14/12 (histórico `20261214175645`). O caso denunciado mostra ao Admin o texto atual do clube.
 
 **Limites:** um clube não pode ser transferido por escolha; a lista traz os 50 tópicos mais recentes e cada conversa até 500 mensagens; fechar a
 página apaga rascunhos; sem aviso de mensagem nova. Os testes não comprovam contas, RLS gerenciada, teclado ou TalkBack.
@@ -455,6 +455,6 @@ divulgação. Cobrança de escolas particulares e cursinhos só depois dos 50 pr
 Termos item 16 (e o item 7 passou a citar o envio à turma; a seção 11 da Política aponta para a 12), página "Para escolas". Diferenças do plano: uma
 migração para as fatias 2 a 7; o ao vivo consulta o servidor a cada 2 s, sem Realtime; arquivos da turma são apagados pela API do Storage (o Supabase
 recusa apagar direto na tabela, `protect_objects_delete`). NÃO TESTADO: contas reais (professor e alunos), celular (só num APK novo), carga de uma sala inteira
-ao vivo. **Denúncia de arquivo da turma (14/12):** pronta e desligada; o aluno denuncia um arquivo enviado, o Admin decide na fila da Comunidade (título,
+ao vivo. **Denúncia de arquivo da turma (14/12, LIGADA):** o aluno denuncia um arquivo enviado, o Admin decide na fila da Comunidade (título,
 autor, formato e turma; o arquivo não é aberto por lá, nem se diz quem denunciou), e ocultar só tira o arquivo dos alunos. Migration `20261214190000`,
-NÃO APLICADA: o site com o Admin novo vai ao ar antes dela.
+aplicada e conferida em 14/12 (histórico `20261214180115`), depois de o site com o Admin novo ir ao ar. O cabeçalho dos dois arquivos fica como foi aplicado.

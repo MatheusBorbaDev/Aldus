@@ -11,7 +11,7 @@ export const SCHOOLS_ENABLED = true;
 export const SCHOOL_CLASSES_ENABLED = true;
 
 /**
- * Denunciar um arquivo da turma. Depende da migração `20261214190000_school_file_reports.sql`, que espera a autorização do dono: desligado
- * até ela ser aplicada (depois de o site novo ir ao ar, porque o Admin antigo não conhece esse tipo de denúncia) e conferida.
+ * Denunciar um arquivo da turma. Depende da migração `20261214190000_school_file_reports.sql`, autorizada pelo dono, aplicada e conferida
+ * em 14/12/2026 (histórico `20261214180115`), depois de o site com o Admin que conhece esse tipo de denúncia ir ao ar: ligado.
  */
-export const SCHOOL_FILE_REPORTS_ENABLED: boolean = false;
+export const SCHOOL_FILE_REPORTS_ENABLED: boolean = true;

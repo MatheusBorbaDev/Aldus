@@ -57,7 +57,7 @@ async function app() {
     return { load, show, log, button, input, setFail: value => { fail = value; }, text: () => renderer.root.findAllByType('Text').map(node => [node.props.children].flat().join('')).join('\n'),
       press: async label => { assert.ok(button(label), label); await act(async () => button(label).props.onPress()); await flush(); }, type: async (label, value) => { assert.ok(input(label), label); await act(async () => input(label).props.onChangeText(value)); } };
   };
-  assert.equal(real.COMMUNITY_CLUB_EDIT_ENABLED, false, 'desligado até a migração ser autorizada e aplicada');
+  assert.equal(real.COMMUNITY_CLUB_EDIT_ENABLED, true, 'ligado em 14/12/2026, com a migração aplicada e conferida');
   for (const [on, role] of [[false, 'owner'], [true, 'member']]) { const page = await screen(on, role); await page.show(page.load('src/community/presentation/CommunityClubScreen').CommunityClubScreen); await page.press('Sobre'); assert.ok(!page.button('Editar o clube')); }
 
   const page = await screen(true); await page.show(page.load('src/community/presentation/CommunityClubScreen').CommunityClubScreen); await page.press('Sobre'); await page.press('Editar o clube');
