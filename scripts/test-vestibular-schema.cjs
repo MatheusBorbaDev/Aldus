@@ -140,6 +140,21 @@ const a = '00000000-0000-4000-8000-000000000001', admin = '00000000-0000-4000-80
     assert.ok(parsed.every(l => /^https:\/\/(www\.)?(fuvest\.br|comvest\.unicamp\.br|ufrgs\.br|ufpr\.br)\//.test(l.sourceUrl)), 'official university sources only');
     assert.deepEqual((await db.query('select id from public.vestibulares order by sort')).rows.map(r => r.id), ['fuvest', 'unicamp', 'ufrgs', 'ufpr'], 'UEL hidden until its list is verified');
     await db.exec('reset role'); await db.exec(seedSql()); assert.equal((await db.query('select count(*)::int n from public.vestibular_reading_lists')).rows[0].n, 9, 'idempotent');
-    console.log('PASS vestibular schema (PGlite): public read without account, no direct writes, hidden watch URL; suggestions bounded and rate limited for active accounts; admin publish/correct/remove needs access, MFA and a reason, validates books and https source, audited; robot: baseline first, alert only on new PDF links (not on dates, tokens, case or outages), seen alerts leave, not callable by users; health: a failed read keeps its reason (certificate, timeout, http, network) and the last good read, never alerts, and the Admin sees each page; UFPR watches the exams office page.');
+    // UEL list (fourth migration, 15/12/2026): the 2027 list from the official PDF, UEL shown in the app, the robot on a quiet page.
+    // A list the Admin already published stays as it is.
+    const UEL_PAGE = 'https://sites.uel.br/vestibular/sobre-o-vestibular/', uelSql = fs.readFileSync('supabase/migrations/20261215120100_vestibular_uel.sql', 'utf8');
+    await db.exec(uelSql);
+    await as(null, 'anon');
+    assert.deepEqual((await db.query('select id from public.vestibulares order by sort')).rows.map(r => r.id), ['fuvest', 'unicamp', 'ufrgs', 'uel', 'ufpr'], 'UEL shown once its list is verified');
+    const [uel, ...extra] = parseReadingLists((await db.query("select vestibular_id, exam_year, source_url, books from public.vestibular_reading_lists where vestibular_id = 'uel'")).rows);
+    assert.deepEqual([extra.length, uel.examYear, uel.books.map(b => b.position)], [0, 2027, [1, 2, 3, 4, 5, 6, 7, 8]], 'one list, the latest edition');
+    assert.match(uel.sourceUrl, /^https:\/\/sites\.uel\.br\/vestibular\/wp-content\/uploads\/.+\.pdf$/, 'official UEL source');
+    assert.deepEqual(uel.books.filter(b => b.note).map(b => b.position), [8], 'only the album carries a note');
+    await db.exec('reset role'); await db.exec('select aldus_admin_private.vestibular_watch_send()');
+    assert.ok((await db.query('select url from net.requests')).rows.some(r => r.url === UEL_PAGE), 'the robot now reads the UEL page');
+    await as(admin); await one(change, ['publish', 'uel', 2027, JSON.stringify({ source_url: uel.sourceUrl, books: [{ position: 1, title: 'O rei da vela', author: 'Oswald de Andrade' }] }), 'Correção conferida no edital']);
+    await db.exec('reset role'); await db.exec(uelSql);
+    assert.equal((await one("select jsonb_array_length(books) n from public.vestibular_reading_lists where vestibular_id = 'uel' and exam_year = 2027")).n, 1, 'a list the Admin published is kept');
+    console.log('PASS vestibular schema (PGlite): public read without account, no direct writes, hidden watch URL; suggestions bounded and rate limited for active accounts; admin publish/correct/remove needs access, MFA and a reason, validates books and https source, audited; robot: baseline first, alert only on new PDF links (not on dates, tokens, case or outages), seen alerts leave, not callable by users; health: a failed read keeps its reason (certificate, timeout, http, network) and the last good read, never alerts, and the Admin sees each page; UFPR watches the exams office page.; UEL: 2027 list from the official PDF, shown in the app, robot on a quiet page, Admin list kept');
   } finally { await db.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
