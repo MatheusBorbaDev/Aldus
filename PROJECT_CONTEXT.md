@@ -377,6 +377,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **15/12** — Conferências depois da rodada final, só leitura (nada remoto mudou): avisos do Supabase sem ERROR e sem nada novo, funções definer
+  com `search_path` fixo e sessão conferida, `pg_net` fora da API (sonda anônima); `npm audit` igual (4 moderados do `cheerio`). Títulos velhos do
+  BUGS_ATUAIS atualizados: auditoria de 08/12 (89 corrigidos, no site e no APK 26), PDF WEB 04 no ar desde 14/12, BUG 09 implantado.
 - **15/12** — Rodada final, com o sim do dono: `20261215120000` e `20261215120100` aplicadas (ledger `20261215145506` e `20261215145525`); a UEL aparece
   sem conta, e a coleta nova do robô rodou no banco sobre as respostas do dia, num bloco desfeito (certificate, timeout, 200). `account-delete` v5 e
   `account-admin-delete` v2 publicadas (TURMA 01; sem sessão, 401). Exclusão real, rodada real de 16/12 e celular NÃO TESTADOS.
@@ -389,5 +392,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **15/12** — Robô dos vestibulares: a Fuvest manda o certificado sem a cadeia intermediária e a UFRGS nunca foi lida pelo servidor, e o robô falhava
   em silêncio. `20261215120000` (NÃO APLICADA) guarda o motivo e a última leitura certa e dá à UFPR a página do Núcleo de Concursos; Admin e aba Operação
   mostram. Aviso da Fuvest de 09/12: alarme falso (PDF do Provão Paulista). Testes no PC verdes; tela real NÃO TESTADA (o Admin pede login e código).
-- **15/12** — TURMA 01 corrigida no código: as duas funções de exclusão apagam também os arquivos das turmas do professor antes do login
-  (`removeAccountFiles`); testes com professor, falhas e o caminho real das turmas em PGlite; o teste novo falha na função antiga. NÃO publicado.

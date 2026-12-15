@@ -16,11 +16,12 @@
   `account-admin-delete` v2 (os três arquivos do repositório, `verify_jwt=true`); o código no ar, lido de volta, é o do commit. Sem sessão, `account-delete`
   responde 401 `session` (GET 405, OPTIONS 204) e `account-admin-delete` 401 no portão (OPTIONS 204). Exclusão real com conta de teste: NÃO TESTADA.
 
-## AUDITORIA 08/12/2026 — 88 problemas confirmados no código, mais o M37, achado ao corrigir o M11. Status: ABERTOS (graves G1 a G5 e médios corrigidos no código, inclusive o M13 e o M36; os baixos também, em 10/12)
+## AUDITORIA 08/12/2026 — 88 problemas confirmados no código, mais o M37, achado ao corrigir o M11. Status: OS 89 CORRIGIDOS NO CÓDIGO e publicados no site e no APK 26 (NÃO TESTADOS no aparelho)
 
 Auditoria somente leitura de `5aa0a80`, em 12 áreas. Cada área teve um auditor e um verificador cético, que conferiu cada achado no código atual e, em alguns casos, simulou a lógica em script.
 **NÃO TESTADO** em aparelho ou navegador. O relatório completo, com cenário, impacto e correção sugerida, foi entregue ao dono fora do repositório; aqui fica a lista para retomar.
 Códigos: G = grave, M = médio, B = baixo. Ao corrigir um item, marque-o aqui com o commit.
+**15/12:** os 40 commits citados abaixo estão na `main` publicada (site em `54d2609`) e no APK 26 (`0238c45`); onde um item diz "Sem push", vale esta linha.
 
 **Graves**
 - **G1** “Voltar à biblioteca” empilha a Biblioteca por cima do leitor, que continua montado por trás (`src/presentation/screens/ReaderScreen.tsx:1345`; Android e site). **08/12: CORRIGIDO NO CÓDIGO** em `3297d74` (sair usa `router.dismissTo` da Biblioteca; `test-reader-screen`). Sem push; NÃO TESTADO no aparelho.
@@ -122,7 +123,7 @@ em tópicos e clubes com mais de 500 mensagens, as mais novas ficam de fora (`su
 **Fora da auditoria (08/12):** `test:library:bulk:web` (fora do `test:critical`) não monta a fixture do site: `expo-modules-core` importa `TurboModuleRegistry`, que o react-native-web não tem. Sem relação com o G2; causa não investigada. **14/12:** voltou a passar, sem mudança feita para isso.
 
 
-## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS E NO AR no site (Android só num APK novo); PDF WEB 04 CORRIGIDO NO CÓDIGO (14/12)
+## PDFs variados no site (01/12/2026): PDF WEB 03 e 04, REFLOW 04 a 06. Status: PDF WEB 03 CORRIGIDO E NO AR (só no site); REFLOW 04 a 06 CORRIGIDOS E NO AR no site (Android no APK 26); PDF WEB 04 CORRIGIDO E NO AR no site desde 14/12 (Android no APK 26)
 
 Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictícios e o Supabase simulado, no Chrome 158 e no Edge 158 (mesmos resultados).
 - **PDF WEB 03 — As imagens testadas somem da Leitura Livre no site (prioridade ALTA).** PNG, JPEG e imagem impressa pelo Chrome: 0 na Leitura Livre. No teste direto do
@@ -184,7 +185,7 @@ Teste no site exportado (código de `e33c02f`), com 16 arquivos e conta fictíci
   no Android as fórmulas seguem como texto; PDFs já preparados não mudam.
 - **PDF WEB 04 — PDF com senha ou danificado (BAIXA).** A Leitura Livre mostra texto em inglês ("No password given", "Invalid PDF structure."). No PDF Original, o aviso fica
   no canto superior esquerdo, com uma caixa branca vazia no meio. O app não pede a senha.
-  **14/12 — O APP PERGUNTA A SENHA** (Original e Leitura Livre, site e Android; só na memória). Validado no Chromium com PDF protegido gerado no teste; aparelho NÃO TESTADO.
+  **14/12 — O APP PERGUNTA A SENHA** (Original e Leitura Livre, site e Android; só na memória). Validado no Chromium com PDF protegido gerado no teste; aparelho NÃO TESTADO. No ar no site desde 14/12 (`10ff12d`); no Android, no APK 26.
   **03/12 — CORRIGIDO NO CÓDIGO (site; Android: a volta ao Original também traduz o motivo, num APK novo).** `pdfFailure.ts`: senha, danificado e não encontrado viram frases
   em português, e o inglês do pdf.js nunca aparece; no Original o aviso fica centralizado e cobre a página. `test-pdf-failure` (crítico) abre com o pdf.js real 6.3.289 um PDF
   com senha gerado no teste (RC4), um danificado e um vazio. O app continua sem pedir a senha (fica para depois). NÃO TESTADO: Firefox, Safari e Android.
@@ -230,6 +231,8 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
 
 ## BIBLIOTECAS — novos avisos em 01/12/2026 (sem mudança no projeto). Status: ABERTO
 
+- **15/12 — conferido de novo, sem mudança:** os mesmos 4 moderados (`npm audit`, com e sem `--omit=dev`). O `cheerio` 1.2.0 (23/01/2026) segue o mais novo e o
+  `cheerio-select` 2.1.0 ainda pede o `css-what` 6; o `css-what` 8.1.0 (02/12) só entraria trocando a versão principal dentro do `cheerio`.
 - **14/12 — de 8 para 4 moderados, com autorização do dono:** `terser` 5.51.4 e `minimatch` 11.0.13 (por `overrides`, só dentro do `@expo/fingerprint`). Lockfile escrito pelo npm 10;
   instalação limpa conferida no npm 10 e simulada no 11. Ficam `css-what`, `css-select`, `cheerio-select` e `cheerio`: o `cheerio` mais novo ainda usa o `css-what` 6, e corrigir exigiria
   forçar duas versões principais dentro do app. O aviso é sobre seletores vindos de fora; o app só usa o seletor fixo `a[href]` (`UserSourceSearchPlugin.ts`). Refazer quando o `cheerio` atualizar.
@@ -378,6 +381,13 @@ WebViews, Auth/deep links e sonda REST anônima no Supabase. Nada validado em ap
   só valem depois de um deploy no Vercel.
 - **Servidor (sonda anônima, 15/11):** todas as tabelas privadas, RPCs e escrita direta respondem 401/404; só `community_profiles` e
   `community_activities` respondem 200 com lista vazia; Storage não lista buckets nem objetos; cadastro por e-mail exige confirmação.
+- **15/12 — Avisos do Supabase (segurança e desempenho), só leitura:** nenhum ERROR e nada novo das migrations de 15/12. Segurança: RLS sem políticas
+  em 36 tabelas fechadas (acesso só pelas funções, de propósito); as 101 funções definer têm `search_path` fixo; das 85 que quem entrou pode chamar,
+  84 conferem a sessão no corpo e a outra são as configurações públicas; as 6 que a chave pública chama são essas configurações e testes de permissão
+  das políticas, que sem sessão só dizem o que já é público (o selo de apoiador segue a privacidade do perfil, de propósito). `pg_net` registrado em
+  `public`, com tudo no esquema `net`, que a API não expõe (sonda anônima de 15/12: só `public` e `graphql_public`); mudar exigiria recriar a extensão
+  e parar o robô dos vestibulares, então não mexi. Proteção contra senhas vazadas desligada: só existe do plano Pro para cima (docs do Supabase, 15/12).
+  Desempenho: só INFO (22 chaves estrangeiras sem índice, 14 índices nunca usados); nada mudado.
 - **Pendentes, dependem do dono (não alterados):**
   1. **CORRIGIDO EM PARTE (01/12):** 0 críticos e altos e 3 moderados; ver BUG 13. Registro de 15/11: `npm audit --omit=dev`: 3 altos (`expo-router` → `query-string` → `decode-uri-component`, negação de serviço ao decodificar URL;
      correção só no Expo SDK 58, versão maior) e 5 moderados em ferramentas de build (`glob`, `minimatch`, `sucrase`, `postcss-selector-parser`).
@@ -871,7 +881,7 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
 - Não regredir: sessão e profile ativo do mesmo UUID, master sem acesso a dados alheios,
   secret somente no servidor; não reabrir Google/Drive genericamente sem evidência.
 
-## BUG 09 — Login por username depende de função não implantada
+## BUG 09 — Login por username (função implantada em 19/11; login real NÃO TESTADO)
 
 - Prioridade: MÉDIA. Status: **IMPLANTADO em 19/11/2026**; login real com conta e senha NÃO TESTADO.
 - 19/11 (dono: "deixei o uptash e o supabase abertos aqui no chrome, faz ai oq precisa"): Redis do Upstash criado pelo dono ("Aldus reader",
@@ -894,7 +904,7 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
   inexistente/disabled, perfil desativado durante login, session owner, corpo inválido/grande,
   falha do limitador, 24 pedidos concorrentes em 4 workers (8 aceitos) e canários de segredo.
   Redis REST/Auth são controlados; Redis e Auth reais continuam pendentes.
-- Testes pendentes: deploy, rate limit/abuso, usuário inexistente/senha errada com mesma resposta,
+- Testes pendentes: rate limit/abuso, usuário inexistente/senha errada com mesma resposta,
   login válido sem devolver email ou credencial privada ao cliente.
 - Dependências externas: conferir projeto/ledger e Auth; operador pode executar
   supabase functions deploy username-login --no-verify-jwt --project-ref <projeto verificado>,
