@@ -385,6 +385,7 @@ function StudyContent() {
       {moreTools ? (
         <ListGroup title="Ferramentas">
           <ListRow title="Vocabulário" description="As palavras que você consultou nos livros" icon="text-outline" onPress={() => router.push("/study/vocabulary" as never)} />
+          <ListRow title="Personagens e conceitos" description="Fichas suas sobre quem aparece e o que importa nos livros" icon="id-card-outline" onPress={() => router.push("/study/entities" as never)} />
           <ListRow title="Simulado" description="Uma prova com os seus flashcards, com ou sem tempo" icon="school-outline" onPress={() => router.push("/study/exam" as never)} />
           <ListRow title="Gerar do livro" description="Rascunhos editáveis a partir de capítulos, sem IA" icon="document-text-outline" onPress={() => setModal("generate")} />
           <ListRow title="Importar flashcards" description="De uma planilha, do Anki ou do Quizlet" icon="cloud-upload-outline" onPress={() => router.push("/decks/import" as never)} />

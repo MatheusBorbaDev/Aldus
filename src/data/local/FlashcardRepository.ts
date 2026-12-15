@@ -22,6 +22,7 @@ import { FLASHCARD_SCORING_VERSION } from "@/src/domain/study/flashcardScoring";
 import { answerFlashcard, normalizeResponse, sessionCopy } from "@/src/domain/study/flashcardAnswers";
 import { withChapterSentence } from "@/src/domain/study/bookNotebook";
 import { LookedUpWord, withLookedUpWord } from "@/src/domain/study/vocabulary";
+import { EntityBook, EntityDraft, EntityPassageInput, entityDraftError, isBookEntity, withEditedEntity, withEntityPassage, withNewEntity, withoutEntity, withoutEntityPassage } from "@/src/domain/study/bookEntities";
 import { MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, isCurrentSession, localDayKey, startOfNextLocalDay, todayPlan, todaySessionCards, validDailyLimit } from "@/src/domain/study/todayQueue";
 
 export const FLASHCARD_STORAGE_KEY = "@kindle/flashcards.v1";
@@ -304,6 +305,52 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       if (!snapshot.decks.some((value) => value.id === deck.id)) snapshot.decks = [deck, ...snapshot.decks];
       appendCards(snapshot, [card]);
       entry.cardId = card.id;
+    });
+  }
+  /** Personagens e conceitos: ficha nova no estudo da conta; devolve o id. Validada antes de abrir a fila de gravação. */
+  async createEntity(book: EntityBook, draft: EntityDraft): Promise<string> {
+    const error = entityDraftError(draft);
+    if (error) throw new Error(error);
+    const entityId = id("entity");
+    await this.mutate((snapshot) => {
+      snapshot.entities = withNewEntity(snapshot.entities, book, draft, entityId, Date.now());
+    });
+    return entityId;
+  }
+  async editEntity(entityId: string, draft: EntityDraft) {
+    const error = entityDraftError(draft);
+    if (error) throw new Error(error);
+    await this.mutate((snapshot) => {
+      snapshot.entities = withEditedEntity(snapshot.entities, entityId, draft, Date.now());
+    });
+  }
+  /** Apaga só a ficha: os grifos e o flashcard criado dela continuam. */
+  async removeEntity(entityId: string) {
+    await this.mutate((snapshot) => {
+      const next = withoutEntity(snapshot.entities, entityId);
+      if (next.length) snapshot.entities = next;
+      else delete snapshot.entities;
+    });
+  }
+  async linkEntityPassage(entityId: string, passage: EntityPassageInput) {
+    await this.mutate((snapshot) => {
+      snapshot.entities = withEntityPassage(snapshot.entities, entityId, passage, Date.now());
+    });
+  }
+  async unlinkEntityPassage(entityId: string, highlightId: string) {
+    await this.mutate((snapshot) => {
+      snapshot.entities = withoutEntityPassage(snapshot.entities, entityId, highlightId, Date.now());
+    });
+  }
+  /** O flashcard da ficha, no deck do livro, numa gravação só. Enquanto ele existir, pedir de novo não duplica. */
+  async createEntityCard(entityId: string, deck: FlashcardDeck, card: Flashcard) {
+    await this.mutate((snapshot) => {
+      const entity = Array.isArray(snapshot.entities) ? snapshot.entities.find((value) => isBookEntity(value) && value.id === entityId) : undefined;
+      if (!entity) throw new Error("Esta ficha não existe mais.");
+      if (entity.cardId && snapshot.cards.some((value) => value.id === entity.cardId)) return;
+      if (!snapshot.decks.some((value) => value.id === deck.id)) snapshot.decks = [deck, ...snapshot.decks];
+      appendCards(snapshot, [card]);
+      entity.cardId = card.id;
     });
   }
   async setDailyLimit(limit: number) {

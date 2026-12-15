@@ -108,6 +108,8 @@ const src = (chapterId, chapterTitle = null) => ({ kind: 'highlight', bookId: 'd
   delete orgRecords.dom; assert.ok(all.includes('2 grifos · 1 nota · 2 flashcards'), all.slice(0, 200));
   assert.ok(all.indexOf('I · Do título') < all.indexOf('II · Do livro'), 'Capítulos na ordem do livro'); assert.ok(!all.includes('antigo'), 'Grifo sem posição legível não entra');
   assert.ok(all.includes('Capitu tinha [ … ].'), 'Lacuna aparece escondida'); assert.ok(!all.includes('III'), 'Capítulos vazios escondidos');
+  // Ideia L2 (15/12): o Caderno abre as fichas de Personagens e conceitos deste livro.
+  await press(byLabel(r, 'Personagens e conceitos deste livro'), 'personagens e conceitos'); assert.deepEqual(routes.at(-1), { pathname: '/study/entities', params: { bookId: 'dom' } });
   // B38: o grifo feito no leitor aparece quando o caderno volta a ter o foco.
   const refocus = () => act(async () => { for (const callback of [...focusCallbacks]) callback(); await new Promise(resolve => setTimeout(resolve, 0)); });
   const domBefore = highlights.get('dom'); highlights.set('dom', [...domBefore, stored('h9', 'c1', 40, 'mais um trecho')]);
@@ -141,6 +143,7 @@ const src = (chapterId, chapterTitle = null) => ({ kind: 'highlight', bookId: 'd
   // Conta sem flashcards: grifos e frases continuam; flashcards e revisão somem.
   canFlashcards = false; await act(async () => { r = create(React.createElement(BookNotebookScreen)); });
   all = text(r.root); assert.ok(all.includes('2 grifos · 1 nota') && !all.includes('flashcard'), all.slice(0, 200)); assert.equal(byLabel(r, 'Revisar 1 flashcard deste livro que vencem hoje'), undefined);
+  assert.equal(byLabel(r, 'Personagens e conceitos deste livro'), undefined, 'sem estudo liberado, sem fichas');
   await act(async () => r.unmount()); canFlashcards = true;
   // Livro sem capítulos guardados: ordem pelos grifos, sem erro.
   chapters.delete('dom'); await act(async () => { r = create(React.createElement(BookNotebookScreen)); });

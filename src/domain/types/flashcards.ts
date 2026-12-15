@@ -205,6 +205,8 @@ export interface FlashcardSnapshot {
   scheduler?: "fsrs";
   /** O simulado em andamento ou o último feito; um por conta (Estudo 2.0, fase 9). */
   exam?: MockExam;
+  /** Personagens e conceitos (Estudo 2.0, ideia L2): fichas do leitor sobre cada livro. */
+  entities?: BookEntity[];
 }
 
 export interface MockExam {
@@ -232,6 +234,34 @@ export interface VocabularyEntry {
   lookups: number;
   lookedUpAt: number;
   /** Flashcard criado desta palavra. */
+  cardId?: string;
+}
+
+/** Personagens e conceitos (Estudo 2.0, ideia L2, 15/12/2026). */
+export type BookEntityKind = "character" | "concept";
+
+/** Trecho ligado a uma ficha. Texto e âncora são cópias do grifo: ficam mesmo se o grifo for apagado. */
+export interface BookEntityPassage {
+  highlightId: string;
+  text: string;
+  chapterTitle: string | null;
+  anchor: TextReadingAnchor | null;
+  linkedAt: number;
+}
+
+/** Ficha de um personagem ou conceito de um livro, escrita pelo leitor. */
+export interface BookEntity {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  kind: BookEntityKind;
+  name: string;
+  /** Nas palavras do leitor; pode ficar vazia. */
+  description: string;
+  passages: BookEntityPassage[];
+  createdAt: number;
+  updatedAt: number;
+  /** Flashcard criado desta ficha. */
   cardId?: string;
 }
 

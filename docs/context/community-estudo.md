@@ -207,7 +207,12 @@ contraste AA nas seis paletas e no escuro.
   questão; correção só no fim; um por conta, gravado a cada resposta, o relógio corre com o app fechado. Não grava revisão nem pontos; trazer os não
   acertados para hoje é um botão. Decks prontos: PENDENTE (conteúdo escrito por pessoas).
 - **Fase 10 (G, opcional) Sugestões por IA no aparelho.**
-- **Fase 11 (M cada) Personagens e conceitos; oclusão de imagem; deck do clube.**
+- **Fase 11 (M cada) Personagens e conceitos; oclusão de imagem; deck do clube.** O dono pediu as duas primeiras em 15/12, só no aparelho.
+  Personagens e conceitos FEITA em 15/12: fichas por livro (personagem ou conceito, nome, descrição do leitor e até 30 trechos grifados ligados),
+  campo `entities` do estudo da conta (`dom/study/bookEntities.ts`), só neste aparelho; nome não repete no mesmo livro e tipo; até 200 por livro e
+  2.000 no total. O flashcard da ficha é uma pergunta ("Quem é X em Livro?" ou "O que é “X” em Livro?") com a descrição como resposta, no deck do
+  livro; sem descrição, não cria. Abre pelo Caderno, por Ferramentas e pela paleta. Ligar direto do pop-up do leitor ficou de fora, para não mexer no
+  Reader. Capturas em 320/390 px, escuro e zoom 150% sem transbordar; Android NÃO TESTADO.
 
 Ordem: as fases 1 a 5 fecham o ciclo no aparelho sem servidor nem texto legal novo; a 6 vem depois por mexer em Política e banco;
 a 8 depende dos tipos da fase 1. Cada fase: item em `verify-release-features`, `test-*.cjs` no crítico, capturas em 320/390 px;
