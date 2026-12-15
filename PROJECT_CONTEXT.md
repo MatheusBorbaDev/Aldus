@@ -46,7 +46,7 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
 - APK mais novo: **v26** `0238c45` (versionCode 26, 14/12, 123.341.955 bytes, SHA-256 `6f0b011410225f03…`), mesma chave do dono e mesma revisão do site, em
-  `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-26-0238c45.apk`; 131/131 no APK; NÃO instalado por mim. Antes: v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
+  `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-26-0238c45.apk`; 131/131 no APK; NÃO instalado por mim. AAB da Play da v26: 15/12, de `1ca0bdf`, em `D:\Dowloads` (ver §7, Google Play). Antes: v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
   **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
   Lista de entrega: 131 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 214 suítes (14/12).
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v26 foi exercitado num aparelho por mim, salvo o
@@ -208,7 +208,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   diário e o Storage nunca entra no backup (docs do Supabase, 15/12); saída grátis: `supabase db dump` guardado fora, só com autorização (dado pessoal);
   (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
   responsável sabe); levar à revisão jurídica (fontes lidas: imprensa e escritórios); (e) `app.support_url` vazio: o botão de apoio não aparece;
-  (f) sem AAB da v26; (g) robô dos vestibulares: ver Leituras de vestibular.
+  (f) AAB da v26 gerado em 15/12, falta o dono enviar (ver Google Play); (g) robô dos vestibulares: ver Leituras de vestibular.
 
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
@@ -264,7 +264,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); Um dia de intervalo entre levas, conferindo Spam/Postmaster. 01/12: leva 1 com 10/10 entregues, 3 aberturas e 1 clique (podem incluir acessos automáticos), 0 devoluções; Postmaster: spam 0%, DKIM e DMARC 100% (dias com dados). Leva 2 ENVIADA em 01/12 às 08:11 (campanha #3, lista #7, texto novo; 10/10 enviados), autorizada pelo dono. PENDENTE: acompanhar a #3 e a leva 3 (10 pessoas, com outro sim). 07/12: a pedido do dono, campanha #4 (lista #8 "Beta - convite Play", 2 pessoas, consentimento marcado com autorização dele) com o botão da Play, enviada. 07/12: leva 3 (10 pessoas restantes da lista de 30, lista #9) enviada pela campanha #5, a pedido do dono; não há mais levas pendentes.
 - **Google Play (04/12):** app criado (id 4976019747466482209), declarações e ficha prontas, faixa Alpha com a lista "Testadores Aldus" (35).
   v23 LIBERADA aos testadores em 04/12 15:39 (dono enviou). Próxima atualização: v24 (sem ACTIVITY_RECOGNITION), AAB gerado em 07/12 de `a049da1` (assinatura conferida), cópia em `D:\Dowloads\Aldus-1.0.0-beta.2-24.aab`; o dono envia na faixa Alpha (não sei se enviou).
-  A v26 (14/12) ainda NÃO tem AAB (15/12: só existem os da 23 e da 24); gerar com `npm run build:aab:local` antes de enviar. PENDENTE: 14 dias seguidos
+  AAB da v26 gerado em 15/12 de `1ca0bdf` (mesmo código do app que o APK 26; só muda a revisão em Ajustes → Versão), em `D:\Dowloads\Aldus-1.0.0-beta.2-26.aab`
+  (90.200.860 bytes, SHA-256 `ffc40338c5b8a8cd…`): versionCode 26, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas permissões da v24; o dono envia na faixa Alpha.
+  PENDENTE: 14 dias seguidos
   com 12+ testadores inscritos antes de pedir produção (conta pessoal criada depois de 13/11/2023; se os 12 entraram em 04/12, a partir de 18/12; painel não conferido).
   Verificação de desenvolvedor (páginas oficiais lidas em 15/12): vale no Brasil desde 30/09/2026; a Play Console registra também apps de fora da Play (ver INSTALAÇÃO 01). Conta de revisão sem professor aprovado.
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
@@ -365,6 +367,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **15/12** — AAB da v26 para a Play, de `1ca0bdf` (mesmo código do app do APK 26): versionCode 26, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas
+  permissões da v24; 131/131 no APK da mesma compilação, que ficou só na pasta de build (o APK 26 entregue segue o de 14/12). Cópia em `D:\Dowloads`; NÃO enviado à Play.
 - **15/12** — Levantamento "O que falta?" só com leitura (site, banco, GitHub, Drive e páginas oficiais); nada publicado. Novos: TURMA 01 (arquivos da turma
   ficam ao excluir a conta do professor), sem backup no plano grátis, sem AAB da v26, branch da Ajuda do Aldus fora da `main`, ECA Digital e o robô da
   Fuvest barrado pelo certificado do site. Registros velhos corrigidos (§3, §7, BUG 08, INSTALAÇÃO 01).
@@ -374,5 +378,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   fixo `a[href]` (ver `BUGS_ATUAIS.md`). Instalação limpa conferida no npm 10, o da Cloudflare.
 - **14/12** — PDF no Android sem internet (M36): o pdf.js 3.11.174 vai dentro do APK, conferido pelo SHA-512 publicado. No Chromium, com a versão real: abrir,
   girar, rolar, senha e Leitura Livre sem pedido à internet. Vale a partir do APK 26; NÃO TESTADO no aparelho.
-- **14/12** — Publicado `f8d6374` (32 commits) com autorização do dono. Migrations de editar clube e de denunciar arquivo aplicadas pelo conector e
-  conferidas por hash e permissões; os dois botões foram ligados. NÃO TESTADO: contas reais e celular.
