@@ -267,6 +267,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   `20261215120100_vestibular_uel.sql`, NÃO APLICADA (vai na rodada final), porque o Admin publica a lista mas não tira a UEL do modo oculto.
   A migration também põe o robô na página "Sobre o Vestibular", que só tem os PDFs do menu; a inicial muda a cada edital. As provas da UEL
   2027 já foram em outubro; a lista de 2028 não saiu. NÃO TESTADO logado no app nem no Android.
+  Ano das listas (15/12): a edição com o ano corrente ficava em "Próximas provas" o ano todo (em dezembro de 2026, a Fuvest 2026 aparecia
+  primeiro); agora fica só em janeiro (segunda fase) e depois vai para "Listas já usadas" (`vestibularReadings.ts`; site no push, celular no
+  próximo APK). Listas de 2028 (páginas oficiais lidas em 15/12): UFRGS, UFPR e UEL ainda não publicaram; em janeiro o app diz isso.
 - **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); Um dia de intervalo entre levas, conferindo Spam/Postmaster. 01/12: leva 1 com 10/10 entregues, 3 aberturas e 1 clique (podem incluir acessos automáticos), 0 devoluções; Postmaster: spam 0%, DKIM e DMARC 100% (dias com dados). Leva 2 ENVIADA em 01/12 às 08:11 (campanha #3, lista #7, texto novo; 10/10 enviados), autorizada pelo dono. PENDENTE: acompanhar a #3 e a leva 3 (10 pessoas, com outro sim). 07/12: a pedido do dono, campanha #4 (lista #8 "Beta - convite Play", 2 pessoas, consentimento marcado com autorização dele) com o botão da Play, enviada. 07/12: leva 3 (10 pessoas restantes da lista de 30, lista #9) enviada pela campanha #5, a pedido do dono; não há mais levas pendentes.
 - **Google Play (04/12):** app criado (id 4976019747466482209), declarações e ficha prontas, faixa Alpha com a lista "Testadores Aldus" (35).
   v23 LIBERADA aos testadores em 04/12 15:39 (dono enviou). Próxima atualização: v24 (sem ACTIVITY_RECOGNITION), AAB gerado em 07/12 de `a049da1` (assinatura conferida), cópia em `D:\Dowloads\Aldus-1.0.0-beta.2-24.aab`; o dono envia na faixa Alpha (não sei se enviou).
@@ -373,6 +376,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **15/12** — Vestibular: a edição com o ano corrente ficava em "Próximas provas" o ano todo (a Fuvest 2026 aparecia primeiro em dezembro).
+  Agora fica só em janeiro, por causa da segunda fase, e depois vai para "Listas já usadas"; o teste falha na regra antiga, sem janeiro e com fevereiro.
+  Checagem antes de publicar (`verify:publish`) e Admin no navegador verdes em `9f09309`. Celular NÃO TESTADO.
 - **15/12** — UEL: o PDF oficial (8 obras, mesma lista de 2025 a 2027) foi baixado com o sim do dono. A lista de 2027 entra por `20261215120100`
   (NÃO APLICADA), que liga a UEL (o Admin não tira vestibular do modo oculto) e põe o robô na página "Sobre o Vestibular". Lista publicada
   pelo Admin antes fica como está. Teste no PC verde; app logado NÃO TESTADO.
@@ -383,6 +389,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (`removeAccountFiles`); testes com professor, falhas e o caminho real das turmas em PGlite; o teste novo falha na função antiga. NÃO publicado.
 - **15/12** — AAB da v26 para a Play, de `1ca0bdf` (mesmo código do app do APK 26): versionCode 26, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas
   permissões da v24; 131/131 no APK da mesma compilação, que ficou só na pasta de build (o APK 26 entregue segue o de 14/12). Cópia em `D:\Dowloads`; NÃO enviado à Play.
-- **15/12** — Levantamento "O que falta?" só com leitura (site, banco, GitHub, Drive e páginas oficiais); nada publicado. Novos: TURMA 01 (arquivos da turma
-  ficam ao excluir a conta do professor), sem backup no plano grátis, sem AAB da v26, branch da Ajuda do Aldus fora da `main`, ECA Digital e o robô da
-  Fuvest barrado pelo certificado do site. Registros velhos corrigidos (§3, §7, BUG 08, INSTALAÇÃO 01).

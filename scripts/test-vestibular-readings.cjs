@@ -5,15 +5,24 @@ const v = load('src/domain/study/vestibularReadings.ts');
 const row = (year, extra = {}) => ({ vestibular_id: 'fuvest', exam_year: year, source_url: `https://www.fuvest.br/edital-${year}`, books: [{ position: 2, title: 'Dom Casmurro', author: 'Machado de Assis' }, { position: 1, title: 'Iracema', author: 'José de Alencar', note: null }], ...extra });
 const lists = v.parseReadingLists([row(2025), row(2027), row(2026), row(2028), row(2024), { ...row(2027), vestibular_id: 'unicamp' }]);
 assert.deepEqual(lists[0].books.map(b => b.title), ['Iracema', 'Dom Casmurro'], 'books in the order of the edital');
-// Nov 2026: the exam ahead is the 2027 edition; 2026 already happened in January? It still counts as upcoming during 2026.
+// Nov 2026: the exam ahead is the 2027 edition. The 2026 edition was used by its own January at the latest, so it is past
+// (15/12: it used to stay first among the upcoming ones for the whole of 2026).
 let view = v.vestibularReadingsView(lists, 'fuvest', new Date(2026, 10, 25));
 assert.equal(view.targetYear, 2027); assert.equal(view.targetPending, false);
-assert.deepEqual(view.upcoming.map(l => l.examYear), [2026, 2027, 2028], 'upcoming nearest first, future published lists included');
-assert.deepEqual(view.past.map(l => l.examYear), [2025, 2024], 'past newest first');
+assert.deepEqual(view.upcoming.map(l => l.examYear), [2027, 2028], 'upcoming nearest first, future published lists included');
+assert.deepEqual(view.past.map(l => l.examYear), [2026, 2025, 2024], 'past newest first, the edition named after this year included');
 assert.ok(view.upcoming.every(l => l.vestibularId === 'fuvest') && view.past.every(l => l.vestibularId === 'fuvest'), 'only the chosen vestibular');
+view = v.vestibularReadingsView(lists, 'fuvest', new Date(2026, 11, 31, 23, 59));
+assert.deepEqual([view.upcoming.map(l => l.examYear), view.past.map(l => l.examYear)], [[2027, 2028], [2026, 2025, 2024]], 'last minute of the year');
+// January 2027: a second phase of the 2027 edition may still be ahead, so it stays among the upcoming ones until 31/01.
+view = v.vestibularReadingsView(lists, 'fuvest', new Date(2027, 0, 31, 23, 59));
+assert.equal(view.targetYear, 2028); assert.equal(view.targetPending, false);
+assert.deepEqual([view.upcoming.map(l => l.examYear), view.past.map(l => l.examYear)], [[2027, 2028], [2026, 2025, 2024]], 'January keeps this year\'s edition');
+view = v.vestibularReadingsView(lists, 'fuvest', new Date(2027, 1, 1));
+assert.deepEqual([view.upcoming.map(l => l.examYear), view.past.map(l => l.examYear)], [[2028], [2027, 2026, 2025, 2024]], 'from February on it is past');
 view = v.vestibularReadingsView(lists, 'fuvest', new Date(2028, 2, 1));
 assert.equal(view.targetYear, 2029); assert.equal(view.targetPending, true, 'no 2029 list yet: said, not invented');
-assert.deepEqual(view.upcoming.map(l => l.examYear), [2028]);
+assert.deepEqual([view.upcoming.map(l => l.examYear), view.past.map(l => l.examYear)], [[], [2028, 2027, 2026, 2025, 2024]], 'March 2028: only the pending 2029 list is ahead');
 view = v.vestibularReadingsView(lists, 'ufpr', new Date(2026, 10, 25));
 assert.deepEqual([view.upcoming.length, view.past.length, view.targetPending], [0, 0, true], 'vestibular without lists');
 // Strict contract: no source, http, empty list, bad id or year are refused instead of shown.
@@ -42,7 +51,7 @@ assert.ok(!v.sameWork({ title: 'Lenda de Iracema', author: 'José de Alencar' },
 assert.ok(v.sameWork({ title: 'Memorias Posthumas de Braz Cubas'.replace('Posthumas','Póstumas').replace('Braz','Brás'), author: 'Machado de Assis' }, { title: 'Memórias Póstumas de Brás Cubas', author: 'Machado de Assis' }));
 assert.ok(!v.sameWork({ title: 'Dom', author: 'Machado de Assis' }, { title: 'Dom Casmurro', author: 'Machado de Assis' }), 'partial title is not the work');
 assert.equal(v.vestibularDownloadQuery({ title: 'O cortiço', author: 'Aluísio Azevedo' }), 'O cortiço azevedo');
-console.log('PASS vestibular readings: upcoming (nearest first) and past (newest first) per vestibular, target year pending said instead of invented, strict contract with official https source, bounded suggestions.');
+console.log('PASS vestibular readings: upcoming (nearest first) and past (newest first) per vestibular, this year\'s edition upcoming only in January, target year pending said instead of invented, strict contract with official https source, bounded suggestions.');
 
 // Data layer: server first, device copy when offline, copy re-validated, suggestions mapped to readable errors.
 (async () => {

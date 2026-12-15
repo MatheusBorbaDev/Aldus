@@ -56,9 +56,11 @@ export interface VestibularReadingsView {
 
 export function vestibularReadingsView(lists: readonly VestibularReadingList[], vestibularId: string, now: Date): VestibularReadingsView {
   const targetYear = targetExamYear(now), own = lists.filter(list => list.vestibularId === vestibularId);
-  // A edição com o nome do ano corrente ainda pode estar em andamento (segunda fase em janeiro): continua entre as próximas.
-  const upcoming = own.filter(list => list.examYear >= now.getFullYear()).sort((a, b) => a.examYear - b.examYear);
-  const past = own.filter(list => list.examYear < now.getFullYear()).sort((a, b) => b.examYear - a.examYear);
+  // A edição com o nome do ano corrente só pode estar em andamento em janeiro (segunda fase): continua entre as próximas
+  // até o fim de janeiro. De fevereiro em diante ela já foi usada, e a primeira próxima é a do ano-alvo.
+  const firstUpcoming = now.getMonth() === 0 ? now.getFullYear() : targetYear;
+  const upcoming = own.filter(list => list.examYear >= firstUpcoming).sort((a, b) => a.examYear - b.examYear);
+  const past = own.filter(list => list.examYear < firstUpcoming).sort((a, b) => b.examYear - a.examYear);
   return { targetYear, upcoming, targetPending: !own.some(list => list.examYear === targetYear), past };
 }
 
