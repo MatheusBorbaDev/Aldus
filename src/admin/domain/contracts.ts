@@ -52,10 +52,12 @@ export interface AdminVestibularData {
  lists:{vestibular_id:string;exam_year:number;source_url:string;books:{position?:number;title:string;author:string;note?:string|null}[];updated_at:string}[];
  suggestions:{id:number;vestibular_id:string|null;message:string;created_at:string}[];
  alerts:{vestibular_id:string;changed_at:string;checked_at:string|null;status:number|null}[];
+ /** Leitura de cada página pelo robô (15/12/2026); ausente em servidor anterior a `20261215120000_vestibular_watch_health.sql`. */
+ watch?:{vestibular_id:string;checked_at:string|null;status:number|null;error:'certificate'|'timeout'|'http'|'network'|null;ok_at:string|null}[];
 }
 export function isAdminVestibularData(value:unknown):value is AdminVestibularData {
  const v=value as AdminVestibularData|null;
- return !!v&&['vestibulares','lists','suggestions','alerts'].every(k=>Array.isArray((v as any)[k]));
+ return !!v&&['vestibulares','lists','suggestions','alerts'].every(k=>Array.isArray((v as any)[k]))&&(v.watch===undefined||Array.isArray(v.watch));
 }
 export type AdminFilters = {page?:number;search?:string;plan?:string;status?:string;from?:string;until?:string;id?:string};
 export type AdminCommand =

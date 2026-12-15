@@ -55,6 +55,7 @@ const FEATURES = [
   { id: 'data-grid', pedido: '14/12: grade de dados com colunas, densidade e seleção (B2 do plano Bitlab)', markers: ['Exportar marcadas', 'Colunas e espaçamento'] },
   { id: 'screen-tips', pedido: '14/12: dicas por tela, com volta em Ajustes (C4 do plano Bitlab)', markers: ['Comece pela fila do dia', 'Mostrar as dicas de novo'] },
   { id: 'admin-operations', pedido: '14/12: aba Operação do Admin com contadores e atalho (C3 do plano Bitlab)', markers: ['Para ver agora', 'Avisos do robô de vestibular'] },
+  { id: 'vestibular-robot-health', pedido: '15/12: o Admin mostra a página de vestibular que o robô não conseguiu ler, com o motivo, e a conta na aba Operação', markers: ['Leitura das páginas oficiais', 'Vestibulares sem leitura do robô'] },
   { id: 'stale-tab-reload', pedido: '09/12: aba do site aberta antes de uma publicação pede para recarregar, com botão (auditoria M35)', markers: [], webMarkers: ['O Aldus foi atualizado. Recarregue a página para abrir este arquivo.'] },
   { id: 'update-banner', pedido: '14/12: aviso de nova versão no site (C2 do plano Bitlab), sem recarregar sozinho e fora do leitor', markers: ['Nova versão do Aldus disponível. Se estiver escrevendo algo, salve antes de recarregar.'] },
   { id: 'reader-text-lookup', pedido: '30/11: definir e traduzir a palavra ou o trecho selecionado (EPUB, Leitura Livre e PDF Original)', markers: ['Definir no Wikcionário', 'pt.wiktionary.org', 'Traduzir para', 'function pdfWordAt', 'envia só este texto'], androidMarkers: ['AldusTranslate', 'Baixar e traduzir'] },

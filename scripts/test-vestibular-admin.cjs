@@ -23,12 +23,30 @@ const data = {
   suggestions: [{ id: 7, vestibular_id: null, message: 'Incluir a UERJ', created_at: 'y' }],
   alerts: [{ vestibular_id: 'fuvest', changed_at: 'z', checked_at: 'z', status: 200 }],
 };
+// Robot health (15/12/2026): one line per vestibular; the pages that need a look by hand get a button. Dates are relative to now.
+const ago = hours => new Date(Date.now() - hours * 3600e3).toISOString(), recent = ago(2), stale = ago(24 * 4);
+data.vestibulares.push(
+  { id: 'ufrgs', name: 'UFRGS', institution: 'UFRGS', official_url: null, watch_url: 'https://www.ufrgs.br/v', active: true },
+  { id: 'uel', name: 'UEL', institution: 'UEL', official_url: null, watch_url: 'https://sites.uel.br/v', active: false },
+  { id: 'ufpr', name: 'UFPR', institution: 'UFPR', official_url: null, watch_url: 'https://servicos.nc.ufpr.br/PortalNC/Home', active: true },
+  { id: 'uerj', name: 'UERJ', institution: 'UERJ', official_url: null, watch_url: 'https://www.uerj.br/v', active: true });
+data.watch = [
+  { vestibular_id: 'fuvest', checked_at: recent, status: null, error: 'certificate', ok_at: 'ontem' },
+  { vestibular_id: 'ufrgs', checked_at: recent, status: 200, error: null, ok_at: recent },
+  { vestibular_id: 'uerj', checked_at: stale, status: 200, error: null, ok_at: stale },
+];
 const raw = n => typeof n === 'string' ? n : Array.isArray(n) ? n.map(raw).join(' ') : (n?.children ?? []).map(raw).join(' '); const text = n => raw(n).replace(/\s+/g, ' ');
 const btn = (tree, title) => tree.root.findAllByType('Button').find(b => b.props.title === title);
 const field = (tree, label) => tree.root.findAllByType('Field').find(f => f.props.label === label);
 (async () => {
   let changed = 0, tree;
   await act(async () => { tree = create(React.createElement(AdminVestibular, { data, enabled: true, onChanged: () => changed++ })); });
+  let shownWatch = text(tree.toJSON());
+  for (const line of [`Fuvest: não conseguiu ler em ${recent} (o certificado de segurança do site não foi aceito). Confira a página à mão. Última leitura certa: ontem.`,
+    'Unicamp: sem página oficial para o robô conferir.', `UFRGS: lida em ${recent}.`, 'UEL: oculto no app; o robô não confere.', 'UFPR: ainda não conferida.',
+    `UERJ: o robô não confere desde ${stale}.`]) assert.ok(shownWatch.includes(line), line);
+  assert.deepEqual(tree.root.findAllByType('Button').map(b => b.props.title).filter(title => title.startsWith('Abrir página:')), ['Abrir página: Fuvest', 'Abrir página: UERJ'], 'only pages that need a look by hand');
+  await act(async () => btn(tree, 'Abrir página: UERJ').props.onPress()); assert.equal(opened.at(-1), 'https://www.uerj.br/v');
   // Without a reason nothing can change.
   assert.equal(btn(tree, 'Conferido').props.disabled, true); assert.equal(btn(tree, 'Resolvida').props.disabled, true); assert.equal(btn(tree, 'Remover').props.disabled, true);
   await act(async () => field(tree, 'Motivo').props.onChange('Conferido no edital oficial'));
@@ -58,10 +76,14 @@ const field = (tree, label) => tree.root.findAllByType('Field').find(f => f.prop
   fail = true; await act(async () => btn(tree, 'Remover').props.onPress());
   assert.ok(text(tree.toJSON()).includes('O servidor não confirmou'));
   await act(async () => tree.unmount());
+  // A server from before the health migration: said as unavailable, never as all fine.
+  await act(async () => { tree = create(React.createElement(AdminVestibular, { data: { ...data, watch: undefined }, enabled: true, onChanged: () => undefined })); });
+  shownWatch = text(tree.toJSON()); assert.ok(shownWatch.includes('Indisponível: o servidor ainda não informa a leitura de cada página.')); assert.ok(!shownWatch.includes('lida em'));
+  await act(async () => tree.unmount());
   // Without recent MFA every change is disabled.
   await act(async () => { tree = create(React.createElement(AdminVestibular, { data, enabled: false, onChanged: () => undefined })); });
   await act(async () => field(tree, 'Motivo').props.onChange('Conferido no edital oficial'));
   assert.ok(tree.root.findAllByType('Button').filter(b => /Conferido|Resolvida|Remover|Publicar/.test(b.props.title)).every(b => b.props.disabled));
   await act(async () => tree.unmount());
-  console.log('PASS vestibular admin: reason and MFA gate every change; publish validates year, https source and lines and sends the parsed works in order; edit fills from a published list; alert seen, suggestion done, remove; server refusal shown.');
+  console.log('PASS vestibular admin: reason and MFA gate every change; publish validates year, https source and lines and sends the parsed works in order; edit fills from a published list; alert seen, suggestion done, remove; server refusal shown; robot health per vestibular (failure reason, last good read, stalled robot, no page, hidden), open buttons only where a look by hand is needed, unavailable on an older server.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

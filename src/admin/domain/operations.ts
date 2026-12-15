@@ -6,7 +6,7 @@ import type { AccountsPanel, AccountSituation } from './accounts';
 import type { AdminSection } from './contracts';
 
 export interface Tally { count: number; /** O servidor devolve só uma parte: "N ou mais". */ atLeast: boolean }
-export type OperationId = 'reports' | 'teachers' | 'suggestions' | 'alerts' | 'paused' | 'banned';
+export type OperationId = 'reports' | 'teachers' | 'suggestions' | 'alerts' | 'watch' | 'paused' | 'banned';
 export interface OperationRow { id: OperationId; label: string; section: AdminSection; status?: AccountSituation }
 
 export const OPERATION_ROWS: readonly OperationRow[] = [
@@ -14,6 +14,7 @@ export const OPERATION_ROWS: readonly OperationRow[] = [
   { id: 'teachers', label: 'Pedidos de professor', section: 'teachers' },
   { id: 'suggestions', label: 'Sugestões de vestibular', section: 'vestibular' },
   { id: 'alerts', label: 'Avisos do robô de vestibular', section: 'vestibular' },
+  { id: 'watch', label: 'Vestibulares sem leitura do robô', section: 'vestibular' },
   { id: 'paused', label: 'Contas pausadas', section: 'users', status: 'paused' },
   { id: 'banned', label: 'Contas banidas', section: 'users', status: 'banned' },
 ];

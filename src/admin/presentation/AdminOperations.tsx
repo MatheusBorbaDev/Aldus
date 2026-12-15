@@ -9,6 +9,7 @@ import { AdminError, adminRepository } from '../data/AdminRepository';
 import type { AccountSituation } from '../domain/accounts';
 import { AdminAudit, AdminSection, AdminSession, canAdmin, SECTION_PERMISSION } from '../domain/contracts';
 import { OPERATION_ROWS, OperationId, situationTally, SUGGESTION_LIMIT, Tally, tallyLabel } from '../domain/operations';
+import { watchProblemTally } from '../domain/vestibularWatch';
 import { Button, dateLabel, Label, Muted } from './components';
 import { Panel } from './panels';
 
@@ -45,7 +46,7 @@ export function AdminOperations({ session, sections, reload, onOpen, onDenied }:
     };
     if (!reportsLocked) run(['reports'], async () => { const found = await adminRepository.communityReports('open', 0, signal); return [{ count: found.rows.length, atLeast: found.more }]; });
     run(['teachers'], async () => [{ count: (await schoolTeachers.adminList('pending')).length, atLeast: false }]);
-    run(['suggestions', 'alerts'], async () => { const found = await adminRepository.read('vestibular', {}, signal); return [{ count: found.suggestions.length, atLeast: found.suggestions.length >= SUGGESTION_LIMIT }, { count: found.alerts.length, atLeast: false }]; });
+    run(['suggestions', 'alerts', 'watch'], async () => { const found = await adminRepository.read('vestibular', {}, signal); return [{ count: found.suggestions.length, atLeast: found.suggestions.length >= SUGGESTION_LIMIT }, { count: found.alerts.length, atLeast: false }, watchProblemTally(found, Date.now())]; });
     run(['paused', 'banned'], async () => { const found = await adminRepository.accounts({}, signal); return [situationTally(found, 'paused'), situationTally(found, 'banned')]; });
     if (seesAudit) adminRepository.read('audit', {}, signal).then(found => { if (!signal.aborted) setAudit(found.rows.slice(0, 5)); })
       .catch(failure => { if (!signal.aborted) setAudit({ error: failureMessage(failure, 'Consulta indisponível.') }); });

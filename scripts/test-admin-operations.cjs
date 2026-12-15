@@ -7,7 +7,8 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 class AdminError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const calls = [], opened = []; let deniedTimes = 0, server;
 const panel = (status, total) => ({ total, page: 0, pageSize: 25, observedAt: '2026-12-14T00:00:00Z', rows: [], summary: { status, plan: {}, access: {}, books: {}, months: [], topBooks: [] } });
-const fresh = () => ({ reports: { version: 1, page: 0, more: true, rows: Array(25).fill({}) }, teachers: [{}, {}], vestibular: { vestibulares: [], lists: [], suggestions: Array(200).fill({}), alerts: [{}] }, accounts: panel({ active: 5, paused: 2 }, 7), audit: { page: 0, rows: Array.from({ length: 8 }, (_, id) => ({ id, action: 'x', outcome: 'success', occurred_at: '2026-12-14T00:00:00Z' })) } });
+const fresh = () => ({ reports: { version: 1, page: 0, more: true, rows: Array(25).fill({}) }, teachers: [{}, {}], vestibular: { vestibulares: [{ id: 'fuvest', active: true, watch_url: 'https://www.fuvest.br/' }, { id: 'ufpr', active: true, watch_url: null }, { id: 'uel', active: false, watch_url: null }, { id: 'unicamp', active: true, watch_url: 'https://www.comvest.unicamp.br/' }], lists: [], suggestions: Array(200).fill({}), alerts: [{}],
+  watch: [{ vestibular_id: 'fuvest', checked_at: new Date().toISOString(), status: null, error: 'certificate', ok_at: null }, { vestibular_id: 'unicamp', checked_at: new Date().toISOString(), status: 200, error: null, ok_at: null }] }, accounts: panel({ active: 5, paused: 2 }, 7), audit: { page: 0, rows: Array.from({ length: 8 }, (_, id) => ({ id, action: 'x', outcome: 'success', occurred_at: '2026-12-14T00:00:00Z' })) } });
 const answer = key => { calls.push(key); const value = server[key]; return value instanceof Error ? Promise.reject(value) : Promise.resolve(value); };
 const load = require('./community-test-loader.cjs')({
   react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
@@ -28,8 +29,13 @@ assert.equal(D.tallyLabel(null), 'Indisponível'); assert.equal(D.tallyLabel({ c
   const show = async (session, sections = all) => { if (tree) await act(async () => tree.unmount()); calls.length = 0; await act(async () => { tree = create(React.createElement(AdminOperations, { session, sections, reload: 0, onOpen: (...args) => opened.push(args), onDenied: () => { deniedTimes++; } })); }); await act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); }); };
   const tiles = () => tree.root.findAllByType('Pressable').map(node => node.props.accessibilityLabel), tile = name => tree.root.findAllByType('Pressable').find(node => node.props.accessibilityLabel.startsWith(name));
   server = fresh(); await show(owner);
-  assert.deepEqual(tiles(), ['Denúncias para ver: 25 ou mais. Abrir a lista', 'Pedidos de professor: 2. Abrir a lista', 'Sugestões de vestibular: 200 ou mais. Abrir a lista', 'Avisos do robô de vestibular: 1. Abrir a lista', 'Contas pausadas: 2. Abrir a lista', 'Contas banidas: 0. Abrir a lista', 'Abrir a auditoria']);
+  assert.deepEqual(tiles(), ['Denúncias para ver: 25 ou mais. Abrir a lista', 'Pedidos de professor: 2. Abrir a lista', 'Sugestões de vestibular: 200 ou mais. Abrir a lista', 'Avisos do robô de vestibular: 1. Abrir a lista', 'Vestibulares sem leitura do robô: 2. Abrir a lista', 'Contas pausadas: 2. Abrir a lista', 'Contas banidas: 0. Abrir a lista', 'Abrir a auditoria']);
   assert.equal(calls.filter(key => key === 'vestibular').length, 1); assert.equal(calls.filter(key => key === 'accounts').length, 1);
+  tile('Vestibulares sem leitura').props.onPress(); assert.deepEqual(opened.pop(), ['vestibular', undefined]);
+  // Servidor anterior à migration de 15/12: a leitura das páginas é indisponível, nunca zero; os outros contadores seguem.
+  server = fresh(); delete server.vestibular.watch; await show(owner);
+  assert.match(tile('Vestibulares sem leitura').props.accessibilityLabel, /: Indisponível\./); assert.match(tile('Avisos do robô').props.accessibilityLabel, /: 1\./);
+  server = fresh(); await show(owner);
   assert.equal(tree.root.findAllByType('Text').filter(node => node.children.join('').includes('2026-12-14')).length, 5, 'cinco últimas ações');
   for (const name of ['Contas pausadas', 'Denúncias', 'Abrir a auditoria']) tile(name).props.onPress(); assert.deepEqual(opened, [['users', 'paused'], ['reports', undefined], ['audit']]);
   // 2. Falha de uma não apaga as outras; nunca vira zero; recusa do servidor confere o acesso de novo.
@@ -44,5 +50,5 @@ assert.equal(D.tallyLabel(null), 'Indisponível'); assert.equal(D.tallyLabel({ c
   // 4. Só leitura, e ligada à tela do Admin com o filtro.
   const code = fs.readFileSync('src/admin/presentation/AdminOperations.tsx', 'utf8'); assert.doesNotMatch(code, /moderate|adminDecide|vestibularChange|communityModerate|\.change\(|\.remove/);
   const screen = fs.readFileSync('src/admin/presentation/AdminScreen.tsx', 'utf8'); assert.match(screen, /section==='operations'\?<AdminOperations/); assert.match(screen, /initialStatus=\{userStatus\}/);
-  console.log('PASS admin operations: contadores do servidor, "ou mais" no limite, indisponível nunca zero, falhas independentes, permissão por contador, código para denúncias, atalho com filtro, só leitura.');
+  console.log('PASS admin operations: contadores do servidor, "ou mais" no limite, indisponível nunca zero, falhas independentes, permissão por contador, código para denúncias, atalho com filtro, só leitura; vestibulares sem leitura do robô contados pela situação de cada página.');
 })().catch(error => { console.error(error); process.exit(1); });

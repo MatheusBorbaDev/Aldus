@@ -3,13 +3,14 @@ import { Linking, View } from 'react-native';
 import { AdminVestibularData } from '../domain/contracts';
 import { adminRepository } from '../data/AdminRepository';
 import { parseBookLines } from '@/src/domain/study/vestibularReadings';
+import { watchSummaries } from '../domain/vestibularWatch';
 import { Button, Card, dateLabel, Field, Label, Muted, rowStyle } from './components';
 import { failureMessage } from '@/src/domain/errors/failure';
 
 /**
  * Admin · Leituras de vestibular (25/11/2026, dono: "Admin + robô avisa"). Avisos do robô (página oficial mudou), sugestões de quem usa
  * o app e as listas publicadas. Publicar ou corrigir: cola as obras do edital, uma por linha, com o link oficial. Toda ação pede motivo e
- * MFA recente, e fica na auditoria.
+ * MFA recente, e fica na auditoria. Desde 15/12, cada vestibular mostra se o robô conseguiu ler a página dele.
  */
 export function AdminVestibular({ data, enabled, onChanged }: { data: AdminVestibularData; enabled: boolean; onChanged: () => void }) {
   const [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
@@ -24,7 +25,8 @@ export function AdminVestibular({ data, enabled, onChanged }: { data: AdminVesti
     catch (error) { setMessage(failureMessage(error, 'Não foi possível concluir.')); }
     finally { setBusy(false); }
   };
-  const parsed = parseBookLines(pasted), yearNumber = Number(year);
+  const parsed = parseBookLines(pasted), yearNumber = Number(year), watch = watchSummaries(data, Date.now(), dateLabel);
+  const open = (id: string) => { const url = data.vestibulares.find(v => v.id === id)?.watch_url; if (url) void Linking.openURL(url); };
   const publishErrors = [
     ...(!/^\d{4}$/.test(year) || yearNumber < 1990 || yearNumber > 2100 ? ['Ano inválido.'] : []),
     ...(!/^https:\/\/\S+$/.test(source.trim()) ? ['Informe o link https do edital ou da página oficial.'] : []),
@@ -42,9 +44,15 @@ export function AdminVestibular({ data, enabled, onChanged }: { data: AdminVesti
       <Muted>O robô confere as páginas oficiais uma vez por dia e avisa quando aparece PDF novo. Ele nunca publica: confira o edital e publique abaixo.</Muted>
       {data.alerts.length ? data.alerts.map(a => <View key={a.vestibular_id} style={rowStyle}>
         <Label>{name(a.vestibular_id)}: página mudou em {dateLabel(a.changed_at)}</Label>
-        <Button title="Abrir página" onPress={() => { const url = data.vestibulares.find(v => v.id === a.vestibular_id)?.watch_url; if (url) void Linking.openURL(url); }} />
+        <Button title="Abrir página" onPress={() => open(a.vestibular_id)} />
         <Button title="Conferido" disabled={disabled} onPress={() => void run('alert_seen', a.vestibular_id, null, {}, 'Aviso marcado como conferido.')} />
       </View>) : <Muted>Nenhum aviso pendente.</Muted>}
+    </Card>
+    <Card title="Leitura das páginas oficiais">
+      {watch ? watch.map(w => <View key={w.vestibularId} style={rowStyle}>
+        <Label>{`${name(w.vestibularId)}: ${w.text}`}</Label>
+        {w.problem && data.vestibulares.find(v => v.id === w.vestibularId)?.watch_url ? <Button title={`Abrir página: ${name(w.vestibularId)}`} onPress={() => open(w.vestibularId)} /> : null}
+      </View>) : <Muted>Indisponível: o servidor ainda não informa a leitura de cada página.</Muted>}
     </Card>
     <Card title={`Sugestões (${data.suggestions.length})`}>
       {data.suggestions.length ? data.suggestions.map(s => <View key={s.id} style={{ gap: 4, marginBottom: 8 }}>

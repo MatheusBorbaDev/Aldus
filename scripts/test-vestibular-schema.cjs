@@ -65,7 +65,7 @@ const a = '00000000-0000-4000-8000-000000000001', admin = '00000000-0000-4000-80
     await fails(change, ['drop', 'fuvest', 2027, '{}', 'Comando desconhecido'], /unknown command/);
     // Robot (second migration): pg_net/pg_cron replaced by local fakes. Baseline first, alert only when the set of PDF links changes.
     await db.exec('reset role');
-    await db.exec(`create schema net; create table net._http_response(id bigint primary key, status_code integer, content text); create sequence net.ids;
+    await db.exec(`create schema net; create table net._http_response(id bigint primary key, status_code integer, content text, timed_out boolean, error_msg text); create sequence net.ids;
       create table net.requests(id bigint, url text);
       create function net.http_get(url text, timeout_milliseconds integer) returns bigint language plpgsql as $$ declare i bigint := nextval('net.ids'); begin insert into net.requests values (i, url); return i; end $$;
       create schema cron; create table cron.jobs(name text, schedule text, command text);
@@ -73,7 +73,7 @@ const a = '00000000-0000-4000-8000-000000000001', admin = '00000000-0000-4000-80
     await db.exec(fs.readFileSync('supabase/migrations/20261125120100_vestibular_watch.sql', 'utf8').replace(/create extension[^;]*;/g, ''));
     assert.deepEqual((await db.query('select schedule from cron.jobs order by name')).rows.map(r => r.schedule), ['15 12 * * *', '0 12 * * *']);
     await db.exec("update public.vestibulares set watch_url = 'https://www.fuvest.br/leituras' where id = 'fuvest'");
-    const respond = async (status, html) => { const ids = (await db.query('select id from net.requests where id not in (select id from net._http_response)')).rows; for (const r of ids) await db.query('insert into net._http_response values ($1,$2,$3)', [r.id, status, html]); };
+    const respond = async (status, html) => { const ids = (await db.query('select id from net.requests where id not in (select id from net._http_response)')).rows; for (const r of ids) await db.query('insert into net._http_response (id, status_code, content) values ($1,$2,$3)', [r.id, status, html]); };
     const cycle = async (status, html) => { await db.exec('select aldus_admin_private.vestibular_watch_send()'); await respond(status, html); await db.exec('select aldus_admin_private.vestibular_watch_collect()'); };
     const alerts = async () => { await as(admin); const r = (await one('select public.vestibular_admin_read() as r')).r.alerts; await db.exec('reset role'); return r; };
     await cycle(200, '<a href="/edital-2027.pdf">Edital</a> hoje é 25/11/2026. Vestibular 2027');
@@ -93,6 +93,41 @@ const a = '00000000-0000-4000-8000-000000000001', admin = '00000000-0000-4000-80
     await as(admin); assert.equal((await one(change, ['alert_seen', 'fuvest', null, '{}', 'Conferido no site oficial'])).r.ok, true);
     assert.deepEqual(await alerts(), [], 'seen alert leaves the panel');
     await as(a); await fails('select aldus_admin_private.vestibular_watch_send()', [], /permission denied/);
+    // Robot health (third migration, 15/12/2026): a failed read keeps its reason and the last good read; the Admin sees both. Before it,
+    // a page the server could not read stayed silent (Fuvest certificate, UFRGS timeout). UFPR gets the exams office page to watch.
+    await db.exec('reset role');
+    await db.exec(fs.readFileSync('supabase/migrations/20261215120000_vestibular_watch_health.sql', 'utf8'));
+    const FUVEST = 'https://www.fuvest.br/leituras', UFPR = 'https://servicos.nc.ufpr.br/PortalNC/Home';
+    assert.equal((await one("select watch_url from public.vestibulares where id = 'ufpr'")).watch_url, UFPR, 'UFPR now has a page to watch');
+    const health = async () => { await as(admin); const r = (await one('select public.vestibular_admin_read() as r')).r; await db.exec('reset role'); return Object.fromEntries(r.watch.map(w => [w.vestibular_id, w])); };
+    const cycleBy = async answers => {
+      await db.exec('select aldus_admin_private.vestibular_watch_send()');
+      for (const r of (await db.query('select id, url from net.requests where id not in (select id from net._http_response)')).rows)
+        await db.query('insert into net._http_response (id, status_code, content, timed_out, error_msg) values ($1,$2,$3,$4,$5)', [r.id, ...answers[r.url]]);
+      await db.exec('select aldus_admin_private.vestibular_watch_collect()');
+    };
+    let h = await health(); const okBefore = h.fuvest.ok_at;
+    assert.ok(okBefore && okBefore === h.fuvest.checked_at && h.fuvest.error === null, 'the last 200 before the migration counts as a good read');
+    assert.equal(h.ufpr, undefined, 'UFPR not checked yet');
+    await cycleBy({ [FUVEST]: [null, null, false, 'SSL peer certificate or SSH remote key was not OK'], [UFPR]: [null, null, true, 'Timeout of 20000 ms reached'] });
+    h = await health();
+    assert.deepEqual([h.fuvest.status, h.fuvest.error, h.ufpr.status, h.ufpr.error, h.ufpr.ok_at], [null, 'certificate', null, 'timeout', null]);
+    assert.equal(h.fuvest.ok_at, okBefore, 'a failure keeps the last good read'); assert.notEqual(h.fuvest.checked_at, okBefore);
+    assert.deepEqual(await alerts(), [], 'a failure neither alerts nor erases the baseline');
+    await cycleBy({ [FUVEST]: [404, 'não encontrada', false, null], [UFPR]: [null, null, false, "Couldn't resolve host name"] });
+    h = await health(); assert.deepEqual([h.fuvest.status, h.fuvest.error, h.ufpr.error], [404, 'http', 'network']);
+    await cycleBy({ [FUVEST]: [null, null, false, 'SSL connect error'], [UFPR]: [null, null, false, 'SSL certificate problem: certificate has expired'] });
+    h = await health(); assert.deepEqual([h.fuvest.error, h.ufpr.error], ['network', 'certificate'], 'only a refused certificate is called a certificate problem');
+    const page = `<a href="/edital-2027.pdf">Edital</a> <a href='/leituras-2028.pdf'>Leituras</a> 29/11/2026. Vestibular 2027 e 2030`;
+    await cycleBy({ [FUVEST]: [200, page, false, null], [UFPR]: [200, 'Vestibular UFPR 2027', false, null] });
+    h = await health();
+    assert.deepEqual([h.fuvest.status, h.fuvest.error, h.ufpr.status, h.ufpr.error], [200, null, 200, null]);
+    assert.ok(h.fuvest.ok_at === h.fuvest.checked_at && h.fuvest.ok_at !== okBefore && h.ufpr.ok_at === h.ufpr.checked_at, 'a good read moves the date');
+    assert.deepEqual(await alerts(), [], 'same page after the failures does not alert; the first UFPR read is the baseline');
+    await cycleBy({ [FUVEST]: [200, page, false, null], [UFPR]: [200, 'Vestibular UFPR 2027 e Vestibular UFPR 2028', false, null] });
+    assert.deepEqual((await alerts()).map(x => x.vestibular_id), ['ufpr'], 'a new edition year on the exams office page alerts');
+    await as(a); await fails('select public.vestibular_admin_read()', [], /administrative access denied/);
+    await fails('select aldus_admin_private.vestibular_watch_collect()', [], /permission denied/);
     // Initial load (25/11/2026): every list valid for the app contract, official https source, UEL inactive (list not verified).
     await db.exec('reset role');
     const { seedSql } = require('./write-vestibular-seed.cjs');
@@ -105,6 +140,6 @@ const a = '00000000-0000-4000-8000-000000000001', admin = '00000000-0000-4000-80
     assert.ok(parsed.every(l => /^https:\/\/(www\.)?(fuvest\.br|comvest\.unicamp\.br|ufrgs\.br|ufpr\.br)\//.test(l.sourceUrl)), 'official university sources only');
     assert.deepEqual((await db.query('select id from public.vestibulares order by sort')).rows.map(r => r.id), ['fuvest', 'unicamp', 'ufrgs', 'ufpr'], 'UEL hidden until its list is verified');
     await db.exec('reset role'); await db.exec(seedSql()); assert.equal((await db.query('select count(*)::int n from public.vestibular_reading_lists')).rows[0].n, 9, 'idempotent');
-    console.log('PASS vestibular schema (PGlite): public read without account, no direct writes, hidden watch URL; suggestions bounded and rate limited for active accounts; admin publish/correct/remove needs access, MFA and a reason, validates books and https source, audited; robot: baseline first, alert only on new PDF links (not on dates, tokens, case or outages), seen alerts leave, not callable by users.');
+    console.log('PASS vestibular schema (PGlite): public read without account, no direct writes, hidden watch URL; suggestions bounded and rate limited for active accounts; admin publish/correct/remove needs access, MFA and a reason, validates books and https source, audited; robot: baseline first, alert only on new PDF links (not on dates, tokens, case or outages), seen alerts leave, not callable by users; health: a failed read keeps its reason (certificate, timeout, http, network) and the last good read, never alerts, and the Admin sees each page; UFPR watches the exams office page.');
   } finally { await db.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
