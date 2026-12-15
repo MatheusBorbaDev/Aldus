@@ -1,6 +1,6 @@
 # Aldus Reader — Bugs Atuais
 
-## TURMA 01 — Excluir a conta de um professor deixa os arquivos da turma no servidor (15/12/2026). Prioridade: MÉDIA. Status: CORRIGIDO NO CÓDIGO em 15/12 (falta publicar as duas funções; ninguém afetado)
+## TURMA 01 — Excluir a conta de um professor deixa os arquivos da turma no servidor (15/12/2026). Prioridade: MÉDIA. Status: CORRIGIDO E PUBLICADO em 15/12 (exclusão real NÃO TESTADA; ninguém afetado)
 
 - Achado lendo o código, sem simulação. Até `2aea749`, `supabase/functions/account-delete/handler.ts` e `account-admin-delete` (o mesmo `listAccountFiles` com
   `PRIVATE_LIBRARY_BUCKET`) só apagavam `aldus-private-library`. As turmas do professor saem em cascata (`school_classes.teacher_id … on delete cascade`,
@@ -12,8 +12,9 @@
   de cada turma do professor, em lotes de até 100, confere que nada sobrou e só então o login sai; falha em qualquer passo mantém a conta para nova tentativa.
   Testes: `test-account-delete` (professor com duas turmas, sete falhas e o caminho real nas migrations das turmas em PGlite: as linhas saem em cascata e
   o aluno fica), `test-account-moderation` e `test:admin:web`; o teste novo falha contra a função antiga. A chave de serviço lê `school_classes` no banco real.
-- PENDENTE: publicar `account-delete` (no ar: v4, arquivo único, `verify_jwt=false`) e `account-admin-delete` (no ar: v1, três arquivos, `verify_jwt=true`),
-  mantendo esses modos; só com o sim do dono. Exclusão real com conta de teste: NÃO TESTADA.
+- **15/12: PUBLICADO** (sim do dono, rodada final): `account-delete` v5 (arquivo único: `index.ts` e `handler.ts` de `646e8d8`, `verify_jwt=false`) e
+  `account-admin-delete` v2 (os três arquivos do repositório, `verify_jwt=true`); o código no ar, lido de volta, é o do commit. Sem sessão, `account-delete`
+  responde 401 `session` (GET 405, OPTIONS 204) e `account-admin-delete` 401 no portão (OPTIONS 204). Exclusão real com conta de teste: NÃO TESTADA.
 
 ## AUDITORIA 08/12/2026 — 88 problemas confirmados no código, mais o M37, achado ao corrigir o M11. Status: ABERTOS (graves G1 a G5 e médios corrigidos no código, inclusive o M13 e o M36; os baixos também, em 10/12)
 
