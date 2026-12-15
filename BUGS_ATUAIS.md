@@ -1,15 +1,19 @@
 # Aldus Reader — Bugs Atuais
 
-## TURMA 01 — Excluir a conta de um professor deixa os arquivos da turma no servidor (15/12/2026). Prioridade: MÉDIA. Status: ABERTO (ninguém afetado hoje)
+## TURMA 01 — Excluir a conta de um professor deixa os arquivos da turma no servidor (15/12/2026). Prioridade: MÉDIA. Status: CORRIGIDO NO CÓDIGO em 15/12 (falta publicar as duas funções; ninguém afetado)
 
-- Achado lendo o código, sem simulação. `supabase/functions/account-delete/handler.ts` e `account-admin-delete` (o mesmo `listAccountFiles` com
-  `PRIVATE_LIBRARY_BUCKET`) só apagam `aldus-private-library`. As turmas do professor saem em cascata (`school_classes.teacher_id … on delete cascade`,
-  `20261203190000_school_classes.sql`), mas os arquivos em `aldus-school-files/<turma>/<livro>.<ext>` ficam: o banco não apaga objetos do Storage.
+- Achado lendo o código, sem simulação. Até `2aea749`, `supabase/functions/account-delete/handler.ts` e `account-admin-delete` (o mesmo `listAccountFiles` com
+  `PRIVATE_LIBRARY_BUCKET`) só apagavam `aldus-private-library`. As turmas do professor saem em cascata (`school_classes.teacher_id … on delete cascade`,
+  `20261203190000_school_classes.sql`), mas os arquivos em `aldus-school-files/<turma>/<livro>.<ext>` ficavam: o banco não apaga objetos do Storage.
 - Excluir a turma pelo app está certo: `SchoolClassRepository.remove` apaga os arquivos antes e só depois chama `school_delete_class`.
 - Efeito: arquivo sem dono e sem tela que o alcance, contra a Política (§12: o arquivo sai quando o livro deixa a turma ou a turma é excluída).
-  Em 14/12: 0 professores e 0 objetos em `aldus-school-files`.
-- Correção proposta: nas duas funções, antes de `deleteUser`, listar as turmas do professor e apagar `aldus-school-files/<turma>/`, com teste em
-  `scripts/test-account-delete.cjs`. Exige publicar as duas funções (autorização do dono).
+  Em 15/12 (consulta só de leitura): 0 professores, 0 turmas e 0 objetos em `aldus-school-files`.
+- **15/12: CORRIGIDO NO CÓDIGO.** `removeAccountFiles` (em `account-delete/handler.ts`, usada pelas duas funções) apaga os livros particulares e a pasta
+  de cada turma do professor, em lotes de até 100, confere que nada sobrou e só então o login sai; falha em qualquer passo mantém a conta para nova tentativa.
+  Testes: `test-account-delete` (professor com duas turmas, sete falhas e o caminho real nas migrations das turmas em PGlite: as linhas saem em cascata e
+  o aluno fica), `test-account-moderation` e `test:admin:web`; o teste novo falha contra a função antiga. A chave de serviço lê `school_classes` no banco real.
+- PENDENTE: publicar `account-delete` (no ar: v4, arquivo único, `verify_jwt=false`) e `account-admin-delete` (no ar: v1, três arquivos, `verify_jwt=true`),
+  mantendo esses modos; só com o sim do dono. Exclusão real com conta de teste: NÃO TESTADA.
 
 ## AUDITORIA 08/12/2026 — 88 problemas confirmados no código, mais o M37, achado ao corrigir o M11. Status: ABERTOS (graves G1 a G5 e médios corrigidos no código, inclusive o M13 e o M36; os baixos também, em 10/12)
 

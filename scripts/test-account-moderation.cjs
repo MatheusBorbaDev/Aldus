@@ -4,7 +4,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs');
 const { fixture } = require('./admin-test-fixture.cjs');
 const { loader } = require('./library-test-utils.cjs');
 const { createAccountAdminDeleteHandler } = loader()('supabase/functions/account-admin-delete/handler.ts');
-const { listAccountFiles, PRIVATE_LIBRARY_BUCKET } = loader()('supabase/functions/account-delete/handler.ts');
+const { removeAccountFiles, PRIVATE_LIBRARY_BUCKET, SCHOOL_FILES_BUCKET } = loader()('supabase/functions/account-delete/handler.ts');
 
 (async () => {
   const f = await fixture({ quota: true }), { db, as, change, ids, id } = f;
@@ -126,19 +126,30 @@ const { listAccountFiles, PRIVATE_LIBRARY_BUCKET } = loader()('supabase/function
 
   // 8. Função do servidor sobre o banco real: usa a sessão de quem pede, apaga os arquivos antes do login e aceita nova tentativa.
   const SECRET = 'SERVER_SECRET_CANARY', env = { SUPABASE_URL: 'https://example.invalid', SUPABASE_SERVICE_ROLE_KEY: SECRET, SUPABASE_ANON_KEY: 'public' };
-  const state = { files: new Set([`${ids.user}/legacy/a.epub`, `${ids.user}/legacy/b.pdf`, `${ids.second}/livro/c.epub`]), keep: false, authError: false, steps: [] };
+  // TURMA 01 (15/12): the target teaches a class with a file; another teacher's class file must stay.
+  const CLASS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', classFile = `${CLASS}/${'1'.repeat(8)}-1111-4111-8111-111111111111.pdf`;
+  const otherClassFile = `cccccccc-cccc-4ccc-8ccc-cccccccccccc/${'2'.repeat(8)}-2222-4222-8222-222222222222.epub`;
+  const state = { files: new Set([`${ids.user}/legacy/a.epub`, `${ids.user}/legacy/b.pdf`, `${ids.second}/livro/c.epub`]), school: new Set([classFile, otherClassFile]),
+    classes: { [ids.user]: [CLASS] }, keep: false, keepSchool: false, authError: false, steps: [] };
+  const storageOver = (tree, keep) => ({
+    list: async (folder, { offset }) => {
+      const names = new Map(); for (const p of tree) if (p.startsWith(folder + '/')) { const [head, ...tail] = p.slice(folder.length + 1).split('/'); names.set(head, tail.length ? null : head); }
+      return { data: [...names].map(([name, fileId]) => ({ name, id: fileId })).slice(offset, offset + 1000), error: null };
+    },
+    remove: async paths => { state.steps.push('files'); if (!keep()) paths.forEach(p => tree.delete(p)); return { error: null }; },
+  });
   const makeClient = (_url, key, options) => key === SECRET ? {
     auth: { admin: { deleteUser: async target => {
       state.steps.push('auth'); if (state.authError) return { error: {} };
       await db.exec('reset role'); await db.query('delete from auth.sessions where user_id=$1', [target]); await db.query('delete from auth.users where id=$1', [target]); return { error: null };
     } } },
-    storage: { from: bucket => { assert.equal(bucket, PRIVATE_LIBRARY_BUCKET); return {
-      list: async (folder, { offset }) => {
-        const names = new Map(); for (const p of state.files) if (p.startsWith(folder + '/')) { const [head, ...tail] = p.slice(folder.length + 1).split('/'); names.set(head, tail.length ? null : head); }
-        return { data: [...names].map(([name, fileId]) => ({ name, id: fileId })).slice(offset, offset + 1000), error: null };
-      },
-      remove: async paths => { state.steps.push('files'); if (!state.keep) paths.forEach(p => state.files.delete(p)); return { error: null }; },
-    }; } },
+    from: table => ({ select: () => ({ eq: async (column, value) => {
+      assert.deepEqual([table, column], ['school_classes', 'teacher_id']); return { data: (state.classes[value] ?? []).map(id => ({ id })), error: null };
+    } }) }),
+    storage: { from: bucket => {
+      if (bucket === SCHOOL_FILES_BUCKET) return storageOver(state.school, () => state.keepSchool);
+      assert.equal(bucket, PRIVATE_LIBRARY_BUCKET); return storageOver(state.files, () => state.keep);
+    } },
   } : { rpc: async (name, args) => {
     assert.equal(name, 'aldus_account_delete_authorize'); state.steps.push('authorize');
     const who = /^Bearer (\w+)$/.exec(options.global.headers.Authorization)[1]; await as(who);
@@ -146,7 +157,7 @@ const { listAccountFiles, PRIVATE_LIBRARY_BUCKET } = loader()('supabase/function
   } };
   const call = async (body, o = {}) => {
     state.steps = [];
-    const response = await createAccountAdminDeleteHandler(makeClient, name => (o.env ?? env)[name], listAccountFiles, PRIVATE_LIBRARY_BUCKET)(new Request('https://example.invalid', {
+    const response = await createAccountAdminDeleteHandler(makeClient, name => (o.env ?? env)[name], removeAccountFiles)(new Request('https://example.invalid', {
       method: o.method ?? 'POST', headers: { 'content-type': 'application/json', ...(o.who === null ? {} : { authorization: 'Bearer ' + (o.who ?? 'owner') }) },
       body: o.method ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }));
     const text = response.status === 204 ? '' : await response.text(); assert.ok(!text.includes(SECRET) && !text.includes(ids.user));
@@ -160,10 +171,13 @@ const { listAccountFiles, PRIVATE_LIBRARY_BUCKET } = loader()('supabase/function
   assert.deepEqual([(await call({ ...command, target: ids.second, requestId: id(), revision: 0, confirmation: 'EXCLUIR second@example.invalid' })).error, state.steps], ['state', ['authorize']]);
   state.keep = true; assert.equal((await call(command)).error, 'incomplete'); assert.ok(!state.steps.includes('auth'), 'the login stays while a file is left');
   assert.equal(await status('user'), 'disabled', 'still locked after the failure');
-  state.keep = false; state.authError = true; assert.equal((await call(command)).error, 'incomplete'); assert.equal(await status('user'), 'disabled');
+  state.keep = false; state.keepSchool = true; assert.equal((await call(command)).error, 'incomplete'); assert.ok(!state.steps.includes('auth'), 'the login stays while a class file is left');
+  assert.equal(await status('user'), 'disabled');
+  state.keepSchool = false; state.authError = true; assert.equal((await call(command)).error, 'incomplete'); assert.equal(await status('user'), 'disabled');
   state.authError = false; const done = await call({ ...command, target: ids.user.toUpperCase() });
   assert.deepEqual([done.status, done.deleted], [200, true]);
   assert.deepEqual([...state.files], [`${ids.second}/livro/c.epub`], 'only this account\'s files');
+  assert.deepEqual([...state.school], [otherClassFile], 'the class it taught loses its file; another teacher\'s class keeps it');
   assert.equal(await status('user'), undefined);
   assert.equal((await raw('select count(*)::int as n from public.user_library_items where user_id=$1', [ids.user]))[0].n, 0);
   assert.equal((await raw('select count(*)::int as n from aldus_admin_private.account_restrictions'))[0].n, 0);
@@ -171,5 +185,5 @@ const { listAccountFiles, PRIVATE_LIBRARY_BUCKET } = loader()('supabase/function
   assert.deepEqual(finals, [{ actor: ids.owner, request_id: deletion, outcome: 'success' }], 'the audit outlives the account');
   await as('owner'); assert.equal((await accounts()).total, 4);
   await db.close();
-  console.log('PASS account moderation: pause with automatic return (own visit and scheduler), ban/unban/delete only by the OWNER, legacy action cannot undo a ban, protected admins, MFA, revisions, idempotency, private internal reason, literal search and server filters, deletion lock with retry, files before login, audit survives. Local PGlite and controlled Storage/Auth only.');
+  console.log('PASS account moderation: pause with automatic return (own visit and scheduler), ban/unban/delete only by the OWNER, legacy action cannot undo a ban, protected admins, MFA, revisions, idempotency, private internal reason, literal search and server filters, deletion lock with retry, files before login (private books and the files of the classes it teaches), audit survives. Local PGlite and controlled Storage/Auth only.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

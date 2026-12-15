@@ -202,8 +202,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
 - **Levantamento de 15/12 (pedido do dono: "O que falta?"; só leitura, nada publicado):** o APK 26 (14/12, `0238c45`) traz tudo o que abaixo
-  diz "só num APK novo" ou "no próximo APK"; nada disso foi testado num aparelho. Novos: (a) excluir a conta de um professor deixa os arquivos da turma no
-  Storage (TURMA 01 em `BUGS_ATUAIS.md`; 0 professores hoje); (b) a branch `claude/ia-do-aldus-1b76f9` (Ajuda do Aldus, 01–02/12, aprovada pelo dono só para
+  diz "só num APK novo" ou "no próximo APK"; nada disso foi testado num aparelho. Novos: (a) TURMA 01 (arquivos da turma ficavam no Storage ao excluir a
+  conta do professor): corrigida no código em 15/12; falta publicar `account-delete` e `account-admin-delete`, só com o sim do dono (0 professores hoje); (b) a branch `claude/ia-do-aldus-1b76f9` (Ajuda do Aldus, 01–02/12, aprovada pelo dono só para
   teste; os textos de crise pedem revisão de profissional de saúde mental) nunca entrou na `main`; (c) sem cópia de segurança: o plano grátis não tem backup
   diário e o Storage nunca entra no backup (docs do Supabase, 15/12); saída grátis: `supabase db dump` guardado fora, só com autorização (dado pessoal);
   (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
@@ -367,6 +367,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **15/12** — TURMA 01 corrigida no código: as duas funções de exclusão apagam também os arquivos das turmas do professor antes do login
+  (`removeAccountFiles`); testes com professor, falhas e o caminho real das turmas em PGlite; o teste novo falha na função antiga. NÃO publicado.
 - **15/12** — AAB da v26 para a Play, de `1ca0bdf` (mesmo código do app do APK 26): versionCode 26, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas
   permissões da v24; 131/131 no APK da mesma compilação, que ficou só na pasta de build (o APK 26 entregue segue o de 14/12). Cópia em `D:\Dowloads`; NÃO enviado à Play.
 - **15/12** — Levantamento "O que falta?" só com leitura (site, banco, GitHub, Drive e páginas oficiais); nada publicado. Novos: TURMA 01 (arquivos da turma
@@ -376,5 +378,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   ("Fórmula: " e "Não escurecer a página"); a lista foi corrigida e o mesmo APK passou, 131/131. NÃO TESTADO em aparelho.
 - **14/12** — Pacotes: `terser` e `minimatch` corrigidos; alertas do `npm audit` de 8 para 4 moderados, todos do `cheerio`, que o app usa só com o seletor
   fixo `a[href]` (ver `BUGS_ATUAIS.md`). Instalação limpa conferida no npm 10, o da Cloudflare.
-- **14/12** — PDF no Android sem internet (M36): o pdf.js 3.11.174 vai dentro do APK, conferido pelo SHA-512 publicado. No Chromium, com a versão real: abrir,
-  girar, rolar, senha e Leitura Livre sem pedido à internet. Vale a partir do APK 26; NÃO TESTADO no aparelho.

@@ -66,9 +66,9 @@ async function cdp(url){const socket=new WebSocket(url);await new Promise((r,j)=
     else if(name==='aldus_community_reports_read')result=(await f.db.query('select public.aldus_community_reports_read($1,$2) as r',[args.p_status,args.p_page])).rows[0].r;
     else if(name==='aldus_community_moderate'){mutations++;result=(await f.db.query('select public.aldus_community_moderate($1,$2,$3,$4,$5,$6,$7) as r',[args.p_request_id,args.p_kind,args.p_target,args.p_action,args.p_expected_revision,args.p_seen_until,args.p_reason])).rows[0].r;}
     else if(name==='account-admin-delete'){
-     const handler=createAccountAdminDeleteHandler((_url,key)=>key==='fixture-service'?{auth:{admin:{deleteUser:async uid=>{await f.db.exec('reset role');await f.db.query('delete from auth.sessions where user_id=$1',[uid]);await f.db.query('delete from auth.users where id=$1',[uid]);return{error:null};}}},storage:{from:()=>({remove:async()=>({error:null})})}}
+     const handler=createAccountAdminDeleteHandler((_url,key)=>key==='fixture-service'?{auth:{admin:{deleteUser:async uid=>{await f.db.exec('reset role');await f.db.query('delete from auth.sessions where user_id=$1',[uid]);await f.db.query('delete from auth.users where id=$1',[uid]);return{error:null};}}}}
       :{rpc:async(_name,a)=>({data:(await f.db.query('select public.aldus_account_delete_authorize($1,$2,$3,$4,$5) as r',[a.p_request_id,a.p_target,a.p_expected_revision,a.p_reason,a.p_confirmation])).rows[0].r,error:null})},
-      key=>({SUPABASE_URL:'fixture',SUPABASE_SERVICE_ROLE_KEY:'fixture-service',SUPABASE_ANON_KEY:'fixture-public'})[key],async(_s,uid)=>{deletedFiles.push(uid);return[];},'fixture');
+      key=>({SUPABASE_URL:'fixture',SUPABASE_SERVICE_ROLE_KEY:'fixture-service',SUPABASE_ANON_KEY:'fixture-public'})[key],async(_admin,uid)=>{deletedFiles.push(uid);});
      const answer=await handler(new Request('http://fixture',{method:'POST',headers:{'content-type':'application/json',authorization:req.headers.authorization},body:JSON.stringify(args)}));
      json(await answer.json(),answer.status);return;
     }

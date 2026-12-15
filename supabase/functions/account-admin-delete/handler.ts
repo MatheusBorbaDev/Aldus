@@ -1,11 +1,13 @@
 // Server-only deletion of another account by the OWNER (owner's request, 29/11/2026). The database decides: the caller's own session is
 // forwarded to aldus_account_delete_authorize, which checks OWNER, live session, TOTP from the last 10 minutes, typed confirmation and
 // that the target is already paused or banned, then locks the account. Only after that the service role (which exists only here)
-// removes the private files, verifies nothing is left and deletes the Auth user; rows and the audit entry follow in one transaction.
+// removes the account's stored files (private books and the files of the classes it teaches, the same routine as account-delete),
+// verifies nothing is left and deletes the Auth user; rows and the audit entry follow in one transaction.
 // A failure in the middle keeps the account locked, so the OWNER can retry. Never logs or returns personal data.
 type Env = (name: string) => string | undefined;
 type ClientFactory = (url: string, key: string, options: Record<string, unknown>) => any;
-type ListFiles = (storage: any, userId: string) => Promise<string[]>;
+/** Removes every stored file of the account and checks nothing is left; throws on any failure (`removeAccountFiles`). */
+type RemoveFiles = (admin: any, userId: string) => Promise<void>;
 
 const headers = {
   "content-type": "application/json", "access-control-allow-origin": "*",
@@ -30,7 +32,7 @@ async function readCommand(request: Request): Promise<DeleteCommand> {
   return { ...(body as DeleteCommand), target: body.target.toLowerCase(), requestId: body.requestId.toLowerCase() };
 }
 
-export function createAccountAdminDeleteHandler(createClient: ClientFactory, env: Env, listFiles: ListFiles, bucket: string) {
+export function createAccountAdminDeleteHandler(createClient: ClientFactory, env: Env, removeFiles: RemoveFiles) {
   return async (request: Request): Promise<Response> => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return fail(405, "method");
@@ -54,15 +56,7 @@ export function createAccountAdminDeleteHandler(createClient: ClientFactory, env
     if (decision?.ok !== true) return fail(409, REFUSALS.includes(decision?.code) ? decision.code : "invalid");
 
     const admin = createClient(url, serviceKey, { auth });
-    const storage = admin.storage.from(bucket);
-    try {
-      const files = await listFiles(storage, command.target);
-      for (let index = 0; index < files.length; index += 100) {
-        const { error } = await storage.remove(files.slice(index, index + 100));
-        if (error) throw new Error("remove");
-      }
-      if ((await listFiles(storage, command.target)).length) throw new Error("left");
-    } catch { return fail(503, "incomplete"); }
+    try { await removeFiles(admin, command.target); } catch { return fail(503, "incomplete"); }
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(command.target);
     if (deleteError) return fail(503, "incomplete");
