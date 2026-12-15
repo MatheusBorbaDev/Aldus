@@ -1,5 +1,16 @@
 # Aldus Reader — Bugs Atuais
 
+## TURMA 01 — Excluir a conta de um professor deixa os arquivos da turma no servidor (15/12/2026). Prioridade: MÉDIA. Status: ABERTO (ninguém afetado hoje)
+
+- Achado lendo o código, sem simulação. `supabase/functions/account-delete/handler.ts` e `account-admin-delete` (o mesmo `listAccountFiles` com
+  `PRIVATE_LIBRARY_BUCKET`) só apagam `aldus-private-library`. As turmas do professor saem em cascata (`school_classes.teacher_id … on delete cascade`,
+  `20261203190000_school_classes.sql`), mas os arquivos em `aldus-school-files/<turma>/<livro>.<ext>` ficam: o banco não apaga objetos do Storage.
+- Excluir a turma pelo app está certo: `SchoolClassRepository.remove` apaga os arquivos antes e só depois chama `school_delete_class`.
+- Efeito: arquivo sem dono e sem tela que o alcance, contra a Política (§12: o arquivo sai quando o livro deixa a turma ou a turma é excluída).
+  Em 14/12: 0 professores e 0 objetos em `aldus-school-files`.
+- Correção proposta: nas duas funções, antes de `deleteUser`, listar as turmas do professor e apagar `aldus-school-files/<turma>/`, com teste em
+  `scripts/test-account-delete.cjs`. Exige publicar as duas funções (autorização do dono).
+
 ## AUDITORIA 08/12/2026 — 88 problemas confirmados no código, mais o M37, achado ao corrigir o M11. Status: ABERTOS (graves G1 a G5 e médios corrigidos no código, inclusive o M13 e o M36; os baixos também, em 10/12)
 
 Auditoria somente leitura de `5aa0a80`, em 12 áreas. Cada área teve um auditor e um verificador cético, que conferiu cada achado no código atual e, em alguns casos, simulou a lógica em script.
@@ -250,6 +261,9 @@ Teste no site publicado (`ea7246d`), com conta e livros fictícios e Supabase si
   padrão observado (navegador falha, USB instala) e com o relato de celulares de terceiros. Assinatura dos APKs conferida: v2 válida
   para minSdk 24, um signatário (chave do dono). Saída do dono: registrar `com.aldus.reader` + certificado no Android Developer Console
   (ou conta de distribuição limitada, até 20 aparelhos). Fonte: blog Android Developers, jun/2026.
+- 15/12 (páginas oficiais do Google): a regra vale no Brasil desde 30/09/2026 em aparelhos certificados; app sem registro só instala por `adb`
+  ou pelo fluxo avançado (modo desenvolvedor, reinício e um dia de espera). A Play Console (criada em 04/12) registra também apps de fora da Play.
+  A mesma FAQ diz que quem instala o APK direto ainda não é afetado, então a conferência no aparelho continua sendo o passo que decide.
 - Próximo passo: no próximo download pelo navegador, com o Redmi no USB, conferir tamanho/hash do arquivo em `Download` antes de instalar e
   ler `logcat` do `PackageInstallerSession` no mesmo minuto. Importa antes de pôr o botão de download no site.
 
@@ -826,7 +840,9 @@ e 7f50a90^:DIAGNOSTICO_BUGS_APK.md. Não restaurar esses arquivos como contexto.
 
 ## BUG 08 — Incidentes email/cadastro/recovery ainda sem fechamento real
 
-- Prioridade: ALTA. Status: BLOQUEADO EXTERNAMENTE.
+- Prioridade: ALTA. Status: PARCIAL (15/12: o bloqueio do envio acabou em 25/11; falta o teste com conta real).
+- 25/11 (PROJECT_CONTEXT §3): o Supabase Auth envia pela Brevo, com SMTP próprio e remetente `contato@`; a recuperação de senha foi enviada,
+  entregue e aberta segundo o log da Brevo. A leitura de 17/11 abaixo (SMTP desligado, 2 e-mails por hora) ficou velha; o limite atual não foi relido.
 - Sintoma/reprodução: relatos históricos de erro seguido de entrada, rejeição de cadastro
   e recovery voltando para localhost; sem nova captura dessas operações nesta campanha.
 - Leitura do painel em 17/11: SMTP próprio desligado, limite de 2 e-mails/hora, confirmação de e-mail ligada, Site URL

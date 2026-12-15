@@ -30,7 +30,7 @@ Batalha + Supabase (§4). `node scripts/validate-ai-instructions.cjs` ao editar 
 Leitor EPUB/PDF e estudo, Android + Web (PC e celular), pt-BR. `aldus-reader` 1.0.0-beta.2, Android `com.aldus.reader`,
 **versionCode 26** (`app.json` e `android/app/build.gradle`). Expo ~57, React Native 0.86, React 19, expo-router, Zustand,
 expo-sqlite, WebView, pdfjs-dist, jszip; UI com StyleSheet + `src/ui` + `src/theme`. TypeScript ~6, Node 24. iOS não é alvo.
-Backend: Supabase (Auth, Postgres/RLS, Storage, Edge Functions `username-login` e `account-delete`). Web (landing + app Web, um só
+Backend: Supabase, plano grátis (Auth, Postgres/RLS, Storage, Edge Functions `username-login`, `account-delete` e `account-admin-delete`). Web (landing + app Web, um só
 export estático em `dist/`): Cloudflare Worker `aldus-reader` (só arquivos estáticos, `wrangler.jsonc`, deploy automático a cada push
 em `main`) em https://aldusreader.com.br. A Vercel (`kindle-reader`) foi excluída em 25/11 a pedido do dono; `vercel.json` segue no
 repositório só como fonte dos cabeçalhos/rotas que `write-cloudflare-assets.cjs` traduz. Git: `origin` = `MatheusBorbaDev/Aldus`, `main`
@@ -39,7 +39,7 @@ Persistência (não renomear `kindle-*`/`@kindle/*`): SQLite `kindle-reader.db` 
 `src/data/database/migrations/MigrationRunner.ts`), IndexedDB `kindle-reader-web` (`src/data/database/connection/webLibraryStore.ts`),
 AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db` / IndexedDB `kindle-flashcards`.
 
-## 3. Estado atual (25/11/2026)
+## 3. Estado atual (15/12/2026)
 
 - E-mail do domínio (25/11, grátis): Cloudflare Email Routing; `contato@`, `suporte@`, `financeiro@`, `adm@aldusreader.com.br` → `aldusreader@gmail.com` (destino verificado). MX nulo e SPF `-all` antigos removidos; MX/SPF/DKIM da Cloudflare ativos. Envio: conta Brevo grátis (login Google de `aldusreader@gmail.com`), domínio autenticado (TXT `brevo-code`, CNAME `brevo1/2._domainkey`, DMARC p=none); SMTP `smtp-relay.brevo.com:587`. Supabase Auth envia pela Brevo desde 25/11 (remetente `contato@`, `smtp-relay.brevo.com:587`; bloqueio por IP das chaves SMTP desligado na Brevo, mantido para chaves API); 1º teste (25/11 17:38): recuperação de senha enviada, entregue e aberta segundo o log da Brevo; modelos em português aplicados nos 6 e-mails do Auth em 25/11 (aprovados pelo dono; fonte `supabase/templates/`); teste "Redefina sua senha do Aldus" enviado, entregue e aberto às 17:56. PENDENTE (dono): "Enviar e-mail como" no Gmail.
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
@@ -49,11 +49,11 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
   `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-26-0238c45.apk`; 131/131 no APK; NÃO instalado por mim. Antes: v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
   **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
   Lista de entrega: 131 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 214 suítes (14/12).
-- Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v18 foi exercitado num aparelho por mim, salvo o
+- Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v26 foi exercitado num aparelho por mim, salvo o
   toque longo nas bordas (v14, confirmado pelo dono no Note 14).
 - Supabase "Kindle reader" (`cmivracxuihtmsbmtuec`): migrations aplicadas até `20261118120000`; mais as de vestibular (`20261125120000/120100`, 25/11, pelo SQL Editor com conferência por hash) (várias pelo SQL Editor,
   fora do ledger); `username-login` publicada com Upstash. Em 30/11, pelo conector Supabase: `20261129120000/120100` (no ledger com o nome do arquivo e a versão
-  do dia da aplicação; não usar `db push`) e `20261130180000` (ledger `20261130202233`); em 01/12, `20261201120000` (ledger `20261201130533`), mais a função `account-admin-delete` (`verify_jwt=true`); em 08/12, `20261208120000` (ledger `20261208131224`; só troca `school_class_report`, auditoria M31); em 14/12, `20261214120000` (ledger `20261214155908`; mensagens da Comunidade). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
+  do dia da aplicação; não usar `db push`) e `20261130180000` (ledger `20261130202233`); em 01/12, `20261201120000` (ledger `20261201130533`), mais a função `account-admin-delete` (`verify_jwt=true`); em 08/12, `20261208120000` (ledger `20261208131224`; só troca `school_class_report`, auditoria M31); em 14/12, `20261214120000` (ledger `20261214155908`; mensagens da Comunidade), `20261214180000` e `20261214190000` (ledger `20261214175645` e `20261214180115`; editar clube e denunciar arquivo da turma). Acesso pelo conector ou pelo painel no Chrome, sempre com autorização.
 
 ## 4. Arquitetura e invariantes
 
@@ -201,6 +201,15 @@ ao CI, use um clone limpo em pasta temporária (`git clone -c core.autocrlf=fals
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
+- **Levantamento de 15/12 (pedido do dono: "O que falta?"; só leitura, nada publicado):** o APK 26 (14/12, `0238c45`) traz tudo o que abaixo
+  diz "só num APK novo" ou "no próximo APK"; nada disso foi testado num aparelho. Novos: (a) excluir a conta de um professor deixa os arquivos da turma no
+  Storage (TURMA 01 em `BUGS_ATUAIS.md`; 0 professores hoje); (b) a branch `claude/ia-do-aldus-1b76f9` (Ajuda do Aldus, 01–02/12, aprovada pelo dono só para
+  teste; os textos de crise pedem revisão de profissional de saúde mental) nunca entrou na `main`; (c) sem cópia de segurança: o plano grátis não tem backup
+  diário e o Storage nunca entra no backup (docs do Supabase, 15/12); saída grátis: `supabase db dump` guardado fora, só com autorização (dado pessoal);
+  (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
+  responsável sabe); levar à revisão jurídica (fontes lidas: imprensa e escritórios); (e) `app.support_url` vazio: o botão de apoio não aparece;
+  (f) sem AAB da v26; (g) robô dos vestibulares: ver Leituras de vestibular.
+
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
   A4 (retomada no PC) no site desde 10/12 (`edf15cc`); A3 (central de avisos) no site desde 10/12 (`df520a1`).
@@ -210,7 +219,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Nada de IA, telemetria, push ou servidor novo nessas iniciativas; o leitor fica de fora.
 
 - **Auditoria de erros (08/12, pedido do dono):** 88 problemas confirmados no código e NÃO TESTADOS em aparelho, listados no topo do `BUGS_ATUAIS.md`
-  (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (sem push; NÃO TESTADOS no aparelho). Médios
+  (G = grave, M = médio, B = baixo). Graves G1 a G5 corrigidos no código em 08/12, um commit cada (no site desde 09/12, `1f07d16`; NÃO TESTADOS no aparelho). Médios
   corrigidos no código em 08 e 09/12, um commit cada (no site desde 09/12, `1f07d16`; NÃO TESTADOS no aparelho; o M37 foi achado ao corrigir o M11), inclusive o M13 e o M36
   (14/12: o pdf.js 3.11.174 vai dentro do APK e o PDF abre sem internet; vale a partir do APK 26).
   A fase do PDF no Android termina com teste no Redmi (decisão do dono).
@@ -237,7 +246,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   Aprovados: (1) apoio voluntário (Pix/Apoia.se/Catarse) com "Apoiador fundador" ganhando o Pro pelo Admin; (2) assinatura Pro — **escolha do dono (03/12):** só no Pro: mais
   livros e espaço na nuvem (hoje 100 livros/500 MB × 2.000/10 GB, Pro sem preço), estatísticas de leitura detalhadas (novo), temas e fontes extras (novo) e
   selo de apoiador na Comunidade (novo). Free: sincronização entre aparelhos, Leitura Livre, exportar grifos e notas (novo), meta anual e sequência (novo); (3) módulo Professor e
-  Aluno (PLANO ESCRITO em 03/12 em `docs/context/community-estudo.md` §13.6, com as decisões do dono; nada implementado): turma estilo Google Classroom, professor envia livros, vê a sala em lista e, por aluno, onde está, tempo de leitura e
+  Aluno (PLANO ESCRITO em 03/12 em `docs/context/community-estudo.md` §13.6, com as decisões do dono; turmas, painel do professor, decks e campeonatos feitos em 03–04/12, ver mapa §5; 0 professores em 14/12): turma estilo Google Classroom, professor envia livros, vê a sala em lista e, por aluno, onde está, tempo de leitura e
   métricas; cria decks de flashcards, distribui e promove campeonatos (reaproveitar Flashcards/Batalha); **plano gratuito para escolas públicas**;
   (5) afiliados "Comprar" e alerta de promoção da lista de desejos; (6) autores independentes e editoras pequenas: válido, depois. Recusado: clubes
   premium (4). Não recomendados: anúncios e IA paga. Ler e importar continuam sempre grátis. Cobrança exige Termos/Política novos.
@@ -249,15 +258,19 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   delegação .br; (6) FEITO: Supabase Auth com as 4 URLs de retorno de `aldusreader.com.br` e `www` (8→12; Site URL intacta); (7) FEITO 25/11: cliente Web OAuth com as origens JS do domínio, www e workers.dev e `EXPO_PUBLIC_GOOGLE_DRIVE_WEB_CLIENT_ID` na Cloudflare (Drive no site nunca tinha sido configurado); domínio já na marca do OAuth (confirmado 25/11); (8) FEITO 25/11: Vercel excluída; URLs dela tiradas do Supabase Auth (14→8), da origem OAuth e dos domínios autorizados; links de início/privacidade/termos da tela de consentimento do Google trocados para `aldusreader.com.br`.
 - **Leituras de vestibular:** no ar (Fuvest 2026–29, Unicamp 2027–29, UFRGS 2027, UFPR 2027, fontes oficiais). PENDENTE: UEL
   inativa (lista oficial só em PDF que não abriu; dono confere e publica pelo Admin, depois `active=true`); UFPR sem `watch_url`; robô
-  não obteve resposta da página da UFRGS na 1ª leitura (rever em alguns dias); NÃO TESTADO logado no app nem no Android (precisa APK).
+  (lido em 15/12): em 14/12 só a Unicamp respondeu. A Fuvest manda o certificado sem a cadeia intermediária (openssl: "unable to verify the first certificate"),
+  o que casa com o erro de certificado do `pg_net`; a UFRGS passou do tempo limite (INFERIDO: deste PC as duas respondem). A mudança da Fuvest de 09/12 espera o dono no Admin.
+  NÃO TESTADO logado no app nem no Android.
 - **Convite da beta:** `marketing/emails/convite-beta.html` na Brevo (atributo `contact.NOME`; remetente contato@). 25/11 teste a 3 contas: entregue, mas caiu no Spam (domínio novo). 26/11: domínio verificado no Google Postmaster Tools (TXT na Cloudflare); envio em levas de 10 aprovado pelo dono: leva 1 enviada 26/11 (campanha #2); Um dia de intervalo entre levas, conferindo Spam/Postmaster. 01/12: leva 1 com 10/10 entregues, 3 aberturas e 1 clique (podem incluir acessos automáticos), 0 devoluções; Postmaster: spam 0%, DKIM e DMARC 100% (dias com dados). Leva 2 ENVIADA em 01/12 às 08:11 (campanha #3, lista #7, texto novo; 10/10 enviados), autorizada pelo dono. PENDENTE: acompanhar a #3 e a leva 3 (10 pessoas, com outro sim). 07/12: a pedido do dono, campanha #4 (lista #8 "Beta - convite Play", 2 pessoas, consentimento marcado com autorização dele) com o botão da Play, enviada. 07/12: leva 3 (10 pessoas restantes da lista de 30, lista #9) enviada pela campanha #5, a pedido do dono; não há mais levas pendentes.
 - **Google Play (04/12):** app criado (id 4976019747466482209), declarações e ficha prontas, faixa Alpha com a lista "Testadores Aldus" (35).
-  v23 LIBERADA aos testadores em 04/12 15:39 (dono enviou). Próxima atualização: v24 (sem ACTIVITY_RECOGNITION), AAB gerado em 07/12 de `a049da1` (assinatura conferida), cópia em `D:\Dowloads\Aldus-1.0.0-beta.2-24.aab`; o dono envia na faixa Alpha. PENDENTE: 14 dias
-  com 12+ testadores ativos antes de pedir produção. Conta pessoal; verificação de desenvolvedor não conferida. Conta de revisão sem professor aprovado.
+  v23 LIBERADA aos testadores em 04/12 15:39 (dono enviou). Próxima atualização: v24 (sem ACTIVITY_RECOGNITION), AAB gerado em 07/12 de `a049da1` (assinatura conferida), cópia em `D:\Dowloads\Aldus-1.0.0-beta.2-24.aab`; o dono envia na faixa Alpha (não sei se enviou).
+  A v26 (14/12) ainda NÃO tem AAB (15/12: só existem os da 23 e da 24); gerar com `npm run build:aab:local` antes de enviar. PENDENTE: 14 dias seguidos
+  com 12+ testadores inscritos antes de pedir produção (conta pessoal criada depois de 13/11/2023; se os 12 entraram em 04/12, a partir de 18/12; painel não conferido).
+  Verificação de desenvolvedor (páginas oficiais lidas em 15/12): vale no Brasil desde 30/09/2026; a Play Console registra também apps de fora da Play (ver INSTALAÇÃO 01). Conta de revisão sem professor aprovado.
 - **Distribuição Android e Drive (26/11):** código pronto (Drive por link). (1) FEITO 26/11: variável `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY` na Cloudflare
   (site `6a259d1`; no navegador, a chave listou a pasta de referência, 200). DONO: (2) conta completa no Android Developer Console
   (US$ 25; decidido 26/11 — a limitada grátis recusou `com.aldus.reader` por já existir em aparelhos; manter o pacote) e registrar `com.aldus.reader` com o SHA-256 `a8ee8ec1…0f4a`; o arquivo de prova de posse vai
-  em `android/app/src/main/assets/` e pede novo APK; (3) Play Console (US$ 25, 12 testadores por 14 dias). Marca do Google não
+  em `android/app/src/main/assets/` e pede novo APK; (3) Play Console (US$ 25, 12 testadores por 14 dias): FEITA em 04/12; pela FAQ oficial (15/12) ela também registra apps de fora da Play, o que pode dispensar a conta do item 2 (INFERIDO; conferir no painel). Marca do Google não
   verificável enquanto o login passar por `*.supabase.co` (domínio próprio na Supabase é pago).
 - **Contas no Admin (29/11), SERVIDOR, SITE E APK v20 (30/11):** regras do dono: pausa com prazo opcional (volta sozinha; admins
   com `users.write`); banir, desfazer e excluir só o OWNER; excluir só conta pausada ou banida; a pessoa vê situação e mensagem.
@@ -273,7 +286,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (30/11) com o texto aprovado pelo dono (`LOOKUP_DISCLOSURE`, igual em "Privacidade e Dados"). FALTA: teste do dono no celular.
 - **GitHub (30/11, autorizado pelo dono):** busca por segredos e bloqueio de envio ligados; um envio recusado por segredo nunca deve ser contornado.
 - **Repositório público:** tudo o que vai para o GitHub pode ser lido por qualquer pessoa (30/11). Sem dados pessoais nem detalhes de falhas abertas.
-- **Exportar grifos e notas (30/11, tarefa 5 de 8), gratuito; no site, APK NÃO:** sem migração, chave, serviço ou biblioteca nova; a
+- **Exportar grifos e notas (30/11, tarefa 5 de 8), gratuito; no site e no APK 26:** sem migração, chave, serviço ou biblioteca nova; a
   Política não muda. FALTA (dono): roteiro no fim de `docs/context/reader.md` (NÃO TESTADO: celular, Notion, Obsidian e Readwise) e
   conferir as colunas em `readwise.io/import_bulk`, que pede login (CSV INFERIDO). Integração por API só documentada.
 - **Livros do aparelho e coleções (30/11, tarefa 4 de 8), no APK v21; coleções e grupos também no site.** Sem migração.
@@ -305,26 +318,26 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   novo" (a chave da captura, se ainda pendente, deixa de valer) e confirmar um código real. NÃO TESTADO: conta, sessão e aplicativo reais, e Android. Autenticador perdido: só no
   painel do Supabase. **02/12, pedido do dono ("colar quando precisar"):** colar a chave longa no campo; o código sai dela no aparelho (`totp.ts`), a chave não aparece, não é
   guardada e é apagada antes da resposta. Na prática vira uma senha fixa do Admin: guardar em gerenciador de senhas e não usar a chave da captura. Servidor sem mudança.
-- **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS no código; APK NÃO:** redesign, fila de denúncias, denúncia de clube,
+- **Comunidade (30/11, tarefa 6 de 8), telas e moderação LIGADAS; no site e no APK 26:** redesign, fila de denúncias, denúncia de clube,
   prévia do convite e situação da conta, com a migration aplicada e conferida (`docs/context/community-estudo.md` §13.4). FALTA (dono), antes
   de divulgar: o roteiro da §13.4 com contas de teste e o próprio TOTP (NÃO TESTADO: sessões reais e celular).
 - **Editar clube e denunciar arquivo da turma (14/12):** LIGADOS, com as migrations `20261214180000` e `20261214190000` aplicadas e conferidas por hash
   no servidor (histórico `20261214175645` e `20261214180115`). FALTA (dono): testar com contas reais (clube; turma com professor e aluno; fila do Admin).
 - **Mensagens da Comunidade (14/12, pedido do dono):** com mais de 500, as novas não apareciam. Migration `20261214120000` APLICADA com autorização do dono e conferida (as duas
   funções no ar têm o hash do arquivo; mesmo dono e permissões). O aviso na tela sai com o próximo site. NÃO TESTADO com contas reais.
-- **Leitura em conjunto (tarefa 8 de 8), LIGADA em 01/12; APK NÃO:** progresso no clube só com permissão e saída de quem cuida do clube (o membro ativo mais antigo
+- **Leitura em conjunto (tarefa 8 de 8), LIGADA em 01/12; no site e no APK 26:** progresso no clube só com permissão e saída de quem cuida do clube (o membro ativo mais antigo
   assume, sem aviso). `20261201120000` aplicada e conferida, com autorização do dono, e textos 0.17 aprovados por ele (revisão jurídica pendente). Teste com duas
   contas artificiais, num servidor local, em `verify:publish` e no CI. FALTA (dono): roteiro da §13.5 de `docs/context/community-estudo.md` com contas de teste.
   NÃO TESTADO: contas e sessões reais e celular. Apps antigos (v21) mostram "não começou" para quem não permitiu.
-- **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no código; APK NÃO:** FALTA (dono): pedir o APK e fazer o roteiro no fim de
+- **"Abrir com" para TXT, FB2, DOCX, MOBI, AZW3 e CBZ (30/11), no APK 26:** FALTA (dono): fazer o roteiro no fim de
   `docs/context/importacao-ocr.md` (NÃO TESTADO em celular). Com tipo genérico, o Aldus não aparece: usar Importar arquivo.
 - **Leitor no PC (30/11, tarefa 7 de 8), só no site:** feito e testado no Chromium, sem mudar o Android nem o celular. FALTA (dono): roteiro no fim de
   `docs/context/reader.md` (Firefox 142 e WebKit 26 testados em 01/12: EPUB, atalhos e roda do mouse passaram; falhas de PDF corrigidas no site, ver PDF WEB 01 e 02. NÃO TESTADO: mouse e trackpad físicos, leitor de tela, Safari real e conta real). Fora: lista de resultados da busca.
   Achados à parte em BUGS_ATUAIS: REFLOW 03 (corrigido no código em 01/12) e GRIFO 03.
-- **Aparelho (precisa de celular no cabo):** v13–v18 e a landing nunca vistas num celular; Drive não traz livros soltos fora de
+- **Aparelho (precisa de celular no cabo):** v13–v26 e a landing sem teste registrado num celular; Drive não traz livros soltos fora de
   subpastas (não são atalhos; precisa de log); tocar na aba Biblioteca não volta ao topo no Android (`useScrollToTop` não rola).
 - **Decisões do dono (30/11, por cards):** Comunidade e textos 0.15 no site em `0952367` (CI 46508414577, 159/159). Controlador da LGPD: o dono conferiu e disse que é definitivo; diário entre aparelhos continua
-  DESLIGADO; nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
+  DESLIGADO (ligado em 03/12, decisão B2); nenhum APK novo até pedir; Skoob e leitor de ISBN: não fazer; Comunidade: moderar (ligada). Frase das pastas: nos textos legais 0.15.
   Tarefa 7 e "Abrir com" para os formatos novos: feitos (CBR e DJVU ficam de fora). Em 01/12: Termos e textos dos formatos
   aprovados; leva 2 enviada; Web Analytics da Cloudflare desligado; alertas das bibliotecas: o dono autorizou publicar as três correções (de 10 alertas para 3 moderados, de
   ferramentas de montagem; sem trocar o expo-router; Android só num APK novo). O `npm audit` pode mudar sem mudança no código. Em aberto: página de instruções e convite do beta; conta Android de
@@ -352,6 +365,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **15/12** — Levantamento "O que falta?" só com leitura (site, banco, GitHub, Drive e páginas oficiais); nada publicado. Novos: TURMA 01 (arquivos da turma
+  ficam ao excluir a conta do professor), sem backup no plano grátis, sem AAB da v26, branch da Ajuda do Aldus fora da `main`, ECA Digital e o robô da
+  Fuvest barrado pelo certificado do site. Registros velhos corrigidos (§3, §7, BUG 08, INSTALAÇÃO 01).
 - **14/12** — Site e APK 26 na mesma revisão, `0238c45` (CI e Workers Builds verdes, `/app` 200). A trava do APK barrou dois textos que são só do site
   ("Fórmula: " e "Não escurecer a página"); a lista foi corrigida e o mesmo APK passou, 131/131. NÃO TESTADO em aparelho.
 - **14/12** — Pacotes: `terser` e `minimatch` corrigidos; alertas do `npm audit` de 8 para 4 moderados, todos do `cheerio`, que o app usa só com o seletor
@@ -360,5 +376,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   girar, rolar, senha e Leitura Livre sem pedido à internet. Vale a partir do APK 26; NÃO TESTADO no aparelho.
 - **14/12** — Publicado `f8d6374` (32 commits) com autorização do dono. Migrations de editar clube e de denunciar arquivo aplicadas pelo conector e
   conferidas por hash e permissões; os dois botões foram ligados. NÃO TESTADO: contas reais e celular.
-- **14/12** — Testes de navegador fora do `verify:publish` repetidos um a um: 5 estavam desatualizados (exportação, ajustes do leitor, leitor no PC,
-  EPUB e Reflow com livros reais) e foram corrigidos. Nenhum defeito no app. A prova dos ajustes agora monta a própria tela antes de rodar.
