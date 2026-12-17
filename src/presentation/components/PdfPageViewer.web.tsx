@@ -45,6 +45,9 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   const scrolling = flow === "scroll";
   const totalPagesCallback = useRef(onTotalPages);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
+  // Documento ainda aberto. Ao trocar de arquivo ou de modo, o anterior é fechado antes de `document` mudar (um render depois):
+  // sem esta conferência, a página era pedida ao documento fechado e o erro aparecia no lugar do próximo PDF (17/12/2026).
+  const openDocument = useRef<PDFDocumentProxy | null>(null);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [loading, setLoading] = useState(true);
   // PDF WEB 04 (03/12/2026): o motivo em português (senha, danificado), centralizado e sem a página branca por trás.
@@ -106,6 +109,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
       })
       .then((pdf) => {
         if (!active || !pdf) return;
+        openDocument.current = pdf;
         setDocument(pdf);
         totalPagesCallback.current(pdf.numPages * (pageMode === "double" ? 2 : 1));
       })
@@ -118,6 +122,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
 
     return () => {
       active = false;
+      openDocument.current = null;
       const done = task ? task.destroy() : Promise.resolve();
       const created = worker;
       if (created) void Promise.resolve(done).catch(() => undefined).then(() => created.terminate());
@@ -127,7 +132,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   // Rolagem contínua: páginas empilhadas na largura, desenhadas perto da área visível (controlador literal compartilhado).
   useEffect(() => {
     const container = scrollRef.current;
-    if (!scrolling || !document || !container) return;
+    if (!scrolling || !document || document !== openDocument.current || !container) return;
     let active = true;
     setLoading(true);
     void loadScroller()({ container, pdf: document, page: pageNumber, zoom, rotation,
@@ -147,7 +152,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (scrolling || !document || !canvas || !viewport.width || !viewport.height) return;
+    if (scrolling || !document || document !== openDocument.current || !canvas || !viewport.width || !viewport.height) return;
 
     let active = true;
     const renderTasks: ReturnType<PdfPage["render"]>[] = [];
@@ -302,7 +307,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { spot = { page: double ? Math.ceil(shown / 2) : shown, fx: double ? (fx + (shown % 2 === 0 ? 1 : 0)) / 2 : fx, fy }; break; }
       }
     }
-    if (!document) answer(null);
+    if (!document || document !== openDocument.current) answer(null);
     else if (!spot) answer({ word: null, context: "", empty: false });
     else { const at = spot; document.getPage(at.page).then(page => wordTools().pdfWordAt(page, rotation, at.fx, at.fy)).then(answer, () => answer(null)); }
     return () => { active = false; };

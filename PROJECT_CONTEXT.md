@@ -379,6 +379,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **17/12** — PDF no site: quando o arquivo e a página mudavam juntos no mesmo leitor, a página era pedida ao documento já fechado e aparecia
+  "Não foi possível abrir este PDF." (num PDF com senha, no lugar da pergunta). Agora nenhum desenho usa documento fechado; o ensaio no Chromium
+  falha sem o conserto. Achado ao testar a figura do PDF. Commit local, sem push.
 - **15/12** — Personagens e conceitos (ideia L2): fichas do leitor por livro, ligadas aos grifos, que viram flashcard (pergunta com a descrição
   como resposta); abre pelo Caderno, Ferramentas e paleta. Testes book-entities e book-notebook; capturas 320/390, escuro e zoom 150% sem transbordar.
   Commit local, sem push; Android NÃO TESTADO.
@@ -391,6 +394,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **15/12** — Vestibular: a edição com o ano corrente ficava em "Próximas provas" o ano todo (a Fuvest 2026 aparecia primeiro em dezembro).
   Agora fica só em janeiro, por causa da segunda fase, e depois vai para "Listas já usadas"; o teste falha na regra antiga, sem janeiro e com fevereiro.
   Checagem antes de publicar (`verify:publish`) e Admin no navegador verdes em `9f09309`. Celular NÃO TESTADO.
-- **15/12** — UEL: o PDF oficial (8 obras, mesma lista de 2025 a 2027) foi baixado com o sim do dono. A lista de 2027 entra por `20261215120100`
-  (NÃO APLICADA), que liga a UEL (o Admin não tira vestibular do modo oculto) e põe o robô na página "Sobre o Vestibular". Lista publicada
-  pelo Admin antes fica como está. Teste no PC verde; app logado NÃO TESTADO.

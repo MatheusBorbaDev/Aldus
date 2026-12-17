@@ -106,6 +106,9 @@ function pdfFixture(){
  await evaluate("(async()=>{const c=document.querySelector('[data-pdf-flow=\"scroll\"]'),r=c.getBoundingClientRect(),fire=t=>c.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:r.left+60,clientY:r.top+90}));fire('pointerdown');await new Promise(r=>setTimeout(r,700));fire('pointerup')})()");
  assert.equal(await evaluate('window.fixture.presses.length'),before+1,'exactly one press in continuous scroll too');await evaluate("window.fixture.configure({flow:'paged',wordRequest:null})");await until(ready+" && !document.querySelector('[data-pdf-flow]')",'Paged again');assert.equal(await image(),baseline);
  cases.push('word under the finger: single, zoom, rotation, double page, continuous scroll, blank area; long press vs tap, drag and cancel; page unchanged');
+ // Arquivo e página trocados juntos num documento recém-aberto (17/12/2026): a página 2 ainda não foi lida, e o desenho não pode
+ // pedir a página ao documento já fechado (antes o erro aparecia no lugar do pedido de senha).
+ await configure({generation:await evaluate('window.fixture.state.generation')+1});
  // PDF protegido (14/12/2026): pergunta, recusa a errada, abre com a certa; nesta sessão não pergunta de novo.
  {const form="document.body.innerText.includes('Este PDF tem senha')",field="document.querySelector('input')",count=()=>evaluate('window.fixture.totals.length');
   const type=async text=>{await evaluate(field+'.focus()');await command('Input.insertText',{text});await wait(50);for(const kind of ['keyDown','keyUp'])await command('Input.dispatchKeyEvent',{type:kind,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:kind==='keyDown'?'\r':undefined})};
