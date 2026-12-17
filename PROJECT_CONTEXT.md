@@ -207,10 +207,11 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   diz "só num APK novo" ou "no próximo APK"; nada disso foi testado num aparelho. Novos: (a) TURMA 01 (arquivos da turma ficavam no Storage ao excluir a
   conta do professor): corrigida e publicada em 15/12 (`account-delete` v5, `account-admin-delete` v2); exclusão real com conta de teste NÃO TESTADA (0 professores hoje); (b) a branch `claude/ia-do-aldus-1b76f9` (Ajuda do Aldus, 01–02/12, aprovada pelo dono só para
   teste; os textos de crise pedem revisão de profissional de saúde mental) nunca entrou na `main`; (c) sem cópia de segurança: o plano grátis não tem backup
-  diário e o Storage nunca entra no backup (docs do Supabase, 15/12); saída grátis: `supabase db dump` guardado fora, só com autorização (dado pessoal);
+  diário e o Storage nunca entra no backup (docs do Supabase, 15/12). Em 15/12 o dono escolheu guardar uma cópia no PC: tabelas do app e contas, sem os
+  arquivos do Storage, por um script só de leitura (fora do Git) em que só ele digita a senha do banco. 17/12: pedido de senha aberto; cópia PENDENTE;
   (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
   responsável sabe); levar à revisão jurídica (fontes lidas: imprensa e escritórios); (e) `app.support_url` vazio: o botão de apoio não aparece;
-  (f) AAB da v26 gerado em 15/12, falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; falta conferir a rodada de 16/12 no Admin e as 8 obras da UEL; ver Leituras de vestibular.
+  (f) AAB da v26 gerado em 15/12, falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; falta conferir a rodada de 16/12 no Admin (a conferência de 17/12 foi interrompida antes de concluir: INCONCLUSIVO) e as 8 obras da UEL; ver Leituras de vestibular.
 
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
@@ -232,8 +233,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
   Fase 3 (OK do dono 07/12): Hoje e Caderno do livro FEITOS (Android NÃO TESTADO). Caderno no site (`4306d20`).
   Fases 4 (importar e exportar decks), 5 (Vocabulário), 7 (FSRS, opcional; o dono manteve o SM-2 como padrão em 15/12) e 9 (simulado; faltam os decks prontos) FEITAS em 14/12, no site; Android NÃO TESTADO. `.apkg` fica para depois.
-  Fase 11: Personagens e conceitos (15/12) e cartão de figura do PDF, a oclusão de imagem (17/12), FEITOS (commits locais, ainda não publicados;
-  Android NÃO TESTADO).
+  Fase 11: Personagens e conceitos (15/12) e cartão de figura do PDF, a oclusão de imagem (17/12), FEITOS (commits locais `6fc6627` e `9909d4d`,
+  ainda não publicados; Android NÃO TESTADO).
 
 - **Implantação dos recursos aprovados (03/12; sem cobrança):** decisões do dono A1 (recursos Pro liberados a todos no beta, marcados "Pro, grátis no beta"),
   B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e

@@ -1,5 +1,16 @@
 # Aldus Reader — Bugs Atuais
 
+## PDF WEB 05 — Ao trocar de arquivo, o site pedia a página a um PDF já fechado (17/12/2026). Status: CORRIGIDO NO CÓDIGO (commit local `9482c1f`, ainda não publicado; só no site)
+
+- Achado no Chromium, ao testar o cartão de figura. Quando o arquivo e a página mudavam na mesma atualização, o efeito de desenho ainda usava, por uma
+  renderização, o documento anterior, já fechado: o pdf.js respondia "Transport destroyed" e o leitor mostrava "Não foi possível abrir este PDF." no lugar
+  do arquivo novo (num PDF com senha, no lugar da pergunta da senha).
+- **17/12: CORRIGIDO NO CÓDIGO.** `PdfPageViewer.web.tsx` guarda o documento aberto (`openDocument`), e os efeitos de rolagem, página, palavras e figura
+  ignoram qualquer outro. `test-pdf-viewer-browser` troca o arquivo e uma página fora do cache juntos: sem o conserto, falha na pergunta da senha; com ele,
+  passa. O visualizador do Android não mudou.
+- Limite observado em 17/12: numa série de 5 execuções de `test-pdf-viewer-browser`, uma falhou numa comparação de imagem, sem causa identificada; as outras
+  e a execução final, no `9909d4d`, passaram. INCONCLUSIVO.
+
 ## TURMA 01 — Excluir a conta de um professor deixa os arquivos da turma no servidor (15/12/2026). Prioridade: MÉDIA. Status: CORRIGIDO E PUBLICADO em 15/12 (exclusão real NÃO TESTADA; ninguém afetado)
 
 - Achado lendo o código, sem simulação. Até `2aea749`, `supabase/functions/account-delete/handler.ts` e `account-admin-delete` (o mesmo `listAccountFiles` com
