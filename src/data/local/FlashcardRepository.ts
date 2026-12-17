@@ -45,6 +45,16 @@ const measuredDuration = (value: unknown) =>
  * Flashcard apagado (auditoria 08/12/2026, M29): a sessão não concluída que o mostraria sai, e a próxima começa do zero; a concluída
  * fica como resultado. As revisões já feitas continuam no histórico.
  */
+/**
+ * A cópia da sessão não guarda a imagem da figura (15/12/2026, `sessionCopy`): ela vem do cartão ao entregar a sessão, para cada
+ * figura ficar uma vez só no estudo deste aparelho, que é regravado a cada resposta.
+ */
+function withFigureImages(session: FlashcardStudySession, cards: readonly Flashcard[]): FlashcardStudySession {
+  if (!session.cards.some((card) => card.kind === "occlusion")) return session;
+  const images = new Map(cards.filter((card) => card.kind === "occlusion").map((card) => [card.id, card.imageUrl ?? null]));
+  return { ...session, cards: session.cards.map((card) => (card.kind === "occlusion" ? { ...card, imageUrl: images.get(card.id) ?? card.imageUrl ?? null } : card)) };
+}
+
 function withoutRemovedCards(sessions: FlashcardStudySession[] | undefined, removed: ReadonlySet<string>) {
   return sessions?.filter((session) => session.completed || !session.cards.some((card) => removed.has(card.id)));
 }
@@ -192,7 +202,9 @@ export class LocalFlashcardRepository implements FlashcardRepository {
     restart = false,
   ): Promise<FlashcardStudySession> {
     let result!: FlashcardStudySession;
+    let liveCards: readonly Flashcard[] = [];
     await this.mutate((snapshot) => {
+      liveCards = snapshot.cards;
       const sessions = (snapshot.sessions ??= []);
       const existing = sessions.find((s) => s.deckId === deckId);
       if (existing && !restart) {
@@ -226,7 +238,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
         result,
       ];
     });
-    return result;
+    return withFigureImages(result, liveCards);
   }
   /**
    * "Hoje" (Estudo 2.0, fase 3): fila única com o que vence hoje em todos os decks, até o limite diário; `more` monta outra com
@@ -237,7 +249,9 @@ export class LocalFlashcardRepository implements FlashcardRepository {
     const now = options.now ?? Date.now();
     const deckId = options.bookId ? bookSessionDeck(options.bookId) : TODAY_SESSION_DECK;
     let result!: FlashcardStudySession;
+    let liveCards: readonly Flashcard[] = [];
     await this.mutate((snapshot) => {
+      liveCards = snapshot.cards;
       const sessions = (snapshot.sessions ??= []);
       const existing = sessions.find((s) => s.deckId === deckId);
       if (isCurrentSession(existing, now) && !options.restart && !options.more) {
@@ -264,7 +278,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       };
       snapshot.sessions = [...sessions.filter((s) => s.deckId !== deckId), result];
     });
-    return result;
+    return withFigureImages(result, liveCards);
   }
   /** Caderno do livro: grava "o capítulo em uma frase"; texto vazio apaga. */
   async setChapterSentence(bookId: string, chapterKey: string, text: string) {
@@ -407,7 +421,9 @@ export class LocalFlashcardRepository implements FlashcardRepository {
     durationMs?: number,
   ): Promise<FlashcardStudySession> {
     let result!: FlashcardStudySession;
+    let liveCards: readonly Flashcard[] = [];
     await this.mutate((snapshot) => {
+      liveCards = snapshot.cards;
       const session = snapshot.sessions?.find((s) => s.id === sessionId);
       if (!session) throw new Error("Sessão não encontrada.");
       result = session;
@@ -445,14 +461,16 @@ export class LocalFlashcardRepository implements FlashcardRepository {
         applyScheduler(snapshot, current);
       }
     });
-    return result;
+    return withFigureImages(result, liveCards);
   }
   async advanceStudy(
     sessionId: string,
     cardId: string,
   ): Promise<FlashcardStudySession> {
     let result!: FlashcardStudySession;
+    let liveCards: readonly Flashcard[] = [];
     await this.mutate((snapshot) => {
+      liveCards = snapshot.cards;
       const session = snapshot.sessions?.find((s) => s.id === sessionId);
       if (!session) throw new Error("Sessão não encontrada.");
       result = session;
@@ -463,7 +481,7 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       if (session.index + 1 === session.cards.length) session.completed = true;
       else session.index++;
     });
-    return result;
+    return withFigureImages(result, liveCards);
   }
   async recordReview(
     card: Flashcard,

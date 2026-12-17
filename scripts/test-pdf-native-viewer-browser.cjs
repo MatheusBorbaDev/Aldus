@@ -51,11 +51,11 @@ async function styledPdf() {
     build.onLoad({ filter: /.*/, namespace: 'stub' }, a => ({ contents: stubs[a.path], loader: 'jsx', resolveDir: process.cwd() }));
   } };
   const entry = `import React from'react';import{createRoot}from'react-dom/client';
-    window.fixture={totals:[],rendered:[],prompts:[],taps:0,scrolls:[],errors:[],injected:[],reads:[],done:null,failed:null,progress:[]};
+    window.fixture={totals:[],rendered:[],prompts:[],taps:0,scrolls:[],errors:[],injected:[],reads:[],done:null,failed:null,progress:[],figures:[]};
     import{PdfPageViewer}from'./src/presentation/components/PdfPageViewer.native';import{PdfReflowProcessor}from'./src/presentation/components/PdfReflowProcessor.native';
     function App(){const[s,set]=React.useState({uri:'file:///books/a.pdf',pageNumber:1,pageMode:'single',fitMode:'page',zoom:1,rotation:0,flow:'paged',reflow:false,generation:0});window.fixture.state=s;window.fixture.configure=p=>set(v=>({...v,...p}));
       return <div style={{display:'flex',height:'100%',width:'100%',position:'relative'}}>{s.reflow?<PdfReflowProcessor key={s.generation} uri={s.uri} onProgress={p=>window.fixture.progress.push(p.stage)} onCancel={()=>{}} onError={m=>{window.fixture.failed=m}} onComplete={async d=>{window.fixture.done={pages:d.pageCount,characters:d.characterCount,blocks:d.chapters.flatMap(c=>c.blocks)}}}/>
-        :<PdfPageViewer key={s.generation} {...s} onTotalPages={n=>{window.fixture.totals.push(n);if(window.fixture.restore){const p=window.fixture.restore;window.fixture.restore=0;set(v=>({...v,pageNumber:p}))}}} onScrollPage={p=>window.fixture.scrolls.push(p)} onTap={()=>window.fixture.taps++} onReloadPrompt={v=>window.fixture.prompts.push(v)}/>}</div>}
+        :<PdfPageViewer key={s.generation} {...s} onTotalPages={n=>{window.fixture.totals.push(n);if(window.fixture.restore){const p=window.fixture.restore;window.fixture.restore=0;set(v=>({...v,pageNumber:p}))}}} onScrollPage={p=>window.fixture.scrolls.push(p)} onFigure={(id,image)=>window.fixture.figures.push({id,image})} onTap={()=>window.fixture.taps++} onReloadPrompt={v=>window.fixture.prompts.push(v)}/>}</div>}
     window.fixture.restore=3;createRoot(document.getElementById('root')).render(<App/>);`;
   await esbuild.build({ stdin: { contents: entry, resolveDir: process.cwd(), sourcefile: 'pdf-native-fixture.jsx', loader: 'jsx' }, outfile: path.join(out, 'fixture.js'), bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', plugins: [plugin], alias: { 'react-native': 'react-native-web', '@': process.cwd() }, define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false' }, banner: { js: 'var process={env:{NODE_ENV:"production"}};' } });
   const { encryptedPdf } = require('./pdf-encrypted-fixture.cjs');
@@ -111,6 +111,32 @@ async function styledPdf() {
     // Uma página ↔ duas metades: outra contagem, sem ler o arquivo de novo.
     const before = await reads(); const half = await changed({ pageMode: 'double', pageNumber: 5 }, third, 'metades'); assert.equal(await evaluate('window.fixture.totals.at(-1)'), 8);
     assert.equal(await changed({ pageMode: 'single', pageNumber: 3 }, half, 'uma página'), third); assert.equal(await evaluate('window.fixture.totals.at(-1)'), 4); assert.equal(await reads(), before, 'sem recarregar o PDF');
+    // Figura para o cartão (15/12/2026): a WebView desenha num canvas à parte e devolve o JPEG pela ponte. O recorte e as metades batem,
+    // pixel a pixel, com a página inteira na mesma escala; a página na tela e o arquivo não são lidos de novo.
+    {
+      let figureId = 0; const drawsBefore = await evaluate('window.fixture.rendered.length'), readsBefore = await reads();
+      const figure = async (page, region, maxSide, maxChars = 3000000) => { const key = ++figureId; await configure({ figureRequest: { id: key, page, region, maxSide, maxChars } }); await until(`window.fixture.figures.some(f=>f.id===${key})`, 'figura ' + key); return evaluate(`window.fixture.figures.find(f=>f.id===${key}).image`); };
+      const gray = image => evaluate('(async()=>{const i=new Image();i.src=' + JSON.stringify(image.dataUrl) + ';await i.decode();const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const x=c.getContext("2d");x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data,g=[];for(let n=0;n<d.length;n+=4)g.push(Math.round((d[n]+d[n+1]+d[n+2])/3));return {width:c.width,height:c.height,g}})()');
+      const ink = (p, x0, x1, y0, y1) => { let dark = 0, all = 0; for (let y = Math.floor(y0 * p.height); y < Math.floor(y1 * p.height); y++) for (let x = Math.floor(x0 * p.width); x < Math.floor(x1 * p.width); x++) { all++; if (p.g[y * p.width + x] < 128) dark++; } return dark / all; };
+      const compare = (whole, part, left, top) => { let sum = 0, strong = 0; for (let y = 0; y < part.height; y++) for (let x = 0; x < part.width; x++) { const d = Math.abs(part.g[y * part.width + x] - whole.g[(y + top) * whole.width + x + left]); sum += d; if (d > 100) strong++; } return { mean: sum / (part.width * part.height), strong }; };
+      const page3 = await figure(3, null, 1400); assert.ok(page3?.dataUrl.startsWith('data:image/jpeg;base64,')); assert.deepEqual([page3.width, page3.height], [933, 1400], 'página inteira no tamanho pedido');
+      const whole = await gray(await figure(3, null, 1500)); assert.deepEqual([whole.width, whole.height], [1000, 1500]);
+      assert.ok(ink(whole, .08, .46, .07, .1) > .02, 'título'); assert.equal(ink(whole, 0, 1, .9, 1), 0, 'pé da página em branco');
+      const crop = await figure(3, { x: .08, y: .06, width: .4, height: .08 }, 400); assert.deepEqual([crop.width, crop.height], [400, 120]); const cropped = await gray(crop);
+      assert.ok(ink(cropped, 0, 1, 0, 1) > .02); assert.ok(compare(whole, cropped, 80, 90).mean < 6, 'recorte = parte da página ' + JSON.stringify(compare(whole, cropped, 80, 90))); assert.ok(compare(whole, cropped, 80, 150).mean > 20, 'e não outra parte');
+      assert.ok(compare(whole, await gray(await figure(1, null, 1500)), 0, 0).strong > 200, 'outra página, com o seu próprio número');
+      for (const page of [0, 9]) assert.equal(await figure(page, null, 1400), null, 'sem figura da página ' + page);
+      // Resposta atrasada de um pedido antigo não vale, mesmo com imagem (o pedido atual aceita até 3 milhões de caracteres).
+      await evaluate(`${frame}.ReactNativeWebView.postMessage(JSON.stringify({type:'figure',id:1,image:${JSON.stringify(page3)}}))`); await until('window.fixture.figures.at(-1).id===1', 'resposta atrasada');
+      assert.equal(await evaluate('window.fixture.figures.at(-1).image'), null);
+      assert.equal(await figure(3, null, 1400, 5000), null, 'acima do limite: nada');
+      assert.equal(await evaluate('window.fixture.rendered.length'), drawsBefore, 'a página na tela não foi redesenhada'); assert.equal(await picture(), third);
+      const turned = await changed({ rotation: 90 }, third, 'gira para a figura'); const sideways = await gray(await figure(3, null, 1400)); assert.deepEqual([sideways.width, sideways.height], [1400, 933]);
+      assert.ok(ink(sideways, .88, .95, .05, .5) > .01, 'título à direita'); assert.equal(ink(sideways, 0, .15, 0, 1), 0); assert.equal(await changed({ rotation: 0 }, turned, 'desgira'), third);
+      const halves = await changed({ pageMode: 'double', pageNumber: 5 }, third, 'metades para a figura'); const left = await gray(await figure(5, null, 1500)), right = await gray(await figure(6, null, 1500));
+      assert.deepEqual([left.width, left.height, right.width, right.height], [500, 1500, 500, 1500]); assert.ok(compare(whole, left, 0, 0).mean < 6, 'metade esquerda'); assert.ok(compare(whole, right, 500, 0).mean < 6, 'metade direita');
+      assert.equal(await changed({ pageMode: 'single', pageNumber: 3 }, halves, 'volta'), third); await configure({ figureRequest: null }); assert.equal(await reads(), readsBefore, 'o arquivo não foi lido de novo');
+    }
     // Rolagem: páginas empilhadas na posição atual; o zoom refaz as páginas.
     await configure({ flow: 'scroll' }); await until(frame + ".document.querySelectorAll('[data-pdf-page]').length===4", 'rolagem'); await wait(600);
     const slot = () => evaluate(`(()=>{const d=${frame}.document,s=d.querySelector('[data-pdf-page="3"]'),c=d.getElementById('container');return{width:s.offsetWidth,top:Math.abs(s.offsetTop-12-c.scrollTop)}})()`);
@@ -177,6 +203,6 @@ async function styledPdf() {
     await evaluate("window.fixture.broken='script';window.fixture.done=null"); await configure({ generation: 99 }); await until('window.fixture.failed!==null', 'Leitura Livre sem o leitor');
     assert.match(await evaluate('window.fixture.failed'), /atualize o Android System WebView/);
     assert.deepEqual(outside, []); assert.deepEqual(await evaluate('window.fixture.errors'), []); assert.deepEqual(errors.filter(text => !text.includes('quebrado de proposito')), []);
-    console.log('PASS Android PDF viewer in Chromium: file sent in 3 confirmed chunks, no whole-file read (M13), saved page shown first, rotation back to 0, halves and scroll zoom without reloading, no request to the internet at all and, when pdf.js does not run, a plain reason with retry at the same page (M36), killed WebView, damaged and missing file; Reflow through the same transfer; password-protected PDF asks, refuses and opens without a new read, and the Reflow does not ask again. pdf.js is the 3.11.174 of the APK; WebView/filesystem are stand-ins: no device proof.');
+    console.log('PASS Android PDF viewer in Chromium: figure for a card (whole page, crop and halves pixel-matched, rotation, invalid page, size limit, late answer refused, page on screen unchanged), file sent in 3 confirmed chunks, no whole-file read (M13), saved page shown first, rotation back to 0, halves and scroll zoom without reloading, no request to the internet at all and, when pdf.js does not run, a plain reason with retry at the same page (M36), killed WebView, damaged and missing file; Reflow through the same transfer; password-protected PDF asks, refuses and opens without a new read, and the Reflow does not ask again. pdf.js is the 3.11.174 of the APK; WebView/filesystem are stand-ins: no device proof.');
   } finally { ws?.close(); chrome.kill(); server.closeAllConnections(); await new Promise(r => server.close(r)); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

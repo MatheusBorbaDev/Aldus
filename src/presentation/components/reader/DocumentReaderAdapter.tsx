@@ -4,6 +4,7 @@ import { StoredChapter } from "@/src/domain/entities/LibraryBook";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { ReaderPalette } from "@/src/theme/tokens";
 import type { PdfWordFound, PdfWordRequest } from "@/src/domain/reader/pdfWord";
+import type { PdfFigureImage, PdfFigureRequest } from "@/src/domain/reader/pdfFigure";
 import { EpubPageViewerProps, EpubNavigationRequest, EpubPageInfo, ReaderDesktopInput, ReaderScrollRequest, ReaderStudyRequest, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
 import { PdfPageMode } from "@/src/presentation/components/PdfPageViewerProps";
 import { PdfFitMode, PdfReadingMode } from "@/src/domain/types/pdfReader";
@@ -54,6 +55,9 @@ export interface DocumentReaderAdapterProps {
   /** PDF Original (30/11/2026): palavra sob o toque longo, para definir e traduzir. */
   pdfWordRequest?: PdfWordRequest | null;
   onPdfWord?: (id: number, found: PdfWordFound | null) => void;
+  /** Cartão de figura (15/12/2026): imagem de uma página do PDF Original, desenhada à parte. */
+  pdfFigureRequest?: PdfFigureRequest | null;
+  onPdfFigure?: (id: number, image: PdfFigureImage | null) => void;
   onEpubPageInfo: (info: EpubPageInfo) => void;
   onProgressChange: (progress: number) => void;
   onPreviousPage: () => void;
@@ -109,6 +113,8 @@ export function DocumentReaderAdapter({
   onPdfTotalPages,
   pdfWordRequest,
   onPdfWord,
+  pdfFigureRequest,
+  onPdfFigure,
   onEpubPageInfo,
   onProgressChange,
   onPreviousPage,
@@ -202,6 +208,8 @@ export function DocumentReaderAdapter({
             onLongPress={onLongPressText}
             wordRequest={pdfWordRequest}
             onWord={onPdfWord}
+            figureRequest={pdfFigureRequest}
+            onFigure={onPdfFigure}
             desktop={desktop !== null}
             spread={pdfSpread}
             onVisiblePages={onPdfVisiblePages}

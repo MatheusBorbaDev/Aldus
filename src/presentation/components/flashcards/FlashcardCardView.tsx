@@ -16,6 +16,7 @@ import { CLOZE_BLANK, clozeFrontText, clozeSegments } from "@/src/domain/study/f
 import { getFlashcardFeedbackColor } from "@/src/domain/study/flashcardScoring";
 import { AppThemePalette, isDarkPalette } from "@/src/theme/tokens";
 import { FlashcardVisual } from "./FlashcardVisual";
+import { FigureView } from "./FigureView";
 
 /** Resposta mostrada no verso: a da sessão (qualquer tipo) ou a avaliação V/F da Batalha. */
 export type FlashcardShownAnswer = Partial<FlashcardAnswerResult> & { isCorrect: boolean; points: number };
@@ -80,7 +81,7 @@ export function FlashcardCardView({
       ) : (
         <Text style={[styles.statement, { color: palette.text }]}>{statement}</Text>
       )}
-      <FlashcardVisual imageUrl={card.imageUrl} drawing={card.drawing} />
+      {kind === "occlusion" ? <FigureView uri={card.imageUrl} figure={card.figure} mode="cover" /> : <FlashcardVisual imageUrl={card.imageUrl} drawing={card.drawing} />}
       {card.source?.chapterTitle ? (
         <View style={styles.sourceFooter}>
           <Ionicons name="book-outline" size={13} color={palette.secondaryText} />
@@ -149,6 +150,12 @@ export function FlashcardCardView({
           <Text style={[styles.questionEcho, { color: palette.secondaryText }]}>{statement}</Text>
           <Text style={[styles.sectionHeading, { color: palette.textSecondary }]}>Resposta:</Text>
           <Text style={[styles.answerText, { color: palette.text }]}>{explanation}</Text>
+        </View>
+      ) : kind === "occlusion" ? (
+        <View style={styles.explanationSection}>
+          <Text style={[styles.questionEcho, { color: palette.secondaryText }]}>{statement}</Text>
+          <FigureView uri={card.imageUrl} figure={card.figure} mode="reveal" />
+          {ownExplanation ? <Text style={[styles.explanationText, { color: palette.text }]}>{ownExplanation}</Text> : null}
         </View>
       ) : kind === "cloze" ? (
         <View style={styles.explanationSection}>

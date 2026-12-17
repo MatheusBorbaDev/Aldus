@@ -12,7 +12,11 @@ export const DECK_CSV_MAX_BYTES = 5 * 1024 * 1024;
 export const DECK_CSV_MAX_CARDS = 2000;
 export const DECK_CSV_COLUMNS = ["Tipo", "Título", "Frente", "Verso", "Gabarito", "Alternativa 1", "Alternativa 2", "Alternativa 3", "Alternativa 4", "Alternativa 5", "Etiquetas"] as const;
 
-const KIND_NAMES: Record<FlashcardKind, string> = { question: "Pergunta", cloze: "Lacuna", "true-false": "Verdadeiro ou falso", "multiple-choice": "Alternativas" };
+/** A figura (15/12/2026) não vai em arquivo: a imagem fica no aparelho. Por isso ela não tem nome de tipo na planilha. */
+type FileKind = Exclude<FlashcardKind, "occlusion">;
+const KIND_NAMES: Record<FileKind, string> = { question: "Pergunta", cloze: "Lacuna", "true-false": "Verdadeiro ou falso", "multiple-choice": "Alternativas" };
+/** Tipo que pode ir para um arquivo de deck; `null` para a figura e para tipos desconhecidos. */
+export const fileKind = (card: Flashcard): FileKind | null => { const kind = flashcardKind(card); return kind && kind !== "occlusion" ? kind : null; };
 const LETTERS = "ABCDE";
 
 /** A lacuna usa a marca do Anki, `{{c1::trecho}}`, que também volta para o Aldus. */
@@ -41,7 +45,7 @@ const unguard = (value: string) => (/^'[=+\-@\t\r]/.test(value) ? value.slice(1)
 /** Planilha do Aldus: ponto e vírgula e marca UTF-8, como o Excel em português abre. Inclui os incompletos, para completar depois. */
 export function deckCsv(cards: readonly Flashcard[]): string {
   const rows = cards.flatMap(card => {
-    const kind = flashcardKind(card);
+    const kind = fileKind(card);
     if (!kind) return [];
     const statement = card.statement ?? card.front;
     const answer = kind === "true-false" ? (typeof card.isTrue === "boolean" ? (card.isTrue ? "Verdadeiro" : "Falso") : "")
@@ -68,7 +72,7 @@ function plainSides(card: Flashcard): [string, string] {
 const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
 /** Anki e Quizlet: um por linha, frente e verso separados por tabulação. Só os completos; quebras de linha viram espaço. */
 export function deckPlainText(cards: readonly Flashcard[]): string {
-  return cards.filter(card => validateFlashcardContent(card) === null).map(card => plainSides(card).map(oneLine).join("\t")).join("\n") + "\n";
+  return cards.filter(card => fileKind(card) && validateFlashcardContent(card) === null).map(card => plainSides(card).map(oneLine).join("\t")).join("\n") + "\n";
 }
 
 type Separator = "\t" | ";" | ",";
@@ -188,7 +192,7 @@ export function parseDeckFile(content: string, existing: ReadonlySet<string> = n
     const marked = parseClozeMarkup(read(front)), statement = marked?.text ?? read(front), explanation = read(back);
     let card: Omit<DeckImportCard, "missing">;
     if (own) {
-      const kind = (Object.keys(KIND_NAMES) as FlashcardKind[]).find(value => key(KIND_NAMES[value]) === key(read(at("Tipo"))));
+      const kind = (Object.keys(KIND_NAMES) as FileKind[]).find(value => key(KIND_NAMES[value]) === key(read(at("Tipo"))));
       if (!kind) { result.rejected.push({ line, reason: `Tipo desconhecido: ${read(at("Tipo")).slice(0, 40) || "vazio"}.` }); return; }
       const answer = key(read(at("Gabarito")));
       card = { kind, title: read(at("Título")), statement: kind === "cloze" ? statement : read(front), explanation, tags: list };

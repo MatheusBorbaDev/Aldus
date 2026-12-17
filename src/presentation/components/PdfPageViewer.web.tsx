@@ -9,6 +9,7 @@ import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/servi
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
 import { PDF_WORD_SOURCE, PdfWordFound } from "@/src/domain/reader/pdfWord";
+import { PDF_FIGURE_SOURCE, PdfFigureRegion, readPdfFigureImage } from "@/src/domain/reader/pdfFigure";
 import { WHEEL_TURN_SOURCE } from "@/src/domain/reader/wheelTurn";
 
 type WheelTools = { wheelDelta: (event: WheelEvent) => number; createWheelTurner: (turn: (direction: -1 | 1) => void) => (event: WheelEvent, now: number) => void };
@@ -30,17 +31,20 @@ interface PdfWordTools {
 }
 let loadedWordTools: PdfWordTools | null = null;
 const wordTools = () => loadedWordTools ??= new Function(`${PDF_WORD_SOURCE}; return { pdfWordAt: pdfWordAt, watchPdfPress: watchPdfPress };`)() as PdfWordTools;
+type RenderPdfFigure = (page: unknown, rotation: number, half: "left" | "right" | null, region: PdfFigureRegion | null, maxSide: number, maxChars: number) => Promise<unknown>;
+let loadedFigure: RenderPdfFigure | null = null;
+const renderFigure = () => loadedFigure ??= new Function(`${PDF_FIGURE_SOURCE}; return renderPdfFigure;`)() as RenderPdfFigure;
 
 type PdfPage = Awaited<ReturnType<PDFDocumentProxy["getPage"]>>;
 
-export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, desktop = false, spread = false, onVisiblePages, onTurn, wheelTurns = true, scrollRequest, onReloadPrompt }: PdfPageViewerProps) {
+export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, figureRequest, onFigure, desktop = false, spread = false, onVisiblePages, onTurn, wheelTurns = true, scrollRequest, onReloadPrompt }: PdfPageViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const secondRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<View>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scroller = useRef<Scroller | null>(null);
-  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord, onVisiblePages, onTurn, wheelTurns });
-  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord, onVisiblePages, onTurn, wheelTurns };
+  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord, onFigure, onVisiblePages, onTurn, wheelTurns });
+  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord, onFigure, onVisiblePages, onTurn, wheelTurns };
   const enteredBackwards = useRef(false);
   const scrolling = flow === "scroll";
   const totalPagesCallback = useRef(onTotalPages);
@@ -313,6 +317,21 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cada pedido vale para a página e o enquadramento do momento do toque.
   }, [wordRequest]);
+
+  // Figura da página para o cartão (15/12/2026): desenha num canvas à parte; a página na tela, a posição e o zoom não mudam.
+  useEffect(() => {
+    if (!figureRequest) return;
+    const { id, page, region, maxSide, maxChars } = figureRequest;
+    let active = true;
+    const answer = (image: unknown) => { if (active) scrollCallbacks.current.onFigure?.(id, readPdfFigureImage(image, maxChars)); };
+    const double = pageMode === "double";
+    if (!document || document !== openDocument.current || !Number.isInteger(page) || page < 1) answer(null);
+    else document.getPage(double ? Math.ceil(page / 2) : page)
+      .then(target => renderFigure()(target, rotation, double ? (page % 2 === 0 ? "right" : "left") : null, region, maxSide, maxChars))
+      .then(answer, () => answer(null));
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cada pedido vale para a página e a rotação do momento do pedido.
+  }, [figureRequest]);
 
   return (
     <View

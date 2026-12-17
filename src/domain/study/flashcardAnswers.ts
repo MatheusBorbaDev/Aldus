@@ -89,7 +89,8 @@ export function seededOrder(seed: string, length: number): number[] {
 
 /** Cópia do flashcard para a sessão: alternativas embaralhadas pela semente da sessão e o gabarito acompanhando. */
 export function sessionCopy(card: Flashcard, seed: string): Flashcard {
-  const copy: Flashcard = JSON.parse(JSON.stringify(card));
+  // Figura (15/12/2026): a cópia não repete a imagem, que fica só no cartão; o repositório a devolve ao entregar a sessão.
+  const copy: Flashcard = JSON.parse(JSON.stringify(flashcardKind(card) === "occlusion" ? { ...card, imageUrl: null } : card));
   if (flashcardKind(copy) !== "multiple-choice" || !copy.options) return copy;
   const order = seededOrder(`${seed}:${copy.id}`, copy.options.length);
   copy.options = order.map(index => card.options![index]);

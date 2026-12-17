@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  FLASHCARD_KINDS,
+  EDITABLE_FLASHCARD_KINDS,
   FLASHCARD_LIMITS,
   Flashcard,
   FlashcardCloze,
@@ -33,6 +33,8 @@ import { createFlashcardId } from "@/src/data/local/FlashcardRepository";
 import { FlashcardCardView } from "./FlashcardCardView";
 import { AppThemePalette } from "@/src/theme/tokens";
 import { DrawingEditor, FlashcardVisual } from "./FlashcardVisual";
+import { FigureView } from "./FigureView";
+import { FIGURE_DEFAULT_PROMPT } from "@/src/domain/study/figureOcclusion";
 import { failureMessage } from "@/src/domain/errors/failure";
 
 interface FlashcardCreateModalProps {
@@ -228,7 +230,8 @@ export function FlashcardCreateModal({
   // Conteúdo gravado conforme o tipo; campos de outro tipo não vão junto (trocar de tipo no editor não deixa sobra).
   const content = (): Pick<Flashcard, "kind" | "title" | "statement" | "isTrue" | "explanation" | "clozes" | "options" | "correctOption" | "front" | "back"> => {
     const cloze = trimClozeText(statement, clozes);
-    const text = kind === "cloze" ? cloze.text : statement.trim();
+    // Figura (15/12/2026): a pergunta é opcional; vazia, volta a pergunta padrão.
+    const text = kind === "cloze" ? cloze.text : kind === "occlusion" ? statement.trim() || FIGURE_DEFAULT_PROMPT : statement.trim();
     const answer = explanation.trim();
     const choices = options.map((option) => option.trim());
     return {
@@ -248,7 +251,7 @@ export function FlashcardCreateModal({
   const validate = (): string | null => {
     if (!decks.some((d) => d.id === selectedDeckId))
       return "Selecione um deck de destino.";
-    return validateFlashcardContent(content());
+    return validateFlashcardContent({ ...content(), imageUrl: imageUrl.trim() || null, figure: initialCard?.figure ?? null });
   };
 
   const handleSave = async () => {
@@ -328,6 +331,7 @@ export function FlashcardCreateModal({
       previewContent.explanation || (kind === "question" ? "Aqui aparecerá a resposta." : kind === "cloze" ? "" : "Aqui aparecerá a explicação detalhada do verso."),
     imageUrl: imageUrl.trim() || null,
     drawing,
+    figure: initialCard?.figure ?? null,
     difficulty: "MEDIUM",
     tags: [],
     status: "draft",
@@ -578,12 +582,13 @@ export function FlashcardCreateModal({
               })}
             </ScrollView>
 
-            {/* Tipo do flashcard */}
+            {/* Tipo do flashcard. A figura não troca de tipo: ela só nasce no leitor do PDF, com a imagem e as partes cobertas. */}
+            {kind !== "occlusion" ? <>
             <Text style={[styles.fieldLabel, { color: palette.text }]}>
               Tipo de flashcard
             </Text>
             <View accessibilityRole="radiogroup" style={styles.kindRow}>
-              {FLASHCARD_KINDS.map((item) => {
+              {EDITABLE_FLASHCARD_KINDS.map((item) => {
                 const on = kind === item.kind;
                 return (
                   <Pressable
@@ -599,6 +604,7 @@ export function FlashcardCreateModal({
                 );
               })}
             </View>
+            </> : null}
 
             {/* Título */}
             <Text style={[styles.fieldLabel, { color: palette.text }]}>
@@ -621,7 +627,7 @@ export function FlashcardCreateModal({
 
             {/* Afirmação / Pergunta */}
             <Text style={[styles.fieldLabel, { color: palette.text }]}>
-              {kind === "true-false" ? "Afirmação (Verdadeiro ou Falso) *" : kind === "cloze" ? "Texto *" : "Pergunta *"}
+              {kind === "true-false" ? "Afirmação (Verdadeiro ou Falso) *" : kind === "cloze" ? "Texto *" : kind === "occlusion" ? "Pergunta (opcional)" : "Pergunta *"}
             </Text>
             <TextInput
               value={statement}
@@ -630,7 +636,7 @@ export function FlashcardCreateModal({
                 setClozes((current) => retainClozes(statement, value, current));
                 setStatement(value);
               }}
-              placeholder={kind === "true-false" ? "Escreva a afirmação que o estudante irá julgar..." : kind === "cloze" ? "Escreva ou cole a frase; depois toque nas palavras que quer esconder." : "Ex.: Como Bentinho descreve os olhos de Capitu?"}
+              placeholder={kind === "occlusion" ? FIGURE_DEFAULT_PROMPT : kind === "true-false" ? "Escreva a afirmação que o estudante irá julgar..." : kind === "cloze" ? "Escreva ou cole a frase; depois toque nas palavras que quer esconder." : "Ex.: Como Bentinho descreve os olhos de Capitu?"}
               placeholderTextColor={palette.secondaryText}
               multiline
               numberOfLines={3}
@@ -798,7 +804,7 @@ export function FlashcardCreateModal({
             {/* Explicação no verso */}
             <View style={styles.explanationHeader}>
               <Text style={[styles.fieldLabel, { color: palette.text }]}>
-                {kind === "true-false" ? "Explicação no verso *" : kind === "question" ? "Resposta *" : kind === "cloze" ? "Nota no verso (opcional)" : "Explicação (opcional)"}
+                {kind === "true-false" ? "Explicação no verso *" : kind === "question" ? "Resposta *" : kind === "cloze" || kind === "occlusion" ? "Nota no verso (opcional)" : "Explicação (opcional)"}
               </Text>
               {kind === "true-false" && isTrue === false ? (
                 <Text style={[styles.hintText, { color: palette.accent }]}>
@@ -824,7 +830,12 @@ export function FlashcardCreateModal({
               ]}
             />
 
-            {/* Imagem / anexo opcional */}
+            {/* Imagem / anexo opcional. Na figura, a imagem e as partes cobertas vêm do leitor do PDF e não se trocam aqui. */}
+            {kind === "occlusion" ? (<>
+            <Text style={[styles.fieldLabel, { color: palette.text }]}>Figura</Text>
+            <FigureView uri={imageUrl || null} figure={initialCard?.figure} mode="cover" maxHeight={320} />
+            <Text style={[styles.hintText, { color: palette.secondaryText }]}>As partes cobertas são escolhidas no leitor do PDF. Para outra figura, crie um novo cartão em Marcações.</Text>
+            </>) : (<>
             <Text style={[styles.fieldLabel, { color: palette.text }]}>
               Imagem ou desenho (opcional)
             </Text>
@@ -866,6 +877,7 @@ export function FlashcardCreateModal({
                 </Pressable>
               ) : null}
             </View>
+            </>)}
             {onDelete && initialCard && !draft ? (
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => setDeleteOpen(true)} style={{ padding: 12, minHeight: 48, justifyContent: "center" }}>
                 <Text style={{ color: palette.danger }}>Excluir flashcard</Text>

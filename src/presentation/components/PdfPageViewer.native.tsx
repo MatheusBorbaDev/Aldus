@@ -5,16 +5,19 @@ import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerP
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
 import { PDF_WORD_SOURCE } from "@/src/domain/reader/pdfWord";
+import { PDF_FIGURE_SOURCE, readPdfFigureImage } from "@/src/domain/reader/pdfFigure";
 import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
 import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { PDFJS_SCRIPTS, PDFJS_START_WORKER } from "./pdfjsAndroid";
 import { createPdfTransfer, openPdfSource, PdfChunkSource, PDF_RECEIVER_SOURCE } from "./pdfWebViewTransfer";
 
-export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, onReloadPrompt }: PdfPageViewerProps) {
-  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord });
-  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord };
+export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotation, onTotalPages, flow = "paged", onScrollPage, onTap, onLongPress, wordRequest, onWord, figureRequest, onFigure, onReloadPrompt }: PdfPageViewerProps) {
+  const scrollCallbacks = useRef({ onScrollPage, onTap, onLongPress, onWord, onFigure });
+  scrollCallbacks.current = { onScrollPage, onTap, onLongPress, onWord, onFigure };
   const webView = useRef<WebView>(null);
+  // Pedido de figura em andamento: a resposta vale só para ele e no tamanho que ele pediu.
+  const figureLimit = useRef<{ id: number; maxChars: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<string | null>(null);
   const failed = failure !== null;
@@ -89,6 +92,18 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
     if (wordRequest) webView.current?.injectJavaScript(`window.findWord && window.findWord(${wordRequest.id}, ${wordRequest.x}, ${wordRequest.y}); true;`);
   }, [wordRequest]);
 
+  // Figura da página para o cartão (15/12/2026): a WebView desenha num canvas à parte e devolve o JPEG; a página na tela não muda.
+  useEffect(() => {
+    if (!figureRequest) return;
+    const { id, page, region, maxSide, maxChars } = figureRequest;
+    figureLimit.current = { id, maxChars };
+    // Só números entram no script da WebView.
+    const number = (value: number) => String(Number(value));
+    const args = [number(id), number(page), JSON.stringify(region ? { x: Number(region.x), y: Number(region.y), width: Number(region.width), height: Number(region.height) } : null), number(maxSide), number(maxChars)].join(", ");
+    if (webView.current) webView.current.injectJavaScript(`window.renderFigure ? window.renderFigure(${args}) : window.ReactNativeWebView.postMessage(JSON.stringify({ type: "figure", id: ${number(id)}, image: null })); true;`);
+    else scrollCallbacks.current.onFigure?.(id, null);
+  }, [figureRequest]);
+
   const source = useMemo(
     () => ({ html: getPdfViewerHtml(), baseUrl: READER_BASE_URL }),
     []
@@ -118,6 +133,7 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
         x?: number;
         y?: number;
         found?: { word?: unknown; context?: unknown; empty?: unknown } | null;
+        image?: unknown;
       };
 
       if (transfer.receive(data)) return;
@@ -136,6 +152,9 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
           context: typeof found.context === "string" ? found.context : "",
           empty: found.empty === true,
         } : null);
+      } else if (data.type === "figure" && typeof data.id === "number") {
+        const limit = figureLimit.current?.id === data.id ? figureLimit.current.maxChars : 0;
+        scrollCallbacks.current.onFigure?.(data.id, limit ? readPdfFigureImage(data.image, limit) : null);
       } else if (data.type === "password") {
         passwordGate(password => webView.current?.injectJavaScript(`window.answerPassword(${JSON.stringify(password)}); true;`), data.incorrect === true);
       } else if (data.type === "rendered") {
@@ -335,6 +354,15 @@ ${PDF_RECEIVER_SOURCE}
 
 ${PDF_SCROLL_SOURCE}
 ${PDF_WORD_SOURCE}
+${PDF_FIGURE_SOURCE}
+    window.renderFigure = function (id, page, region, maxSide, maxChars) {
+      function answer(image) { post({ type: "figure", id: id, image: image }); }
+      if (!pdfDoc || !(page >= 1)) { answer(null); return; }
+      var isDouble = currentPageMode === "double";
+      pdfDoc.getPage(isDouble ? Math.ceil(page / 2) : page)
+        .then(function (target) { return renderPdfFigure(target, currentRotation, isDouble ? (page % 2 === 0 ? "right" : "left") : null, region, maxSide, maxChars); })
+        .then(answer, function () { answer(null); });
+    };
     watchPdfPress(document.getElementById("container"), function (x, y) { if (!scroller) post({ type: "longPress", x: x, y: y }); });
     window.findWord = function (id, x, y) {
       function answer(found) { post({ type: "word", id: id, found: found }); }

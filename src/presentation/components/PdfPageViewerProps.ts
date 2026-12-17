@@ -2,6 +2,7 @@ import type { ReaderScrollRequest } from "@/src/presentation/components/EpubPage
 import { PdfFitMode } from "@/src/domain/types/pdfReader";
 import type { PdfFlow } from "@/src/domain/reader/pdfScroll";
 import type { PdfWordFound, PdfWordRequest } from "@/src/domain/reader/pdfWord";
+import type { PdfFigureImage, PdfFigureRequest } from "@/src/domain/reader/pdfFigure";
 
 export type PdfPageMode = "single" | "double";
 
@@ -28,6 +29,9 @@ export interface PdfPageViewerProps {
   /** Pedido da palavra no ponto (x, y) do visualizador; a resposta traz o mesmo `id`. `null` = não deu para ler a página. */
   wordRequest?: PdfWordRequest | null;
   onWord?: (id: number, found: PdfWordFound | null) => void;
+  /** Imagem de uma página (ou de um recorte) para o cartão de figura (15/12/2026); a resposta traz o mesmo `id`. `null` = não deu. */
+  figureRequest?: PdfFigureRequest | null;
+  onFigure?: (id: number, image: PdfFigureImage | null) => void;
   /** PC (30/11/2026, só a Web usa): barras de rolagem só quando precisa, roda do mouse e setas. */
   desktop?: boolean;
   /** PC: tenta mostrar duas páginas lado a lado; `onVisiblePages` diz quantas couberam. */

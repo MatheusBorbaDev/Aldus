@@ -199,8 +199,8 @@ contraste AA nas seis paletas e no escuro.
   acrescentadas (sem conflito), cartões por revisão (CAS), epoch na troca de conta; Política; migration com autorização.
 - **Fase 7 (M) FSRS.** FEITA em 14/12: FSRS-5 escrito à mão (`dom/study/fsrs.ts`) da descrição pública, com os pesos padrão; nada treinado nem baixado.
   A memória não é gravada: sai do histórico de revisões, que já existe, e os campos do SM-2 seguem atualizados; trocar e voltar não perde nada. Notas 1 e
-  2 contam como erro nos dois e voltam amanhã. A escolha fica em Hoje, com quantos vencem em 7 e 30 dias em cada um. O padrão continua o SM-2: virar
-  padrão é decisão do dono. Conferido contra as fórmulas, NÃO contra a implementação de referência.
+  2 contam como erro nos dois e voltam amanhã. A escolha fica em Hoje, com quantos vencem em 7 e 30 dias em cada um. O padrão continua o SM-2: o dono
+  decidiu mantê-lo em 15/12 (o FSRS segue como opção em Hoje). Conferido contra as fórmulas, NÃO contra a implementação de referência.
 - **Fase 8 (G) Turmas 2:** tarefas com prazo, perguntas de capítulo, múltipla escolha nos campeonatos; migration e, se mudar o
   que o professor vê, Política seção 12 e Termos item 16 antes.
 - **Fase 9 (M) Simulado e decks prontos de vestibular.** Simulado FEITO em 14/12: alternativas e V/F, de um deck ou de todos, até 40, tempo opcional por
@@ -213,6 +213,15 @@ contraste AA nas seis paletas e no escuro.
   2.000 no total. O flashcard da ficha é uma pergunta ("Quem é X em Livro?" ou "O que é “X” em Livro?") com a descrição como resposta, no deck do
   livro; sem descrição, não cria. Abre pelo Caderno, por Ferramentas e pela paleta. Ligar direto do pop-up do leitor ficou de fora, para não mexer no
   Reader. Capturas em 320/390 px, escuro e zoom 150% sem transbordar; Android NÃO TESTADO.
+  Oclusão de imagem FEITA em 17/12: no PDF Original, Marcações → "Criar com esta página" abre o editor na página da leitura. Três passos: recortar (ou
+  usar a página inteira), cobrir até 20 partes, pergunta (até 240 caracteres; padrão "O que está coberto na figura?") e nota no verso (até 2.000).
+  A página é desenhada num canvas à parte pelo mesmo código no site e na WebView do Android (`dom/reader/pdfFigure.ts`; pedido e resposta por número,
+  como a palavra sob o dedo): a página na tela, a posição e o zoom não mudam. O recorte vira JPEG de até 1.280 px e 900 mil caracteres, guardado uma
+  vez no estudo da conta, só neste aparelho; até 40 cartões de figura e 12 milhões de caracteres por conta. Cartão `kind: "occlusion"`, autoavaliado
+  (1 a 4): frente com as partes cobertas, verso com tudo à mostra e a nota. Na frente, o número fica no meio da parte coberta; no verso e no editor,
+  fica fora da parte, num lugar livre (`figureBadgePositions`), porque dentro escondia o começo da resposta. Não vai em arquivo de deck (a imagem fica
+  no aparelho; a exportação diz quantos ficaram de fora). Ensaios no Chromium com o pdf.js do site e com o 3.11.174 do APK: recorte, metades e página
+  girada batem pixel a pixel com a página. Editor e cartão vistos no Chromium em 320/390 px, escuro e zoom 150%, sem transbordar. Android NÃO TESTADO.
 
 Ordem: as fases 1 a 5 fecham o ciclo no aparelho sem servidor nem texto legal novo; a 6 vem depois por mexer em Política e banco;
 a 8 depende dos tipos da fase 1. Cada fase: item em `verify-release-features`, `test-*.cjs` no crítico, capturas em 320/390 px;

@@ -77,18 +77,40 @@ export const FLASHCARD_CHOICES: FlashcardChoiceMeta[] = [
  * Verdadeiro/Falso e continua igual. Pergunta e lacuna são autoavaliadas (só a repetição espaçada); V/F e alternativas têm gabarito
  * e usam o placar versionado.
  */
-export type FlashcardKind = "question" | "cloze" | "true-false" | "multiple-choice";
+/** "occlusion" (15/12/2026, Estudo 2.0 ideia L3): figura recortada do PDF Original com partes cobertas; só nasce no leitor. */
+export type FlashcardKind = "question" | "cloze" | "true-false" | "multiple-choice" | "occlusion";
 export const FLASHCARD_KINDS: { kind: FlashcardKind; label: string; short: string; badge: string }[] = [
   { kind: "question", label: "Pergunta e resposta", short: "Pergunta", badge: "PERGUNTA" },
   { kind: "cloze", label: "Lacuna", short: "Lacuna", badge: "LACUNA" },
   { kind: "true-false", label: "Verdadeiro ou falso", short: "V ou F", badge: "AFIRMAÇÃO" },
   { kind: "multiple-choice", label: "Alternativas", short: "Alternativas", badge: "ALTERNATIVAS" },
+  { kind: "occlusion", label: "Figura com partes cobertas", short: "Figura", badge: "FIGURA" },
 ];
+/** Tipos que o editor cria; a figura só nasce no PDF Original, pelo painel Marcações. */
+export const EDITABLE_FLASHCARD_KINDS = FLASHCARD_KINDS.filter(item => item.kind !== "occlusion");
 
 /** Trecho escondido de uma lacuna, em posições do texto (`start` inclusivo, `end` exclusivo). */
 export interface FlashcardCloze {
   start: number;
   end: number;
+}
+
+/** Parte coberta de uma figura, em frações da imagem (0 a 1), com `y` contado do topo. */
+export interface FlashcardOcclusion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Figura do PDF com partes cobertas (15/12/2026). A imagem (JPEG) fica em `imageUrl`, como as imagens anexadas. */
+export interface FlashcardFigure {
+  /** Tamanho da imagem em pixels, para desenhar as partes no lugar certo antes de a imagem carregar. */
+  width: number;
+  height: number;
+  /** Página do PDF de onde veio; `null` se não se sabe. */
+  page: number | null;
+  areas: FlashcardOcclusion[];
 }
 
 /** Autoavaliação de pergunta e lacuna. Mesma escala das revisões: 3 e 4 contam como acerto (ver `reviewHistory`). */
@@ -108,6 +130,9 @@ export const FLASHCARD_LIMITS = Object.freeze({
   maxOptions: 5,
   maxClozes: 20,
   clozeText: 2_000,
+  maxAreas: 20,
+  /** Imagem da figura em data URL: cerca de 900 mil caracteres (uns 650 KB de JPEG). */
+  figureImage: 900_000,
 });
 
 export interface Flashcard {
@@ -126,6 +151,8 @@ export interface Flashcard {
   correctOption?: number;
   imageUrl?: string | null;
   drawing?: FlashcardDrawing | null;
+  /** Só na figura com partes cobertas. */
+  figure?: FlashcardFigure | null;
   front: string;
   back: string;
   difficulty: FlashcardDifficulty;
@@ -301,10 +328,33 @@ export function flashcardKind(card: Pick<Flashcard, "kind">): FlashcardKind | nu
   return KINDS.has(card.kind) ? card.kind : null;
 }
 
-export const isSelfGradedKind = (kind: FlashcardKind | null) => kind === "question" || kind === "cloze";
+export const isSelfGradedKind = (kind: FlashcardKind | null) => kind === "question" || kind === "cloze" || kind === "occlusion";
 export const flashcardKindMeta = (kind: FlashcardKind) => FLASHCARD_KINDS.find(item => item.kind === kind)!;
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+const fraction = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+
+/** Parte coberta válida: dentro da imagem e com tamanho. */
+export function validFlashcardOcclusion(area: unknown): area is FlashcardOcclusion {
+  if (!area || typeof area !== "object") return false;
+  const { x, y, width, height } = area as Record<string, unknown>;
+  return fraction(x) && fraction(y) && fraction(width) && fraction(height) && width > 0 && height > 0
+    && x + width <= 1 + 1e-9 && y + height <= 1 + 1e-9;
+}
+
+/** Figura válida: tamanho em pixels, página, de 1 a 20 partes cobertas. */
+export function validFlashcardFigure(figure: unknown): figure is FlashcardFigure {
+  if (!figure || typeof figure !== "object") return false;
+  const { width, height, page, areas } = figure as Record<string, unknown>;
+  const size = (value: unknown) => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 8192;
+  return size(width) && size(height) && (page === null || (Number.isInteger(page) && (page as number) >= 1))
+    && Array.isArray(areas) && areas.length >= 1 && areas.length <= FLASHCARD_LIMITS.maxAreas && areas.every(validFlashcardOcclusion);
+}
+
+/** Imagem da figura: JPEG ou PNG embutido, dentro do limite. */
+export const isFigureImage = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= FLASHCARD_LIMITS.figureImage && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(value.slice(0, 64));
 
 /** Lacunas válidas: dentro do texto, em ordem, sem sobreposição e sem esconder só espaços. */
 export function validFlashcardClozes(statement: string, clozes: unknown): clozes is FlashcardCloze[] {
@@ -341,6 +391,11 @@ export function validateFlashcardContent(card: Partial<Flashcard>): string | nul
   if (kind === "question") {
     if (!statement) return "Escreva a pergunta.";
     if (!explanation) return "Escreva a resposta.";
+    return null;
+  }
+  if (kind === "occlusion") {
+    if (!isFigureImage(card.imageUrl)) return "A imagem desta figura não pôde ser lida.";
+    if (!validFlashcardFigure(card.figure)) return "Cubra pelo menos uma parte da figura.";
     return null;
   }
   if (kind === "cloze") {

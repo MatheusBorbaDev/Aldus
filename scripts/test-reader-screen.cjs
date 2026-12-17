@@ -12,7 +12,7 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
 new Function('require','exports','setTimeout','clearTimeout',code)(name=>{
 if(name==='react')return React;if(name==='react/jsx-runtime')return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');if(name==='react-native')return {View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'Spinner',StatusBar:'StatusBar',Platform:{OS:'android'},StyleSheet:{create:x=>x,absoluteFill:{position:'absolute',top:0,bottom:0,left:0,right:0}},AppState:{currentState:'active',addEventListener:()=>({remove:noop})},BackHandler:{addEventListener:(_,fn)=>{back.add(fn);return {remove:()=>back.delete(fn)}}},useWindowDimensions:()=>({width:420,height:780})};if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:32,bottom:24,left:5,right:7})};if(name==='expo-router')return {router:{push:(...a)=>navigation.push(['push',...a]),dismissTo:(...a)=>navigation.push(['dismissTo',...a])}};if(name==='expo-brightness')return {isAvailableAsync:async()=>{brightness.push('check');return false;},restoreSystemBrightnessAsync:async()=>{brightness.push('restore');}};if(name.includes('/services/dependencies'))return {appDependencies:dependencies};if(name.includes('/stores/readerStore'))return {useReaderStore:readerStore};if(name.includes('/contexts/ReaderSettingsContext'))return {useReaderSettings:()=>({hideReadingCounts,fontSize:16,fontFamily:'Georgia',marginSize:24,theme:'light',brightness:100,useSystemBrightness:true,palette})};if(name.includes('services/readerFonts'))return {useReaderFontFace:()=>null};if(name.includes('epubOpenMetrics'))return {epubDiagnosticConsole:{log:noop},markEpubOpenEvent:noop,markEpubOpenSpanStart:noop,markEpubOpenSpanEnd:noop};
 if(name.endsWith('/StudyPanelControls'))return {studyColorNames:{yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo'}};
-for(const component of ['ReaderShortcutsModal','ReaderSidePanel','ReaderFocusStyles','QuoteCardModal','HighlightSelectionPopup','LookupActions','ReaderLookup','MotionCuesOverlay','StudyBookmarksPanel','ReaderControls','ReaderSettingsPanel','DocumentReaderAdapter','PdfModeChooser','PdfReflowProcessor','PdfReflowPreviewReader','PassageFlashcardComposer'])if(name.endsWith('/'+component))return {[component]:widget(component)};
+for(const component of ['ReaderShortcutsModal','ReaderSidePanel','ReaderFocusStyles','QuoteCardModal','HighlightSelectionPopup','LookupActions','ReaderLookup','MotionCuesOverlay','StudyBookmarksPanel','ReaderControls','ReaderSettingsPanel','DocumentReaderAdapter','PdfModeChooser','PdfReflowProcessor','PdfReflowPreviewReader','PassageFlashcardComposer','FigureCardComposer'])if(name.endsWith('/'+component))return {[component]:widget(component)};
 if(name.startsWith('@/')||name.startsWith('.')){const base=name.startsWith('@/')?name.slice(2):path.posix.join(path.posix.dirname(file),name);return load(['.ts','.tsx'].map(ext=>base+ext).find(p=>fs.existsSync(p)));}return require(name);},exports,file.endsWith('cooperativeWork.ts')?global.setTimeout:fn=>{timers.set(++timerId,fn);return timerId},file.endsWith('cooperativeWork.ts')?global.clearTimeout:id=>timers.delete(id));return exports;}
 const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.clear();due.forEach(fn=>fn());});
 (async()=>{
@@ -69,6 +69,23 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
   await act(async()=>getDoc().props.onPdfScrollPage(51));assert.equal(reader.progress,.5);
   await layout('double');await act(async()=>getDoc().props.onPdfTotalPages(202));assert.equal(getDoc().props.pdfPage,102,'Dupla: a página da leitura atual, não a 41 da abertura');
   await layout('single');await act(async()=>getDoc().props.onPdfTotalPages(101));assert.equal(getDoc().props.pdfPage,51,'e de volta à Única');}
+ // Cartão de figura (15/12/2026): só no PDF Original. Marcações abre o editor na página da leitura; a imagem é pedida ao visualizador
+ // e volta pelo mesmo número; resposta velha não vale; fechar não remonta o documento nem salva posição.
+ {const docBefore=getDoc(),writesBefore=writes.length,size={maxSide:1400,maxChars:3000000};
+  await act(async()=>renderer.root.findByType('ReaderControls').props.onStudy());
+  await act(async()=>renderer.root.findByType('StudyBookmarksPanel').props.onFigureCard());
+  assert.equal(renderer.root.findAllByType('StudyBookmarksPanel').length,0,'Marcações fecha');
+  const composer=()=>renderer.root.findByType('FigureCardComposer');
+  assert.deepEqual([composer().props.page,composer().props.totalPages,composer().props.book.id,composer().props.book.title],[51,101,'cancel','Fixture']);
+  let first,image;await act(async()=>{first=composer().props.render(51,null,size);});const old=getDoc().props.pdfFigureRequest;
+  await act(async()=>{image=composer().props.render(51,{x:.1,y:.1,width:.5,height:.5},size);});assert.equal(await first,null,'um pedido por vez');
+  const ask=getDoc().props.pdfFigureRequest;assert.deepEqual([ask.page,ask.region,ask.maxSide],[51,{x:.1,y:.1,width:.5,height:.5},1400]);assert.notEqual(ask.id,old.id);
+  const answer={dataUrl:'data:image/jpeg;base64,AAAA',width:10,height:10};
+  await act(async()=>getDoc().props.onPdfFigure(old.id,answer));assert.strictEqual(getDoc().props.pdfFigureRequest,ask,'resposta velha não vale');
+  await act(async()=>getDoc().props.onPdfFigure(ask.id,answer));assert.strictEqual(await image,answer);assert.equal(getDoc().props.pdfFigureRequest,null);
+  await act(async()=>composer().props.onDone('Cartão de figura criado no deck “Grifos: Fixture”.'));await act(async()=>composer().props.onClose());
+  assert.equal(renderer.root.findAllByType('FigureCardComposer').length,0);
+  assert.strictEqual(getDoc(),docBefore,'o documento não remonta');assert.equal(getDoc().props.pdfPage,51);assert.equal(writes.length,writesBefore,'o cartão não salva posição');}
  await act(async()=>renderer.unmount());
  for(const terminal of ['onCancel','onError','onComplete']) {
    await act(async()=>{renderer=create(React.createElement(ReaderScreen,{bookId:'terminal-'+terminal}));});
@@ -136,7 +153,7 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
   await act(async()=>warned.props.onClose());}
  // Only an explicit selection opens the highlight composer; capturing a marker is separate.
  await act(async()=>renderer.root.findByType('ReaderControls').props.onStudy());
- let panel=()=>renderer.root.findByType('StudyBookmarksPanel');
+ let panel=()=>renderer.root.findByType('StudyBookmarksPanel');assert.equal(panel().props.onFigureCard,undefined,'EPUB não tem cartão de figura');
  assert.equal(panel().props.selectionCaptured,false);
  await act(async()=>panel().props.onCapture());let request=getDoc().props.studyRequest;
  await act(async()=>getDoc().props.onStudyResult({id:request.id,status:'captured',anchor}));assert.equal(panel().props.selectionCaptured,false);
@@ -244,6 +261,7 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  assert.equal(writes.length,0,'highlighting never writes reading progress');
  await act(async()=>renderer.root.findByType('ReaderControls').props.onStudy());
  assert.deepEqual(renderer.root.findByType('StudyBookmarksPanel').props.highlights.map(h=>h.id),['h-reflow']);assert.equal(renderer.root.findByType('StudyBookmarksPanel').props.highlightMode,'pdf-reflow');
+ assert.equal(renderer.root.findByType('StudyBookmarksPanel').props.onFigureCard,undefined,'a Leitura Livre não tem cartão de figura: a página não é a do PDF');
  await act(async()=>renderer.unmount());dependencies.highlightRepository.listByBookId=oldList;
  // Leitura Livre preview (18/11/2026): offered only from the start, readable while preparing, Back closes it first, never writes
  // progress; the complete book continues from the paragraph at the top of the preview, located by its text.

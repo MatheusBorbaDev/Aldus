@@ -97,6 +97,8 @@ import { ReaderShortcutsModal } from "@/src/presentation/components/reader/Reade
 import { ReaderSidePanel } from "@/src/presentation/components/reader/ReaderSidePanel";
 import { ReaderFocusStyles } from "@/src/presentation/components/reader/ReaderFocusStyles";
 import { PassageFlashcardComposer, StudyPassage } from "@/src/presentation/components/flashcards/PassageFlashcardComposer";
+import { FigureCardComposer } from "@/src/presentation/components/flashcards/FigureCardComposer";
+import { usePdfFigure } from "@/src/presentation/hooks/usePdfFigure";
 import { takeReaderJump } from "@/src/presentation/services/readerJump";
 import { highlightPlacementNotice } from "@/src/presentation/i18n/ptBR";
 import { shareMessage } from "@/src/presentation/services/exportFile";
@@ -169,6 +171,9 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   // PDF Original: palavra sob o toque longo (só definir e traduzir). Uma resposta de pedido antigo ou de pop-up fechado é ignorada.
   const [pdfWordRequest, setPdfWordRequest] = useState<PdfWordRequest | null>(null);
   const pdfWordId = useRef<number | null>(null);
+  // Cartão de figura (15/12/2026): página do PDF Original em que o editor foi aberto; a imagem vem do visualizador, desenhada à parte.
+  const pdfFigure = usePdfFigure();
+  const [figurePage, setFigurePage] = useState<number | null>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   // "Estudar este trecho" (Estudo 2.0, fase 2): o editor de flashcards só é montado enquanto há um trecho escolhido.
   const [flashcardPassage, setFlashcardPassage] = useState<StudyPassage | null>(null);
@@ -185,7 +190,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const [studyStorageError, setStudyStorageError] = useState<string | null>(null);
   const reloadHighlights = useCallback(async () => { setStudyHighlights(await appDependencies.highlightRepository.listByBookId(bookId)); setStudyStorageError(null); }, [bookId]);
   useEffect(() => { let active = true; setStudyHighlights([]); appDependencies.highlightRepository.listByBookId(bookId).then(values => { if (active) { setStudyHighlights(values); setStudyStorageError(null); } }).catch(e => { if (active) setStudyStorageError(failureMessage(e, "Não foi possível carregar os grifos.")); }); return () => { active = false; }; }, [bookId]);
-  useEffect(() => { popupIntent.current = false; pdfWordId.current = null; setPdfWordRequest(null); setSelectionPopup(null); setSelectionNotice(null); setQuoteCard(null); }, [bookId]);
+  useEffect(() => { popupIntent.current = false; pdfWordId.current = null; setPdfWordRequest(null); setFigurePage(null); setSelectionPopup(null); setSelectionNotice(null); setQuoteCard(null); }, [bookId]);
   useEffect(() => { studySequence.current++; studySelectionIntent.current = false; setStudySelectionCaptured(false); setStudyAnchor(null); setStudyRequest(null); setStudyVisible(false); setStudySelecting(false); setStudyLoading(false); setStudyFeedback(null); setStudyRenderFeedback(null); }, [bookId]);
   const studySequence = useRef(0);
   // Busca no livro (14/12/2026): lista de trechos pelo mesmo canal das marcações; `bookSearchRequest` é o último pedido feito por ela.
@@ -1128,7 +1133,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
   const runShortcut = useRef<(shortcut: ReaderShortcut) => void>(() => undefined);
   const runDesktopInput = useRef<(input: ReaderDesktopInput) => void>(() => undefined);
   const windowOpen = readerPanel !== null || studyVisible || shortcutsVisible || quoteCard !== null || milestonesVisible || focusCardVisible
-    || (pdfModeChooserVisible && isPdf) || reflowPreparing || previewOpen;
+    || (pdfModeChooserVisible && isPdf) || reflowPreparing || previewOpen || figurePage !== null;
   const letters = settings.letterShortcuts ?? true;
   const desktopKey = useReaderShortcuts({
     enabled: focused && desktopReader && bookStatus === "ready" && !windowOpen,
@@ -1390,6 +1395,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
         onLongPressText={selectTextAt ?? selectPdfWordAt}
         pdfWordRequest={pdfWordRequest}
         onPdfWord={handlePdfWord}
+        pdfFigureRequest={pdfFigure.request}
+        onPdfFigure={pdfFigure.onFigure}
         onZoneLongPressText={selectTextFromZone}
         onDragText={dragTextTo}
         textGesture={textGesture}
@@ -1477,6 +1484,8 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
           onStudy={selectionPopup.anchor?.kind === "epub-text" ? studySelection : undefined} onCancel={closeSelectionPopup} /> : null}
         {flashcardPassage && currentBook ? <PassageFlashcardComposer passage={flashcardPassage} book={{ id: currentBook.id, title: bookTitle }}
           onClose={() => setFlashcardPassage(null)} onDone={message => setSelectionNotice(message)} /> : null}
+        {figurePage !== null && currentBook && isPdf && !isReflowPdf ? <FigureCardComposer book={{ id: currentBook.id, title: bookTitle }} page={figurePage} totalPages={pdfTotalPages}
+          render={pdfFigure.render} onClose={() => setFigurePage(null)} onDone={message => setSelectionNotice(message)} /> : null}
         {quoteCard !== null ? <QuoteCardModal quote={quoteCard} title={bookTitle} author={currentBook?.author ?? null} cover={currentBook?.coverImagePath ?? null} chapter={chapterTitle && chapterTitle !== "Abrindo livro..." ? chapterTitle : null} paletteName={appPaletteName ?? "classic"} palette={activePalette} onClose={() => setQuoteCard(null)} /> : null}
         {studyVisible && currentBook ? <StudyBookmarksPanel book={currentBook} capture={studyAnchor} chapterTitle={studyAnchor?.kind === "epub-text" ? chapterOf(studyAnchor) ?? chapterTitle : chapterTitle} loading={studyLoading} feedback={studyStorageError ?? studyFeedback ?? studyRenderFeedback}
           highlights={modeHighlights} highlightMode={highlightMode} onHighlightsSaved={reloadHighlights}
@@ -1488,6 +1497,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
             setStudyLoading(true); setStudyRequest({ id: ++studySequence.current, type: "studyCapture" });
           }}
           onNavigate={navigateToAnchor}
+          onFigureCard={isPdf && !isReflowPdf ? () => { setStudyVisible(false); setFigurePage(pdfPage); } : undefined}
           onClose={() => setStudyVisible(false)} /> : null}
 
         {isPdf && reflowPreparing && bookFilePath ? (

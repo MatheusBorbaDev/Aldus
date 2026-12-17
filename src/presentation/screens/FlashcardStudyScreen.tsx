@@ -118,7 +118,7 @@ export function FlashcardStudyScreen({ today = false }: { today?: boolean }) {
   // Pontos só existem com V/F e alternativas; uma sessão só de pergunta e lacuna não mostra placar.
   const scored = !!session?.cards.some((c) => !isSelfGradedKind(flashcardKind(c)));
   const answerLine = (a: FlashcardAnswerResult) => {
-    if (a.kind === "question" || a.kind === "cloze")
+    if (isSelfGradedKind(a.kind ?? null))
       return FLASHCARD_SELF_GRADES.find((g) => g.rating === a.rating)?.label ?? "Respondido";
     const result = `${a.isCorrect ? "Acerto" : "Erro"} · ${a.points > 0 ? "+" : ""}${countLabel(a.points, "ponto", "pontos")}`;
     return a.kind === "multiple-choice" ? `${a.confidence === "HIGH" ? "Com certeza" : "Talvez"} · ${result}` : `${a.symbol} · ${result}`;

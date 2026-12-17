@@ -72,5 +72,14 @@ for (let i = 0; i < 300; i++) highlights.push({ id: `h${i}`, bookId: 'b', chapte
   await press('Grifos'); assert.ok(!asked(), 'o rascunho do marcador fica no painel'); await press('Marcadores'); assert.equal(input('Nota do marcador').props.value, 'Página do enterro');
   await press('Voltar à leitura'); assert.ok(asked()); assert.equal(closed, 1); await press('Descartar'); assert.equal(closed, 2);
   await act(async () => tree.unmount());
-  console.log('PASS study panels: cópia de segurança de grifos e marcadores no Android vai como arquivo, com 300 grifos (M16); nota e marcador digitados perguntam antes de descartar ao fechar, trocar de aba ou selecionar outro trecho (M15).');
+  // Cartão de figura (15/12/2026): só quando o leitor oferece (PDF Original). Com marcador digitado, pergunta antes de sair.
+  let figures = 0; const figure = { onFigureCard: () => { figures++; } };
+  await open({}); await press('Marcadores'); assert.ok(!pressable('Criar com esta página'), 'fora do PDF Original, não aparece'); await act(async () => tree.unmount());
+  await open(figure); await press('Marcadores'); assert.match(text(), /Um cartão que esconde partes de uma figura do PDF, como um diagrama ou um mapa/);
+  await act(async () => input('Nota do marcador').props.onChangeText('Mapa do Brasil'));
+  await press('Criar com esta página'); assert.ok(asked(), 'pergunta antes de perder o marcador'); assert.equal(figures, 0);
+  await press('Continuar escrevendo'); assert.equal(input('Nota do marcador').props.value, 'Mapa do Brasil');
+  await press('Criar com esta página'); await press('Descartar'); assert.equal(figures, 1); await act(async () => tree.unmount());
+  await open(figure); await press('Marcadores'); await press('Criar com esta página'); assert.equal(figures, 2, 'sem texto, abre na hora'); assert.ok(!asked()); await act(async () => tree.unmount());
+  console.log('PASS study panels: cópia de segurança de grifos e marcadores no Android vai como arquivo, com 300 grifos (M16); nota e marcador digitados perguntam antes de descartar ao fechar, trocar de aba ou selecionar outro trecho (M15); o cartão de figura só aparece no PDF Original e também pergunta antes de descartar.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
