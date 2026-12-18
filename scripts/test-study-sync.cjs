@@ -81,6 +81,17 @@ const schedule = s => s.cards.map(c => [c.id, c.interval, c.repetition, c.easeFa
   // A stale device cannot bring a deleted card back.
   await as('owner'); const stale = await call({ items: [{ kind: 'card', id: 'c1', base: 0, deleted: false, payload: card('c1', 'd1', 'velho') }], reviews: [], after: 0, afterReviews: 0 });
   assert.equal(stale.accepted.length, 0); assert.equal(stale.rejected[0].deleted, true);
+  // Deck deleted there while this device has unsent cards in it (one edited, one new): the deck comes back as a copy holding them;
+  // the untouched card goes with the deck. Nothing is left without a deck.
+  await a.repo.createDeck(deck('dx', 'Memórias póstumas')); await a.repo.createCards([card('x1', 'dx', 'Brás Cubas morre.'), card('x2', 'dx', 'Virgília casa.')]); await both();
+  await a.repo.removeDeck('dx'); await edit(b, 'x2', 'Virgília casa com Lobo Neves.'); await b.repo.createCards([card('x3', 'dx', 'Quincas Borba aparece.')]); await both();
+  for (const d of [a, b]) {
+    const s = await d.repo.load(), copies = s.decks.filter(x => x.title === 'Memórias póstumas (cópia deste aparelho)');
+    assert.ok(!s.decks.some(x => x.id === 'dx') && copies.length === 1, 'one deck copy replaces the deleted deck');
+    assert.ok(s.cards.every(c => s.decks.some(x => x.id === c.deckId)), 'no card without a deck');
+    assert.deepEqual(s.cards.filter(c => c.deckId === copies[0].id).map(c => c.statement).sort(), ['Quincas Borba aparece.', 'Virgília casa com Lobo Neves.']);
+    assert.ok(!s.cards.some(c => c.statement === 'Brás Cubas morre.'));
+  }
   // Settings: the scheduler switch reaches the other device and reschedules there.
   await a.repo.setScheduler('fsrs'); await both(); assert.equal((await b.repo.load()).scheduler, 'fsrs');
 

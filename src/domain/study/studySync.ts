@@ -159,7 +159,7 @@ export function mergeStudyRows(snapshot: FlashcardSnapshot, rows: StudyRow[], sh
   const local = new Map(studyItems(snapshot, shadows).map((item) => [studyKey(item.kind, item.id), item]));
   const ids = new Set(local.keys());
   let schedulerChanged = false;
-  const addedCards: string[] = [];
+  const addedCards: string[] = [], deckRemovedAt = new Map<string, number>();
   for (const row of rows) {
     const key = studyKey(row.kind, row.id), shadow = shadows[key];
     if (shadow && shadow.r >= row.revision) continue;
@@ -176,14 +176,36 @@ export function mergeStudyRows(snapshot: FlashcardSnapshot, rows: StudyRow[], sh
     if (!keepMine && mineHash !== remoteHash) apply(row);
     shadows[key] = { r: row.revision, h: remoteHash };
   }
+  keepDecksOfPendingCards();
   if (snapshot.vocabulary) snapshot.vocabulary.sort((a, b) => b.lookedUpAt - a.lookedUpAt);
   if (schedulerChanged) snapshot.cards = rescheduled(snapshot.cards, snapshot.reviews, schedulerOf(snapshot));
   if (addedCards.length) replaySchedules(snapshot, new Set(addedCards));
   return result;
 
-  function keepCopy(mine: StudyItem) {
+  /**
+   * Deck apagado lá com flashcard deste aparelho ainda não enviado (novo, editado ou a cópia de agora) ou gravado na conta depois da
+   * exclusão (enviado daqui antes de saber dela): o deck volta como cópia, com esses flashcards, para nenhum ficar sem deck. Os
+   * anteriores à exclusão e sem mudança ficam onde estão: a exclusão deles vem da conta, logo depois da do deck.
+   */
+  function keepDecksOfPendingCards() {
+    for (const deckId of result.removedDecks) {
+      const deck = local.get(studyKey("deck", deckId));
+      if (!deck) continue;
+      const removedAt = deckRemovedAt.get(deckId) ?? Infinity;
+      const pending = snapshot.cards.filter((card) => {
+        if (card.deckId !== deckId) return false;
+        const shadow = shadows[studyKey("card", card.id)];
+        return !shadow || shadow.h !== itemHash("card", card) || shadow.r > removedAt;
+      });
+      if (!pending.length) continue;
+      const copyId = keepCopy(deck), moved = new Set(pending.map((card) => card.id));
+      snapshot.cards = snapshot.cards.map((card) => (moved.has(card.id) ? { ...card, deckId: copyId } : card));
+      result.changed = true;
+    }
+  }
+  function keepCopy(mine: StudyItem): string {
     const copyId = `${mine.id}-copia-${mine.hash.slice(0, 8)}`;
-    if (ids.has(studyKey(mine.kind, copyId))) return;
+    if (ids.has(studyKey(mine.kind, copyId))) return copyId;
     ids.add(studyKey(mine.kind, copyId)); result.copies++; result.changed = true;
     if (mine.kind === "deck") {
       const deck = mine.payload as FlashcardDeck;
@@ -195,6 +217,7 @@ export function mergeStudyRows(snapshot: FlashcardSnapshot, rows: StudyRow[], sh
       const { cardId: _card, ...entity } = mine.payload as BookEntity;
       snapshot.entities = [...(Array.isArray(snapshot.entities) ? snapshot.entities : []), { ...entity, id: copyId, name: withSuffix(entity.name, ENTITY_LIMITS.name) }];
     }
+    return copyId;
   }
   function mergeWord(mine: VocabularyEntry, remote: VocabularyEntry) {
     const latest = mine.lookedUpAt >= remote.lookedUpAt ? mine : remote;
@@ -210,7 +233,7 @@ export function mergeStudyRows(snapshot: FlashcardSnapshot, rows: StudyRow[], sh
     switch (row.kind) {
       case "deck": {
         const deck = row.payload as FlashcardDeck;
-        if (remove) { snapshot.decks = snapshot.decks.filter((value) => value.id !== row.id); result.removedDecks.add(row.id); }
+        if (remove) { snapshot.decks = snapshot.decks.filter((value) => value.id !== row.id); result.removedDecks.add(row.id); deckRemovedAt.set(row.id, row.revision); }
         else if (snapshot.decks.some((value) => value.id === row.id)) snapshot.decks = snapshot.decks.map((value) => (value.id === row.id ? deck : value));
         else snapshot.decks = [deck, ...snapshot.decks];
         return;

@@ -214,7 +214,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   67 arquivos conferidos pela SHA-256; tem e-mails e senhas cifradas das contas: não sai deste PC). Storage e restauração NÃO TESTADOS;
   (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
   responsável sabe); levar à revisão jurídica (fontes lidas: imprensa e escritórios); (e) `app.support_url` vazio: o botão de apoio não aparece;
-  (f) AAB da v27 gerado em 17/12 (o da v26 segue em `D:\Dowloads`), falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; falta conferir a rodada de 16/12 no Admin (a conferência de 17/12 foi interrompida antes de concluir: INCONCLUSIVO) e as 8 obras da UEL; ver Leituras de vestibular.
+  (f) AAB da v27 gerado em 17/12 (o da v26 segue em `D:\Dowloads`), falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; rodadas de 15 a 18/12 conferidas no banco em 18/12 (todas sem falha; só a Fuvest segue recusada pelo certificado do site) e as 8 obras da UEL; ver Leituras de vestibular.
 
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
@@ -272,7 +272,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   abre em 0,1 s; bloqueio de fora do país INFERIDO). O problema é dos sites; o robô é que falhava em silêncio. Correção aplicada em 15/12 (ledger
   `20261215145506`): `20261215120000_vestibular_watch_health.sql` guarda o motivo e a última leitura certa e dá à UFPR a página do Núcleo de Concursos; o Admin mostra a
   leitura de cada página e a aba Operação conta os vestibulares sem leitura. A coleta nova rodou no banco em 15/12 sobre as respostas do dia, num
-  bloco desfeito no fim: Fuvest `certificate`, UFRGS `timeout`, Unicamp 200 sem aviso falso. Primeira rodada real, já com UEL e UFPR: 16/12, 12:00 UTC (NÃO CONFERIDA). O aviso da Fuvest de 09/12 é alarme falso: a página inicial de hoje tem a mesma
+  bloco desfeito no fim: Fuvest `certificate`, UFRGS `timeout`, Unicamp 200 sem aviso falso. Rodadas reais conferidas no banco em 18/12 (só leitura): as duas tarefas rodaram sem falha de 15 a 18/12; em 18/12 UFRGS, UEL, UFPR e Unicamp lidas (200), Fuvest ainda `certificate` (o site, não o robô). O aviso da Fuvest de 09/12 é alarme falso: a página inicial de hoje tem a mesma
   impressão do aviso, e o único PDF nela é uma instrução normativa do Provão Paulista 2027 (DOE de 03/12); nada a publicar, falta o dono marcar "Conferido".
   UEL: o PDF oficial (mesma lista de 8 obras para 2025, 2026 e 2027) foi baixado e lido em 15/12, com o sim do dono. A lista de 2027 entrou por
   `20261215120100_vestibular_uel.sql` (aplicada em 15/12, ledger `20261215145525`; aparece sem conta), porque o Admin publica a lista mas não tira a UEL do modo oculto.
@@ -389,7 +389,12 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-**18/12 Estudo entre aparelhos (fase 6).** Decks, flashcards (com a imagem das figuras), revisões, vocabulário, fichas, frases de capítulo e ajustes vão com a conta (`StudySync`, `20261218120000_study_sync.sql`, Política 0.24 aprovada); edição nos dois aparelhos guarda as duas; 217/217. NÃO TESTADO com conta real e no Android.
+- **18/12** — Estudo, dois acertos: erro do servidor no Estudo fala do Estudo (teto de itens com aviso próprio); deck apagado lá com
+  flashcard ainda não enviado daqui volta como cópia, sem flashcard sem deck (teste falha sem o conserto). Robô dos vestibulares conferido no
+  banco: 15 a 18/12 sem falha; Fuvest segue recusada pelo certificado do site. 217/217.
+- **18/12** — Estudo entre aparelhos (fase 6): decks, flashcards (figuras com a imagem), revisões, vocabulário, fichas, frases e ajustes vão
+  com a conta (`StudySync`; Política 0.24 aprovada); edição nos dois guarda as duas. Banco aplicado (`20261218122028`), site em `327fb51`
+  (CI e Workers Builds verdes, 217/217). NÃO TESTADO com conta real e no Android; o APK 27 não sincroniza o Estudo.
 - **17/12** — Rodada final, com o sim do dono: APK 27 (`4d8de41`, 134/134, chave do dono, mesmas permissões) no Drive e AAB 27 em `D:\Dowloads`.
   Site em `7e2622c` com Personagens e conceitos, cartão de figura e PDF WEB 05 (CI e Workers Builds verdes, build-info conferido; Chrome limpo sem
   erros nem bloqueio da CSP; os fluxos exigem conta: NÃO TESTADOS no ar). Android NÃO TESTADO; a cópia do banco espera a senha do dono.
@@ -399,6 +404,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **17/12** — PDF no site: quando o arquivo e a página mudavam juntos no mesmo leitor, a página era pedida ao documento já fechado e aparecia
   "Não foi possível abrir este PDF." (num PDF com senha, no lugar da pergunta). Agora nenhum desenho usa documento fechado; o ensaio no Chromium
   falha sem o conserto. Achado ao testar a figura do PDF. Commit local, sem push.
-- **15/12** — Personagens e conceitos (ideia L2): fichas do leitor por livro, ligadas aos grifos, que viram flashcard (pergunta com a descrição
-  como resposta); abre pelo Caderno, Ferramentas e paleta. Testes book-entities e book-notebook; capturas 320/390, escuro e zoom 150% sem transbordar.
-  Commit local, sem push; Android NÃO TESTADO.
