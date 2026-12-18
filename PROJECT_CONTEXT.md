@@ -209,7 +209,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   conta do professor): corrigida e publicada em 15/12 (`account-delete` v5, `account-admin-delete` v2); exclusão real com conta de teste NÃO TESTADA (0 professores hoje); (b) a branch `claude/ia-do-aldus-1b76f9` (Ajuda do Aldus, 01–02/12, aprovada pelo dono só para
   teste; os textos de crise pedem revisão de profissional de saúde mental) nunca entrou na `main`; (c) sem cópia de segurança: o plano grátis não tem backup
   diário e o Storage nunca entra no backup (docs do Supabase, 15/12). Em 15/12 o dono escolheu guardar uma cópia no PC: tabelas do app e contas, sem os
-  arquivos do Storage, por um script só de leitura (fora do Git) em que só ele digita a senha do banco. 17/12: pedido de senha aberto; cópia PENDENTE;
+  arquivos do Storage, por um script só de leitura (fora do Git; desde 17/12 em `D:\Aldus backup\ferramenta`, aberto por `copiar-banco.cmd`) em que
+  só ele digita a senha do banco. 17/12: pedido de senha aberto; cópia PENDENTE;
   (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
   responsável sabe); levar à revisão jurídica (fontes lidas: imprensa e escritórios); (e) `app.support_url` vazio: o botão de apoio não aparece;
   (f) AAB da v27 gerado em 17/12 (o da v26 segue em `D:\Dowloads`), falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; falta conferir a rodada de 16/12 no Admin (a conferência de 17/12 foi interrompida antes de concluir: INCONCLUSIVO) e as 8 obras da UEL; ver Leituras de vestibular.
@@ -385,9 +386,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
-- **17/12** — Rodada final, com o sim do dono: APK 27 (`4d8de41`, 134/134, chave do dono, mesmas permissões) no Drive e AAB 27 em `D:\Dowloads`;
-  push na `main` com Personagens e conceitos, o cartão de figura do PDF e o PDF WEB 05, depois de `verify:publish` verde. Android NÃO TESTADO;
-  a cópia do banco espera a senha do dono.
+- **17/12** — Rodada final, com o sim do dono: APK 27 (`4d8de41`, 134/134, chave do dono, mesmas permissões) no Drive e AAB 27 em `D:\Dowloads`.
+  Site em `7e2622c` com Personagens e conceitos, cartão de figura e PDF WEB 05 (CI e Workers Builds verdes, build-info conferido; Chrome limpo sem
+  erros nem bloqueio da CSP; os fluxos exigem conta: NÃO TESTADOS no ar). Android NÃO TESTADO; a cópia do banco espera a senha do dono.
 - **17/12** — Cartão de figura do PDF (ideia L3): no PDF Original, Marcações → "Criar com esta página" recorta a página, cobre até 20 partes e
   cria o flashcard; a página é desenhada à parte, igual no site e no Android. Nas capturas (320/390, escuro, zoom 150%), o número escondia o começo
   da resposta no verso: agora fica fora da parte. Testes figure-occlusion, reader-screen, study-panels e Chromium. Commit local; Android NÃO TESTADO.
