@@ -249,7 +249,7 @@ export function FigureCardComposer({ book, page: firstPage, totalPages, render, 
             <Text style={[styles.help, { color: palette.secondaryText }]}>A pergunta aparece na frente do cartão; a nota, no verso. As duas são opcionais.</Text>
             <TextInput accessibilityLabel="Pergunta (opcional)" placeholder={FIGURE_DEFAULT_PROMPT} placeholderTextColor={palette.secondaryText} value={prompt} onChangeText={setPrompt} maxLength={FIGURE_LIMITS.prompt} editable={!working} style={input} />
             <TextInput accessibilityLabel="Nota (opcional)" placeholder="Nota no verso (opcional)" placeholderTextColor={palette.secondaryText} value={note} onChangeText={setNote} maxLength={FIGURE_LIMITS.note} editable={!working} multiline style={[input, { minHeight: 88, textAlignVertical: "top" }]} />
-            {bookDeck ? <Text style={{ color: palette.secondaryText, fontSize: 13 }}>Vai para o deck “{bookDeck.title}”, neste aparelho.</Text> : null}
+            {bookDeck ? <Text style={{ color: palette.secondaryText, fontSize: 13 }}>Vai para o deck “{bookDeck.title}”.</Text> : null}
             {button(busy === "Salvando…" ? "Salvando…" : "Salvar cartão", () => void save(), !bookDeck || !areas.length, true)}
             {button("Voltar às partes", () => { setError(null); setStep("areas"); })}
           </> : null}

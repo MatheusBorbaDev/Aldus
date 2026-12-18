@@ -1,6 +1,8 @@
 import { IncomingFileService } from "@/src/data/imports/IncomingFileService";
 import { incomingFiles } from "@/src/data/imports/incomingFiles";
 import { READING_SESSIONS_SYNC_ENABLED, ReadingSessionSync } from "@/src/data/library/ReadingSessionSync";
+import { STUDY_SYNC_ENABLED, StudySync } from "@/src/data/library/StudySync";
+import { studyWrites } from "@/src/data/local/FlashcardRepository";
 import { BookConversionService } from "@/src/data/formats/BookConversionService";
 import { conversionFiles } from "@/src/data/formats/conversionFiles";
 import { AccountBookRepository, scopeBookData } from "@/src/data/library/AccountBookRepository";
@@ -86,7 +88,9 @@ const webBookFileStore = new WebBookFileStore(async id => !!await bookRepository
   const existing=(await rawBookRepository.listAll()).find(book=>book.id===id);run.check();return !existing || existing.ownerUserId===run.userId;
 });
 const privateBookFiles = new PrivateBookFileService(bookRepository,chapterRepository,new SupabaseBookFileDriver(webBookFileStore));
-const librarySync = new LibrarySyncCoordinator(bookRepository,libraryReplica,librarySyncEngine,privateBookFiles,undefined,READING_SESSIONS_SYNC_ENABLED?new ReadingSessionSync(readingSessions,libraryAdapter):undefined);
+const librarySync = new LibrarySyncCoordinator(bookRepository,libraryReplica,librarySyncEngine,privateBookFiles,undefined,READING_SESSIONS_SYNC_ENABLED?new ReadingSessionSync(readingSessions,libraryAdapter):undefined,STUDY_SYNC_ENABLED?new StudySync(libraryAdapter):undefined);
+// Estudar grava a cada resposta: a rodada sai 20 s depois da última, e não uma por flashcard.
+if(STUDY_SYNC_ENABLED)studyWrites.subscribe(()=>librarySync.schedule(20_000));
 const epubImporter = new EpubFileImporter(importEpub, useWebStorage ? webBookFileStore : undefined);
 const bundledEpubCatalog = new BundledEpubCatalog(bookRepository);
 const pdfImporter = new PdfFileImporter(bookRepository, chapterRepository, useWebStorage ? webBookFileStore : undefined);

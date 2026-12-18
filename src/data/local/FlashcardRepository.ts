@@ -26,6 +26,12 @@ import { EntityBook, EntityDraft, EntityPassageInput, entityDraftError, isBookEn
 import { MAX_SESSION_CARDS, TODAY_SESSION_DECK, bookSessionDeck, dueToday, isCurrentSession, localDayKey, startOfNextLocalDay, todayPlan, todaySessionCards, validDailyLimit } from "@/src/domain/study/todayQueue";
 
 export const FLASHCARD_STORAGE_KEY = "@kindle/flashcards.v1";
+/** Gravação feita pela pessoa no Estudo de uma conta: a sincronização entre aparelhos (fase 6) agenda uma rodada. */
+export const studyWrites = new class {
+  private listeners = new Set<() => void>();
+  subscribe(listener: () => void) { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
+  notify() { for (const listener of this.listeners) { try { listener(); } catch { /* quem ouve não desfaz a gravação */ } } }
+};
 const emptySnapshot = (): FlashcardSnapshot => ({
   version: 1,
   decks: [],
@@ -104,6 +110,8 @@ export class LocalFlashcardRepository implements FlashcardRepository {
   constructor(
     private readonly storage = flashcardStorage,
     private readonly storageKey = FLASHCARD_STORAGE_KEY,
+    /** Só o Estudo de uma conta avisa; o local sem conta não sincroniza. */
+    private readonly announce = false,
   ) {}
   private async readSnapshot(): Promise<FlashcardSnapshot> {
     const raw = await this.storage.getItem(this.storageKey);
@@ -131,19 +139,41 @@ export class LocalFlashcardRepository implements FlashcardRepository {
       );
     this.queue = job;
     await job;
+    if (this.announce) studyWrites.notify();
   }
   private async mutate(
-    mutator: (snapshot: FlashcardSnapshot) => void,
+    mutator: (snapshot: FlashcardSnapshot) => void | false,
+    silent = false,
   ): Promise<void> {
+    let wrote = false;
     const job = this.queue
       .catch(() => undefined)
       .then(async () => {
         const snapshot = await this.readSnapshot();
-        mutator(snapshot);
+        if (mutator(snapshot) === false) return;
         await this.storage.setItem(this.storageKey, JSON.stringify(snapshot));
+        wrote = true;
       });
     this.queue = job;
     await job;
+    if (wrote && this.announce && !silent) studyWrites.notify();
+  }
+  /**
+   * O que chegou de outro aparelho (fase 6), numa gravação só e sem avisar a sincronização (senão ela se chamaria de novo). Flashcard
+   * apagado ou editado lá acerta a sessão em andamento como quando é feito aqui; deck apagado leva a sessão dele.
+   */
+  async applySync<T extends { changed: boolean; removedCards: ReadonlySet<string>; editedCards: readonly Flashcard[]; removedDecks: ReadonlySet<string> }>(
+    merge: (snapshot: FlashcardSnapshot) => T,
+  ): Promise<T> {
+    let result!: T;
+    await this.mutate((snapshot) => {
+      result = merge(snapshot);
+      if (!result.changed) return false;
+      if (result.removedCards.size) snapshot.sessions = withoutRemovedCards(snapshot.sessions, new Set(result.removedCards));
+      for (const card of result.editedCards) snapshot.sessions = withEditedCard(snapshot.sessions, card);
+      if (result.removedDecks.size) snapshot.sessions = snapshot.sessions?.filter((session) => !result.removedDecks.has(session.deckId));
+    }, true);
+    return result;
   }
   async createDeck(deck: FlashcardDeck) {
     await this.mutate((snapshot) => {
@@ -530,6 +560,7 @@ export function flashcardsForUser(userId: string): LocalFlashcardRepository {
     repository = new LocalFlashcardRepository(
       flashcardStorage,
       `${FLASHCARD_STORAGE_KEY}:${userId}`,
+      true,
     );
     accountRepositories.set(userId, repository);
   }

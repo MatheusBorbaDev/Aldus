@@ -58,7 +58,7 @@ if (/storeLinks\(/.test(read("src/presentation/components/BookOrganizationModal.
   const on = /READING_SESSIONS_SYNC_ENABLED = true/.test(read("src/data/library/ReadingSessionSync.ts")), content = read("src/legal/legalContent.ts");
   if (on) {
     assert.ok(content.includes("a data em que você marca um livro como concluído também são sincronizadas"), "sessões sincronizadas exigem o texto da Política");
-    assert.ok(content.includes("as notas e as sessões de leitura sincronizados"), "a exclusão da conta lista as sessões");
+    assert.ok(content.includes("as notas, as sessões de leitura e o Estudo sincronizados"), "a exclusão da conta lista as sessões");
     const version = read("src/legal/legalConfig.ts").match(/LEGAL_DOCUMENT_VERSION = "(\d+)\.(\d+)"/); assert.ok(version && (+version[1] > 0 || +version[2] >= 20), "texto das sessões exige a versão 0.20");
   }
 }
@@ -70,8 +70,15 @@ if (read("src/presentation/components/AccountThemeSync.tsx").includes("updateUse
 for (const expected of ["Supabase", "Google", "Google Books", "Open Library", "o texto selecionado é enviado ao Wikcionário, da Wikimedia", "o texto selecionado é enviado ao Google Tradutor", "somente após a sua confirmação", "nunca o conteúdo nem links de download", "armazenamento local", "Lei nº 13.709/2018", "Lei nº 12.965/2014", "Lei nº 9.610/1998", "c. 1450–1515", "formato octavo", "revisão profissional pendente"]) {
   assert.match(publicLegalText, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `conteúdo esperado ausente: ${expected}`);
 }
-// 04/12/2026: os decks das turmas estão no ar (Política 0.23 seção 12); fora dessa seção, a regra continua.
-assert.doesNotMatch(publicLegalText.replace(/Ao entrar numa turma[^"]*/g, ""), /flashcard|batalha|deck/i, "dados de Flashcards preparados, mas fora desta implantação funcional, não devem ser anunciados publicamente");
+// 18/12/2026 (texto 0.24 aprovado pelo dono): com o Estudo sincronizado, a Política diz o que vai, e a exclusão diz que ele sai do servidor.
+const studySyncOn = /STUDY_SYNC_ENABLED = true/.test(read("src/data/library/StudySync.ts"));
+if (studySyncOn) {
+  assert.ok(content.includes("export const STUDY_SYNC_DISCLOSURE = \"O que você cria no Estudo também é sincronizado com a conta") && (content.match(/STUDY_SYNC_DISCLOSURE/g) ?? []).length === 2, "Estudo sincronizado exige o texto aprovado, uma vez, na seção 3");
+  assert.ok(content.includes("o Estudo sincronizados (decks, flashcards, revisões, vocabulário, fichas e frases de capítulo)"), "a exclusão da conta lista o Estudo");
+  const version = read("src/legal/legalConfig.ts").match(/LEGAL_DOCUMENT_VERSION = "(\d+)\.(\d+)"/); assert.ok(version && (+version[1] > 0 || +version[2] >= 24), "Estudo sincronizado exige a versão 0.24");
+}
+// 04/12/2026: os decks das turmas estão no ar (Política 0.23 seção 12); desde 18/12 (0.24) também o Estudo sincronizado; fora disso, a regra continua.
+assert.doesNotMatch(publicLegalText.replace(/Ao entrar numa turma[^"]*/g, "").replace(studySyncOn ? /STUDY_SYNC_DISCLOSURE = "[^"]*"|o Estudo sincronizados \([^)]*\)/g : /$^/g, ""), /flashcard|batalha|deck/i, "dados de Flashcards preparados, mas fora desta implantação funcional, não devem ser anunciados publicamente");
 assert.match(read("PROJECT_CONTEXT.md"), /Batalha[\s\S]*Supabase/i, "o contexto único deve manter o tratamento técnico de batalha");
 // Fase 1 (antipirataria): o texto não afirma "não distribui" enquanto o acervo embutido existir.
 assert.match(content, /não vende nem empresta livros e não oferece meio de enviar seus arquivos a outras pessoas/);

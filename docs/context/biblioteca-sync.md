@@ -113,7 +113,8 @@ login como solução automática para RLS/ACL negada. test-library-remote cobre 
 
 **O que sincroniza:** livro (dados e arquivo), posição (`progress`; nos PDFs, também `pdf_position`), grifos com nota, marcadores com nota e
 organização (com a data de conclusão, `completedAt`, desde 03/12) e as sessões do diário (desde 03/12/2026: `READING_SESSIONS_SYNC_ENABLED` ligado,
-`20261130120000_reading_sessions.sql` aplicada, Política 0.20). **Só no aparelho:** meta do ano, marcos, aparência, ajustes e histórico de busca.
+`20261130120000_reading_sessions.sql` aplicada, Política 0.20) e, desde 18/12/2026, o Estudo por motor próprio (`StudySync`, Política 0.24;
+regras em `docs/context/community-estudo.md`, fase 6). **Só no aparelho:** meta do ano, marcos, aparência, ajustes e histórico de busca.
 
 **Como resolve:** por item, com a revisão do servidor (CAS); nunca pelo relógio. A organização é um item só por livro.
 - Posição mais à frente entra sozinha. Uma mais atrás, ou duas mudanças ao mesmo tempo, pedem escolha: cada aparelho fica onde está,

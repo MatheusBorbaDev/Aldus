@@ -42,7 +42,8 @@ repositórios por conta, `LibraryLocalReplica`, journal, service e coordinator a
 - Quotas vêm do backend; desconhecido permanece `null`. Bloqueio de crescimento mantém
   a intenção durável e permite retry; leitura, estudo e dados existentes são preservados.
 - Sources, grants Drive, caches OCR/Reflow, aparência e Flashcards não entram neste
-  engine por associação. Confirme o contrato antes de acrescentar entidades ao Sync.
+  engine por associação. Confirme o contrato antes de acrescentar entidades ao Sync. O Estudo
+  tem motor próprio (`StudySync`, tabelas `user_study_*`), rodado pelo coordenador depois do diário.
 
 Use [aldus-backend-operations](../aldus-backend-operations/SKILL.md) quando tocar no
 contrato remoto/Auth/Storage. Migrations no disco não estabelecem o estado implantado.

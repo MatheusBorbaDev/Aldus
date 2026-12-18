@@ -39,7 +39,10 @@ local e o adapter de Battle pertinente. Reader/APK não torna Flashcards parte d
   regras ou gateway. Não reaplique migration histórica por não reconhecer sua versão remota.
 - Para alterações Supabase/remote, use
   [aldus-backend-operations](../aldus-backend-operations/SKILL.md). Estudo local não passa
-  automaticamente a enviar dados por Battle ou pelo engine de Library Sync.
+  automaticamente a enviar dados por Battle ou pelo engine de Library Sync. O Estudo da conta vai
+  para os outros aparelhos só por `StudySync` (fase 6, 18/12/2026, Política 0.24): campo novo no
+  snapshot precisa de regra em `dom/study/studySync.ts` (item, mesclagem e validação) e de teste em
+  `test-study-sync.cjs`; sessão em andamento e simulado ficam fora.
 
 Selecione os testes `test-flashcards.cjs`, `test-flashcard-scoring.cjs`,
 `test-flashcard-storage.cjs`, `test-flashcard-sessions.cjs`, `test-flashcard-ui.cjs`,

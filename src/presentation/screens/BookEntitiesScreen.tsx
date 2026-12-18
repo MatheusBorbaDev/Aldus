@@ -136,7 +136,7 @@ function PassagePicker({ entity, highlights, busy, error, onToggle, onClose }: {
 /**
  * Personagens e conceitos (Estudo 2.0, ideia L2, 15/12/2026): fichas que você escreve sobre um livro, ligadas aos trechos que grifou,
  * e o flashcard que sai de cada uma. Com `?bookId=`, as fichas de um livro (vindo do Caderno); sem, os livros que têm fichas.
- * Tudo fica no estudo da conta, neste aparelho; o livro e os grifos não mudam.
+ * Tudo fica no estudo da conta (que vai para os outros aparelhos desde 18/12/2026, fase 6); o livro e os grifos não mudam.
  */
 export function BookEntitiesScreen() {
   const params = useLocalSearchParams<{ bookId?: string }>();

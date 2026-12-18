@@ -93,7 +93,7 @@ export function VocabularyScreen() {
       <View style={styles.row}>
         <View style={styles.word}>
           <AppText variant="label">Guardar o que eu consultar</AppText>
-          <AppText variant="caption" tone="secondary">Ao tocar em Definir no leitor, a palavra e a frase ficam aqui, só neste aparelho.</AppText>
+          <AppText variant="caption" tone="secondary">Ao tocar em Definir no leitor, a palavra e a frase ficam aqui e vão com a sua conta para os outros aparelhos.</AppText>
         </View>
         <Switch accessibilityLabel="Guardar as palavras que eu consultar" value={!paused} disabled={!snapshot} onValueChange={value => void setPaused(!value)} />
       </View>

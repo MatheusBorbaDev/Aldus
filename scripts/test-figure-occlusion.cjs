@@ -311,7 +311,7 @@ const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-0
     assert.equal(surface(tree.root), undefined, 'a área de desenho sai, o teclado não espreme a figura');
     const preview = tree.root.findByType(FigureView).props;
     assert.deepEqual([preview.mode, preview.uri, preview.figure.width, preview.figure.height, preview.figure.page, preview.figure.areas.length], ['cover', jpeg('C'), 640, 480, 4, 19]);
-    assert.match(words(tree.root), /Vai para o deck “Grifos: Atlas escolar”, neste aparelho\./);
+    assert.match(words(tree.root), /Vai para o deck “Grifos: Atlas escolar”\./);
     const field = label => tree.root.findAll(node => node.type === 'TextInput' && node.props.accessibilityLabel === label)[0];
     assert.equal(field('Pergunta (opcional)').props.maxLength, 240); assert.equal(field('Nota (opcional)').props.maxLength, 2000);
     await act(async () => field('Pergunta (opcional)').props.onChangeText('  Quais   rios  ficaram cobertos? '));

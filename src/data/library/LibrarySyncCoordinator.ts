@@ -36,7 +36,9 @@ export class LibrarySyncCoordinator {
   constructor(private books:AccountBookRepository, private replica:LibraryLocalReplica,
     readonly engine:LibrarySyncService, readonly files:PrivateBookFileService, private scope:LibraryAccountScope=libraryAccountScope,
     /** Diário; ausente enquanto a sincronização dele estiver desligada. */
-    private diary?: { sync(): Promise<void> }) {
+    private diary?: { sync(): Promise<void> },
+    /** Estudo (fase 6, 18/12/2026); ausente enquanto a sincronização dele estiver desligada. */
+    private study?: { sync(): Promise<void> }) {
     engine.subscribe(()=>this.emit()); files.subscribe(()=>this.emit());
     libraryMutationEvents.subscribe(()=>{this.schedule();void this.refresh().catch(()=>undefined);});
     scope.subscribe(()=>{this.stop();this.state=null;this.status={running:false,pendingFiles:0,error:null};this.runFailed=false;libraryMutationEvents.error=null;this.emit();});
@@ -104,6 +106,7 @@ export class LibrarySyncCoordinator {
       }
       // Por último e à parte: um erro no diário não impede a biblioteca, mas aparece.
       if(this.diary)try{await this.diary.sync();}catch(error){check();fileError??=failureMessage(error, 'Não foi possível sincronizar o diário.');}
+      if(this.study)try{await this.study.sync();}catch(error){check();fileError??=failureMessage(error, 'Não foi possível sincronizar o Estudo.');}
       check();this.status={...this.status,error:fileError};libraryMutationEvents.error=null;
       for(const listener of this.completedListeners)listener();
     }catch(error){run.check();if(this.lifecycle!==lifecycle||!this.enabled)return;this.status={...this.status,error:failureMessage(error, 'Não foi possível sincronizar.')};this.runFailed=true;throw error;}

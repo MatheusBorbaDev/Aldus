@@ -1,5 +1,6 @@
 import { parseQuota, QuotaError } from '@/src/domain/saas/quota';
 import type { ReadingSessionRecord } from '@/src/domain/reader/readingSession';
+import type { StudySyncRequest } from '@/src/data/library/StudySync';
 import { supabase } from '@/src/data/remote/supabase';
 import { LibraryRemoteAdapter, LibrarySyncEntry, RemoteLibraryRow, validateRemoteRow } from '@/src/domain/types/librarySync';
 import { throwIfAborted, withAbort } from '@/src/core/utils/cancellation';
@@ -46,6 +47,9 @@ export class SupabaseLibraryAdapter implements LibraryRemoteAdapter {
   }
   async readingSessions(owner: string, sessions: ReadingSessionRecord[], after: number, signal: AbortSignal) {
     return await this.request('rpc/reading_sessions_sync',await this.headers(owner,signal),signal,{p_sessions:sessions,p_after:after}) as { sessions: unknown[]; cursor: number; more: boolean };
+  }
+  async studySync(owner: string, request: StudySyncRequest, signal: AbortSignal): Promise<unknown> {
+    return await this.request('rpc/study_sync',await this.headers(owner,signal),signal,{p_items:request.items,p_reviews:request.reviews,p_after:request.after,p_after_reviews:request.afterReviews});
   }
   async pull(owner: string, signal: AbortSignal, after = 0): Promise<RemoteLibraryRow[]> {
     if(!Number.isSafeInteger(after) || after<0)throw new Error('Cursor de sincronização inválido.');
