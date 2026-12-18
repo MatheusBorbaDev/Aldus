@@ -26,6 +26,14 @@ const cache=new Map();function load(file){if(cache.has(file))return cache.get(fi
    responseOverride={ok:false,status:400,json:async()=>({code,message})};
    await assert.rejects(adapter.pull('A',new AbortController().signal),error=>error.code==='quota'&&error.resource===resource);
  }
+ // 18/12 (fase 6): a falha do Estudo fala do Estudo, e o teto de itens tem aviso próprio; a biblioteca continua igual.
+ const study=()=>adapter.studySync('A',{items:[],reviews:[],after:0,afterReviews:0},new AbortController().signal);
+ for(const [status,code,pattern] of [[404,'PGRST202',/sincronização do Estudo ainda não/],[503,null,/sincronizar o Estudo\. Tente/],[400,'54000',/limite para sincronizar \(60 mil itens/]]){
+   responseOverride={ok:false,status,json:async()=>({code,message:'secret-provider-canary'})};
+   await assert.rejects(study(),error=>pattern.test(error.message)&&!/biblioteca|canary/.test(error.message));
+ }
+ assert.match(lastUrl,/rpc\/study_sync$/);
+ responseOverride={ok:false,status:400,json:async()=>({code:'54000'})};await assert.rejects(adapter.pull('A',new AbortController().signal),/sincronizar a biblioteca/);
  responseOverride=null;
  console.log('PASS actual Library REST adapter: cancel pending SDK session, fetch and response body; IO deadline; no late network, fresh retry. Controlled boundaries, not authenticated remote proof.');
 })().catch(e=>{console.error(e);process.exitCode=1});

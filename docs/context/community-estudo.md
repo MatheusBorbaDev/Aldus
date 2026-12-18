@@ -205,7 +205,7 @@ contraste AA nas seis paletas e no escuro.
   (deck, flashcard, ficha); apagado lá e editado aqui também; palavra soma as consultas; frase de capítulo fica com a escrita por último; ajustes
   ficam com os da conta. Exclusão de deck, flashcard, palavra e ficha é permanente. Teto por conta: 30 MB (o que não cabe fica no aparelho, com
   aviso, e só é tentado de novo no dia seguinte), 60 mil itens, 500 mil revisões. Limites: cópia de flashcard cujo deck foi apagado lá fica sem
-  deck visível; "Trazer para hoje" de um flashcard se perde se chegar revisão dele de outro aparelho; a cópia de deck leva só o nome.
+  deck visível; erro do servidor no Estudo fala do Estudo e o teto de itens tem aviso próprio (18/12); "Trazer para hoje" de um flashcard se perde se chegar revisão dele de outro aparelho; a cópia de deck leva só o nome.
 - **Fase 7 (M) FSRS.** FEITA em 14/12: FSRS-5 escrito à mão (`dom/study/fsrs.ts`) da descrição pública, com os pesos padrão; nada treinado nem baixado.
   A memória não é gravada: sai do histórico de revisões, que já existe, e os campos do SM-2 seguem atualizados; trocar e voltar não perde nada. Notas 1 e
   2 contam como erro nos dois e voltam amanhã. A escolha fica em Hoje, com quantos vencem em 7 e 30 dias em cada um. O padrão continua o SM-2: o dono

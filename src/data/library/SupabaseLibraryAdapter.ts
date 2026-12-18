@@ -5,6 +5,9 @@ import { supabase } from '@/src/data/remote/supabase';
 import { LibraryRemoteAdapter, LibrarySyncEntry, RemoteLibraryRow, validateRemoteRow } from '@/src/domain/types/librarySync';
 import { throwIfAborted, withAbort } from '@/src/core/utils/cancellation';
 
+/** O servidor recusa o pedido inteiro do Estudo acima de 60 mil itens ou 500 mil revisões (18/12/2026): nada deste aparelho se perde, só não sobe. */
+export const STUDY_ITEMS_FULL_MESSAGE = 'O Estudo desta conta chegou ao limite para sincronizar (60 mil itens ou 500 mil revisões). O que não coube continua neste aparelho.';
+
 export class LibraryRemoteError extends Error {
   constructor(readonly code: 'contract'|'authorization'|'session'|'network', message: string) { super(message); }
 }
@@ -19,7 +22,9 @@ export class SupabaseLibraryAdapter implements LibraryRemoteAdapter {
     if(error||data.session?.user.id!==owner)throw new Error('Sessão indisponível para sincronização.');
     return {apikey:process.env.EXPO_PUBLIC_SUPABASE_KEY!,Authorization:`Bearer ${data.session.access_token}`,'Content-Type':'application/json'};
   }
-  private async request(url: string, headers: Record<string,string>, signal: AbortSignal, body?: object): Promise<any> {
+  /** `area` names what failed in the message (the study has its own engine, 18/12/2026); quotas and codes are the same. */
+  private async request(url: string, headers: Record<string,string>, signal: AbortSignal, body?: object, area: 'library'|'study'='library'): Promise<any> {
+    const what=area==='study'?'do Estudo':'da biblioteca', target=area==='study'?'o Estudo':'a biblioteca';
     const controller=new AbortController(), abort=()=>controller.abort();signal.addEventListener('abort',abort,{once:true});
     const timeout=setTimeout(abort,30000);if(signal.aborted)abort();
     try {
@@ -30,10 +35,11 @@ export class SupabaseLibraryAdapter implements LibraryRemoteAdapter {
         try {const error=await withAbort(response.json(),controller.signal);code=error?.code;message=error?.message;} catch { throwIfAborted(controller.signal); }
         if(code==='PQL01' || (code==='P0001' && message==='synced book quota exceeded'))throw new QuotaError('books');
         if(code==='PQL02' || (code==='P0001' && message==='private storage quota exceeded or usage unknown'))throw new QuotaError('storage');
-        if(response.status===404 || code==='PGRST205' || code==='PGRST202')throw new LibraryRemoteError('contract','A sincronização da biblioteca ainda não está disponível no servidor.');
+        if(area==='study'&&code==='54000')throw new LibraryRemoteError('network',STUDY_ITEMS_FULL_MESSAGE);
+        if(response.status===404 || code==='PGRST205' || code==='PGRST202')throw new LibraryRemoteError('contract',`A sincronização ${what} ainda não está disponível no servidor.`);
         if(response.status===403 || code==='42501')throw new LibraryRemoteError('authorization','O servidor negou acesso à sincronização. As permissões da conta precisam ser verificadas.');
         if(response.status===401)throw new LibraryRemoteError('session','Entre novamente para sincronizar.');
-        throw new LibraryRemoteError('network','Não foi possível sincronizar a biblioteca. Tente novamente.');
+        throw new LibraryRemoteError('network',`Não foi possível sincronizar ${target}. Tente novamente.`);
       }
       return await withAbort(response.json(),controller.signal);
     } catch(error) {
@@ -49,7 +55,7 @@ export class SupabaseLibraryAdapter implements LibraryRemoteAdapter {
     return await this.request('rpc/reading_sessions_sync',await this.headers(owner,signal),signal,{p_sessions:sessions,p_after:after}) as { sessions: unknown[]; cursor: number; more: boolean };
   }
   async studySync(owner: string, request: StudySyncRequest, signal: AbortSignal): Promise<unknown> {
-    return await this.request('rpc/study_sync',await this.headers(owner,signal),signal,{p_items:request.items,p_reviews:request.reviews,p_after:request.after,p_after_reviews:request.afterReviews});
+    return await this.request('rpc/study_sync',await this.headers(owner,signal),signal,{p_items:request.items,p_reviews:request.reviews,p_after:request.after,p_after_reviews:request.afterReviews},'study');
   }
   async pull(owner: string, signal: AbortSignal, after = 0): Promise<RemoteLibraryRow[]> {
     if(!Number.isSafeInteger(after) || after<0)throw new Error('Cursor de sincronização inválido.');
