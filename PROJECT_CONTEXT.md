@@ -235,7 +235,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **Estudo 2.0 (07/12; plano aprovado pelo dono):** §12.1 de `docs/context/community-estudo.md`. Fase 1 FEITA (tipos de flashcard; site no push, Android só num APK novo,
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
   Fase 3 (OK do dono 07/12): Hoje e Caderno do livro FEITOS (Android NÃO TESTADO). Caderno no site (`4306d20`).
-  Fase 6 FEITA em 18/12 (o Estudo vai com a conta; Política 0.24; regras e limites no módulo, fase 6). NÃO TESTADO com conta real e no Android.
+  Fase 6 FEITA em 18/12 (o Estudo vai com a conta; Política 0.24; regras e limites no módulo, fase 6). Banco aplicado em 18/12 (`20261218122028 study_sync`;
+  tabelas sem acesso direto, função só para conta logada). NÃO TESTADO com conta real e no Android; o APK 27 ainda não sincroniza o Estudo.
   Fases 4 (importar e exportar decks), 5 (Vocabulário), 7 (FSRS, opcional; o dono manteve o SM-2 como padrão em 15/12) e 9 (simulado; faltam os decks prontos) FEITAS em 14/12, no site; Android NÃO TESTADO. `.apkg` fica para depois.
   Fase 11: Personagens e conceitos (15/12) e cartão de figura do PDF, a oclusão de imagem (17/12), FEITOS (`6fc6627` e `9909d4d`; no site desde
   17/12 e no APK 27; Android NÃO TESTADO).

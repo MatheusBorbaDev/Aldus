@@ -198,7 +198,7 @@ contraste AA nas seis paletas e no escuro.
 - **Fase 6 (G) Sincronizar decks, cartões, revisões e vocabulário.** FEITA em 18/12 (decisões do dono: as figuras levam a imagem; edição nos
   dois aparelhos guarda as duas; Política 0.24 aprovada). Motor `data/library/StudySync.ts` com a regra `dom/study/studySync.ts`, rodado pelo
   coordenador da biblioteca depois do diário (e 20 s depois da última gravação no Estudo); tabelas `user_study_items` e `user_study_reviews` e a
-  função `study_sync` (`20261218120000_study_sync.sql`), sem acesso direto, só a própria conta ativa. Vão decks, flashcards, palavras, fichas,
+  função `study_sync` (`20261218120000_study_sync.sql`, aplicada no banco em 18/12 como `20261218122028`), sem acesso direto, só a própria conta ativa. Vão decks, flashcards, palavras, fichas,
   frases de capítulo e ajustes (limite, agendador, Vocabulário pausado), cada um com a revisão do servidor (CAS); a sessão em andamento e o
   simulado ficam no aparelho. Revisões só se somam e a data do flashcard revisto é refeita pelo histórico todo (SM-2 desde o começo, ou FSRS):
   estudar nos dois aparelhos não conflita. Editado nos dois: fica a versão da conta e a deste aparelho vira cópia "(cópia deste aparelho)"
