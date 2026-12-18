@@ -1,6 +1,6 @@
 # Aldus Reader — Bugs Atuais
 
-## PDF WEB 05 — Ao trocar de arquivo, o site pedia a página a um PDF já fechado (17/12/2026). Status: CORRIGIDO NO CÓDIGO (commit local `9482c1f`, ainda não publicado; só no site)
+## PDF WEB 05 — Ao trocar de arquivo, o site pedia a página a um PDF já fechado (17/12/2026). Status: CORRIGIDO E PUBLICADO no site em 17/12 (`9482c1f`; o Android não usa este caminho)
 
 - Achado no Chromium, ao testar o cartão de figura. Quando o arquivo e a página mudavam na mesma atualização, o efeito de desenho ainda usava, por uma
   renderização, o documento anterior, já fechado: o pdf.js respondia "Transport destroyed" e o leitor mostrava "Não foi possível abrir este PDF." no lugar

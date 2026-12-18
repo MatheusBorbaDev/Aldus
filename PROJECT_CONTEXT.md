@@ -45,8 +45,9 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
-- APK mais novo: **v26** `0238c45` (versionCode 26, 14/12, 123.341.955 bytes, SHA-256 `6f0b011410225f03…`), mesma chave do dono e mesma revisão do site, em
-  `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-26-0238c45.apk`; 131/131 no APK; NÃO instalado por mim. AAB da Play da v26: 15/12, de `1ca0bdf`, em `D:\Dowloads` (ver §7, Google Play). Antes: v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
+- APK mais novo: **v27** `4d8de41` (versionCode 27, 17/12, 123.420.831 bytes, SHA-256 `ec8dceae9c410c1a…`), mesma chave do dono e o mesmo código do site, em
+  `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-27-4d8de41.apk`; 134/134 no APK, as mesmas 28 permissões da v26; NÃO instalado por mim. AAB da Play da v27: 17/12, de `4d8de41`, em `D:\Dowloads` (ver §7, Google Play).
+  Antes: v26 (`0238c45`, 14/12, 123.341.955 bytes, `6f0b011410225f03…`; AAB de 15/12), v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
   **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
   Lista de entrega: 134 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 216 suítes (17/12).
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v26 foi exercitado num aparelho por mim, salvo o
@@ -203,7 +204,7 @@ ao CI, use um clone limpo em pasta temporária (`git clone -c core.autocrlf=fals
 Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 7. Pendências
-- **Levantamento de 15/12 (pedido do dono: "O que falta?"; só leitura, nada publicado):** o APK 26 (14/12, `0238c45`) traz tudo o que abaixo
+- **Levantamento de 15/12 (pedido do dono: "O que falta?"; só leitura, nada publicado):** o APK 26 (14/12, `0238c45`) e o APK 27 (17/12, `4d8de41`) trazem tudo o que abaixo
   diz "só num APK novo" ou "no próximo APK"; nada disso foi testado num aparelho. Novos: (a) TURMA 01 (arquivos da turma ficavam no Storage ao excluir a
   conta do professor): corrigida e publicada em 15/12 (`account-delete` v5, `account-admin-delete` v2); exclusão real com conta de teste NÃO TESTADA (0 professores hoje); (b) a branch `claude/ia-do-aldus-1b76f9` (Ajuda do Aldus, 01–02/12, aprovada pelo dono só para
   teste; os textos de crise pedem revisão de profissional de saúde mental) nunca entrou na `main`; (c) sem cópia de segurança: o plano grátis não tem backup
@@ -211,7 +212,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   arquivos do Storage, por um script só de leitura (fora do Git) em que só ele digita a senha do banco. 17/12: pedido de senha aberto; cópia PENDENTE;
   (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
   responsável sabe); levar à revisão jurídica (fontes lidas: imprensa e escritórios); (e) `app.support_url` vazio: o botão de apoio não aparece;
-  (f) AAB da v26 gerado em 15/12, falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; falta conferir a rodada de 16/12 no Admin (a conferência de 17/12 foi interrompida antes de concluir: INCONCLUSIVO) e as 8 obras da UEL; ver Leituras de vestibular.
+  (f) AAB da v27 gerado em 17/12 (o da v26 segue em `D:\Dowloads`), falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; falta conferir a rodada de 16/12 no Admin (a conferência de 17/12 foi interrompida antes de concluir: INCONCLUSIVO) e as 8 obras da UEL; ver Leituras de vestibular.
 
 - **Plano Bitlab → Aldus (dossiê de 09/12 em `artifacts/`, referência, não ordem):** Onda 1 começou com o OK do dono. A1 (paleta de comandos) no site desde 09/12 (`75cabc3`);
   A2 (ajuda de cada tela) no site desde 10/12 (`320e9d7`);
@@ -233,8 +234,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
   Fase 3 (OK do dono 07/12): Hoje e Caderno do livro FEITOS (Android NÃO TESTADO). Caderno no site (`4306d20`).
   Fases 4 (importar e exportar decks), 5 (Vocabulário), 7 (FSRS, opcional; o dono manteve o SM-2 como padrão em 15/12) e 9 (simulado; faltam os decks prontos) FEITAS em 14/12, no site; Android NÃO TESTADO. `.apkg` fica para depois.
-  Fase 11: Personagens e conceitos (15/12) e cartão de figura do PDF, a oclusão de imagem (17/12), FEITOS (commits locais `6fc6627` e `9909d4d`,
-  ainda não publicados; Android NÃO TESTADO).
+  Fase 11: Personagens e conceitos (15/12) e cartão de figura do PDF, a oclusão de imagem (17/12), FEITOS (`6fc6627` e `9909d4d`; no site desde
+  17/12 e no APK 27; Android NÃO TESTADO).
 
 - **Implantação dos recursos aprovados (03/12; sem cobrança):** decisões do dono A1 (recursos Pro liberados a todos no beta, marcados "Pro, grátis no beta"),
   B2 (estatísticas sincronizadas: exige o caminho do Diário — texto e migração `20261130120000` aprovados, migração aplicada, textos e
@@ -281,6 +282,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   v23 LIBERADA aos testadores em 04/12 15:39 (dono enviou). Próxima atualização: v24 (sem ACTIVITY_RECOGNITION), AAB gerado em 07/12 de `a049da1` (assinatura conferida), cópia em `D:\Dowloads\Aldus-1.0.0-beta.2-24.aab`; o dono envia na faixa Alpha (não sei se enviou).
   AAB da v26 gerado em 15/12 de `1ca0bdf` (mesmo código do app que o APK 26; só muda a revisão em Ajustes → Versão), em `D:\Dowloads\Aldus-1.0.0-beta.2-26.aab`
   (90.200.860 bytes, SHA-256 `ffc40338c5b8a8cd…`): versionCode 26, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas permissões da v24; o dono envia na faixa Alpha.
+  AAB da v27 gerado em 17/12 de `4d8de41` (mesmo código do APK 27), em `D:\Dowloads\Aldus-1.0.0-beta.2-27.aab` (90.233.500 bytes, SHA-256
+  `ce51f1804ac9990b…`): versionCode 27, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas permissões da v26; o dono envia na faixa Alpha.
   PENDENTE: 14 dias seguidos
   com 12+ testadores inscritos antes de pedir produção (conta pessoal criada depois de 13/11/2023; se os 12 entraram em 04/12, a partir de 18/12; painel não conferido).
   Verificação de desenvolvedor (páginas oficiais lidas em 15/12): vale no Brasil desde 30/09/2026; a Play Console registra também apps de fora da Play (ver INSTALAÇÃO 01). Conta de revisão sem professor aprovado.
@@ -382,6 +385,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **17/12** — Rodada final, com o sim do dono: APK 27 (`4d8de41`, 134/134, chave do dono, mesmas permissões) no Drive e AAB 27 em `D:\Dowloads`;
+  push na `main` com Personagens e conceitos, o cartão de figura do PDF e o PDF WEB 05, depois de `verify:publish` verde. Android NÃO TESTADO;
+  a cópia do banco espera a senha do dono.
 - **17/12** — Cartão de figura do PDF (ideia L3): no PDF Original, Marcações → "Criar com esta página" recorta a página, cobre até 20 partes e
   cria o flashcard; a página é desenhada à parte, igual no site e no Android. Nas capturas (320/390, escuro, zoom 150%), o número escondia o começo
   da resposta no verso: agora fica fora da parte. Testes figure-occlusion, reader-screen, study-panels e Chromium. Commit local; Android NÃO TESTADO.
@@ -394,6 +400,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **15/12** — Conferências depois da rodada final, só leitura (nada remoto mudou): avisos do Supabase sem ERROR e sem nada novo, funções definer
   com `search_path` fixo e sessão conferida, `pg_net` fora da API (sonda anônima); `npm audit` igual (4 moderados do `cheerio`). Títulos velhos do
   BUGS_ATUAIS atualizados: auditoria de 08/12 (89 corrigidos, no site e no APK 26), PDF WEB 04 no ar desde 14/12, BUG 09 implantado.
-- **15/12** — Rodada final, com o sim do dono: `20261215120000` e `20261215120100` aplicadas (ledger `20261215145506` e `20261215145525`); a UEL aparece
-  sem conta, e a coleta nova do robô rodou no banco sobre as respostas do dia, num bloco desfeito (certificate, timeout, 200). `account-delete` v5 e
-  `account-admin-delete` v2 publicadas (TURMA 01; sem sessão, 401). Exclusão real, rodada real de 16/12 e celular NÃO TESTADOS.
