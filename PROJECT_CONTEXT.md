@@ -210,7 +210,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   teste; os textos de crise pedem revisão de profissional de saúde mental) nunca entrou na `main`; (c) sem cópia de segurança: o plano grátis não tem backup
   diário e o Storage nunca entra no backup (docs do Supabase, 15/12). Em 15/12 o dono escolheu guardar uma cópia no PC: tabelas do app e contas, sem os
   arquivos do Storage, por um script só de leitura (fora do Git; desde 17/12 em `D:\Aldus backup\ferramenta`, aberto por `copiar-banco.cmd`) em que
-  só ele digita a senha do banco. 17/12: pedido de senha aberto; cópia PENDENTE;
+  só ele digita a senha do banco. Cópia FEITA em 18/12 em `D:\Aldus backup\2026-12-18_0703` (65 tabelas, 1075 linhas, 137 funções, 43 políticas;
+  67 arquivos conferidos pela SHA-256; tem e-mails e senhas cifradas das contas: não sai deste PC). Storage e restauração NÃO TESTADOS;
   (d) ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a Comunidade não pergunta a idade; as turmas perguntam a faixa (13–17 confirma que o
   responsável sabe); levar à revisão jurídica (fontes lidas: imprensa e escritórios); (e) `app.support_url` vazio: o botão de apoio não aparece;
   (f) AAB da v27 gerado em 17/12 (o da v26 segue em `D:\Dowloads`), falta o dono enviar (ver Google Play); (g) robô dos vestibulares e lista da UEL: aplicados em 15/12; falta conferir a rodada de 16/12 no Admin (a conferência de 17/12 foi interrompida antes de concluir: INCONCLUSIVO) e as 8 obras da UEL; ver Leituras de vestibular.
