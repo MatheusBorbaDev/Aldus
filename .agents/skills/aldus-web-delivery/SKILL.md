@@ -37,7 +37,9 @@ que a URL de uma entrega antiga aponta para o código atual.
    Não envie trabalho alheio que esteja no mesmo worktree.
 3. Antes do push rode os gates; `export:web` gera `_headers`, `_redirects` e `.assetsignore` para a Cloudflare.
 4. Aguarde o build e confira `/build-info.json` em https://aldusreader.com.br: commit, `host: cloudflare`, ambiente. Verifique
-   HTTP/rotas/assets e hashes dos bundles contra o artefato local. HTTP 200 não é smoke.
+   HTTP/rotas/assets e os bundles contra o artefato local: o hash não bate (a Cloudflare monta no Linux e com os dados legais de
+   produção), então compare os textos e confira que só diferem nisso (17/12/2026). `/app` sozinho mostra "Página não encontrada":
+   abra rotas reais (`/auth/login`; sem conta, `/library` volta para a landing). HTTP 200 não é smoke.
 5. Faça os fluxos do pedido na URL publicada. Landing/biblioteca/Reader/Auth/Admin exigem
    evidência própria conforme o escopo. Bundle disponível não comprova Reader pronto ou login.
 6. Variáveis de build ficam no painel do Worker; segredos nunca em EXPO_PUBLIC_*.
