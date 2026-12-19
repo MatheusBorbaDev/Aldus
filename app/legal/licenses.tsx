@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, lineHeight: 18, marginTop: 2 },
   copyright: { fontSize: 12, lineHeight: 18 },
   iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  repositoryLink: { minHeight: 38, flexDirection: "row", alignItems: "center", gap: 6 },
+  repositoryLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
   linkText: { fontSize: 13, fontWeight: "700", textDecorationLine: "underline" },
   empty: { paddingVertical: 20, textAlign: "center" },
 });

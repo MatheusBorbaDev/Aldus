@@ -9,6 +9,7 @@ new Function('require','exports',code)(name=>name==='react'?React:name==='react/
  let r;const props={value:20,minimumValue:14,maximumValue:26,step:1,onValueChange:v=>commits.push(v),accessibilityLabel:'Tamanho da fonte',minimumTrackTintColor:'#a54',maximumTrackTintColor:'#ddd',thumbTintColor:'#a54'};
  await act(async()=>{r=create(React.createElement(exportsForSlider.ReaderSettingsSlider,props));});
  const area=()=>r.root.findByType('Pressable');
+ assert.ok(area().props.style.minHeight>=44,'O controle deslizante tem alvo de toque de 44 (18/12/2026; era 38)');
  await act(async()=>r.root.findAllByType('View')[0].props.onLayout({nativeEvent:{layout:{width:224}}}));
  for(const [dx,dy] of [[0,80],[30,80],[-20,-50],[2,1]])assert.equal(handlers.onMoveShouldSetPanResponder(null,{dx,dy}),false,'Vertical movement must stay with preferences scroll');
  assert.equal(handlers.onMoveShouldSetPanResponder(null,{dx:50,dy:4}),true);

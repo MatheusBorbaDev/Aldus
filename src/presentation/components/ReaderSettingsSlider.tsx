@@ -78,7 +78,8 @@ export function ReaderSettingsSlider(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  touchArea: { flex: 1, minHeight: 38, justifyContent: "center", paddingHorizontal: 12 },
+  // Alvo mínimo de toque (44, `touchTarget` em `src/ui/tokens.ts`; 18/12/2026): era 38. O cálculo da posição usa só o eixo X.
+  touchArea: { flex: 1, minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
   track: { height: 4, borderRadius: 2 },
   fill: { height: 4, borderRadius: 2 },
   thumb: { position: "absolute", top: -10, marginLeft: -12, width: 24, height: 24, borderRadius: 12 },

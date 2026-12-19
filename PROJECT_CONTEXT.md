@@ -389,6 +389,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **18/12** — Alvos de toque: o controle deslizante dos ajustes do leitor e o link do repositório nas licenças passam de 38 para 44 px
+  (`test-reader-settings` acusa abaixo de 44). Conferido no levantamento: as cores do grifo já tinham área de 44 e o GRIFO 03 já estava corrigido
+  desde 03/12. Android só num APK novo; NÃO TESTADO no aparelho.
 - **18/12** — Tema escuro no PDF: a pergunta de senha e os avisos de erro e carregamento dos visualizadores (site e Android)
   seguem as cores do tema do app; antes abriam um clarão creme por cima do livro. Sem tema, ficam as cores claras. `test-pdf-notice-theme`
   (6 paletas; falha no código anterior). Android só num APK novo; NÃO TESTADO no aparelho.
@@ -401,6 +404,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **17/12** — Rodada final, com o sim do dono: APK 27 (`4d8de41`, 134/134, chave do dono, mesmas permissões) no Drive e AAB 27 em `D:\Dowloads`.
   Site em `7e2622c` com Personagens e conceitos, cartão de figura e PDF WEB 05 (CI e Workers Builds verdes, build-info conferido; Chrome limpo sem
   erros nem bloqueio da CSP; os fluxos exigem conta: NÃO TESTADOS no ar). Android NÃO TESTADO; a cópia do banco espera a senha do dono.
-- **17/12** — Cartão de figura do PDF (ideia L3): no PDF Original, Marcações → "Criar com esta página" recorta a página, cobre até 20 partes e
-  cria o flashcard; a página é desenhada à parte, igual no site e no Android. Nas capturas (320/390, escuro, zoom 150%), o número escondia o começo
-  da resposta no verso: agora fica fora da parte. Testes figure-occlusion, reader-screen, study-panels e Chromium. Commit local; Android NÃO TESTADO.
