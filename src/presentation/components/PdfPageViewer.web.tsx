@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from 
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "./pdfjsRuntime.web";
 import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
+import { useOptionalAppPalette } from "@/src/presentation/contexts/AppThemeContext";
 import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
@@ -52,6 +53,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   // Documento ainda aberto. Ao trocar de arquivo ou de modo, o anterior é fechado antes de `document` mudar (um render depois):
   // sem esta conferência, a página era pedida ao documento fechado e o erro aparecia no lugar do próximo PDF (17/12/2026).
   const openDocument = useRef<PDFDocumentProxy | null>(null);
+  // Aviso de erro e carregamento seguem o tema do app (18/12/2026); a página do PDF continua branca.
+  const notice = useOptionalAppPalette();
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [loading, setLoading] = useState(true);
   // PDF WEB 04 (03/12/2026): o motivo em português (senha, danificado), centralizado e sem a página branca por trás.
@@ -349,17 +352,17 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
       {passwordRequest && !failed ? <PdfPasswordPrompt request={passwordRequest} onOutside={() => scrollCallbacks.current.onTap?.()} /> : null}
       {loading && !failed && !passwordRequest ? (
         <View style={styles.status}>
-          <ActivityIndicator size="large" color="#315D56" />
+          <ActivityIndicator size="large" color={notice?.accent ?? "#315D56"} />
           <Text style={styles.message}>Carregando página...</Text>
         </View>
       ) : null}
       {failed ? (
-        <View style={[styles.status, styles.failure]} accessibilityRole="alert">
+        <View style={[styles.status, styles.failure, notice && { backgroundColor: notice.background }]} accessibilityRole="alert">
           {reloadPrompt ? <Pressable accessible={false} style={styles.failureTap} onPress={() => scrollCallbacks.current.onTap?.()} /> : null}
-          <Text style={[styles.message, styles.failureText]}>{failure}</Text>
+          <Text style={[styles.message, styles.failureText, notice && { color: notice.text }]}>{failure}</Text>
           {reloadPrompt ? (
-            <Pressable accessibilityRole="button" onPress={reloadPage} style={styles.reload}>
-              <Text style={styles.reloadText}>Recarregar</Text>
+            <Pressable accessibilityRole="button" onPress={reloadPage} style={[styles.reload, notice && { borderColor: notice.text }]}>
+              <Text style={[styles.reloadText, notice && { color: notice.text }]}>Recarregar</Text>
             </Pressable>
           ) : null}
         </View>

@@ -137,6 +137,11 @@ export function useAppTheme() {
   return value;
 }
 
+/** Cores do tema do app ou null fora do provedor: avisos do visualizador de PDF caem nas cores claras próprias. */
+export function useOptionalAppPalette(): AppThemePalette | null {
+  return useContext(AppThemeContext)?.palette ?? null;
+}
+
 /** Paleta do app ou null fora do provedor (o Reader usa para o destaque dos controles). */
 export function useAppPaletteName(): AppPaletteName | null {
   return useContext(AppThemeContext)?.paletteName ?? null;

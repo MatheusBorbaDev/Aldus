@@ -97,7 +97,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | Sessão de leitura / Diário e calendário | `src/presentation/hooks/useReadingSession.ts`, `src/presentation/screens/ReadingDiaryScreen.tsx` | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | pdf.js do Android dentro do APK (14/12, M36) | `components/pdfjsAndroid.ts`, importado só pelos dois `.native` de PDF | `components/pdfjsAndroid.generated.ts`, gerado por `scripts/generate-pdfjs-android.cjs` (confere o SHA-512) | book-html-security, `test-pdf-native-viewer-browser` |
 | Mensagens de PDF com senha, danificado ou leitor que não carrega no Android (03/12, PDF WEB 04; 14/12, M36) | `dom/reader/pdfFailure.ts` | usado por `PdfPageViewer.{web,native}.tsx`, `PdfReflowProcessor.web.tsx` e `ReaderScreen.tsx` (volta ao Original) | pdf-failure |
-| Senha de PDF protegido (14/12): pergunta no Original e na Leitura Livre, só na memória | `services/pdfPasswords.ts` (portão; esquece ao trocar de conta), `components/PdfPasswordPrompt.tsx` | `task.onPassword` nos quatro componentes de PDF; o Android responde por `window.answerPassword`. O texto extraído pela Leitura Livre fica no cache do aparelho, como nos outros PDFs; capa e OCR de PDF protegido não existem | pdf-failure, `test:reader:pdf:web`, `test:reader:pdf:native-html` |
+| Senha de PDF protegido (14/12): pergunta no Original e na Leitura Livre, só na memória | `services/pdfPasswords.ts` (portão; esquece ao trocar de conta), `components/PdfPasswordPrompt.tsx` (no tema do app desde 18/12, com os avisos de erro dos visualizadores; `test-pdf-notice-theme`) | `task.onPassword` nos quatro componentes de PDF; o Android responde por `window.answerPassword`. O texto extraído pela Leitura Livre fica no cache do aparelho, como nos outros PDFs; capa e OCR de PDF protegido não existem | pdf-failure, `test:reader:pdf:web`, `test:reader:pdf:native-html` |
 | Meta do ano e sequência de dias (03/12, grátis), no Diário | `src/presentation/components/ReadingGoalCard.tsx` | `dom/reader/readingGoal.ts`, `data/local/ReadingGoalStore.ts` (por conta), `completedAt` + `stampCompletion` em `dom/types/libraryOrganization.ts` (gravado por `AccountOrganizationRepository`); chegar ao fim ou reabrir já no fim grava “Concluído” (`finishedBookRecord`, `UpdateReadingProgressUseCase`, `OpenBookUseCase`) | reading-goal | `dom/reader/readingSession.ts`, `dom/reader/readingDiary.ts`, `comp/ReadingCalendar.tsx`, `data/local/ReadingSessionStore.ts`, `app/diary.tsx` | reading-session, reading-diary |
 | Estatísticas de leitura (03/12; Pro, liberado no beta), menu ⋯ da Biblioteca | `app/stats.tsx`, `src/presentation/screens/ReadingStatsScreen.tsx` | `dom/reader/readingStats.ts` (só sessões medidas e concluídos com data) | reading-stats |
 | Fontes extras do leitor (03/12; Pro, liberado no beta): Atkinson Hyperlegible, Lora, Literata, EB Garamond | arquivos OFL em `assets/fonts/reader` (licenças ao lado; avisos em `generate-third-party-notices.cjs`); `@font-face` embutido por `services/readerFonts.ts` (+ `readerFontData{,.native}.ts`), enviado à página por `updateFontFace` (`EpubReaderDocument.ts`, viewers) sem recarregar | `fontFamilies`/`PRO_READER_FONTS` em `tokens.ts`; painel `ReaderSettingsPanel.tsx` | reader-fonts |
@@ -389,6 +389,9 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **18/12** — Tema escuro no PDF: a pergunta de senha e os avisos de erro e carregamento dos visualizadores (site e Android)
+  seguem as cores do tema do app; antes abriam um clarão creme por cima do livro. Sem tema, ficam as cores claras. `test-pdf-notice-theme`
+  (6 paletas; falha no código anterior). Android só num APK novo; NÃO TESTADO no aparelho.
 - **18/12** — Estudo, dois acertos: erro do servidor no Estudo fala do Estudo (teto de itens com aviso próprio); deck apagado lá com
   flashcard ainda não enviado daqui volta como cópia, sem flashcard sem deck (teste falha sem o conserto). Robô dos vestibulares conferido no
   banco: 15 a 18/12 sem falha; Fuvest segue recusada pelo certificado do site. 217/217.
@@ -401,6 +404,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **17/12** — Cartão de figura do PDF (ideia L3): no PDF Original, Marcações → "Criar com esta página" recorta a página, cobre até 20 partes e
   cria o flashcard; a página é desenhada à parte, igual no site e no Android. Nas capturas (320/390, escuro, zoom 150%), o número escondia o começo
   da resposta no verso: agora fica fora da parte. Testes figure-occlusion, reader-screen, study-panels e Chromium. Commit local; Android NÃO TESTADO.
-- **17/12** — PDF no site: quando o arquivo e a página mudavam juntos no mesmo leitor, a página era pedida ao documento já fechado e aparecia
-  "Não foi possível abrir este PDF." (num PDF com senha, no lugar da pergunta). Agora nenhum desenho usa documento fechado; o ensaio no Chromium
-  falha sem o conserto. Achado ao testar a figura do PDF. Commit local, sem push.

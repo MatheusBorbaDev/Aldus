@@ -7,6 +7,7 @@ import { PDF_SCROLL_SOURCE } from "@/src/domain/reader/pdfScroll";
 import { PDF_WORD_SOURCE } from "@/src/domain/reader/pdfWord";
 import { PDF_FIGURE_SOURCE, readPdfFigureImage } from "@/src/domain/reader/pdfFigure";
 import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
+import { useOptionalAppPalette } from "@/src/presentation/contexts/AppThemeContext";
 import { createPasswordGate, PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { PDFJS_SCRIPTS, PDFJS_START_WORKER } from "./pdfjsAndroid";
@@ -18,6 +19,8 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
   const webView = useRef<WebView>(null);
   // Pedido de figura em andamento: a resposta vale só para ele e no tamanho que ele pediu.
   const figureLimit = useRef<{ id: number; maxChars: number } | null>(null);
+  // Aviso de erro e carregamento seguem o tema do app (18/12/2026); a página do PDF continua branca.
+  const notice = useOptionalAppPalette();
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<string | null>(null);
   const failed = failure !== null;
@@ -191,17 +194,17 @@ export function PdfPageViewer({ uri, pageNumber, pageMode, fitMode, zoom, rotati
       {passwordRequest && !failed ? <PdfPasswordPrompt request={passwordRequest} onOutside={() => scrollCallbacks.current.onTap?.()} /> : null}
       {loading && !failed && !passwordRequest ? (
         <View style={styles.status}>
-          <ActivityIndicator size="large" color="#315D56" />
+          <ActivityIndicator size="large" color={notice?.accent ?? "#315D56"} />
           <Text style={styles.message}>Carregando PDF...</Text>
         </View>
       ) : null}
 
       {failed ? (
-        <View style={[styles.status, styles.failure]} accessibilityRole="alert">
+        <View style={[styles.status, styles.failure, notice && { backgroundColor: notice.background }]} accessibilityRole="alert">
           <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => scrollCallbacks.current.onTap?.()} />
-          <Text style={[styles.message, styles.failureText]}>{failure}</Text>
-          <Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.retry}>
-            <Text style={styles.retryText}>Tentar de novo</Text>
+          <Text style={[styles.message, styles.failureText, notice && { color: notice.text }]}>{failure}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={[styles.retry, notice && { borderColor: notice.text }]}>
+            <Text style={[styles.retryText, notice && { color: notice.text }]}>Tentar de novo</Text>
           </Pressable>
         </View>
       ) : null}
