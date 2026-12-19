@@ -151,3 +151,15 @@ export function useAppPaletteName(): AppPaletteName | null {
 export function useResolvedAppTheme(): "light" | "dark" | null {
   return useContext(AppThemeContext)?.resolvedTheme ?? null;
 }
+
+/**
+ * 19/12/2026 (item 2 do levantamento de 18/12): as telas de entrar e de conta usam as cores da marca (paleta Clássico: verde-tinta,
+ * creme e terracota) no claro ou no escuro escolhido, qualquer que seja a paleta do app. Só troca as cores lidas aqui dentro;
+ * não grava nada e não muda a escolha da pessoa. Fora do provedor, devolve os filhos como estão.
+ */
+export function BrandPaletteScope({ children }: PropsWithChildren) {
+  const value = useContext(AppThemeContext);
+  const scoped = useMemo(() => value ? { ...value, palette: appPalettes.classic[value.resolvedTheme] } : null, [value]);
+  if (!scoped) return <>{children}</>;
+  return <AppThemeContext.Provider value={scoped}>{children}</AppThemeContext.Provider>;
+}

@@ -39,7 +39,7 @@ export function authFailureDetails(failure: unknown): { code: string; status: nu
  */
 export const LOGIN_FAILURE = "Não foi possível entrar. Confira os dados e tente novamente.";
 const loginMessages: Partial<Record<AuthErrorCategory, string>> = {
-  confirmation: "Seu email ainda não foi confirmado. Abra o link que enviamos para ele e tente de novo.",
+  confirmation: "Seu e-mail ainda não foi confirmado. Abra o link que enviamos para ele e tente de novo.",
   rate_limit: "Muitas tentativas de entrar. Aguarde alguns minutos e tente de novo.",
   network: "Não foi possível conectar ao serviço. Confira a internet e tente de novo.",
   backend: "O serviço não conseguiu concluir a entrada agora. Tente novamente mais tarde.",
@@ -63,9 +63,9 @@ export class AuthOperationError extends Error {
     const details = authFailureDetails(failure);
     const signupMessages: Partial<Record<AuthErrorCategory, string>> = {
       password_policy: "A senha não atende à política de segurança do serviço. Escolha outra senha mais forte.",
-      email: "Informe um email válido.",
+      email: "Informe um e-mail válido.",
       rate_limit: "Muitas tentativas de cadastro. Aguarde antes de tentar novamente.",
-      signup_unavailable: "O cadastro por email está indisponível no momento.",
+      signup_unavailable: "O cadastro por e-mail está indisponível no momento.",
       verification: "Não foi possível concluir a verificação de segurança. Tente novamente.",
       backend: "O serviço não conseguiu concluir o cadastro. Tente novamente mais tarde.",
       permission: "O serviço não conseguiu concluir o cadastro. Tente novamente mais tarde.",

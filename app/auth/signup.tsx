@@ -9,7 +9,7 @@ import { authDiagnostic, beginAuthDiagnostic, finishAuthDiagnostic } from "@/src
 import { homeAfterAuth } from "@/src/presentation/services/publicWebRoutes";
 import { failureMessage } from "@/src/domain/errors/failure";
 
-export const SIGNUP_SENT_TEXT = "Se este email ainda não tem conta, enviamos um link para confirmá-la; depois, volte ao aplicativo. Se ele já tem conta, nenhum link novo é enviado: entre com ele ou recupere a senha.";
+export const SIGNUP_SENT_TEXT = "Se este e-mail ainda não tem conta, enviamos um link para confirmá-la; depois, volte ao aplicativo. Se ele já tem conta, nenhum link novo é enviado: entre com ele ou recupere a senha.";
 
 export default function Signup() {
   const { session, profile } = useAuth();
@@ -50,11 +50,11 @@ export default function Signup() {
   };
   // Email que já tem conta: o servidor responde igual e não envia nada, para não revelar quem tem conta (auditoria 08/12/2026, B33).
   // A tela diz isso e leva a entrar ou recuperar a senha, sem afirmar que o link certamente chegou.
-  if (sent) return <AuthForm title="Verifique seu email" subtitle={SIGNUP_SENT_TEXT}><AuthLink title="Voltar para entrar" href="/auth/login" /><AuthLink title="Esqueceu sua senha?" href="/auth/forgot-password" /></AuthForm>;
+  if (sent) return <AuthForm title="Verifique seu e-mail" subtitle={SIGNUP_SENT_TEXT}><AuthLink title="Voltar para entrar" href="/auth/login" /><AuthLink title="Esqueceu sua senha?" href="/auth/forgot-password" /></AuthForm>;
   return <AuthForm title="Criar conta" subtitle="Sua biblioteca local continuará neste dispositivo.">
     <AuthInput label="Nome" value={name} onChangeText={setName} error={fieldErrors.name} autoCapitalize="words" autoComplete="name" />
     <AuthInput label="Nome de usuário" value={username} onChangeText={text => setUsername(usernameAsTyped(text))} error={fieldErrors.username} autoComplete="username-new" hint="3 a 24 caracteres, começando por letra. Use letras, números e _." />
-    <AuthInput label="Email" value={email} onChangeText={setEmail} error={fieldErrors.email} keyboardType="email-address" autoComplete="email" />
+    <AuthInput label="E-mail" value={email} onChangeText={setEmail} error={fieldErrors.email} keyboardType="email-address" autoComplete="email" />
     <AuthInput label="Senha" value={password} onChangeText={setPassword} error={fieldErrors.password} secureTextEntry autoComplete="new-password" />
     <AuthInput label="Confirmar senha" value={confirmation} onChangeText={setConfirmation} error={fieldErrors.confirmation} secureTextEntry autoComplete="new-password" />
     <AuthError message={error} />

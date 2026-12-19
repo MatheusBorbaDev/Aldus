@@ -156,7 +156,7 @@ Teste = `scripts/test-<nome>.cjs` (quais estão no `test:critical`: lista em `sc
 | --- | --- | --- | --- |
 | Google Drive pelo link público (sem conta Google; chave `EXPO_PUBLIC_GOOGLE_DRIVE_API_KEY`), atalhos | `data/drive/GoogleDriveService.ts` | `data/drive/{driveFolder,DriveDownloadResolver,DriveErrors,driveDependencies}.ts`, `comp/SourceManagerModal.tsx` | `test:drive`, source-ui, source-preparation; `docs/context/sources-drive.md` |
 | Suas fontes / catálogos OPDS | `comp/SourceLibraryScreen.tsx`, `app/sources/*` | `data/sources/*`, `data/scraping/*`, `src/presentation/hooks/useSource*.ts`, `comp/catalog/YourSources.tsx`; busca e próxima página `dom/usecases/SearchBooksUseCase.ts` | source-ui, opds-next-page, `test:source-library:browser` |
-| Login, cadastro, Google, username | `src/presentation/contexts/AuthContext.tsx`, `comp/AuthForm.tsx`; destino após entrar: `comp/AccountEntry.tsx` (Android em `/`, site em `/auth/continue`, via `homeAfterAuth` de `publicWebRoutes.ts`; volta ao arquivo do "Abrir com" pedida em `src/presentation/services/afterLogin.ts`); sair de senha/perfil: `services/leaveScreen.ts` | `data/remote/auth*.ts`, `dom/auth/authRules.ts`, `app/auth/*`, `supabase/functions/username-login` | auth, marketing, release-notes, open-with, account-low-bugs, `test:auth:web`; `docs/context/auth.md` |
+| Login, cadastro, Google, username | `src/presentation/contexts/AuthContext.tsx`, `comp/AuthForm.tsx` (desde 19/12 com a medalha e as cores da marca, paleta Clássico no claro/escuro, por `BrandPaletteScope` em `contexts/AppThemeContext.tsx`; teste auth-brand); destino após entrar: `comp/AccountEntry.tsx` (Android em `/`, site em `/auth/continue`, via `homeAfterAuth` de `publicWebRoutes.ts`; volta ao arquivo do "Abrir com" pedida em `src/presentation/services/afterLogin.ts`); sair de senha/perfil: `services/leaveScreen.ts` | `data/remote/auth*.ts`, `dom/auth/authRules.ts`, `app/auth/*`, `supabase/functions/username-login` | auth, marketing, release-notes, open-with, account-low-bugs, `test:auth:web`; `docs/context/auth.md` |
 | E-mails do Auth (cadastro, senha, link, troca, convite, código) | `scripts/write-email-templates.cjs` → `supabase/templates/*.html` + `subjects.json` | medalha `public/email/aldus-medalha.png`; APLICADOS 25/11 no painel Supabase → Auth → Emails (mudou o texto: rodar o script e colar de novo) | email-templates |
 | Conta, excluir conta | `app/account/*` | `data/remote/accountDeletionService.ts`, `dom/account/accountDeletion.ts`, `supabase/functions/account-delete` | account-delete |
 | Rota inexistente (página em português, 10/12) | `app/+not-found.tsx` | — | account-low-bugs |
@@ -389,6 +389,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **19/12** — Telas de conta com a marca: entrar, criar conta, recuperar e redefinir senha usam a medalha e a paleta Clássico (claro/escuro da pessoa, sem gravar paleta); "Bem-vindo"→"Boas-vindas", "email"→"e-mail" nos textos e erros de conta. Visto no site em 390 px (claro) e 320 px (escuro); Android NÃO TESTADO.
 - **18/12** — Alvos de toque: o controle deslizante dos ajustes do leitor e o link do repositório nas licenças passam de 38 para 44 px
   (`test-reader-settings` acusa abaixo de 44). Conferido no levantamento: as cores do grifo já tinham área de 44 e o GRIFO 03 já estava corrigido
   desde 03/12. Android só num APK novo; NÃO TESTADO no aparelho.
@@ -401,6 +402,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **18/12** — Estudo entre aparelhos (fase 6): decks, flashcards (figuras com a imagem), revisões, vocabulário, fichas, frases e ajustes vão
   com a conta (`StudySync`; Política 0.24 aprovada); edição nos dois guarda as duas. Banco aplicado (`20261218122028`), site em `327fb51`
   (CI e Workers Builds verdes, 217/217). NÃO TESTADO com conta real e no Android; o APK 27 não sincroniza o Estudo.
-- **17/12** — Rodada final, com o sim do dono: APK 27 (`4d8de41`, 134/134, chave do dono, mesmas permissões) no Drive e AAB 27 em `D:\Dowloads`.
-  Site em `7e2622c` com Personagens e conceitos, cartão de figura e PDF WEB 05 (CI e Workers Builds verdes, build-info conferido; Chrome limpo sem
-  erros nem bloqueio da CSP; os fluxos exigem conta: NÃO TESTADOS no ar). Android NÃO TESTADO; a cópia do banco espera a senha do dono.

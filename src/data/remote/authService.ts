@@ -18,7 +18,7 @@ export function authCallbackUrl(next?: "reset-password") {
 export async function loginWithIdentifier(identifier: string, password: string, operationId?: string) {
   const client = requireSupabase();
   const name = identifier.trim();
-  if (!name || !password) throw new Error("Informe usuário ou email e senha.");
+  if (!name || !password) throw new Error("Informe usuário ou e-mail e senha.");
   // "@usuario" é o nome de usuário com o @ da Comunidade, não um email (auditoria 08/12/2026, M26).
   const handle = name.startsWith("@") ? name.slice(1) : null;
   if (handle === null && name.includes("@")) {
@@ -48,7 +48,7 @@ export async function loginWithIdentifier(identifier: string, password: string, 
 export async function registerAccount(name: string, username: string, email: string, password: string, operationId?: string) {
   const client = requireSupabase();
   if (!validUsername(username)) throw new Error(USERNAME_RULE);
-  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Informe um email válido.");
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Informe um e-mail válido.");
   if (password.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
   if (Platform.OS !== 'web') nativeAuthCallbacks.reset();
   try {
@@ -118,7 +118,7 @@ export async function loginWithGoogle() {
 }
 
 export async function sendRecoveryEmail(email: string) {
-  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Informe um email válido.");
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Informe um e-mail válido.");
   if (Platform.OS !== 'web') nativeAuthCallbacks.reset();
   const { error } = await requireSupabase().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: authCallbackUrl("reset-password") });
   if (error) {

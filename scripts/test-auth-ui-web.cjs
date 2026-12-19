@@ -62,7 +62,7 @@ async function cdp(url) {
     const smallTargets = () => client.evaluate(`[...document.querySelectorAll('[role=button],[role=link],a,input')].filter(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; return e.tagName === 'INPUT' ? r.height < 43.5 : (r.height < 43.5 || r.width < 43.5); }).map(e => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))`);
     const check = (condition, message) => { if (!condition) { violations.push(message); if (!reportOnly) assert.fail(message); } };
     const screens = [
-      ['/auth/login', 'Entrar para continuar', 'login', false, 'Bem-vindo'],
+      ['/auth/login', 'Entrar para continuar', 'login', false, 'Boas-vindas'],
       ['/auth/signup', 'Criar conta', 'signup', false, 'Sua biblioteca local'],
       ['/auth/forgot-password', 'Recuperar senha', 'forgot', false, 'link de recuperação'],
       ['/auth/reset-password', 'Redefinir senha', 'reset', false, 'nova senha'],
@@ -89,13 +89,13 @@ async function cdp(url) {
     const press = async label => { const ok = await client.evaluate(`(() => { const e = [...document.querySelectorAll('[role=button]')].find(e => (e.getAttribute('aria-label') === ${JSON.stringify(label)} || e.textContent.trim() === ${JSON.stringify(label)})); e?.click(); return !!e; })()`); assert.ok(ok, 'missing button ' + label); await wait(300); };
     const type = async (label, value) => { await client.evaluate(`(() => { const e = document.querySelector('input[aria-label=' + JSON.stringify(${JSON.stringify(label)}) + ']'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event('input',{bubbles:true})); })()`); await wait(100); };
     // Local validation errors only (no request leaves the page): empty login, password mismatch on signup.
-    await navigate('/auth/login'); await until('Bem-vindo'); await press('Entrar'); await until('Informe usuário ou email e senha.');
-    check(await client.evaluate(`[...document.querySelectorAll('[role=alert]')].some(e => e.textContent.includes('Informe usuário ou email e senha.'))`), 'login error is an alert');
+    await navigate('/auth/login'); await until('Boas-vindas'); await press('Entrar'); await until('Informe usuário ou e-mail e senha.');
+    check(await client.evaluate(`[...document.querySelectorAll('[role=alert]')].some(e => e.textContent.includes('Informe usuário ou e-mail e senha.'))`), 'login error is an alert');
     await screenshot('login-error');
-    await navigate('/auth/signup'); await until('Sua biblioteca local'); await type('Nome', 'Leitor'); await type('Nome de usuário', 'Leitor Teste'); await type('Email', 'leitor@example.invalid'); await type('Senha', 'abcdefgh'); await type('Confirmar senha', 'abcdefgx'); await press('Criar conta'); await until('Confirmar senha: as duas senhas não são iguais.'); await until('Confira o campo marcado em vermelho.');
+    await navigate('/auth/signup'); await until('Sua biblioteca local'); await type('Nome', 'Leitor'); await type('Nome de usuário', 'Leitor Teste'); await type('E-mail', 'leitor@example.invalid'); await type('Senha', 'abcdefgh'); await type('Confirmar senha', 'abcdefgx'); await press('Criar conta'); await until('Confirmar senha: as duas senhas não são iguais.'); await until('Confira o campo marcado em vermelho.');
     check(await client.evaluate(`[...document.querySelectorAll('[role=alert]')].some(e => e.textContent.includes('Confirmar senha: as duas senhas não são iguais.')) && [...document.querySelectorAll('[aria-invalid=true]')].length === 1`), 'signup error is an alert under its field, only that field marked');
     await screenshot('signup-error');
-    await client.evaluate(`localStorage.setItem('@kindle/appTheme','dark')`); await navigate('/auth/login'); await until('Bem-vindo'); await press('Entrar'); await until('Informe usuário ou email e senha.'); await screenshot('login-error-dark');
+    await client.evaluate(`localStorage.setItem('@kindle/appTheme','dark')`); await navigate('/auth/login'); await until('Boas-vindas'); await press('Entrar'); await until('Informe usuário ou e-mail e senha.'); await screenshot('login-error-dark');
     if (violations.length) console.log(`REPORT ${violations.length} violation(s):\n- ` + violations.join('\n- '));
     console.log(`${violations.length && reportOnly ? 'REPORT-ONLY' : 'PASS'} exported Web auth screens: login/signup/forgot/reset/complete-profile x 320/390/768/1440 x light/dark x normal/enlarged (synthetic x1.3) = 80 captures + local error states; overflow and 44 px targets checked. Screenshots ${path.relative(process.cwd(), screenshots)}. Supabase fixture only; no real sign-in; Android NOT TESTED.`);
   } finally {

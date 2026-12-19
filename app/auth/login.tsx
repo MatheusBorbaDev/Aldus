@@ -43,9 +43,9 @@ export default function Login() {
     catch (failure) { setError(failureMessage(failure, "Google indisponível.")); }
     finally { setBusy(false); }
   };
-  return <AuthForm title="Bem-vindo" subtitle="Entre para continuar sua leitura.">
+  return <AuthForm title="Boas-vindas" subtitle="Entre para continuar sua leitura.">
     {notice === "account-deleted" ? <Text accessibilityRole="alert" style={{ color: palette.text, lineHeight: 21 }}>Sua conta foi excluída. As cópias guardadas neste aparelho continuam aqui até você remover o app.</Text> : null}
-    <AuthInput label="Email ou nome de usuário" icon="person-outline" value={identifier} onChangeText={setIdentifier} autoComplete="username" />
+    <AuthInput label="E-mail ou nome de usuário" icon="person-outline" value={identifier} onChangeText={setIdentifier} autoComplete="username" />
     <AuthInput label="Senha" icon="lock-closed-outline" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
     <AuthError message={error} />
     <AuthButton title={busy ? "Aguarde…" : "Entrar"} disabled={busy} onPress={() => void run()} />

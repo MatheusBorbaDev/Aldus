@@ -1,16 +1,20 @@
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { BrandPaletteScope, useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { AppText, Button, radius, space, touchTarget, typography } from "@/src/ui";
 
 /**
  * Moldura e controles das telas de entrada (login, cadastro, recuperação, perfil, conta). Só apresentação: nenhuma regra de
  * Auth/OAuth mora aqui. API estável (title/label/onPress) — as telas e `test-auth-flows` dependem dela.
  */
-export function AuthForm({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+export function AuthForm(props: { title: string; subtitle?: string; children: React.ReactNode }) {
+  return <BrandPaletteScope><BrandedAuthForm {...props} /></BrandPaletteScope>;
+}
+
+function BrandedAuthForm({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -18,8 +22,9 @@ export function AuthForm({ title, subtitle, children }: { title: string; subtitl
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scroll, { paddingTop: Math.max(insets.top, space.xxxl), paddingBottom: Math.max(insets.bottom, space.xxxl) }]}>
         <View style={styles.column}>
           <View style={styles.brand}>
-            <View style={[styles.mark, { backgroundColor: palette.accentSoft }]}><Ionicons name="book-outline" size={24} color={palette.accent} /></View>
-            <AppText variant="overline" tone="accent">Aldus Reader</AppText>
+            {/* Medalha da marca (a mesma da abertura), no lugar do ícone genérico de livro: 19/12/2026. */}
+            <Image testID="auth-brand-medal" source={require("../../../assets/brand/medalha-noite.png")} style={styles.medal} accessibilityIgnoresInvertColors accessible={false} />
+            <AppText variant="title" style={styles.brandName}>Aldus</AppText>
           </View>
           <View style={styles.titles}>
             <AppText variant="display" accessibilityRole="header">{title}</AppText>
@@ -124,8 +129,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl },
   column: { width: "100%", maxWidth: 420, alignSelf: "center", gap: space.xxl },
-  brand: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  mark: { width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  brand: { flexDirection: "row", alignItems: "center", gap: space.md },
+  medal: { width: 48, height: 48 },
+  brandName: { letterSpacing: 0.5 },
   titles: { gap: space.xs },
   body: { gap: space.lg },
   field: { gap: space.xs + 2 },

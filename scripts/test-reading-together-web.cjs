@@ -78,7 +78,7 @@ async function person(browser, name, { origin, local, project, log, viewport }) 
     },
     login: async account => {
       await me.open('/auth/login', 'Entre para continuar sua leitura.');
-      await page.getByLabel('Email ou nome de usuário', { exact: true }).fill(account.email); await page.getByLabel('Senha', { exact: true }).fill(account.password);
+      await page.getByLabel('E-mail ou nome de usuário', { exact: true }).fill(account.email); await page.getByLabel('Senha', { exact: true }).fill(account.password);
       await page.getByRole('button', { name: 'Entrar', exact: true }).click();
       await page.waitForURL(url => !url.pathname.startsWith('/auth/login'));
     },
@@ -149,7 +149,7 @@ async function round(browser, project, number) {
   try {
     const [a, b] = await Promise.all([join('A', { width: 1280, height: 860 }), join('B', { width: 1280, height: 860 })]);
     // Senha errada não entra; a certa, sim. As duas ficam abertas ao mesmo tempo até o fim.
-    await a.open('/auth/login', 'Entre para continuar sua leitura.'); await a.page.getByLabel('Email ou nome de usuário', { exact: true }).fill(accounts.a.email); await a.page.getByLabel('Senha', { exact: true }).fill('senha-errada');
+    await a.open('/auth/login', 'Entre para continuar sua leitura.'); await a.page.getByLabel('E-mail ou nome de usuário', { exact: true }).fill(accounts.a.email); await a.page.getByLabel('Senha', { exact: true }).fill('senha-errada');
     await a.page.getByRole('button', { name: 'Entrar', exact: true }).click(); await a.page.getByRole('alert').first().waitFor();
     await Promise.all([a.login(accounts.a), b.login(accounts.b)]);
 

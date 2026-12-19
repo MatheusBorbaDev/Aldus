@@ -43,7 +43,7 @@ export function signupFieldErrors(input: { name: string; username: string; email
   const problems: Partial<Record<SignupField, string>> = {};
   if (!input.name.trim()) problems.name = "Informe seu nome.";
   if (!validUsername(input.username)) problems.username = USERNAME_RULE;
-  if (!/^\S+@\S+\.\S+$/.test(input.email.trim())) problems.email = "Email: informe um endereço válido, como nome@exemplo.com.";
+  if (!/^\S+@\S+\.\S+$/.test(input.email.trim())) problems.email = "E-mail: informe um endereço válido, como nome@exemplo.com.";
   if (input.password.length < 8) problems.password = "Senha: use pelo menos 8 caracteres.";
   else if (input.password !== input.confirmation) problems.confirmation = "Confirmar senha: as duas senhas não são iguais.";
   return problems;

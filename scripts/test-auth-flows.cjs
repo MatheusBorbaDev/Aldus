@@ -118,7 +118,7 @@ function harness(options = {}) {
   };
 }
 
-async function login(h) { await h.input('Email ou nome de usuário', 'reader@example.invalid'); await h.input('Senha', 'synthetic-only'); await h.press('Entrar'); }
+async function login(h) { await h.input('E-mail ou nome de usuário', 'reader@example.invalid'); await h.input('Senha', 'synthetic-only'); await h.press('Entrar'); }
 async function sdkContract() {
   const { createClient } = require('@supabase/supabase-js');
   let accept = false;
@@ -212,10 +212,10 @@ async function run() {
   await h.unmount(); console.log(baseline ? 'REPRODUCED E: navigation exception shown as login error; authorized profile then redirects' : 'PASS E: navigation failure distinguished from successful authentication');
 
   h = harness({ signup: true }); await h.mount();
-  for (const [label, value] of [['Nome','Test'],['Nome de usuário','reader_test'],['Email','reader@example.invalid'],['Senha','synthetic-only'],['Confirmar senha','synthetic-only']]) await h.input(label,value);
-  await h.press('Criar conta'); assert.ok(h.titles().includes('Verifique seu email')); assert.equal(h.allowed(), false);
+  for (const [label, value] of [['Nome','Test'],['Nome de usuário','reader_test'],['E-mail','reader@example.invalid'],['Senha','synthetic-only'],['Confirmar senha','synthetic-only']]) await h.input(label,value);
+  await h.press('Criar conta'); assert.ok(h.titles().includes('Verifique seu e-mail')); assert.equal(h.allowed(), false);
   // B33 (auditoria 08/12/2026): email que já tem conta não recebe link; a tela não promete o envio e leva a entrar ou recuperar a senha.
-  assert.match(h.subtitles()[0], /^Se este email ainda não tem conta, enviamos um link.*Se ele já tem conta, nenhum link novo é enviado/); assert.doesNotMatch(h.subtitles()[0], /^Enviamos/);
+  assert.match(h.subtitles()[0], /^Se este e-mail ainda não tem conta, enviamos um link.*Se ele já tem conta, nenhum link novo é enviado/); assert.doesNotMatch(h.subtitles()[0], /^Enviamos/);
   assert.deepEqual(h.links(), ['/auth/login', '/auth/forgot-password']);
   await h.unmount(); console.log('PASS signup: valid local fields reach confirmation, without granting access');
 
@@ -242,7 +242,7 @@ async function run() {
   console.log('PASS login M26: @usuario entra pelo nome de usuário');
   // Motivo da falha ao entrar (auditoria 08/12/2026, M27): email, falta de internet, excesso de tentativas e serviço fora do ar têm aviso
   // próprio; senha errada continua com a frase de sempre, nos dois caminhos.
-  for (const [failure, pattern] of [[{ code: 'email_not_confirmed', status: 400 }, /email ainda não foi confirmado/], [{ code: 'over_request_rate_limit', status: 429 }, /Muitas tentativas/],
+  for (const [failure, pattern] of [[{ code: 'email_not_confirmed', status: 400 }, /e-mail ainda não foi confirmado/], [{ code: 'over_request_rate_limit', status: 429 }, /Muitas tentativas/],
     [{ name: 'AuthRetryableFetchError', status: 0 }, /Confira a internet/], [{ code: 'unexpected_failure', status: 500 }, /mais tarde/], [{ code: 'invalid_credentials', status: 400 }, /Confira os dados/]]) {
     h = harness({ signInError: failure }); await assert.rejects(h.service.loginWithIdentifier('reader@example.invalid', 'synthetic-only'), pattern);
   }
@@ -255,7 +255,7 @@ async function run() {
 
   for (const [username,email,password,pattern] of [
     ['ab','reader@example.invalid','synthetic-only',/3 a 24/],
-    ['reader_test','invalid-email','synthetic-only',/email válido/],
+    ['reader_test','invalid-email','synthetic-only',/e-mail válido/],
     ['reader_test','reader@example.invalid','short',/8 caracteres/],
   ]) {
     h = harness();
@@ -263,12 +263,12 @@ async function run() {
     assert.equal(h.events.includes('signUp'), false);
   }
   h = harness({ signup: true }); await h.mount();
-  await h.input('Nome','Test'); await h.input('Nome de usuário','reader_test'); await h.input('Email','reader@example.invalid');
+  await h.input('Nome','Test'); await h.input('Nome de usuário','reader_test'); await h.input('E-mail','reader@example.invalid');
   await h.input('Senha','synthetic-only'); await h.input('Confirmar senha','different-fixture');
   await h.press('Criar conta'); assert.match(h.error(),/Confira o campo marcado/); assert.equal(h.events.includes('signUp'),false);
   // 25/11/2026 (owner): the problem sits under its own field, naming it; the other fields stay clean.
   assert.match(h.fieldError('Confirmar senha'), /^Confirmar senha: as duas senhas não são iguais/);
-  for (const label of ['Nome', 'Nome de usuário', 'Email', 'Senha']) assert.equal(h.fieldError(label), undefined, label + ' stays clean');
+  for (const label of ['Nome', 'Nome de usuário', 'E-mail', 'Senha']) assert.equal(h.fieldError(label), undefined, label + ' stays clean');
   await h.unmount();
   console.log('PASS local validation: username/email/short password/confirmation rejected at the right stage');
 
@@ -298,7 +298,7 @@ async function run() {
     const disabledLogs=[]; h=harness({logs:disabledLogs}); const off=h.load('src/utils/authDiagnostics.ts'); off.authDiagnostic('AUTH_EVENT',{session:true}); assert.equal(disabledLogs.length,0);
     const signupLogs=[]; h=harness({signup:true,diagnostics:true,logs:signupLogs,signupError:{code:'unexpected_failure',status:500,message:marker}});
     await h.mount();
-    for (const [label,value] of [['Nome','Test'],['Nome de usuário','reader_test'],['Email','reader@example.invalid'],['Senha','synthetic-only'],['Confirmar senha','synthetic-only']]) await h.input(label,value);
+    for (const [label,value] of [['Nome','Test'],['Nome de usuário','reader_test'],['E-mail','reader@example.invalid'],['Senha','synthetic-only'],['Confirmar senha','synthetic-only']]) await h.input(label,value);
     await h.press('Criar conta'); assert.equal(h.allowed(),false); assert.doesNotMatch(h.error(),/senha/i); await h.unmount();
     const signupRecords=signupLogs.map(args=>JSON.parse(args[1]));
     assert.ok(signupRecords.some(r=>r.event==='SIGNUP_STARTED' && r.confirmationMatches===true && typeof r.passwordLength==='number'));
