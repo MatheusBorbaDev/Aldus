@@ -13,7 +13,7 @@ const sync={subscribe:()=>()=>{},version:0,availability:()=>availability,removeD
 const mocks={
   'expo-router':{router:{push:route=>routes.push(route)}},
   react:React,'react/jsx-runtime':require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-  'react-native':{View:'View',Text:'Text',Pressable:'Pressable',ScrollView:'ScrollView',Modal:'Modal',TextInput:'TextInput',Platform:{OS:'android'},Share:{share:async value=>shares.push(value)},StyleSheet:{create:x=>x}},
+  'react-native':{View:'View',Text:'Text',Pressable:'Pressable',ScrollView:'ScrollView',Modal:'Modal',TextInput:'TextInput',Platform:{OS:'android',select:o=>o.android??o.native??o.default},Share:{share:async value=>shares.push(value)},StyleSheet:{create:x=>x}},
   '@expo/vector-icons':{Ionicons:'Ionicons'},
   'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:24,bottom:16})},
   '@/src/presentation/contexts/AppThemeContext':{useAppTheme:()=>({palette})},

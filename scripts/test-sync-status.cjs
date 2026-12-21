@@ -11,7 +11,7 @@ const palette = { surface: '#fff', background: '#fff', border: '#ccc', text: '#2
 async function reader() {
   const sync = { state: 'synced', choice: null, answers: [], fail: null, bookSyncState: () => sync.state, positionChoice: () => sync.choice, choosePosition: async (id, target) => { sync.answers.push([id, target]); if (sync.fail) throw sync.fail; sync.choice = null; } };
   const store = { controlsVisible: true, progress: 0.3, footer: 130 }; let reloads = 0, ready = true;
-  const load = makeLoader({ ...runtime, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } },
+  const load = makeLoader({ ...runtime, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 }, Platform: { OS: 'web', select: o => o.web ?? o.default } },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 24, bottom: 16 }) }, '@/src/presentation/components/LibrarySyncControls': { useLibrarySync: () => sync },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) }, '@/src/presentation/stores/readerStore': { useReaderStore: () => store }, '@/src/presentation/stores/readerChromeStore': { useReaderChromeStore: () => ({ header: 90, footer: store.footer }) } });
   const { ReaderSyncStatus } = load('src/presentation/components/reader/ReaderSyncStatus.tsx');
@@ -102,7 +102,7 @@ async function account() {
     { key: 'progress:b', kind: 'progress', bookId: 'b', payload: { percentage: 0.1 }, deleted: false, shadow: {}, conflict: { payload: { percentage: 0.7 }, deleted: false } },
     { key: 'bookmark:m', kind: 'bookmark', bookId: 'x', parentDeleted: true, payload: { textPreview: 'p' }, deleted: false, shadow: {}, conflict: { payload: { textPreview: 'p', note: 'n' }, deleted: false } }];
   const resolved = [], sync = { subscribe: () => () => {}, version: 0, status: { running: false, pendingFiles: 0, error: null }, engine: { status: { pending: 0, conflicts: 4, lastSync: 1, error: null }, quota: null }, conflicts: async () => conflicts, resolve: async (...x) => { resolved.push(x); } };
-  const load = makeLoader({ ...runtime, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Modal: 'Modal', StyleSheet: { create: x => x } }, 'expo-router': { router: {} },
+  const load = makeLoader({ ...runtime, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Modal: 'Modal', StyleSheet: { create: x => x }, Platform: { OS: 'web', select: o => o.web ?? o.default } }, 'expo-router': { router: {} },
     '@/src/presentation/services/dependencies': { appDependencies: { librarySync: sync } }, '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) }, '@/src/presentation/stores/libraryStore': {},
     '@/src/presentation/components/HighlightExportModal': { HighlightExportModal: 'HighlightExportModal' }, '@/src/data/library/LibrarySyncCoordinator': { availabilityLabels: {} }, '@/src/data/library/LibrarySyncPayload': { libraryMutationEvents: { error: null } } });
   let tree; await act(async () => { tree = create(React.createElement(load('src/presentation/components/LibrarySyncControls.tsx').LibrarySyncControls, {})); });

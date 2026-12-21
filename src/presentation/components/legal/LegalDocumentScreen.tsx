@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LegalDocument } from "@/src/legal/legalContent";
 import { LEGAL_REVIEW_STATUS } from "@/src/legal/legalConfig";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { typography } from "@/src/ui/tokens";
 
 export function LegalDocumentScreen({ document, showReviewStatus = true, footer }: {
   document: LegalDocument;
@@ -67,19 +68,19 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingBottom: 8 },
   backButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "700" },
+  headerTitle: { ...typography.subheading, flex: 1, textAlign: "center" },
   headerSpacer: { width: 44 },
   content: { width: "100%", maxWidth: 720, alignSelf: "center", paddingHorizontal: 22, paddingTop: 28 },
-  title: { fontSize: 29, lineHeight: 35, fontWeight: "700" },
-  subtitle: { fontSize: 16, lineHeight: 24, marginTop: 8 },
+  title: { ...typography.title },
+  subtitle: { ...typography.body, marginTop: 8 },
   notice: { marginTop: 20, borderWidth: 1, borderRadius: 10, padding: 14, flexDirection: "row", gap: 10, alignItems: "flex-start" },
-  noticeText: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: "600" },
+  noticeText: { ...typography.label, flex: 1 },
   section: { marginTop: 28, gap: 11 },
-  sectionTitle: { fontSize: 19, lineHeight: 25, fontWeight: "700" },
-  body: { fontSize: 15, lineHeight: 23 },
+  sectionTitle: { ...typography.heading },
+  body: { ...typography.body },
   bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
-  bullet: { fontSize: 19, lineHeight: 23 },
+  bullet: { ...typography.heading, lineHeight: typography.body.lineHeight },
   bulletText: { flex: 1 },
   link: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7 },
-  linkText: { flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: "700", textDecorationLine: "underline" },
+  linkText: { ...typography.label, flexShrink: 1, textDecorationLine: "underline" },
 });

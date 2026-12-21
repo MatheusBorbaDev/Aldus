@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-nat
 import { thirdPartyNoticeGroups, thirdPartyPackages } from "@/src/legal/thirdPartyNotices.generated";
 import { LegalDocumentScreen } from "@/src/presentation/components/legal/LegalDocumentScreen";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
+import { touchTarget, typography } from "@/src/ui/tokens";
 
 export default function LicensesScreen() {
   const { palette } = useAppTheme();
@@ -72,22 +73,22 @@ export default function LicensesScreen() {
 
 const styles = StyleSheet.create({
   footer: { marginTop: 30, gap: 14 },
-  heading: { fontSize: 19, lineHeight: 25, fontWeight: "700", marginTop: 6 },
+  heading: { ...typography.heading, marginTop: 6 },
   groupList: { gap: 8 },
   groupButton: { minHeight: 54, borderWidth: 1, borderRadius: 9, padding: 12, flexDirection: "row", alignItems: "center", gap: 10 },
   flex: { flex: 1 },
   noticeTextCard: { borderWidth: 1, borderRadius: 9, padding: 14, gap: 8 },
-  licenseText: { fontFamily: "monospace", fontSize: 12, lineHeight: 18, marginTop: 5 },
+  licenseText: { ...typography.caption, fontFamily: "monospace", marginTop: 5 },
   search: { height: 48, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, flexDirection: "row", alignItems: "center" },
-  input: { flex: 1, height: 46, paddingHorizontal: 9, fontSize: 15 },
+  input: { ...typography.body, flex: 1, height: 46, paddingHorizontal: 9 },
   packageList: { gap: 10 },
   packageCard: { borderWidth: 1, borderRadius: 9, padding: 14, gap: 7 },
   packageHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
-  packageName: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
-  meta: { fontSize: 12, lineHeight: 18, marginTop: 2 },
-  copyright: { fontSize: 12, lineHeight: 18 },
-  iconButton: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  packageName: { ...typography.label },
+  meta: { ...typography.caption, marginTop: 2 },
+  copyright: { ...typography.caption },
+  iconButton: { width: touchTarget, height: touchTarget, alignItems: "center", justifyContent: "center" },
   repositoryLink: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
-  linkText: { fontSize: 13, fontWeight: "700", textDecorationLine: "underline" },
+  linkText: { ...typography.label, textDecorationLine: "underline" },
   empty: { paddingVertical: 20, textAlign: "center" },
 });

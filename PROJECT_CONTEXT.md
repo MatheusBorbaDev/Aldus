@@ -29,7 +29,7 @@ Batalha + Supabase (§4). `node scripts/validate-ai-instructions.cjs` ao editar 
 
 Leitor EPUB/PDF e estudo, Android + Web (PC e celular), pt-BR. `aldus-reader` 1.0.0-beta.2, Android `com.aldus.reader`,
 **versionCode 27** (`app.json` e `android/app/build.gradle`). Expo ~57, React Native 0.86, React 19, expo-router, Zustand,
-expo-sqlite, WebView, pdfjs-dist, jszip; UI com StyleSheet + `src/ui` + `src/theme`. TypeScript ~6, Node 24. iOS não é alvo.
+expo-sqlite, WebView, pdfjs-dist, jszip; UI com StyleSheet + `src/ui` + `src/theme`; telas migradas aos papéis de `typography` (sem tamanho de letra solto) listadas em `scripts/test-design-adoption.cjs` (desde 21/12; tela nova migrada entra na lista). TypeScript ~6, Node 24. iOS não é alvo.
 Backend: Supabase, plano grátis (Auth, Postgres/RLS, Storage, Edge Functions `username-login`, `account-delete` e `account-admin-delete`). Web (landing + app Web, um só
 export estático em `dist/`): Cloudflare Worker `aldus-reader` (só arquivos estáticos, `wrangler.jsonc`, deploy automático a cada push
 em `main`) em https://aldusreader.com.br. A Vercel (`kindle-reader`) foi excluída em 25/11 a pedido do dono; `vercel.json` segue no
@@ -389,6 +389,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **21/12** — Sistema de design, 1ª leva: Minhas fontes, Termos/Privacidade (LegalDocumentScreen), Licenças e controles de sincronização usam os papéis de texto; erros em cor de perigo (antes terracota); teste design-adoption barra tamanho solto nelas. Visto no site 320/390 px; Android NÃO TESTADO.
 - **19/12** — Telas de conta com a marca: entrar, criar conta, recuperar e redefinir senha usam a medalha e a paleta Clássico (claro/escuro da pessoa, sem gravar paleta); "Bem-vindo"→"Boas-vindas", "email"→"e-mail" nos textos e erros de conta. Visto no site em 390 px (claro) e 320 px (escuro); Android NÃO TESTADO.
 - **18/12** — Alvos de toque: o controle deslizante dos ajustes do leitor e o link do repositório nas licenças passam de 38 para 44 px
   (`test-reader-settings` acusa abaixo de 44). Conferido no levantamento: as cores do grifo já tinham área de 44 e o GRIFO 03 já estava corrigido
@@ -399,6 +400,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **18/12** — Estudo, dois acertos: erro do servidor no Estudo fala do Estudo (teto de itens com aviso próprio); deck apagado lá com
   flashcard ainda não enviado daqui volta como cópia, sem flashcard sem deck (teste falha sem o conserto). Robô dos vestibulares conferido no
   banco: 15 a 18/12 sem falha; Fuvest segue recusada pelo certificado do site. 217/217.
-- **18/12** — Estudo entre aparelhos (fase 6): decks, flashcards (figuras com a imagem), revisões, vocabulário, fichas, frases e ajustes vão
-  com a conta (`StudySync`; Política 0.24 aprovada); edição nos dois guarda as duas. Banco aplicado (`20261218122028`), site em `327fb51`
-  (CI e Workers Builds verdes, 217/217). NÃO TESTADO com conta real e no Android; o APK 27 não sincroniza o Estudo.

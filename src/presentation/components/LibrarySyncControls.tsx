@@ -16,6 +16,7 @@ import { formatBytes } from '@/src/domain/saas/planPresentation';
 import { countLabel } from '@/src/presentation/i18n/ptBR';
 import { planLabel,numberLabel } from '@/src/presentation/i18n/ptBR';
 import { failureMessage } from "@/src/domain/errors/failure";
+import { typography } from "@/src/ui/tokens";
 
 export function useLibrarySync(){const sync=appDependencies.librarySync;useSyncExternalStore(sync.subscribe,()=>sync.version,()=>sync.version);return sync;}
 const entityLabels:Record<LibraryEntityKind,string>={book:'Livro',progress:'Posição de leitura',bookmark:'Marcador e nota',highlight:'Grifo e comentário',organization:'Organização',pdf_position:'Posições do PDF'};
@@ -28,12 +29,12 @@ export function LibrarySyncControls({showPlanLink=true,showQuotaSummary=true}:{s
   const operate=async(work:()=>Promise<unknown>)=>{setBusy(true);setError(null);try{await work();}catch(e){setError(failureMessage(e, 'Não foi possível concluir.'));}finally{setBusy(false);}};
   const pending=sync.engine.status.pending+sync.status.pendingFiles;
   return <View style={{gap:10}}>
-    <Text style={{color:palette.text,fontWeight:'600'}}>Sincronização da biblioteca</Text>
-    <Text style={{color:palette.secondaryText}}>{sync.status.running?'Sincronizando…':pending?`${numberLabel(pending)} ${pending===1?'operação pendente':'operações pendentes'}`:sync.engine.status.lastSync?'Sincronizada':'Ainda não sincronizada'}{sync.engine.status.conflicts?` · ${numberLabel(sync.engine.status.conflicts)} ${sync.engine.status.conflicts===1?'escolha pendente':'escolhas pendentes'}`:''}</Text>
-    <Text style={{color:palette.secondaryText,fontSize:12}}>Última sincronização: {sync.engine.status.lastSync?new Date(sync.engine.status.lastSync).toLocaleString('pt-BR'):'—'}</Text>
-    <Text style={{color:palette.secondaryText,fontSize:12}}>Livros e dados de leitura são sincronizados privadamente com sua conta. Sem conexão, alterações ficam pendentes; arquivos de outro dispositivo são baixados ao abrir.</Text>
-    {(error||sync.status.error||sync.engine.status.error||libraryMutationEvents.error)?<Text accessibilityRole="alert" style={{color:palette.accent}}>{error||sync.status.error||sync.engine.status.error||libraryMutationEvents.error}</Text>:null}
-    {showQuotaSummary&&sync.engine.quota?<Text style={{color:palette.secondaryText,fontSize:12}}>
+    <Text accessibilityRole="header" style={[typography.subheading,{color:palette.text}]}>Sincronização da biblioteca</Text>
+    <Text style={[typography.bodySmall,{color:palette.secondaryText}]}>{sync.status.running?'Sincronizando…':pending?`${numberLabel(pending)} ${pending===1?'operação pendente':'operações pendentes'}`:sync.engine.status.lastSync?'Sincronizada':'Ainda não sincronizada'}{sync.engine.status.conflicts?` · ${numberLabel(sync.engine.status.conflicts)} ${sync.engine.status.conflicts===1?'escolha pendente':'escolhas pendentes'}`:''}</Text>
+    <Text style={[typography.caption,{color:palette.secondaryText}]}>Última sincronização: {sync.engine.status.lastSync?new Date(sync.engine.status.lastSync).toLocaleString('pt-BR'):'—'}</Text>
+    <Text style={[typography.caption,{color:palette.secondaryText}]}>Livros e dados de leitura são sincronizados privadamente com sua conta. Sem conexão, alterações ficam pendentes; arquivos de outro dispositivo são baixados ao abrir.</Text>
+    {(error||sync.status.error||sync.engine.status.error||libraryMutationEvents.error)?<Text accessibilityRole="alert" style={[typography.bodySmall,{color:palette.danger}]}>{error||sync.status.error||sync.engine.status.error||libraryMutationEvents.error}</Text>:null}
+    {showQuotaSummary&&sync.engine.quota?<Text style={[typography.caption,{color:palette.secondaryText}]}>
       {'Plano '+planLabel(sync.engine.quota.effectivePlan)+': '+numberLabel(sync.engine.quota.usage.syncedBooks)+'/'+numberLabel(sync.engine.quota.limits.syncedBooks)+' livros. '}
       {formatBytes(sync.engine.quota.usage.storageBytes)+' usados'}
       {'. '+formatBytes(sync.engine.quota.usage.reservedBytes)+' reservados em '+countLabel(sync.engine.quota.usage.reservedUploads,'envio','envios')+'. '}
@@ -79,7 +80,7 @@ export function BookCloudControls({book,title,status,onOpen,onOrganize,organizeD
   const remove=async()=>{setBusy(true);setError(null);try{if(confirm==='device')await sync.removeDeviceCopy(book.id);else{await appDependencies.bookRepository.softDelete(book.id);await useLibraryStore.getState().refresh();sync.schedule(0);}setVisible(false);setConfirm(null);}catch(e){setError(failureMessage(e, 'Falha na remoção.'));}finally{setBusy(false);}};
   return <><View style={menu.line}>
     <Text numberOfLines={2} style={[menu.lineText,{color:palette.secondaryText}]}>{status?status+' · ':''}{availabilityLabels[state]}</Text>
-    {state==='QUOTA_BLOCKED'?<Pressable accessibilityRole="button" accessibilityLabel="Ver franquia em Meu Plano" onPress={()=>router.push('/plan' as never)} style={menu.planLink}><Text style={{color:palette.accent,fontSize:12}}>Meu Plano</Text></Pressable>:null}
+    {state==='QUOTA_BLOCKED'?<Pressable accessibilityRole="button" accessibilityLabel="Ver franquia em Meu Plano" onPress={()=>router.push('/plan' as never)} style={menu.planLink}><Text style={[typography.caption,{color:palette.accent}]}>Meu Plano</Text></Pressable>:null}
     <Pressable accessibilityRole="button" accessibilityLabel={`Ações de ${book.title}`} accessibilityHint="Abrir, organizar ou remover este livro" onPress={()=>setVisible(true)} android_ripple={{color:palette.separator,borderless:true}} style={menu.more}>
       <Ionicons name="ellipsis-horizontal" size={21} color={palette.secondaryText}/>
     </Pressable>
@@ -115,31 +116,31 @@ function MenuRow({icon,label,description,onPress,disabled=false,tone='default'}:
   const {palette}=useAppTheme();const ink=tone==='danger'?palette.danger??palette.accent:palette.text;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description} accessibilityState={{disabled}} disabled={disabled} onPress={onPress} android_ripple={{color:palette.separator}} style={[menu.row,{opacity:disabled?.5:1}]}>
     <View style={menu.rowIcon}><Ionicons name={icon} size={20} color={ink}/></View>
-    <View style={menu.rowText}><Text style={{color:ink,fontSize:15,fontWeight:'600'}}>{label}</Text>{description?<Text style={[menu.rowDescription,{color:palette.secondaryText}]}>{description}</Text>:null}</View>
+    <View style={menu.rowText}><Text style={[typography.label,{color:ink}]}>{label}</Text>{description?<Text style={[menu.rowDescription,{color:palette.secondaryText}]}>{description}</Text>:null}</View>
   </Pressable>;
 }
 
 const menu=StyleSheet.create({
   line:{flexDirection:'row',alignItems:'center',gap:6},
-  lineText:{flex:1,fontSize:12,lineHeight:16},
+  lineText:{...typography.caption,flex:1},
   planLink:{minHeight:44,justifyContent:'center',padding:6},
   more:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:22},
   fill:{position:'absolute',top:0,right:0,bottom:0,left:0},
   backdrop:{flex:1,justifyContent:'flex-end',alignItems:'center',backgroundColor:'rgba(0,0,0,.45)'},
   sheet:{width:'100%',maxWidth:480,maxHeight:'88%',borderTopLeftRadius:20,borderTopRightRadius:20,borderWidth:1,paddingTop:18,paddingBottom:14,paddingHorizontal:8},
   header:{paddingHorizontal:12,paddingBottom:10,gap:3},
-  title:{fontSize:17,fontWeight:'600',lineHeight:23},
-  meta:{fontSize:12},
+  title:{...typography.subheading},
+  meta:{...typography.caption},
   alert:{paddingHorizontal:12,paddingBottom:8},
   row:{minHeight:52,flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:12,paddingVertical:8,borderRadius:10},
   rowIcon:{width:24,alignItems:'center'},
   rowText:{flex:1,minWidth:0,gap:2},
-  rowDescription:{fontSize:12,lineHeight:17},
+  rowDescription:{...typography.caption},
   divider:{height:1,marginVertical:6,marginHorizontal:12},
   closeRow:{minHeight:44,alignItems:'center',justifyContent:'center',marginTop:4},
   confirm:{paddingHorizontal:12,gap:10,paddingBottom:4},
-  confirmTitle:{fontSize:16,fontWeight:'600'},
+  confirmTitle:{...typography.subheading},
   confirmActions:{flexDirection:'row',flexWrap:'wrap',gap:10,marginTop:4},
   button:{minHeight:44,justifyContent:'center',paddingHorizontal:16,borderRadius:10,borderWidth:1},
-  buttonText:{fontWeight:'600'},
+  buttonText:{...typography.label},
 });
