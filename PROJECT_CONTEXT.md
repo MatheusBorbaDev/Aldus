@@ -389,8 +389,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **21/12** — Página inicial (item 4, texto aprovado pelo dono em 21/12): sem "nuvem em ativação", "Comunidade em desenvolvimento" e "catálogo indisponível"; Pro liberado no beta; 3 cartões novos (Hoje/Diário, vestibulares, computador); rótulos de 8–10 px passam a 11–12 px. Vista em 390 px.
 - **21/12** — Sistema de design concluído no código: as demais telas (≈50: leitor, cabeçalho/rodapé, estudo, conta, Admin, planos, escolas, PDF) nos papéis de texto; campos de digitação só com o tamanho. `test-design-adoption` agora varre o app inteiro (239 telas, 4 exceções com motivo). Android NÃO TESTADO.
 - **21/12** — Sistema de design, 4ª leva: Comunidade, cartão de citação, novidades, senha do PDF, figura do PDF, Reflow (prévia e escolha do modo) e cartão de foco nos papéis de texto (26 telas no design-adoption). Abertura com a marca mantida. Atrás de login: só testes; Android NÃO TESTADO.
 - **21/12** — Sistema de design, 3ª leva: ajustes, painel lateral, popup do grifo, consulta, atalhos e marcações do leitor nos papéis de texto (18 telas no design-adoption); o carregador de testes completa `Platform.select`. Ajustes 125/125 e marcações no navegador PASS; Android NÃO TESTADO.
 - **21/12** — Sistema de design, 2ª leva: cartão e criação de flashcard, gerenciador de fontes e importação de livro nos papéis de texto (enunciado do cartão em serifa); 11 telas na lista do design-adoption. Atrás de login: não vistas no site; Android NÃO TESTADO.
-- **21/12** — Sistema de design, 1ª leva: Minhas fontes, Termos/Privacidade (LegalDocumentScreen), Licenças e controles de sincronização usam os papéis de texto; erros em cor de perigo (antes terracota); teste design-adoption barra tamanho solto nelas. Visto no site 320/390 px; Android NÃO TESTADO.

@@ -33,7 +33,7 @@ assert.doesNotMatch(hero,/blur\(/,'Letters move on the GPU only (no per-letter b
 assert.match(hero,/html\.classList\.contains\('al-intro-wait'\)/,'Autoplay only on the held first load');
 for(const id of ['conteudo','experiencia','recursos','como-funciona','planos','perguntas'])assert.ok(initial.includes(`id="${id}"`));
 assert.equal((initial.match(/<h1[ >]/g)||[]).length,1);assert.match(initial,/href="\/auth\/signup"/);assert.match(initial,/href="\/auth\/login"/);
-assert.match(visible,/Referência inicial/);assert.match(visible,/500 MiB/);assert.match(visible,/10 GiB/);assert.match(visible,/Preço ainda não disponível/);assert.match(initial,/<button[^>]*disabled=""[^>]*>Contratação ainda indisponível/);
+assert.match(visible,/Referência do catálogo/);assert.match(visible,/recursos do Pro estão liberados para todos/);assert.doesNotMatch(visible,/em ativação|Em desenvolvimento e homologação/);assert.match(visible,/500 MiB/);assert.match(visible,/10 GiB/);assert.match(visible,/Preço ainda não disponível/);assert.match(initial,/<button[^>]*disabled=""[^>]*>Contratação ainda indisponível/);
 assert.match(visible,/não vende livros e não tem função para compartilhar arquivos/,'Antipiracy FAQ');assert.doesNotMatch(visible,/não distribui/);
 assert.doesNotMatch(visible,/\b(Free|OWNER|ADMIN|Dashboard|Storage|Sync|Churn)\b/);
 assert.ok(!initial.includes('/admin'));assert.ok(!initial.includes('PRIVATE_CONTENT_CANARY'));
