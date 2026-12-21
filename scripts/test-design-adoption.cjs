@@ -7,6 +7,8 @@ const MIGRATED = [
   'app/sources/index.tsx',
   'src/presentation/components/legal/LegalDocumentScreen.tsx', 'app/legal/licenses.tsx',
   'src/presentation/components/LibrarySyncControls.tsx',
+  'src/presentation/components/flashcards/FlashcardCardView.tsx', 'src/presentation/components/flashcards/FlashcardCreateModal.tsx',
+  'src/presentation/components/SourceManagerModal.tsx', 'src/presentation/components/BookImportModal.tsx',
 ];
 const loose = [];
 for (const file of MIGRATED) {

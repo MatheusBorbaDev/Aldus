@@ -389,6 +389,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **21/12** — Sistema de design, 2ª leva: cartão e criação de flashcard, gerenciador de fontes e importação de livro nos papéis de texto (enunciado do cartão em serifa); 11 telas na lista do design-adoption. Atrás de login: não vistas no site; Android NÃO TESTADO.
 - **21/12** — Sistema de design, 1ª leva: Minhas fontes, Termos/Privacidade (LegalDocumentScreen), Licenças e controles de sincronização usam os papéis de texto; erros em cor de perigo (antes terracota); teste design-adoption barra tamanho solto nelas. Visto no site 320/390 px; Android NÃO TESTADO.
 - **19/12** — Telas de conta com a marca: entrar, criar conta, recuperar e redefinir senha usam a medalha e a paleta Clássico (claro/escuro da pessoa, sem gravar paleta); "Bem-vindo"→"Boas-vindas", "email"→"e-mail" nos textos e erros de conta. Visto no site em 390 px (claro) e 320 px (escuro); Android NÃO TESTADO.
 - **18/12** — Alvos de toque: o controle deslizante dos ajustes do leitor e o link do repositório nas licenças passam de 38 para 44 px
@@ -397,6 +398,3 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 - **18/12** — Tema escuro no PDF: a pergunta de senha e os avisos de erro e carregamento dos visualizadores (site e Android)
   seguem as cores do tema do app; antes abriam um clarão creme por cima do livro. Sem tema, ficam as cores claras. `test-pdf-notice-theme`
   (6 paletas; falha no código anterior). Android só num APK novo; NÃO TESTADO no aparelho.
-- **18/12** — Estudo, dois acertos: erro do servidor no Estudo fala do Estudo (teto de itens com aviso próprio); deck apagado lá com
-  flashcard ainda não enviado daqui volta como cópia, sem flashcard sem deck (teste falha sem o conserto). Robô dos vestibulares conferido no
-  banco: 15 a 18/12 sem falha; Fuvest segue recusada pelo certificado do site. 217/217.

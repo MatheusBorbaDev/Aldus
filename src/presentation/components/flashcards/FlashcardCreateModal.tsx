@@ -36,6 +36,7 @@ import { DrawingEditor, FlashcardVisual } from "./FlashcardVisual";
 import { FigureView } from "./FigureView";
 import { FIGURE_DEFAULT_PROMPT } from "@/src/domain/study/figureOcclusion";
 import { failureMessage } from "@/src/domain/errors/failure";
+import { typography } from "@/src/ui/tokens";
 
 interface FlashcardCreateModalProps {
   visible: boolean;
@@ -920,8 +921,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
+    ...typography.heading,
   },
   saveButton: {
     minHeight: 48,
@@ -932,8 +932,7 @@ const styles = StyleSheet.create({
   },
   saveButtonText: {
     color: "#171A1D",
-    fontWeight: "700",
-    fontSize: 14,
+    ...typography.label,
   },
   tabBar: {
     flexDirection: "row",
@@ -952,8 +951,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tabText: {
-    fontSize: 13,
-    fontWeight: "600",
+    ...typography.label,
   },
   formContent: {
     padding: 16,
@@ -961,8 +959,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   fieldLabel: {
-    fontSize: 14,
-    fontWeight: "700",
+    ...typography.label,
     marginTop: 6,
   },
   kindRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -978,22 +975,21 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   hintText: {
-    fontSize: 12,
-    fontWeight: "600",
+    ...typography.overline,
   },
   input: {
     minHeight: 46,
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 12,
-    fontSize: 15,
+    ...typography.body,
   },
   textArea: {
     minHeight: 88,
     borderWidth: 1,
     borderRadius: 8,
     padding: 12,
-    fontSize: 15,
+    ...typography.body,
     textAlignVertical: "top",
   },
   deckList: {
@@ -1011,8 +1007,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   deckChipText: {
-    fontSize: 13,
-    fontWeight: "600",
+    ...typography.label,
   },
   truthButtonGroup: {
     flexDirection: "row",
@@ -1029,8 +1024,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   truthButtonText: {
-    fontSize: 15,
-    fontWeight: "700",
+    ...typography.label,
   },
   previewContainer: {
     flex: 1,
@@ -1048,7 +1042,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: "#DC2626",
-    fontSize: 13,
-    fontWeight: "600",
+    ...typography.label,
   },
 });

@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View, ScrollView } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { Ionicons } from "@expo/vector-icons";
 import {
   FLASHCARD_SELF_GRADES,
@@ -194,7 +195,7 @@ export function FlashcardCardView({
       {onOpenSource ? (
         <Pressable accessibilityRole="link" accessibilityLabel="Ver no livro" onPress={onOpenSource} style={styles.openSource}>
           <Ionicons name="book-outline" size={16} color={palette.accent} />
-          <Text style={{ color: palette.accent, fontWeight: "700", fontSize: 14 }}>Ver no livro</Text>
+          <Text style={[typography.label, { color: palette.accent }]}>Ver no livro</Text>
         </Pressable>
       ) : null}
     </View>
@@ -232,18 +233,18 @@ const styles = StyleSheet.create({
   scrollContent: { padding: 20, flexGrow: 1 },
   content: { flex: 1, justifyContent: "space-between" },
   header: { alignItems: "center", marginBottom: 16, gap: 6 },
-  title: { fontSize: 15, fontWeight: "700", textAlign: "center", letterSpacing: 0.3 },
-  badge: { fontSize: 10, fontWeight: "800", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, letterSpacing: 1 },
-  statement: { fontSize: 20, lineHeight: 30, fontWeight: "600", textAlign: "center", marginVertical: 12 },
+  title: { ...typography.label, textAlign: "center", letterSpacing: 0.3 },
+  badge: { ...typography.overline, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, letterSpacing: 1 },
+  statement: { ...typography.heading, textAlign: "center", marginVertical: 12 },
   sourceFooter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 16 },
-  sourceText: { fontSize: 12, fontWeight: "500" },
+  sourceText: { ...typography.caption },
   feedbackBanner: { borderWidth: 1.5, borderRadius: 12, padding: 12, marginBottom: 16, gap: 6 },
   feedbackRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  feedbackTitle: { fontSize: 16, fontWeight: "700", flex: 1, marginLeft: 8 },
+  feedbackTitle: { ...typography.subheading, flex: 1, marginLeft: 8 },
   pointsBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  pointsText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
-  choiceSummary: { fontSize: 12, marginTop: 4 },
-  selfGrade: { fontSize: 13, borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 14, textAlign: "center" },
+  pointsText: { ...typography.label, color: "#FFFFFF" },
+  choiceSummary: { ...typography.caption, marginTop: 4 },
+  selfGrade: { ...typography.bodySmall, borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 14, textAlign: "center" },
   truthRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -253,18 +254,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(128,128,128,0.2)",
   },
-  truthLabel: { fontSize: 13, fontWeight: "600" },
+  truthLabel: { ...typography.label },
   truthBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  truthText: { fontSize: 13, fontWeight: "800", letterSpacing: 0.5 },
+  truthText: { ...typography.label, letterSpacing: 0.5 },
   explanationSection: { gap: 8, marginBottom: 16 },
-  sectionHeading: { fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5 },
-  questionEcho: { fontSize: 14, lineHeight: 20 },
-  answerText: { fontSize: 18, lineHeight: 28 },
-  explanationText: { fontSize: 16, lineHeight: 24 },
+  sectionHeading: { ...typography.overline, textTransform: "uppercase" },
+  questionEcho: { ...typography.bodySmall },
+  answerText: { ...typography.subheading, fontWeight: "400" },
+  explanationText: { ...typography.body },
   optionRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, borderWidth: 1, borderRadius: 10, padding: 10 },
-  optionText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  optionText: { ...typography.body, flex: 1 },
   openSource: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, alignSelf: "flex-start", marginTop: 4 },
   quoteBox: { borderWidth: 1, borderRadius: 10, padding: 12, marginTop: 8, gap: 4 },
-  quoteLabel: { fontSize: 11, fontWeight: "700" },
-  quoteText: { fontSize: 13, fontStyle: "italic", lineHeight: 18 },
+  quoteLabel: { ...typography.overline },
+  quoteText: { ...typography.bodySmall, fontStyle: "italic" },
 });

@@ -26,7 +26,7 @@ let viewerProps = null;
 const palette = { text: '#222', secondaryText: '#555', separator: '#ddd', panel: '#fff', overlay: '#0008', accent: '#854', surfaceSecondary: '#eee', background: '#fff' };
 const overrides = {
   react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-  'react-native': { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: x => x }, Platform: { OS: 'web' } },
+  'react-native': { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: x => x }, Platform: { OS: 'web', select: o => o.web ?? o.default } },
   '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) },
   './pdfjsCompat': {},
   '@/src/data/imports/LocalBookImportService': {},

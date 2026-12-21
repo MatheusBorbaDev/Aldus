@@ -29,7 +29,7 @@ const book = (id, extra = {}) => ({ id, title: 'Livro ' + id, author: 'Teste', f
 
 (async () => {
   const load = loader({
-    'react-native': { Platform: { OS: 'android' } },
+    'react-native': { Platform: { OS: 'android', select: o => o.android ?? o.native ?? o.default } },
     'expo-file-system/legacy': {},
     '@react-native-async-storage/async-storage': {},
   });
@@ -130,7 +130,7 @@ const book = (id, extra = {}) => ({ id, title: 'Livro ' + id, author: 'Teste', f
     const h = React.createElement;
     const load = require('./community-test-loader.cjs')({
       react: React, 'react/jsx-runtime': require('../.expo/auth-test-tools/node_modules/react/jsx-runtime'),
-      'react-native': { ActivityIndicator: 'ActivityIndicator', Modal: ({ children }) => h('Modal', null, children), Pressable: 'Pressable', Text: 'Text', View: 'View', StyleSheet: { create: x => x } },
+      'react-native': { ActivityIndicator: 'ActivityIndicator', Modal: ({ children }) => h('Modal', null, children), Pressable: 'Pressable', Text: 'Text', View: 'View', StyleSheet: { create: x => x }, Platform: { OS: 'android', select: o => o.android ?? o.native ?? o.default } },
       '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette: { accent: '#a00', text: '#111', secondaryText: '#555', separator: '#ccc', panel: '#fff', border: '#ddd', background: '#fff' } }) },
     });
     const { BookImportModal } = load('src/presentation/components/BookImportModal.tsx');

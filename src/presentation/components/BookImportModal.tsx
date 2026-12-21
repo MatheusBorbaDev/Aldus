@@ -1,4 +1,5 @@
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { BookImportState, bookImportPhaseLabel, isBookImportTerminal } from "@/src/domain/types/bookImport";
 import { LibraryBook } from "@/src/domain/entities/LibraryBook";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -101,14 +102,14 @@ function formatBytes(bytes: number): string {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: 22 },
   card: { width: "100%", maxWidth: 440, borderWidth: 1, borderRadius: 12, padding: 22, gap: 13, alignItems: "stretch" },
-  title: { fontSize: 20, fontWeight: "800", textAlign: "center" },
-  fileName: { fontSize: 16, fontWeight: "700", textAlign: "center" },
-  meta: { fontSize: 12, textAlign: "center" },
-  phase: { fontSize: 14, lineHeight: 20, textAlign: "center" },
+  title: { ...typography.heading, textAlign: "center" },
+  fileName: { ...typography.subheading, textAlign: "center" },
+  meta: { ...typography.caption, textAlign: "center" },
+  phase: { ...typography.bodySmall, textAlign: "center" },
   track: { height: 8, borderRadius: 4, overflow: "hidden" },
   value: { height: "100%", borderRadius: 4 },
-  percent: { fontSize: 12, textAlign: "center" },
-  error: { fontSize: 13, lineHeight: 19, textAlign: "center" },
+  percent: { ...typography.caption, textAlign: "center" },
+  error: { ...typography.bodySmall, textAlign: "center" },
   actions: { gap: 8 },
   action: { minHeight: 44, borderWidth: 1, borderRadius: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
 });
