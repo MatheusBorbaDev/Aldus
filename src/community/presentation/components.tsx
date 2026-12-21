@@ -3,6 +3,7 @@ import { appUi } from '@/src/theme/appUi';
 import type { PropsWithChildren, ReactNode } from "react";
 import { router, type Href } from "expo-router";
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { Button, IconButton, type ButtonVariant, type IconName } from "@/src/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -49,7 +50,7 @@ export function Tabs<T extends string>({ label, value, items, onChange }: { labe
       const selected = item.id === value;
       return <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} aria-selected={selected} accessibilityState={{ selected }} onPress={() => { if (!selected) onChange(item.id); }}
         android_ripple={{ color: palette.border }} style={[styles.tab, { borderBottomColor: selected ? palette.accent : "transparent" }]}>
-        <Text style={{ color: selected ? palette.text : palette.secondaryText, fontSize: 15, fontWeight: selected ? "700" : "500" }}>{item.label}</Text>
+        <Text style={{ ...typography.body, color: selected ? palette.text : palette.secondaryText, fontWeight: selected ? "700" : "500" }}>{item.label}</Text>
       </Pressable>;
     })}
   </View>;
@@ -130,7 +131,7 @@ export function ProfileIdentity({ profile }: { profile: Pick<LiteraryProfile, "d
   const { palette } = useAppTheme(), avatar = trustedAvatar(profile.avatar);
   return <View style={styles.identity}>
     {avatar ? <Image source={{ uri: avatar }} accessibilityLabel={`Avatar de ${profile.displayName}`} style={styles.avatar} /> :
-      <View style={[styles.avatar, { backgroundColor: palette.surfaceSecondary }]}><Text maxFontSizeMultiplier={1.6} style={{ color: palette.text, fontSize: 24 }}>{profile.displayName[0]?.toUpperCase()}</Text></View>}
+      <View style={[styles.avatar, { backgroundColor: palette.surfaceSecondary }]}><Text maxFontSizeMultiplier={1.6} style={{ color: palette.text, fontSize: typography.title.fontSize }}>{profile.displayName[0]?.toUpperCase()}</Text></View>}
     <View style={{ flex: 1, gap: 4 }}><Text style={[styles.name, { color: palette.text }]}>{profile.displayName}</Text><Copy secondary>@{profile.username}</Copy></View>
   </View>;
 }
@@ -161,17 +162,17 @@ export const styles = StyleSheet.create({
   dialog: { width: "100%", maxWidth: 520, maxHeight: "100%", flexShrink: 1, borderRadius: 16, borderWidth: 1, overflow: "hidden" },
   dialogScroll: { flexGrow: 0, flexShrink: 1 }, dialogContent: { padding: 18, gap: 12 },
   dialogActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 12, borderTopWidth: 1 },
-  input: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 16, textAlignVertical: "top" },
+  input: { ...typography.body, borderWidth: 1, borderRadius: 10, padding: 12, textAlignVertical: "top" },
   choice: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center" }, radioDot: { width: 10, height: 10, borderRadius: 5 },
-  row: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 4, minHeight: 64, justifyContent: "center" }, rowTitle: { fontFamily: appUi.title.fontFamily, fontSize: 18, lineHeight: 25, fontWeight: "600" },
-  hero: { backgroundColor: brand.night, borderRadius: 18, padding: 20, gap: 10 }, heroTitle: { color: brand.cream, fontFamily: appUi.title.fontFamily, fontSize: 26, lineHeight: 33, fontWeight: "600" },
-  heroText: { color: brand.soft, fontSize: 15, lineHeight: 22 }, heroStrong: { color: brand.cream, fontSize: 15, lineHeight: 22, fontWeight: "600" },
+  row: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 4, minHeight: 64, justifyContent: "center" }, rowTitle: { ...typography.heading, fontWeight: "600" },
+  hero: { backgroundColor: brand.night, borderRadius: 18, padding: 20, gap: 10 }, heroTitle: { ...typography.title, color: brand.cream, fontWeight: "600" },
+  heroText: { ...typography.body, color: brand.soft }, heroStrong: { ...typography.body, color: brand.cream, fontWeight: "600" },
   heroAction: { backgroundColor: brand.cream, borderColor: brand.cream, minHeight: 48, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, alignSelf: "flex-start", justifyContent: "center" },
-  heroActionText: { color: brand.night, fontSize: 15, fontWeight: "700" },
+  heroActionText: { ...typography.body, color: brand.night, fontWeight: "700" },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 18, gap: 10 },
-  cardTitle: { fontFamily: appUi.title.fontFamily, fontSize: 19, lineHeight: 26, fontWeight: "600" }, copy: { fontSize: 14, lineHeight: 21 },
+  cardTitle: { ...typography.heading, fontWeight: "600" }, copy: { ...typography.bodySmall },
   identity: { flexDirection: "row", alignItems: "center", gap: 14 }, avatar: { height: 64, width: 64, borderRadius: 32, alignItems: "center", justifyContent: "center" },
-  name: { fontSize: 21, fontWeight: "600" }, track: { height: 6, borderRadius: 3, overflow: "hidden" },
-  stats: { flexDirection: "row", flexWrap: "wrap", gap: 14 }, stat: { width: "45%", minWidth: 110, gap: 4 }, statValue: { fontSize: 24, fontWeight: "600" },
+  name: { ...typography.heading, fontWeight: "600" }, track: { height: 6, borderRadius: 3, overflow: "hidden" },
+  stats: { flexDirection: "row", flexWrap: "wrap", gap: 14 }, stat: { width: "45%", minWidth: 110, gap: 4 }, statValue: { ...typography.title, fontWeight: "600" },
 });

@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle, useWindowDimensions } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { createFlashcardDeckId, createFlashcardId, flashcardsForUser } from "@/src/data/local/FlashcardRepository";
@@ -187,7 +188,7 @@ export function FigureCardComposer({ book, page: firstPage, totalPages, render, 
         <View style={[styles.header, { borderColor: palette.separator }]}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>Cartão de figura</Text>
-            <Text numberOfLines={1} style={{ color: palette.secondaryText, fontSize: 13 }}>{stepTitle} · Página {step === "crop" ? page : image?.page ?? page}</Text>
+            <Text numberOfLines={1} style={{ ...typography.bodySmall, color: palette.secondaryText }}>{stepTitle} · Página {step === "crop" ? page : image?.page ?? page}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Fechar o cartão de figura" disabled={busy === "Salvando…"} onPress={requestClose} style={styles.close}>
             <Ionicons name="close" size={24} color={palette.text} />
@@ -249,7 +250,7 @@ export function FigureCardComposer({ book, page: firstPage, totalPages, render, 
             <Text style={[styles.help, { color: palette.secondaryText }]}>A pergunta aparece na frente do cartão; a nota, no verso. As duas são opcionais.</Text>
             <TextInput accessibilityLabel="Pergunta (opcional)" placeholder={FIGURE_DEFAULT_PROMPT} placeholderTextColor={palette.secondaryText} value={prompt} onChangeText={setPrompt} maxLength={FIGURE_LIMITS.prompt} editable={!working} style={input} />
             <TextInput accessibilityLabel="Nota (opcional)" placeholder="Nota no verso (opcional)" placeholderTextColor={palette.secondaryText} value={note} onChangeText={setNote} maxLength={FIGURE_LIMITS.note} editable={!working} multiline style={[input, { minHeight: 88, textAlignVertical: "top" }]} />
-            {bookDeck ? <Text style={{ color: palette.secondaryText, fontSize: 13 }}>Vai para o deck “{bookDeck.title}”.</Text> : null}
+            {bookDeck ? <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>Vai para o deck “{bookDeck.title}”.</Text> : null}
             {button(busy === "Salvando…" ? "Salvando…" : "Salvar cartão", () => void save(), !bookDeck || !areas.length, true)}
             {button("Voltar às partes", () => { setError(null); setStep("areas"); })}
           </> : null}
@@ -263,13 +264,13 @@ export function FigureCardComposer({ book, page: firstPage, totalPages, render, 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 20, paddingRight: 8, paddingVertical: 10, borderBottomWidth: 1 },
-  heading: { fontSize: 19, fontWeight: "700" },
+  heading: { ...typography.heading, fontWeight: "700" },
   close: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   stage: { paddingHorizontal: 16, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
   waiting: { alignItems: "center", gap: 10, padding: 24 },
   content: { padding: 16, gap: 12 },
-  help: { fontSize: 15, lineHeight: 21 },
+  help: { ...typography.body },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   discard: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, minHeight: 48 },
+  input: { ...typography.body, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48 },
 });

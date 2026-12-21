@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import type { PdfReflowPreview } from "@/src/data/local/pdfReflowPreview";
 import { previewResumeText } from "@/src/domain/reader/reflowPreviewAnchor";
 import type { ReaderPalette } from "@/src/theme/tokens";
@@ -71,13 +72,13 @@ const styles = StyleSheet.create({
   container: { ...StyleSheet.absoluteFill, zIndex: 32 },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   headerText: { flex: 1, minWidth: 0 },
-  title: { fontSize: 16, fontWeight: "600" },
-  status: { fontSize: 13, marginTop: 2 },
+  title: { ...typography.body, fontWeight: "600" },
+  status: { ...typography.bodySmall, marginTop: 2 },
   close: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: 8 },
-  closeText: { fontSize: 15, fontWeight: "600" },
+  closeText: { ...typography.body, fontWeight: "600" },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 22, paddingTop: 20, width: "100%", maxWidth: 680, alignSelf: "center" },
   heading: { fontFamily: SERIF, fontWeight: "700", marginTop: 12, marginBottom: 12 },
   paragraph: { fontFamily: SERIF, marginBottom: 12 },
-  end: { fontSize: 14, fontStyle: "italic", marginTop: 20, textAlign: "center" },
+  end: { ...typography.bodySmall, fontStyle: "italic", marginTop: 20, textAlign: "center" },
 });

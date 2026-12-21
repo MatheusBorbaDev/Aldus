@@ -10,6 +10,8 @@ const MIGRATED = [
   'src/presentation/components/flashcards/FlashcardCardView.tsx', 'src/presentation/components/flashcards/FlashcardCreateModal.tsx',
   'src/presentation/components/SourceManagerModal.tsx', 'src/presentation/components/BookImportModal.tsx',
   'src/presentation/components/ReaderSettingsPanel.tsx', 'src/presentation/components/reader/ReaderSidePanel.tsx', 'src/presentation/components/reader/HighlightSelectionPopup.tsx',
+  'src/community/presentation/components.tsx', 'src/presentation/components/reader/QuoteCardModal.tsx', 'src/presentation/components/ReleaseNotesModal.tsx', 'src/presentation/components/PdfPasswordPrompt.tsx',
+  'src/presentation/components/flashcards/FigureCardComposer.tsx', 'src/presentation/components/reader/PdfReflowPreviewReader.tsx', 'src/presentation/components/reader/FocusCardModal.tsx', 'src/presentation/components/PdfModeChooser.tsx',
   'src/presentation/components/StudyBookmarksPanel.tsx', 'src/presentation/components/StudyHighlightsPanel.tsx', 'src/presentation/components/reader/ReaderShortcutsModal.tsx', 'src/presentation/components/reader/LookupActions.tsx',
 ];
 const loose = [];

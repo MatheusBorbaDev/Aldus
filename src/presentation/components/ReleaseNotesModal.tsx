@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { RELEASE_NOTES, RELEASE_NOTES_SEEN_KEY, shouldShowReleaseNotes } from "@/src/domain/brand/releaseNotes";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 
@@ -74,19 +75,19 @@ const styles = StyleSheet.create({
   content: { padding: 22, paddingBottom: 12, gap: 16 },
   head: { flexDirection: "row", alignItems: "center", gap: 14 },
   medal: { width: 52, height: 52 },
-  title: { fontFamily: "serif", fontSize: 22, fontWeight: "700" },
-  date: { fontSize: 13, marginTop: 2 },
-  section: { fontSize: 12, fontWeight: "700", letterSpacing: 1.4, marginBottom: -6 },
+  title: { ...typography.heading, fontWeight: "700" },
+  date: { ...typography.bodySmall, marginTop: 2 },
+  section: { ...typography.overline, fontWeight: "700", letterSpacing: 1.4, marginBottom: -6 },
   items: { gap: 11 },
   item: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   dot: { width: 7, height: 7, borderRadius: 4, marginTop: 8 },
-  itemText: { flex: 1, fontSize: 15, lineHeight: 22 },
+  itemText: { ...typography.body, flex: 1 },
   beta: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
   betaHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  betaTitle: { fontSize: 15, fontWeight: "700" },
-  betaText: { fontSize: 14, lineHeight: 21 },
+  betaTitle: { ...typography.body, fontWeight: "700" },
+  betaText: { ...typography.bodySmall },
   link: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
-  linkText: { fontSize: 15, fontWeight: "700" },
+  linkText: { ...typography.body, fontWeight: "700" },
   primary: { minHeight: 50, margin: 16, marginTop: 6, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  primaryText: { fontSize: 16, fontWeight: "700" },
+  primaryText: { ...typography.body, fontWeight: "700" },
 });

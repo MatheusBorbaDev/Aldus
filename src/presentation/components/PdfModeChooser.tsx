@@ -1,4 +1,5 @@
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { PdfReadingMode } from "@/src/domain/types/pdfReader";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 
@@ -35,10 +36,10 @@ export function PdfModeChooser({ visible, onChoose, onCancel }: Props) {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20, },
   dialog: { width: "100%", maxWidth: 420, padding: 22, gap: 12, borderRadius: 8 },
-  title: { marginBottom: 4, fontSize: 20, fontWeight: "700" },
+  title: { ...typography.heading, marginBottom: 4, fontWeight: "700" },
   option: { padding: 14, borderWidth: 1, borderRadius: 6, gap: 5 },
-  optionTitle: { fontSize: 16, fontWeight: "600" },
-  description: { fontSize: 13, lineHeight: 19 },
+  optionTitle: { ...typography.body, fontWeight: "600" },
+  description: { ...typography.bodySmall },
   cancel: { alignSelf: "flex-end", paddingVertical: 10, paddingHorizontal: 6 },
-  cancelText: { fontSize: 13, fontWeight: "600" },
+  cancelText: { ...typography.bodySmall, fontWeight: "600" },
 });

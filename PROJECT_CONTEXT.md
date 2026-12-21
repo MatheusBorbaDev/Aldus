@@ -389,10 +389,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **21/12** — Sistema de design, 4ª leva: Comunidade, cartão de citação, novidades, senha do PDF, figura do PDF, Reflow (prévia e escolha do modo) e cartão de foco nos papéis de texto (26 telas no design-adoption). Abertura com a marca mantida. Atrás de login: só testes; Android NÃO TESTADO.
 - **21/12** — Sistema de design, 3ª leva: ajustes, painel lateral, popup do grifo, consulta, atalhos e marcações do leitor nos papéis de texto (18 telas no design-adoption); o carregador de testes completa `Platform.select`. Ajustes 125/125 e marcações no navegador PASS; Android NÃO TESTADO.
 - **21/12** — Sistema de design, 2ª leva: cartão e criação de flashcard, gerenciador de fontes e importação de livro nos papéis de texto (enunciado do cartão em serifa); 11 telas na lista do design-adoption. Atrás de login: não vistas no site; Android NÃO TESTADO.
 - **21/12** — Sistema de design, 1ª leva: Minhas fontes, Termos/Privacidade (LegalDocumentScreen), Licenças e controles de sincronização usam os papéis de texto; erros em cor de perigo (antes terracota); teste design-adoption barra tamanho solto nelas. Visto no site 320/390 px; Android NÃO TESTADO.
 - **19/12** — Telas de conta com a marca: entrar, criar conta, recuperar e redefinir senha usam a medalha e a paleta Clássico (claro/escuro da pessoa, sem gravar paleta); "Bem-vindo"→"Boas-vindas", "email"→"e-mail" nos textos e erros de conta. Visto no site em 390 px (claro) e 320 px (escuro); Android NÃO TESTADO.
-- **18/12** — Alvos de toque: o controle deslizante dos ajustes do leitor e o link do repositório nas licenças passam de 38 para 44 px
-  (`test-reader-settings` acusa abaixo de 44). Conferido no levantamento: as cores do grifo já tinham área de 44 e o GRIFO 03 já estava corrigido
-  desde 03/12. Android só num APK novo; NÃO TESTADO no aparelho.

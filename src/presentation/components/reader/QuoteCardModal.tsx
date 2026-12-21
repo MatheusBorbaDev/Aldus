@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import {
   buildQuoteCardSpec, QUOTE_CARD_FORMATS, QUOTE_CARD_TEMPLATES, quoteCardColors, quoteCardCover, QuoteCardFormat, QuoteCardTemplate, validateQuoteForCard,
 } from "@/src/domain/reader/quoteCard";
@@ -51,7 +52,7 @@ export function QuoteCardModal({ quote, title, author, cover = null, chapter = n
 
   const toggle = (label: string, text: string, value: boolean, onChange: (value: boolean) => void) => (
     <View style={styles.toggle}>
-      <Text style={{ color: palette.text, flex: 1, fontSize: 15 }}>{text}</Text>
+      <Text style={{ ...typography.body, color: palette.text, flex: 1 }}>{text}</Text>
       <Switch accessibilityLabel={label} value={value} onValueChange={onChange} thumbColor={value ? palette.accent : palette.panel} trackColor={{ false: palette.separator, true: palette.accent }} />
     </View>
   );
@@ -67,7 +68,7 @@ export function QuoteCardModal({ quote, title, author, cover = null, chapter = n
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>Compartilhar trecho</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={styles.close}>
-              <Text style={{ color: palette.secondaryText, fontSize: 20 }}>✕</Text>
+              <Text style={{ color: palette.secondaryText, fontSize: typography.heading.fontSize }}>✕</Text>
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.content}>
@@ -81,9 +82,9 @@ export function QuoteCardModal({ quote, title, author, cover = null, chapter = n
                   const selected = template === item.value, colors = quoteCardColors(item.value, paletteName);
                   return <Pressable key={item.value} accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: selected }} onPress={() => change(setTemplate)(item.value)} style={styles.templateTarget}>
                     <View style={[styles.swatch, { backgroundColor: colors.background, borderColor: selected ? palette.accent : palette.separator, borderWidth: selected ? 3 : 1 }]}>
-                      <Text style={{ color: colors.text, fontSize: 13, fontWeight: "700" }}>Aa</Text>
+                      <Text style={{ ...typography.bodySmall, color: colors.text, fontWeight: "700" }}>Aa</Text>
                     </View>
-                    <Text style={{ color: selected ? palette.text : palette.secondaryText, fontSize: 11, fontWeight: selected ? "700" : "500" }}>{item.label}</Text>
+                    <Text style={{ ...typography.overline, color: selected ? palette.text : palette.secondaryText, fontWeight: selected ? "700" : "500" }}>{item.label}</Text>
                   </Pressable>;
                 })}
               </View>
@@ -92,21 +93,21 @@ export function QuoteCardModal({ quote, title, author, cover = null, chapter = n
                   const selected = format === item.value;
                   return <Pressable key={item.value} accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: selected }} onPress={() => change(setFormat)(item.value)}
                     style={[styles.segment, { backgroundColor: selected ? palette.background : "transparent", borderColor: selected ? palette.accent : "transparent" }]}>
-                    <Text numberOfLines={1} style={{ color: selected ? palette.accent : palette.text, fontWeight: selected ? "700" : "500", fontSize: 13 }}>{item.label}</Text>
+                    <Text numberOfLines={1} style={{ ...typography.bodySmall, color: selected ? palette.accent : palette.text, fontWeight: selected ? "700" : "500" }}>{item.label}</Text>
                   </Pressable>;
                 })}
               </View>
               {toggle("Mostrar título e autor", "Título e autor", showBook, change(setShowBook))}
               {usableCover ? toggle("Mostrar capa", "Capa do livro", showCover, change(setShowCover)) : null}
               {usableChapter ? toggle("Mostrar capítulo", "Capítulo", showChapter, change(setShowChapter)) : null}
-              <Text style={{ color: palette.secondaryText, fontSize: 13, lineHeight: 19 }}>{`A imagem leva só este trecho${carriesText}. O arquivo do livro nunca é enviado.`}</Text>
+              <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>{`A imagem leva só este trecho${carriesText}. O arquivo do livro nunca é enviado.`}</Text>
             </>}
           </ScrollView>
           {checked.ok ? <View style={[styles.footer, { borderTopColor: palette.separator }]}>
             {message ? <Text accessibilityRole="alert" style={{ color: palette.text }}>{message}</Text> : null}
             <Pressable accessibilityRole="button" accessibilityLabel="Compartilhar imagem" accessibilityState={{ disabled: !image || sharing }} disabled={!image || sharing} onPress={() => void share()}
               style={[styles.primary, { backgroundColor: palette.accent, opacity: !image || sharing ? 0.5 : 1 }]}>
-              <Text style={{ color: palette.onAccent, fontWeight: "700", fontSize: 15 }}>{sharing ? "Abrindo…" : "Compartilhar imagem"}</Text>
+              <Text style={{ ...typography.body, color: palette.onAccent, fontWeight: "700" }}>{sharing ? "Abrindo…" : "Compartilhar imagem"}</Text>
             </Pressable>
           </View> : null}
           {spec ? <QuoteCardCanvas spec={spec} onImage={onImage} onError={onError} /> : null}
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: "94%", borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderBottomWidth: 0, overflow: "hidden", width: "100%", maxWidth: 560, alignSelf: "center" },
   grab: { width: 40, height: 4, borderRadius: 2, alignSelf: "center", marginTop: 8 },
   header: { flexDirection: "row", alignItems: "center", paddingLeft: 18, paddingRight: 6 },
-  title: { flex: 1, fontSize: 18, fontWeight: "700" },
+  title: { ...typography.subheading, flex: 1, fontWeight: "700" },
   close: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 18, paddingBottom: 22, gap: 12 },
   preview: { alignSelf: "center", width: "56%", maxWidth: 270, borderWidth: 1, borderRadius: 12, overflow: "hidden", alignItems: "center", justifyContent: "center" },

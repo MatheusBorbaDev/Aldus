@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useOptionalAppPalette } from "@/src/presentation/contexts/AppThemeContext";
 import type { PdfPasswordRequest } from "@/src/presentation/services/pdfPasswords";
 
@@ -43,18 +44,18 @@ export function PdfPasswordPrompt({ request, onOutside, onCancel }: { request: P
 const styles = StyleSheet.create({
   cover: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, alignItems: "center", justifyContent: "center", padding: 16, backgroundColor: "#F4F1EA" },
   card: { width: "100%", maxWidth: 420, gap: 14, padding: 20, borderWidth: 1, borderColor: "#D8D2C4", borderRadius: 12, backgroundColor: "#FFFFFF" },
-  title: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: "#2B2B2B" },
-  text: { fontSize: 15, lineHeight: 22, color: "#4A4A4A" },
+  title: { ...typography.heading, fontWeight: "700", color: "#2B2B2B" },
+  text: { ...typography.body, color: "#4A4A4A" },
   field: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#8A8578", borderRadius: 8, backgroundColor: "#FFFFFF" },
   refused: { borderColor: "#B42318" },
-  input: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, fontSize: 16, color: "#2B2B2B" },
+  input: { ...typography.body, flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, color: "#2B2B2B" },
   reveal: { minHeight: 44, minWidth: 76, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" },
-  revealText: { fontSize: 14, fontWeight: "700", color: "#3A3A3A" },
-  error: { fontSize: 15, lineHeight: 22, color: "#B42318" },
+  revealText: { ...typography.bodySmall, fontWeight: "700", color: "#3A3A3A" },
+  error: { ...typography.body, color: "#B42318" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   button: { minHeight: 48, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: "#3A3A3A", alignItems: "center", justifyContent: "center" },
   primary: { flexGrow: 1, backgroundColor: "#3A3A3A" },
   disabled: { opacity: 0.5 },
-  primaryText: { fontSize: 15, fontWeight: "700", color: "#FFFFFF" },
-  buttonText: { fontSize: 15, fontWeight: "700", color: "#3A3A3A" },
+  primaryText: { ...typography.body, fontWeight: "700", color: "#FFFFFF" },
+  buttonText: { ...typography.body, fontWeight: "700", color: "#3A3A3A" },
 });

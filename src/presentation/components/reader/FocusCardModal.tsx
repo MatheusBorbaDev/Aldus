@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ReadingSessionRecord } from "@/src/domain/reader/readingSession";
 import { focusCardContent, focusCardText } from "@/src/domain/reader/focusCard";
@@ -53,11 +54,11 @@ export function FocusCardModal({ record, title, hideCounts, palette, onShare, on
             <Text style={[styles.headline, { color: palette.text }]}>{content.headline}</Text>
             {content.title ? <Text style={{ color: palette.text }}>{content.title}</Text> : null}
             {content.estimate ? <Text style={{ color: palette.secondaryText }}>{content.estimate}</Text> : null}
-            <Text style={{ color: palette.secondaryText, fontSize: 12 }}>{content.footer}</Text>
+            <Text style={{ ...typography.caption, color: palette.secondaryText }}>{content.footer}</Text>
           </View>
           {toggle("Incluir o título do livro", includeTitle, setIncludeTitle)}
           {toggle("Incluir estimativa de páginas", includeEstimate && pace !== null, setIncludeEstimate, pace === null)}
-          {pace === null ? <Text style={{ color: palette.secondaryText, fontSize: 13 }}>A estimativa aparece depois que o Aldus medir seu ritmo em algumas viradas de página.</Text> : null}
+          {pace === null ? <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>A estimativa aparece depois que o Aldus medir seu ritmo em algumas viradas de página.</Text> : null}
           {action("Compartilhar cartão", () => onShare(focusCardText(content)), true)}
           {action("Fechar", onClose)}
         </View>
@@ -69,9 +70,9 @@ export function FocusCardModal({ record, title, hideCounts, palette, onShare, on
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.18)", paddingHorizontal: 8 },
   panel: { width: "100%", maxWidth: 560, alignSelf: "center", borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12 },
-  title: { fontSize: 20, fontWeight: "700" },
+  title: { ...typography.heading, fontWeight: "700" },
   card: { borderWidth: 2, borderRadius: 16, padding: 16, gap: 6 },
-  headline: { fontSize: 22, fontWeight: "700" },
+  headline: { ...typography.heading, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
   action: { minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
 });
