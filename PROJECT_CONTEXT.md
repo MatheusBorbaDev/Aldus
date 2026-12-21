@@ -28,7 +28,7 @@ Batalha + Supabase (§4). `node scripts/validate-ai-instructions.cjs` ao editar 
 ## 2. Produto e stack
 
 Leitor EPUB/PDF e estudo, Android + Web (PC e celular), pt-BR. `aldus-reader` 1.0.0-beta.2, Android `com.aldus.reader`,
-**versionCode 27** (`app.json` e `android/app/build.gradle`). Expo ~57, React Native 0.86, React 19, expo-router, Zustand,
+**versionCode 28** (`app.json` e `android/app/build.gradle`). Expo ~57, React Native 0.86, React 19, expo-router, Zustand,
 expo-sqlite, WebView, pdfjs-dist, jszip; UI com StyleSheet + `src/ui` + `src/theme`; telas migradas aos papéis de `typography` (sem tamanho de letra solto) listadas em `scripts/test-design-adoption.cjs` (desde 21/12; tela nova migrada entra na lista). TypeScript ~6, Node 24. iOS não é alvo.
 Backend: Supabase, plano grátis (Auth, Postgres/RLS, Storage, Edge Functions `username-login`, `account-delete` e `account-admin-delete`). Web (landing + app Web, um só
 export estático em `dist/`): Cloudflare Worker `aldus-reader` (só arquivos estáticos, `wrangler.jsonc`, deploy automático a cada push

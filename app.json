@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "android": {
       "package": "com.aldus.reader",
-      "versionCode": 27,
+      "versionCode": 28,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
