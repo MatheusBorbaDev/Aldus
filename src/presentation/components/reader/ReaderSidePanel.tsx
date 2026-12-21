@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { Bookmark } from "@/src/domain/repositories/BookmarkRepository";
 import { Highlight } from "@/src/domain/repositories/HighlightRepository";
 import { ReadingAnchor } from "@/src/domain/types/readingAnchor";
@@ -65,7 +66,7 @@ export function ReaderSidePanel({ bookId, width, menusVisible, tabs, tab, onTab,
             const selected = value === tab;
             return <Pressable key={value} accessibilityRole="tab" accessibilityLabel={LABELS[value]} accessibilityState={{ selected }} aria-selected={selected} onPress={() => onTab(value)}
               style={[styles.tab, { borderBottomColor: selected ? palette.accent : "transparent" }]}>
-              <Text style={{ color: selected ? palette.text : palette.secondaryText, fontSize: 14, fontWeight: selected ? "700" : "500" }}>{LABELS[value]}</Text>
+              <Text style={[typography.bodySmall, { color: selected ? palette.text : palette.secondaryText, fontWeight: selected ? "700" : "500" }]}>{LABELS[value]}</Text>
             </Pressable>;
           })}
         </View>
@@ -74,7 +75,7 @@ export function ReaderSidePanel({ bookId, width, menusVisible, tabs, tab, onTab,
       {feedback ? <Text accessibilityRole="alert" style={[styles.feedback, { color: palette.text, borderColor: palette.accent }]}>{feedback}</Text> : null}
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
         {tab === "contents" ? chapters.map(chapter => item(`c${chapter.index}`, `Ir para: ${chapter.title}`, () => onChapter(chapter.index),
-          <Text style={{ color: palette.text, fontSize: 15, lineHeight: 21, fontWeight: chapter.index === chapterIndex ? "700" : "400" }}>{chapter.title}</Text>, chapter.index === chapterIndex)) : null}
+          <Text style={[typography.body, { color: palette.text, fontWeight: chapter.index === chapterIndex ? "700" : "400" }]}>{chapter.title}</Text>, chapter.index === chapterIndex)) : null}
         {tab === "highlights" ? <>
           {orderHighlights(highlights).map(highlight => {
             const location = readHighlightLocation(highlight), quote = highlight.highlightedText.replace(/\s+/g, " ").trim();
@@ -94,7 +95,7 @@ export function ReaderSidePanel({ bookId, width, menusVisible, tabs, tab, onTab,
           {bookmarks.map(bookmark => {
             const location = readStudyLocation(bookmark), name = location?.name ?? "Marcador antigo";
             return item(bookmark.id, `Ir ao marcador: ${name}`, location ? () => onNavigate(location.anchor) : null, <>
-              <Text style={{ color: palette.text, fontSize: 15, lineHeight: 21, fontWeight: "600" }}>{name}</Text>
+              <Text style={[typography.body, { color: palette.text, fontWeight: "600" }]}>{name}</Text>
               {location?.anchor.kind === "pdf-page" && name !== `Página ${location.anchor.sourcePage}` ? note(`Página ${location.anchor.sourcePage}`) : location && location.chapterTitle !== name ? note(location.chapterTitle) : null}
               {note(bookmark.note)}
               {location ? null : note("A posição deste marcador não foi reconhecida.")}
@@ -116,13 +117,13 @@ const styles = StyleSheet.create({
   tabs: { flex: 1, flexDirection: "row" },
   tab: { minHeight: 44, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", borderBottomWidth: 3 },
   close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  feedback: { marginHorizontal: 16, marginTop: 10, padding: 10, borderWidth: 1, borderRadius: 8, fontSize: 14, lineHeight: 20 },
+  feedback: { ...typography.bodySmall, marginHorizontal: 16, marginTop: 10, padding: 10, borderWidth: 1, borderRadius: 8 },
   scroll: { flex: 1 },
   list: { padding: 16, gap: 8 },
   item: { minHeight: 44, justifyContent: "center", borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
   mark: { width: 28, height: 8, borderRadius: 4, borderWidth: 1 },
-  quote: { fontSize: 15, lineHeight: 22 },
-  note: { fontSize: 14, lineHeight: 20 },
-  empty: { fontSize: 14, lineHeight: 20 },
+  quote: { ...typography.body },
+  note: { ...typography.bodySmall },
+  empty: { ...typography.bodySmall },
   button: { minHeight: 44, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, alignItems: "center", justifyContent: "center", marginTop: 4 },
 });

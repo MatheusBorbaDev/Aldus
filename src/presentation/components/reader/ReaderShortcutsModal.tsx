@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { READER_SHORTCUT_HELP } from "@/src/domain/reader/readerShortcuts";
 import { ReaderPalette } from "@/src/theme/tokens";
 
@@ -46,7 +47,7 @@ export function ReaderShortcutsModal({ palette, text, letters, onLettersChange, 
             <View style={[styles.setting, { borderTopColor: palette.separator }]}>
               <View style={styles.settingText}>
                 <Text style={[styles.settingTitle, { color: palette.text }]}>Atalhos de uma letra</Text>
-                <Text style={{ color: palette.secondaryText, fontSize: 14, lineHeight: 20 }}>Também números e sinais. Desligue se você usa comando de voz ou aperta teclas sem querer. Os outros atalhos continuam valendo.</Text>
+                <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>Também números e sinais. Desligue se você usa comando de voz ou aperta teclas sem querer. Os outros atalhos continuam valendo.</Text>
               </View>
               <Switch accessibilityLabel="Atalhos de uma letra" value={letters} onValueChange={onLettersChange} trackColor={{ true: palette.accent, false: palette.separator }} />
             </View>
@@ -61,16 +62,16 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: "rgba(0, 0, 0, 0.45)" },
   panel: { width: "100%", maxWidth: 620, maxHeight: "92%", borderRadius: 16, borderWidth: 1, overflow: "hidden" },
   header: { flexDirection: "row", alignItems: "center", paddingLeft: 24, paddingRight: 12, paddingTop: 14, paddingBottom: 6 },
-  title: { flex: 1, fontSize: 20, fontWeight: "700" },
+  title: { ...typography.heading, flex: 1, fontWeight: "700" },
   close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 24, paddingBottom: 24, gap: 18 },
   group: { gap: 8 },
-  groupTitle: { fontSize: 15, fontWeight: "700" },
+  groupTitle: { ...typography.body, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: 16 },
   keys: { width: 250, flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  key: { fontSize: 13, lineHeight: 18, fontWeight: "600", borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  text: { flex: 1, fontSize: 15, lineHeight: 21 },
+  key: { ...typography.bodySmall, fontWeight: "600", borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  text: { ...typography.body, flex: 1 },
   setting: { flexDirection: "row", alignItems: "center", gap: 16, borderTopWidth: 1, paddingTop: 16 },
   settingText: { flex: 1, gap: 2 },
-  settingTitle: { fontSize: 15, fontWeight: "600" },
+  settingTitle: { ...typography.body, fontWeight: "600" },
 });

@@ -1,5 +1,16 @@
 const fs = require('node:fs'), path = require('node:path'), ts = require('typescript');
+// Simuladores de 'react-native' sem `Platform.select` (21/12/2026): os papéis de texto de `src/ui/tokens.ts` escolhem a família da
+// letra por plataforma; o carregador completa o simulador com o `select` do React Native, pela plataforma simulada (padrão: site).
+// O `select` lê `OS` na hora da chamada: suítes que trocam a plataforma no meio continuam valendo; o objeto do teste não é copiado.
+function addPlatformSelect(rn) {
+  if (!rn || typeof rn !== 'object' || typeof rn.Platform?.select === 'function') return;
+  if (!rn.Platform) { if (Object.isExtensible(rn)) rn.Platform = { OS: 'web' }; else return; }
+  if (!Object.isExtensible(rn.Platform)) return;
+  const platform = rn.Platform;
+  platform.select = options => { const OS = platform.OS ?? 'web'; return options[OS] ?? (OS !== 'web' ? options.native : undefined) ?? options.default; };
+}
 module.exports = function makeLoader(overrides = {}) {
+  if (Object.hasOwn(overrides, 'react-native')) addPlatformSelect(overrides['react-native']);
   const cache = new Map();
   function load(file) {
     file = path.resolve(file);

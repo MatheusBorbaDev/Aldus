@@ -1,6 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { HighlightColor } from "@/src/domain/repositories/HighlightRepository";
 import { ReaderStudyAdjust } from "@/src/presentation/components/EpubPageViewerProps";
 import { studyColorNames, studyColorSwatches } from "@/src/presentation/components/StudyPanelControls";
@@ -49,13 +50,13 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
       android_ripple={{ color: palette.separator }}
       style={[styles.action, { borderColor: options.strong || options.selected ? palette.accent : palette.separator, backgroundColor: options.selected ? palette.background : "transparent", opacity: busy ? 0.5 : 1 }]}>
       {compact ? null : <Ionicons name={icon} size={17} color={options.strong ? palette.accent : palette.text} />}
-      <Text numberOfLines={1} style={{ color: options.strong ? palette.accent : palette.text, fontWeight: options.strong ? "700" : "500", fontSize: 14 }}>{text}</Text>
+      <Text numberOfLines={1} style={[typography.bodySmall, { color: options.strong ? palette.accent : palette.text, fontWeight: options.strong ? "700" : "500" }]}>{text}</Text>
     </Pressable>
   );
   const step = (item: { op: ReaderStudyAdjust; label: string }, symbol: string) => (
     <Pressable key={item.op} accessibilityRole="button" accessibilityLabel={item.label} disabled={busy} onPress={() => onAdjust(item.op)}
       android_ripple={{ color: palette.separator, borderless: true }} style={[styles.step, { backgroundColor: palette.background, opacity: busy ? 0.5 : 1 }]}>
-      <Text style={{ color: palette.text, fontSize: 18, fontWeight: "700" }}>{symbol}</Text>
+      <Text style={[typography.subheading, { color: palette.text, fontWeight: "700" }]}>{symbol}</Text>
     </Pressable>
   );
   return (
@@ -91,7 +92,7 @@ export function HighlightSelectionPopup({ quote, error, busy, palette, bottom, m
             <Text style={[styles.endTitle, { color: palette.secondaryText }]}>Frase</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Frase inteira" disabled={busy} onPress={() => onAdjust("sentence")}
               android_ripple={{ color: palette.separator }} style={[styles.sentence, { backgroundColor: palette.background, opacity: busy ? 0.5 : 1 }]}>
-              <Text style={{ color: palette.text, fontWeight: "600", fontSize: 13 }}>inteira</Text>
+              <Text style={[typography.bodySmall, { color: palette.text, fontWeight: "600" }]}>inteira</Text>
             </Pressable>
           </View>
         </View> : null}
@@ -105,8 +106,8 @@ const styles = StyleSheet.create({
   desktop: { maxWidth: 520, marginHorizontal: "auto" },
   sheet: { position: "absolute", left: 10, right: 10, zIndex: 35, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 12, gap: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   head: { flexDirection: "row", alignItems: "center", gap: 4 },
-  quote: { flex: 1, fontFamily: "Georgia", fontStyle: "italic", fontSize: 14 },
-  message: { flex: 1, fontSize: 15, lineHeight: 21 },
+  quote: { ...typography.bodySmall, flex: 1, fontFamily: "Georgia", fontStyle: "italic" },
+  message: { ...typography.body, flex: 1 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: -8 },
   colors: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 2 },
   swatchTarget: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   adjust: { flexDirection: "row", flexWrap: "wrap", gap: 6, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
   end: { flexGrow: 1, minWidth: 100, borderWidth: 1, borderRadius: 12, alignItems: "center", paddingVertical: 6, gap: 4 },
-  endTitle: { fontSize: 12 },
+  endTitle: { ...typography.caption },
   steps: { flexDirection: "row", gap: 6 },
   step: { width: 44, height: 44, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   sentence: { minHeight: 44, minWidth: 64, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },

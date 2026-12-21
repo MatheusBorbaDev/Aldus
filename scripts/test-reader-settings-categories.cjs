@@ -14,6 +14,7 @@ new Function('require', 'exports', ts.transpileModule(source, { compilerOptions:
   if (name === 'react') return React; if (name === 'react/jsx-runtime') return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');
   if (name.includes('layout/useFormFactor')) return { useFormFactor: () => 'phone' }; // the PC side panel is covered by test:reader:settings:web
   if (name.includes('layout/desktopSheet')) return { desktopSheetStyles: () => ({ backdrop: {}, panel: {} }) };
+  if (name.includes('ui/tokens')) return require('./community-test-loader.cjs')({ 'react-native': { Platform: { OS: 'android' } } })('src/ui/tokens.ts');
   if (name === 'react-native') return { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Switch: 'Switch', TextInput: 'TextInput', Platform: platform, StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } };
   if (name.includes('vector-icons')) return { Ionicons: 'Icon' };
   if (name.includes('ReaderSettingsContext')) return { useReaderSettings: () => settings, DEFAULT_READER_BRIGHTNESS: 65, DEFAULT_READER_LINE_HEIGHT: 1.65, DEFAULT_READER_PARAGRAPH_SPACING: 1 };

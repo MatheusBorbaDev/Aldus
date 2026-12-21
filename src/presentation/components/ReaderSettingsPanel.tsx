@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { MotionCuesControl } from "./MotionCuesControl";
 import { ReaderSettingsSlider as Slider } from "./ReaderSettingsSlider";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useFormFactor } from "@/src/presentation/layout/useFormFactor";
 import { desktopSheetStyles } from "@/src/presentation/layout/desktopSheet";
 import { ReactNode, useEffect, useRef, useState } from "react";
@@ -303,7 +304,7 @@ export function ReaderSettingsPanel({
                       onPress={() => settings.setFollowAppTheme?.(!followApp)} android_ripple={{ color: palette.separator }}
                       style={[styles.autoChip, styles.autoTheme, { borderColor: followApp ? palette.accent : palette.separator, borderWidth: followApp ? 2 : 1 }]}>
                       <Ionicons name={followApp ? "checkmark" : "contrast-outline"} size={15} color={palette.text} />
-                      <Text style={{ color: palette.text, fontSize: 13, fontWeight: followApp ? "600" : "400" }}>Automático: escuro quando o app estiver escuro</Text>
+                      <Text style={[typography.bodySmall, { color: palette.text, fontWeight: followApp ? "600" : "400" }]}>Automático: escuro quando o app estiver escuro</Text>
                     </Pressable>
                   </Field>
                 </>
@@ -327,7 +328,7 @@ export function ReaderSettingsPanel({
                     onPress={toggleAutoBrightness} android_ripple={{ color: palette.separator }}
                     style={[styles.autoChip, { borderColor: brightnessIsAuto ? palette.accent : palette.separator, borderWidth: brightnessIsAuto ? 2 : 1 }]}>
                     {brightnessIsAuto ? <Ionicons name="checkmark" size={14} color={palette.text} /> : null}
-                    <Text style={{ color: palette.text, fontSize: 13, fontWeight: brightnessIsAuto ? "600" : "400" }}>{Platform.OS === "web" && !brightnessIsAuto ? `${settings.brightness}%` : "Automático"}</Text>
+                    <Text style={[typography.bodySmall, { color: palette.text, fontWeight: brightnessIsAuto ? "600" : "400" }]}>{Platform.OS === "web" && !brightnessIsAuto ? `${settings.brightness}%` : "Automático"}</Text>
                   </Pressable>
                 </View>
               </Field>
@@ -341,7 +342,7 @@ export function ReaderSettingsPanel({
                       onPress={() => settings.setReadingFlow?.(value)} android_ripple={{ color: palette.separator }}
                       style={[styles.autoChip, styles.flowChoice, { borderColor: selected ? palette.accent : palette.separator, borderWidth: selected ? 2 : 1 }]}>
                       <Ionicons name={selected ? "checkmark" : icon} size={16} color={palette.text} />
-                      <Text style={{ color: palette.text, fontSize: 14, fontWeight: selected ? "600" : "400" }}>{label}</Text>
+                      <Text style={[typography.bodySmall, { color: palette.text, fontWeight: selected ? "600" : "400" }]}>{label}</Text>
                     </Pressable>;
                   })}
                 </View>
@@ -357,7 +358,7 @@ export function ReaderSettingsPanel({
                         onPress={() => { if (isOriginalPdf) settings.setDesktopPdfPages?.(value); else settings.setDesktopPages?.(value); }}
                         style={[styles.autoChip, styles.flowChoice, { borderColor: selected ? palette.accent : palette.separator, borderWidth: selected ? 2 : 1 }]}>
                         <Ionicons name={selected ? "checkmark" : icon} size={16} color={palette.text} />
-                        <Text style={{ color: palette.text, fontSize: 14, fontWeight: selected ? "600" : "400" }}>{label}</Text>
+                        <Text style={[typography.bodySmall, { color: palette.text, fontWeight: selected ? "600" : "400" }]}>{label}</Text>
                       </Pressable>;
                     })}
                   </View>
@@ -564,48 +565,48 @@ const styles = StyleSheet.create({
   iconButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 22 },
   panelScroll: { flexShrink: 1 },
   panelContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 },
-  title: { flex: 1, fontSize: 17, fontWeight: "600" },
+  title: { ...typography.subheading, flex: 1, fontWeight: "600" },
   quick: { gap: 14 },
   flowChoice: { flex: 1, justifyContent: "center", minHeight: 48 },
   section: { gap: 16, paddingTop: 16 },
   field: { gap: 8 },
-  fieldLabel: { fontSize: 13, fontWeight: "500" },
-  hint: { fontSize: 12, lineHeight: 17 },
+  fieldLabel: { ...typography.bodySmall, fontWeight: "500" },
+  hint: { ...typography.caption },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 10 },
   stepButton: { minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderRadius: 12 },
-  stepValue: { minWidth: 64, textAlign: "center", fontSize: 15, fontWeight: "600" },
-  sizeValue: { minWidth: 34, textAlign: "right", fontSize: 13 },
+  stepValue: { ...typography.body, minWidth: 64, textAlign: "center", fontWeight: "600" },
+  sizeValue: { ...typography.bodySmall, minWidth: 34, textAlign: "right" },
   slider: { flex: 1, minWidth: 0, height: 38 },
   muted: { opacity: 0.45 },
   swatches: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
   swatch: { flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", gap: 5 },
   swatchSample: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
-  swatchLetters: { fontSize: 15, fontWeight: "600" },
-  swatchLabel: { fontSize: 12, textAlign: "center" },
+  swatchLetters: { ...typography.body, fontWeight: "600" },
+  swatchLabel: { ...typography.caption, textAlign: "center" },
   autoChip: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, borderRadius: 22 },
   autoTheme: { alignSelf: "flex-start", marginTop: 4 },
   tabs: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, marginTop: 2 },
   tab: { flex: 1, minHeight: 46, alignItems: "center", justifyContent: "flex-end", gap: 8 },
-  tabText: { fontSize: 14 },
+  tabText: { ...typography.bodySmall },
   tabBar: { height: 3, width: "56%", borderRadius: 2 },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   toggleCopy: { flex: 1, gap: 3 },
   segmented: { flexDirection: "row", width: "100%", gap: 8 },
   segment: { flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, gap: 2 },
-  segmentText: { fontSize: 13, textAlign: "center", flexShrink: 1 },
-  segmentSample: { fontSize: 20 },
+  segmentText: { ...typography.bodySmall, textAlign: "center", flexShrink: 1 },
+  segmentSample: { fontSize: typography.heading.fontSize },
   // Fontes em linhas inteiras: "Alta legibilidade (Verdana)" não cabe em um terço da largura a 320 px.
   fontList: { width: "100%", gap: 8 },
-  fontNote: { fontSize: 13, marginTop: 6 },
+  fontNote: { ...typography.bodySmall, marginTop: 6 },
   fontOption: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: "100%", flexDirection: "row", justifyContent: "flex-start", gap: 12, paddingHorizontal: 14 },
   fontOptionText: { textAlign: "left" },
   action: { minHeight: 44, justifyContent: "center", borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 },
   pageInput: { minWidth: 88, height: 44, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   searchInput: { flex: 1, minWidth: 120, height: 44, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   chapterList: { gap: 8 },
-  matchChapter: { fontSize: 13, marginBottom: 2 },
-  matchText: { fontSize: 15, lineHeight: 22 },
+  matchChapter: { ...typography.bodySmall, marginBottom: 2 },
+  matchText: { ...typography.body },
   chapterItem: { minHeight: 44, justifyContent: "center", paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
 });
 

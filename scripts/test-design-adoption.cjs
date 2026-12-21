@@ -9,6 +9,8 @@ const MIGRATED = [
   'src/presentation/components/LibrarySyncControls.tsx',
   'src/presentation/components/flashcards/FlashcardCardView.tsx', 'src/presentation/components/flashcards/FlashcardCreateModal.tsx',
   'src/presentation/components/SourceManagerModal.tsx', 'src/presentation/components/BookImportModal.tsx',
+  'src/presentation/components/ReaderSettingsPanel.tsx', 'src/presentation/components/reader/ReaderSidePanel.tsx', 'src/presentation/components/reader/HighlightSelectionPopup.tsx',
+  'src/presentation/components/StudyBookmarksPanel.tsx', 'src/presentation/components/StudyHighlightsPanel.tsx', 'src/presentation/components/reader/ReaderShortcutsModal.tsx', 'src/presentation/components/reader/LookupActions.tsx',
 ];
 const loose = [];
 for (const file of MIGRATED) {

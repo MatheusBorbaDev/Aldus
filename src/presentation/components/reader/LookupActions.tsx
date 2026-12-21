@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { definitionText, definitionUrl, guessLanguage, LOOKUP_LANGUAGES, LookupLanguage, lookupLanguageLabel, sourceLanguage, translationText, translationUrl } from "@/src/domain/reader/textLookup";
 import { deviceTranslator, isOnline, openLookupPage } from "@/src/presentation/services/textLookup";
 import { ReaderPalette } from "@/src/theme/tokens";
@@ -102,7 +103,7 @@ export function LookupActions({ text, context, target, busy, palette, onDefine }
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress}
       android_ripple={{ color: palette.separator }} style={[styles.action, { borderColor: palette.separator, opacity: busy ? 0.5 : 1 }]}>
       <Ionicons name={icon} size={17} color={palette.text} />
-      <Text numberOfLines={1} style={{ color: palette.text, fontWeight: "500", fontSize: 14 }}>{title}</Text>
+      <Text numberOfLines={1} style={{ ...typography.bodySmall, color: palette.text, fontWeight: "500" }}>{title}</Text>
     </Pressable>
   );
   const languages = (title: string, selected: LookupLanguage | null, onSelect: (value: LookupLanguage) => void) => (
@@ -112,7 +113,7 @@ export function LookupActions({ text, context, target, busy, palette, onDefine }
         const active = selected === item.value;
         return <Pressable key={item.value} accessibilityRole="button" accessibilityLabel={`${title} ${item.label}`} accessibilityState={{ selected: active }} aria-pressed={active}
           onPress={() => onSelect(item.value)} android_ripple={{ color: palette.separator }} style={[styles.language, { borderColor: active ? palette.accent : palette.separator, borderWidth: active ? 2 : 1 }]}>
-          <Text style={{ color: palette.text, fontSize: 13, fontWeight: active ? "700" : "400" }}>{item.label}</Text>
+          <Text style={{ ...typography.bodySmall, color: palette.text, fontWeight: active ? "700" : "400" }}>{item.label}</Text>
         </Pressable>;
       })}
     </View>
@@ -161,13 +162,13 @@ const styles = StyleSheet.create({
   root: { gap: 8 },
   actions: { flexDirection: "row", gap: 8 },
   action: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 6 },
-  note: { fontSize: 14, lineHeight: 20 },
-  hint: { fontSize: 12, lineHeight: 16 },
+  note: { ...typography.bodySmall },
+  hint: { ...typography.caption },
   result: { maxHeight: 220, flexGrow: 0 },
   resultContent: { gap: 8 },
-  translated: { fontSize: 17, lineHeight: 24 },
+  translated: { ...typography.subheading, fontWeight: "400" },
   download: { minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   languages: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  languageTitle: { fontSize: 12, width: 32 },
+  languageTitle: { ...typography.caption, width: 32 },
   language: { minHeight: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
 });
