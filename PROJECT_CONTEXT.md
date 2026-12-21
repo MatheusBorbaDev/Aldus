@@ -45,9 +45,9 @@ AsyncStorage; flashcards `@kindle/flashcards.v1:<UUID>` / `kindle-flashcards.db`
 - Contatos públicos só `@aldusreader.com.br` (25/11, dono): `EXPO_PUBLIC_LEGAL_CONTACT_EMAIL=contato@` e `EXPO_PUBLIC_CATALOG_CONTACT=mailto:contato@` na Cloudflare e no `.env.local`; padrão do código `contato@` (`src/legal/legalConfig.ts`, conferido em `test-legal`); contato do desenvolvedor no Google OAuth = `contato@`. E-mail de suporte da tela de consentimento do Google = `aldusreader@gmail.com` (25/11; essa conta é Editor do projeto `coral-antonym-393317`). Restam pessoais: login das contas Cloudflare/Google/Supabase e o subdomínio `*.matheusborbaifc.workers.dev`.
 - Site no ar só em https://aldusreader.com.br e `www` (Cloudflare Worker `aldus-reader`, deploy automático a cada push em `main`;
   também em `aldus-reader.matheusborbaifc.workers.dev`). Vercel excluída em 25/11 (projeto e deploys; URL antiga responde 404). HTTPS ok; "Always Use HTTPS" ligado em 25/11 (http:// → 301 https). Drive no site configurado em 25/11, conexão NÃO TESTADA.
-- APK mais novo: **v27** `4d8de41` (versionCode 27, 17/12, 123.420.831 bytes, SHA-256 `ec8dceae9c410c1a…`), mesma chave do dono e o mesmo código do site, em
-  `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-27-4d8de41.apk`; 134/134 no APK, as mesmas 28 permissões da v26; NÃO instalado por mim. AAB da Play da v27: 17/12, de `4d8de41`, em `D:\Dowloads` (ver §7, Google Play).
-  Antes: v26 (`0238c45`, 14/12, 123.341.955 bytes, `6f0b011410225f03…`; AAB de 15/12), v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
+- APK mais novo: **v28** `8fff9dd` (versionCode 28, 21/12, 123.444.079 bytes, SHA-256 `4eac44b358167761…`), mesma chave do dono e o mesmo código do site, em
+  `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-28-8fff9dd.apk`; 135/135 no APK, as mesmas 28 permissões da v27; traz a sincronização do Estudo, o sistema de design e as telas de conta com a marca; NÃO instalado (Redmi fora do cabo). AAB da Play da v28: 21/12, de `8fff9dd`, em `D:\Dowloads` (ver §7, Google Play).
+  Antes: v27 (`4d8de41`, 17/12, 123.420.831 bytes, `ec8dceae9c410c1a…`; AAB de 17/12), v26 (`0238c45`, 14/12, 123.341.955 bytes, `6f0b011410225f03…`; AAB de 15/12), v25 (10/12, 120.305.115 bytes, `7313bb1646833a94…`) e
   **v22** `474a2d4` (versionCode 22, 02/12), chave do dono (`CN=Aldus Reader`, `a8ee8ec1…`), em `G:\Meu Drive\Aldus APK\Aldus-1.0.0-beta.2-22-474a2d4.apk` (117.744.271 bytes, SHA-256 `3f8113fab09fcf98…`). Traz tudo desde a v21: chave colada no autenticador do Admin, tema na conta e azul-tinta padrão, configurações do painel, conversões revisadas, leitura em voz alta removida. Mesmas permissões da v21; 88/88 no APK; não instalado por mim. Só ARM (`arm64-v8a`, `armeabi-v7a`; `reactNativeArchitectures` em `android/gradle.properties`). Emulador ou Chromebook sem ARM: recolocar `x86,x86_64`.
   Lista de entrega: 134 recursos (`scripts/verify-release-features.cjs`). `test:critical`: 216 suítes (17/12).
 - Aparelhos: Redmi 23117RA68G e Note 14 (Android 16), só por USB. Nada de v13 a v26 foi exercitado num aparelho por mim, salvo o
@@ -236,7 +236,7 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   NÃO TESTADO no celular). Fase 2 FEITA (do trecho ao flashcard e "Ver no livro"; mesmo limite: site no push, Android NÃO TESTADO).
   Fase 3 (OK do dono 07/12): Hoje e Caderno do livro FEITOS (Android NÃO TESTADO). Caderno no site (`4306d20`).
   Fase 6 FEITA em 18/12 (o Estudo vai com a conta; Política 0.24; regras e limites no módulo, fase 6). Banco aplicado em 18/12 (`20261218122028 study_sync`;
-  tabelas sem acesso direto, função só para conta logada). NÃO TESTADO com conta real e no Android; o APK 27 ainda não sincroniza o Estudo.
+  tabelas sem acesso direto, função só para conta logada). NÃO TESTADO com conta real e no Android; o APK 28 (21/12) já sincroniza o Estudo; não instalado.
   Fases 4 (importar e exportar decks), 5 (Vocabulário), 7 (FSRS, opcional; o dono manteve o SM-2 como padrão em 15/12) e 9 (simulado; faltam os decks prontos) FEITAS em 14/12, no site; Android NÃO TESTADO. `.apkg` fica para depois.
   Fase 11: Personagens e conceitos (15/12) e cartão de figura do PDF, a oclusão de imagem (17/12), FEITOS (`6fc6627` e `9909d4d`; no site desde
   17/12 e no APK 27; Android NÃO TESTADO).
@@ -288,6 +288,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
   (90.200.860 bytes, SHA-256 `ffc40338c5b8a8cd…`): versionCode 26, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas permissões da v24; o dono envia na faixa Alpha.
   AAB da v27 gerado em 17/12 de `4d8de41` (mesmo código do APK 27), em `D:\Dowloads\Aldus-1.0.0-beta.2-27.aab` (90.233.500 bytes, SHA-256
   `ce51f1804ac9990b…`): versionCode 27, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas permissões da v26; o dono envia na faixa Alpha.
+  AAB da v28 gerado em 21/12 de `8fff9dd` (mesmo código do APK 28), em `D:\Dowloads\Aldus-1.0.0-beta.2-28.aab` (90.250.376 bytes, SHA-256
+  `c5dcdd18222da16b…`): versionCode 28, SDK alvo 36, chave do dono, pdf.js dentro e as mesmas 28 permissões da v27; o dono envia na faixa Alpha.
   PENDENTE: 14 dias seguidos
   com 12+ testadores inscritos antes de pedir produção (conta pessoal criada depois de 13/11/2023; se os 12 entraram em 04/12, a partir de 18/12; painel não conferido).
   Verificação de desenvolvedor (páginas oficiais lidas em 15/12): vale no Brasil desde 30/09/2026; a Play Console registra também apps de fora da Play (ver INSTALAÇÃO 01). Conta de revisão sem professor aprovado.
@@ -389,8 +391,8 @@ Teste no PC não comprova Android físico, sessão real nem deploy.
 
 ## 9. Log (mais recente primeiro; máx. 5 entradas de até 3 linhas)
 
+- **21/12** — APK 28 (`8fff9dd`) e AAB 28 gerados e conferidos (chave do dono, 135/135, 28 permissões, pdf.js dentro): APK no Drive, AAB em `D:\Dowloads`. Trazem sincronização do Estudo, design e telas de conta. NÃO instalados: Redmi fora do cabo; o envio à Play é do dono.
 - **21/12** — Página inicial (item 4, texto aprovado pelo dono em 21/12): sem "nuvem em ativação", "Comunidade em desenvolvimento" e "catálogo indisponível"; Pro liberado no beta; 3 cartões novos (Hoje/Diário, vestibulares, computador); rótulos de 8–10 px passam a 11–12 px. Vista em 390 px.
 - **21/12** — Sistema de design concluído no código: as demais telas (≈50: leitor, cabeçalho/rodapé, estudo, conta, Admin, planos, escolas, PDF) nos papéis de texto; campos de digitação só com o tamanho. `test-design-adoption` agora varre o app inteiro (239 telas, 4 exceções com motivo). Android NÃO TESTADO.
 - **21/12** — Sistema de design, 4ª leva: Comunidade, cartão de citação, novidades, senha do PDF, figura do PDF, Reflow (prévia e escolha do modo) e cartão de foco nos papéis de texto (26 telas no design-adoption). Abertura com a marca mantida. Atrás de login: só testes; Android NÃO TESTADO.
 - **21/12** — Sistema de design, 3ª leva: ajustes, painel lateral, popup do grifo, consulta, atalhos e marcações do leitor nos papéis de texto (18 telas no design-adoption); o carregador de testes completa `Platform.select`. Ajustes 125/125 e marcações no navegador PASS; Android NÃO TESTADO.
-- **21/12** — Sistema de design, 2ª leva: cartão e criação de flashcard, gerenciador de fontes e importação de livro nos papéis de texto (enunciado do cartão em serifa); 11 telas na lista do design-adoption. Atrás de login: não vistas no site; Android NÃO TESTADO.
