@@ -1,6 +1,7 @@
 import { appUi } from '@/src/theme/appUi';
 import { PropsWithChildren,useState } from 'react';
 import { Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatBytes } from '@/src/domain/saas/planPresentation';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
@@ -41,4 +42,4 @@ export function ConfirmChange({change,onClose,onSaved,onDenied}:{change:PendingC
   {!!error&&<Label>{error}</Label>}<View style={rowStyle}><Button title={busy?'Salvando…':'Confirmar operação'} disabled={busy||reason.trim().length<8||confirmation!==`CONFIRMAR ${change.target}`} onPress={()=>void submit()}/><Button title="Cancelar" disabled={busy} onPress={onClose}/></View>
  </ScrollView></View></Modal>;
 }
-const styles=StyleSheet.create({card:{borderWidth:1,borderRadius:14,padding:18,marginBottom:14,gap:8},heading:{...appUi.sectionTitle,marginBottom:8},button:{minHeight:44,paddingHorizontal:14,paddingVertical:12,borderWidth:1,borderRadius:9,justifyContent:'center'},input:{borderWidth:1,borderRadius:8,padding:11,fontSize:15},scrim:{flex:1,backgroundColor:'rgba(0,0,0,.5)',justifyContent:'center',alignItems:'center',padding:18},dialog:{padding:22,borderRadius:14,borderWidth:1,width:'100%',maxWidth:680}});
+const styles=StyleSheet.create({card:{borderWidth:1,borderRadius:14,padding:18,marginBottom:14,gap:8},heading:{...appUi.sectionTitle,marginBottom:8},button:{minHeight:44,paddingHorizontal:14,paddingVertical:12,borderWidth:1,borderRadius:9,justifyContent:'center'},input:{borderWidth:1,borderRadius:8,padding:11,fontSize: typography.body.fontSize},scrim:{flex:1,backgroundColor:'rgba(0,0,0,.5)',justifyContent:'center',alignItems:'center',padding:18},dialog:{padding:22,borderRadius:14,borderWidth:1,width:'100%',maxWidth:680}});

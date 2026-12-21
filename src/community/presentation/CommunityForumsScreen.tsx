@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import { Switch, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { publicLabel, type CommunityClubsGateway, type ThreadSummary } from "../domain/clubs";
 import { HIDDEN_TITLE, postDate } from "../domain/reading";
@@ -79,7 +80,7 @@ function NewThread({ gateway, draft, onDraft, onCreated, onClose }: { gateway: C
 export function SpoilerSwitch({ value, busy, detail, onChange }: { value: boolean; busy: boolean; detail: string; onChange(value: boolean): void }) {
   const { palette } = useAppTheme();
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
-    <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: palette.text, fontSize: 15, fontWeight: "600" }}>Contém spoiler</Text><Copy secondary>{detail}</Copy></View>
+    <View style={{ flex: 1, minWidth: 0 }}><Text style={{ ...typography.body, color: palette.text, fontWeight: "600" }}>Contém spoiler</Text><Copy secondary>{detail}</Copy></View>
     <Switch accessibilityLabel="Contém spoiler" value={value} disabled={busy} onValueChange={onChange} />
   </View>;
 }

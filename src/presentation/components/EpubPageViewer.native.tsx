@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { createEpubReaderDocument } from "@/src/presentation/components/EpubReaderDocument";
 import { EpubPageInfo, EpubPageViewerProps, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
@@ -248,11 +249,11 @@ const styles = StyleSheet.create({
     pointerEvents: "none",
   },
   loadingText: {
-    fontSize: 13,
+    ...typography.bodySmall,
     fontWeight: "500",
   },
   errorText: {
+    ...typography.bodySmall,
     color: "#FFFFFF",
-    fontSize: 13,
   },
 });

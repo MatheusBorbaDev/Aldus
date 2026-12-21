@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { Platform, Switch, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useMotionCuesStore } from "../stores/motionCuesStore";
 import { motionAvailable, motionSensor } from "../motion/sensor";
 /**
@@ -40,7 +41,7 @@ function MotionCuesSwitch({ color }: { color: string }) {
     <Text style={{ color, fontWeight: "600" }}>Modo anti-enjoo</Text>
     <Switch accessibilityLabel="Modo anti-enjoo" value={enabled} disabled={busy || !hydrated} onValueChange={value => { void toggle(value); }} />
   </View>
-  <Text style={{ color, fontSize: 12 }}>Exibe indicadores de movimento nas bordas da tela durante a leitura.</Text>
-  {message ? <Text accessibilityRole="alert" style={{ color, fontSize: 12 }}>{message}</Text> : null}
+  <Text style={{ ...typography.caption, color }}>Exibe indicadores de movimento nas bordas da tela durante a leitura.</Text>
+  {message ? <Text accessibilityRole="alert" style={{ ...typography.caption, color }}>{message}</Text> : null}
  </View>;
 }

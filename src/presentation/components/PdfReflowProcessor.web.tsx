@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { workerFailure } from "@/src/core/utils/appUpdate";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { loadedPdfJs, loadPdfJs, PdfJsModule } from "./pdfjsRuntime.web";
 import { PdfReflowPageData } from "@/src/domain/types/pdfReader";
@@ -207,8 +208,8 @@ function isTextItem(item: unknown): item is PdfTextItem {
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 30, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(21,25,24,0.88)" },
   panel: { alignItems: "center", gap: 14, padding: 24, maxWidth: 360 },
-  title: { color: "#F3E5C8", fontSize: 18, fontWeight: "600" },
-  description: { color: "#D4C5A9", fontSize: 14, textAlign: "center" },
+  title: { ...typography.subheading, color: "#F3E5C8", fontWeight: "600" },
+  description: { ...typography.bodySmall, color: "#D4C5A9", textAlign: "center" },
   cancel: { marginTop: 8, paddingVertical: 10, paddingHorizontal: 18 },
-  cancelText: { color: "#F3E5C8", fontSize: 14, fontWeight: "600" },
+  cancelText: { ...typography.bodySmall, color: "#F3E5C8", fontWeight: "600" },
 });

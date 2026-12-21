@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { AuthButton, AuthError, AuthForm, AuthInput } from "@/src/presentation/components/AuthForm";
 import { AuthGuard } from "@/src/presentation/components/AuthGuard";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
@@ -39,9 +40,9 @@ export default function DeleteAccount() {
 
   return <AuthGuard><AuthForm title="Excluir conta" subtitle={user?.email ? `Conta ${user.email}` : "Sua conta no Aldus"}>
     {step === "review" ? <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700", fontSize: 16 }}>O que é apagado para sempre</Text>
+      <Text accessibilityRole="header" style={{ ...typography.body, color: palette.text, fontWeight: "700" }}>O que é apagado para sempre</Text>
       {list(ACCOUNT_DELETE_REMOVES)}
-      <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700", fontSize: 16, marginTop: 8 }}>O que não é apagado</Text>
+      <Text accessibilityRole="header" style={{ ...typography.body, color: palette.text, fontWeight: "700", marginTop: 8 }}>O que não é apagado</Text>
       {list(ACCOUNT_DELETE_KEEPS)}
       <Text style={{ color: palette.secondaryText, lineHeight: 21 }}>Não dá para desfazer. Se quiser guardar suas notas, exporte-as antes no painel de grifos de cada livro.</Text>
       <AuthButton title="Continuar para a exclusão" icon="trash-outline" onPress={() => setStep("confirm")} />

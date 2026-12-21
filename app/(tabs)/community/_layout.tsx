@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
@@ -23,7 +24,7 @@ export default function CommunityLayout() {
 function CommunityOff() {
   const { palette } = useAppTheme(), insets = useSafeAreaInsets();
   return <View style={{ flex: 1, backgroundColor: palette.background, paddingTop: insets.top + 32, paddingHorizontal: 24 }}>
-    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 22, fontWeight: "700", marginBottom: 8 }}>Comunidade desligada</Text>
-    <Text style={{ color: palette.secondaryText, fontSize: 16, lineHeight: 24 }}>A Comunidade está desligada no momento. Seus clubes, tópicos e perfil continuam guardados e voltam quando ela for ligada de novo.</Text>
+    <Text accessibilityRole="header" style={{ ...typography.heading, color: palette.text, fontWeight: "700", marginBottom: 8 }}>Comunidade desligada</Text>
+    <Text style={{ ...typography.body, color: palette.secondaryText }}>A Comunidade está desligada no momento. Seus clubes, tópicos e perfil continuam guardados e voltam quando ela for ligada de novo.</Text>
   </View>;
 }

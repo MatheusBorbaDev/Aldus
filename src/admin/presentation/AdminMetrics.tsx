@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import { AdminStorageHistory } from './AdminStorageHistory';
 import { AdminMetrics as Metrics } from '../domain/contracts';
 import { bytes, Card, dateLabel, Label, Muted, rowStyle } from './components';
@@ -8,7 +9,7 @@ import { dayLabel, numberLabel } from '@/src/presentation/i18n/ptBR';
 function Indicator({label,value}:{label:string;value:string}) {
  const {palette}=useAppTheme();
  return <View style={{flexGrow:1,flexShrink:1,flexBasis:'22%',minWidth:155,minHeight:118,padding:18,borderRadius:14,backgroundColor:palette.surfaceSecondary,gap:7,justifyContent:'space-between'}}>
-  <Muted>{label}</Muted><Text style={{fontSize:27,fontWeight:'700',color:palette.text}}>{value}</Text>
+  <Muted>{label}</Muted><Text style={{ ...typography.title, fontWeight:'700',color:palette.text }}>{value}</Text>
  </View>;
 }
 export function AdminMetrics({data,kind}:{data:Metrics;kind:string}) {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Button, SearchField, space } from "@/src/ui";
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
   list: { flexShrink: 1 },
   content: { padding: space.lg },
   head: { gap: space.md, paddingBottom: space.sm },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: space.md, fontSize: 16 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: space.md, fontSize: typography.body.fontSize },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   foot: { borderTopWidth: StyleSheet.hairlineWidth, padding: space.md, gap: space.sm },

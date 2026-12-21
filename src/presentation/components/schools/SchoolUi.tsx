@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 
 /** Peças das telas de turma (03/12/2026): campo, botão, caixa e escolha, com alvo de toque de 44 px e rótulos acessíveis. */
@@ -7,7 +8,7 @@ export function SchoolField({ label, value, onChange, multiline = false, maxLeng
   const { palette } = useAppTheme();
   return <View style={{ gap: 6 }}><Text style={{ color: palette.text }}>{label}</Text>
     <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} multiline={multiline} maxLength={maxLength} placeholder={placeholder} editable={editable}
-      placeholderTextColor={palette.secondaryText} style={{ color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: multiline ? 88 : 44, fontSize: 16, textAlignVertical: multiline ? 'top' : 'center' }} /></View>;
+      placeholderTextColor={palette.secondaryText} style={{ color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: multiline ? 88 : 44, fontSize: typography.body.fontSize, textAlignVertical: multiline ? 'top' : 'center' }} /></View>;
 }
 
 export function SchoolButton({ label, onPress, disabled = false, kind = 'primary' }: { label: string; onPress: () => void; disabled?: boolean; kind?: 'primary' | 'secondary' | 'danger' }) {
@@ -36,7 +37,7 @@ export function SchoolConfirmButton({ label, warning, confirmLabel, onConfirm, d
 export function SchoolBox({ title, children }: { title?: string; children: ReactNode }) {
   const { palette } = useAppTheme();
   return <View style={{ padding: 14, borderRadius: 12, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, gap: 8 }}>
-    {title ? <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: '700', fontSize: 16 }}>{title}</Text> : null}{children}</View>;
+    {title ? <Text accessibilityRole="header" style={{ ...typography.body, color: palette.text, fontWeight: '700' }}>{title}</Text> : null}{children}</View>;
 }
 
 export function SchoolText({ children, muted = false, role }: { children: ReactNode; muted?: boolean; role?: 'alert' }) {
@@ -56,6 +57,6 @@ export function SchoolChoice<T extends string>({ label, options, value, onChange
 export function SchoolCheck({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
   const { palette } = useAppTheme();
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', minHeight: 44, paddingVertical: 6 }}>
-    <Text style={{ color: value ? palette.accent : palette.secondaryText, fontSize: 18 }}>{value ? '☑' : '☐'}</Text>
+    <Text style={{ ...typography.subheading, color: value ? palette.accent : palette.secondaryText }}>{value ? '☑' : '☐'}</Text>
     <Text style={{ color: palette.text, flex: 1 }}>{label}</Text></Pressable>;
 }

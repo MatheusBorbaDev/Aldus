@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, Pressable, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import {
   FLASHCARD_CHOICES,
   FlashcardChoice,
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   caption: {
-    fontSize: 13,
+    ...typography.bodySmall,
     fontWeight: "500",
     textAlign: "center",
     marginBottom: 2,
@@ -121,13 +122,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   symbolText: {
-    fontSize: 16,
+    ...typography.body,
     fontWeight: "800",
     letterSpacing: 1,
   },
   labelText: {
-    fontSize: 13,
+    ...typography.bodySmall,
     textAlign: "center",
-    lineHeight: 18,
   },
 });

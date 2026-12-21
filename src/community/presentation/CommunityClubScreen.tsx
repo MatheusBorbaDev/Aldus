@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Pressable, Switch, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { copyInvite, shareInvite } from "../adapters/invite";
 import { CLUB_DRM_NOTICE, messageLimitNotice, parseMilestoneLines, publicLabel, type ClubComment, type ClubDetail, type CommunityClubsGateway } from "../domain/clubs";
@@ -162,7 +163,7 @@ function SharingSwitch({ value, onChange }: { value: boolean; onChange(share: bo
   };
   return <Card>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
-      <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: palette.text, fontSize: 15, fontWeight: "600" }}>Mostrar meu trecho aos membros</Text>
+      <View style={{ flex: 1, minWidth: 0 }}><Text style={{ ...typography.body, color: palette.text, fontWeight: "600" }}>Mostrar meu trecho aos membros</Text>
         <Copy secondary>Vale só para este clube. Você pode desligar quando quiser.</Copy></View>
       <Switch accessibilityLabel="Mostrar meu trecho aos membros" value={value} disabled={busy} onValueChange={share => void change(share)} />
     </View>
@@ -175,7 +176,7 @@ function Conversation({ title, open, onToggle, children }: PropsWithChildren<{ t
   return <View style={{ gap: 10 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Conversa: ${title}`} aria-expanded={open} accessibilityState={{ expanded: open }} onPress={onToggle} android_ripple={{ color: palette.border }}
       style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderBottomWidth: 1, borderBottomColor: palette.border }}>
-      <Text style={[styles.rowTitle, { color: palette.text, flex: 1 }]}>{title}</Text><Text aria-hidden style={{ color: palette.secondaryText, fontSize: 18 }}>{open ? "−" : "+"}</Text>
+      <Text style={[styles.rowTitle, { color: palette.text, flex: 1 }]}>{title}</Text><Text aria-hidden style={{ ...typography.subheading, color: palette.secondaryText }}>{open ? "−" : "+"}</Text>
     </Pressable>
     {open ? children : null}
   </View>;

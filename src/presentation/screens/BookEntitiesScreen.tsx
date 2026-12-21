@@ -1,5 +1,6 @@
 import { ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
   foot: { borderTopWidth: StyleSheet.hairlineWidth, padding: space.md, gap: space.sm, flexDirection: "row", flexWrap: "wrap" },
   kinds: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   kind: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: space.md },
-  input: { borderWidth: 1, borderRadius: radius.md, padding: space.md, fontSize: 16, minHeight: 48 },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: space.md, fontSize: typography.body.fontSize, minHeight: 48 },
   area: { minHeight: 120, textAlignVertical: "top" },
   pick: { flexDirection: "row", alignItems: "flex-start", gap: space.md, minHeight: 48, borderWidth: 1, borderRadius: 12, padding: space.md },
 });

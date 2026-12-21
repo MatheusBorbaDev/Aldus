@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { pdfFailureMessage } from "@/src/domain/reader/pdfFailure";
 import { needsReload, reloadPage, workerFailure } from "@/src/core/utils/appUpdate";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from "pdfjs-dist";
 import { loadPdfJs } from "./pdfjsRuntime.web";
 import { PdfPasswordPrompt } from "@/src/presentation/components/PdfPasswordPrompt";
@@ -387,16 +388,16 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   message: {
+    ...typography.bodySmall,
     color: "#555",
-    fontSize: 13,
     fontWeight: "500",
   },
   failure: { top: 0, left: 0, right: 0, bottom: 0, justifyContent: "center", padding: 24, backgroundColor: "#F4F1EA" },
-  failureText: { fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 420, color: "#3A3A3A" },
+  failureText: { ...typography.body, textAlign: "center", maxWidth: 420, color: "#3A3A3A" },
   // Sem as zonas de toque por cima, tocar fora do botão mostra os controles do leitor, como antes.
   failureTap: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   reload: { minHeight: 44, minWidth: 148, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: "#3A3A3A", alignItems: "center", justifyContent: "center" },
-  reloadText: { color: "#3A3A3A", fontSize: 15, fontWeight: "700" },
+  reloadText: { ...typography.body, color: "#3A3A3A", fontWeight: "700" },
 });
 
 // PC: barras só quando há o que rolar; `margin: auto` centraliza sem cortar o começo da página ampliada.

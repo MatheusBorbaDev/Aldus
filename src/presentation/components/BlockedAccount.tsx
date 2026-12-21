@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { AccountRestriction, parseAccountRestriction, restrictionText } from "@/src/domain/auth/accountRestriction";
 import { supabase } from "@/src/data/remote/supabase";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -40,7 +41,7 @@ export function BlockedAccount({ refreshProfile, signOut }: { refreshProfile: ()
       <Text accessibilityRole="header" style={[appUi.title, { color: palette.text }]}>{title}</Text>
       <Text style={[styles.text, { color: palette.secondaryText }]}>{detail}</Text>
       {restriction?.message ? <View style={[styles.message, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <Text style={{ color: palette.secondaryText, fontSize: 13 }}>Mensagem da equipe do Aldus</Text>
+        <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>Mensagem da equipe do Aldus</Text>
         <Text selectable style={[styles.text, { color: palette.text }]}>{restriction.message}</Text>
       </View> : null}
       <Text style={[styles.text, { color: palette.secondaryText }]}>Dúvidas ou pedido de revisão: {SUPPORT_EMAIL}</Text>
@@ -53,7 +54,7 @@ export function BlockedAccount({ refreshProfile, signOut }: { refreshProfile: ()
 }
 const styles = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: "center", padding: 24, gap: 16, width: "100%", maxWidth: 560, alignSelf: "center" },
-  text: { fontSize: 16, lineHeight: 24 },
+  text: { ...typography.body },
   message: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 6 },
   button: { minHeight: 48, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 12 },
 });

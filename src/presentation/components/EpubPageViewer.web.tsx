@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readerNavigationDiagnostic, ReaderNavigationOrigin } from "@/src/utils/readerNavigationDiagnostics";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { createEpubReaderDocument } from "@/src/presentation/components/EpubReaderDocument";
 import { EpubPageInfo, EpubPageViewerProps, ReaderDesktopInput, ReaderStudyResult } from "@/src/presentation/components/EpubPageViewerProps";
 import { epubDiagnosticConsole as console, markEpubOpenEvent } from "@/src/utils/epubOpenMetrics";
@@ -342,12 +343,12 @@ const styles = StyleSheet.create({
     pointerEvents: "none",
   },
   loadingText: {
-    fontSize: 13,
+    ...typography.bodySmall,
     fontWeight: "500",
   },
   errorText: {
+    ...typography.bodySmall,
     color: "#FFFFFF",
-    fontSize: 13,
   },
 });
 

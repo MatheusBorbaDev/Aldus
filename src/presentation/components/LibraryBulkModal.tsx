@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LibraryBulkAction, organizeLibrarySelection } from "@/src/domain/usecases/OrganizeLibrarySelection";
 import { readingStatuses } from "@/src/domain/types/libraryOrganization";
@@ -75,4 +76,4 @@ export function LibraryBulkModal({ bookIds, collections, rename, onClose, onSave
     </View>
   </Modal>;
 }
-const styles = StyleSheet.create({ backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,.45)", justifyContent: "center", alignItems: "center", paddingHorizontal: 16 }, panel: { width: "100%", maxWidth: 600, maxHeight: "100%", borderRadius: 16 }, content: { padding: 20, gap: 16 }, heading: { fontSize: 24, fontWeight: "600" }, options: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, choice: { minHeight: 44, borderWidth: 1, borderColor: "transparent", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center" }, input: { minHeight: 48, padding: 12, borderWidth: 1, borderRadius: 8 }, actions: { padding: 16, borderTopWidth: 1, flexDirection: "row", justifyContent: "flex-end", gap: 8 } });
+const styles = StyleSheet.create({ backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,.45)", justifyContent: "center", alignItems: "center", paddingHorizontal: 16 }, panel: { width: "100%", maxWidth: 600, maxHeight: "100%", borderRadius: 16 }, content: { padding: 20, gap: 16 }, heading: { ...typography.title, fontWeight: "600" }, options: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, choice: { minHeight: 44, borderWidth: 1, borderColor: "transparent", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center" }, input: { minHeight: 48, padding: 12, borderWidth: 1, borderRadius: 8 }, actions: { padding: 16, borderTopWidth: 1, flexDirection: "row", justifyContent: "flex-end", gap: 8 } });

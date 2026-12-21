@@ -2,6 +2,7 @@ import { appUi } from '@/src/theme/appUi';
 import { planLabel } from '@/src/presentation/i18n/ptBR';
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthGuard } from '@/src/presentation/components/AuthGuard';
@@ -31,7 +32,7 @@ export function PlanButton({ title, onPress, disabled = false, quiet = false }: 
   </Pressable>;
 }
 function Copy({ children, muted = false }: { children: React.ReactNode; muted?: boolean }) {
-  const { palette } = useAppTheme(); return <Text style={{ color: muted ? palette.secondaryText : palette.text, fontSize: 14, lineHeight: 21 }}>{children}</Text>;
+  const { palette } = useAppTheme(); return <Text style={{ ...typography.bodySmall, color: muted ? palette.secondaryText : palette.text }}>{children}</Text>;
 }
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const { palette } = useAppTheme(); return <View style={[styles.section, { borderColor: palette.border, backgroundColor: palette.surface }]}>
@@ -114,7 +115,7 @@ function CatalogCard({ plan }: { plan: CatalogPlan }) {
   const { palette } = useAppTheme();
   return <View style={[styles.catalog, { backgroundColor: palette.surface, borderColor: palette.border }]}>
     <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.text }]}>{planLabel(plan.id, plan.name)}</Text>
-    <Text style={{ color: palette.text, fontSize: 22, fontWeight: '600' }}>{catalogPrice(plan)}</Text>
+    <Text style={{ ...typography.heading, color: palette.text, fontWeight: '600' }}>{catalogPrice(plan)}</Text>
     {plan.priceBrlCentavos !== null && plan.id !== 'free' ? <Copy muted>Valor mensal de catálogo, apenas informativo.</Copy> : null}
     {plan.annualBrlCentavos !== null ? <Copy muted>Catálogo anual: {(plan.annualBrlCentavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}. Valor informativo.</Copy> : null}
     <Copy>{plan.limits.syncedBooks.toLocaleString('pt-BR')} livros sincronizados</Copy><Copy>{formatBytes(plan.limits.storageBytes)} de armazenamento privado</Copy>
@@ -134,7 +135,7 @@ export function ComparePlansScreen() {
 }
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 14, width: '100%', maxWidth: 1000, alignSelf: 'center' },
-  title: { fontSize: 30, fontWeight: '700' }, sectionTitle: { fontFamily: appUi.title.fontFamily, fontSize: 20, lineHeight: 27, fontWeight: '600' },
+  title: { ...typography.display, fontWeight: '700' }, sectionTitle: { ...typography.heading, fontWeight: '600' },
   // Cartão do sistema visual (como os grupos de Conta/Estudo), no lugar de blocos soltos separados por linha.
   section: { padding: 18, gap: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14 }, quiet: { paddingHorizontal: 4, borderWidth: 0 }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   button: { minHeight: 46, paddingVertical: 13, paddingHorizontal: 16, justifyContent: 'center', borderWidth: 1, borderRadius: 9, flexShrink: 1 },

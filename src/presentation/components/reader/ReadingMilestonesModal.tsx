@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import {
   createMilestonePlan, MILESTONE_COUNTS, MILESTONE_DEADLINES, MILESTONE_DRM_NOTICE, MilestonePlan, milestoneDates, milestoneStatus, milestoneThresholds,
 } from "@/src/domain/reader/readingMilestones";
@@ -68,11 +69,11 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.18)", paddingHorizontal: 8 },
   panel: { width: "100%", maxWidth: 560, maxHeight: "90%", alignSelf: "center", borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: StyleSheet.hairlineWidth },
   content: { padding: 20, gap: 12 },
-  title: { fontSize: 20, fontWeight: "700" },
+  title: { ...typography.heading, fontWeight: "700" },
   label: { fontWeight: "600" },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   card: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 6 },
-  hint: { fontSize: 13, lineHeight: 19 },
+  hint: { ...typography.bodySmall },
   action: { minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
 });

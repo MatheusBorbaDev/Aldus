@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { AppText, Button } from "@/src/ui";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { appDependencies, libraryOrganization } from "@/src/presentation/services/dependencies";
@@ -76,5 +77,5 @@ export function ReadingGoalCard() {
 const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 6 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: 44, fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: 44, fontSize: typography.body.fontSize },
 });

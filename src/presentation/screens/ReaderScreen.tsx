@@ -45,6 +45,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import {
@@ -1210,7 +1211,7 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
           },
         ]}
       >
-        <Text style={{ color: settings.palette.text, fontSize: 16, fontWeight: "600" }}>
+        <Text style={{ ...typography.body, color: settings.palette.text, fontWeight: "600" }}>
           {bookError ?? "Não foi possível abrir este livro."}
         </Text>
         <Pressable
@@ -1635,7 +1636,7 @@ const styles = StyleSheet.create({
   // Over the dark preparation veil: same accent pair as its panel (dark theme of the app).
   previewOffer: { position: "absolute", left: 16, right: 16, zIndex: 31, alignItems: "center" },
   previewOfferButton: { minHeight: 48, borderRadius: 8, paddingHorizontal: 22, justifyContent: "center", backgroundColor: appThemeTokens.dark.accent },
-  previewOfferText: { color: appThemeTokens.dark.onAccent, fontSize: 15, fontWeight: "700", textAlign: "center" },
+  previewOfferText: { ...typography.body, color: appThemeTokens.dark.onAccent, fontWeight: "700", textAlign: "center" },
   screen: {
     flex: 1,
     width: "100%",

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { FLASHCARD_SELF_GRADES, FlashcardConfidence } from "@/src/domain/types/flashcards";
 import { AppThemePalette } from "@/src/theme/tokens";
 
@@ -118,10 +119,10 @@ export function FlashcardSelfGradeControls({
 
 const styles = StyleSheet.create({
   container: { width: "100%", gap: 8 },
-  caption: { fontSize: 13, fontWeight: "500", textAlign: "center" },
+  caption: { ...typography.bodySmall, fontWeight: "500", textAlign: "center" },
   option: { flexDirection: "row", alignItems: "flex-start", gap: 10, minHeight: 48, borderWidth: 1, borderRadius: 12, padding: 12 },
-  letter: { fontWeight: "800", fontSize: 15, minWidth: 16 },
-  optionText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  letter: { ...typography.body, fontWeight: "800", minWidth: 16 },
+  optionText: { ...typography.body, flex: 1 },
   row: { flexDirection: "row", gap: 10 },
   confirm: { flex: 1, minHeight: 52, borderWidth: 1, borderRadius: 14, padding: 14, justifyContent: "center" },
   reveal: { minHeight: 52, padding: 16, borderRadius: 14 },

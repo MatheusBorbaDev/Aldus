@@ -5,6 +5,7 @@
 import { Redirect } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { BlockedAccount } from "@/src/presentation/components/BlockedAccount";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -36,7 +37,7 @@ function UnavailableAccount({ message, refreshProfile, signOut }: { message: str
   const action = (label: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress}
     style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: palette.accent }}>{label}</Text></Pressable>;
   return <View style={{ flex: 1, justifyContent: "center", padding: 24, gap: 16, backgroundColor: palette.background }}>
-    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: "700" }}>Conta indisponível</Text>
+    <Text accessibilityRole="header" style={{ ...typography.heading, color: palette.text, fontWeight: "700" }}>Conta indisponível</Text>
     <Text style={{ color: palette.secondaryText }}>{message}</Text>
     {action("Tentar novamente", () => void run(refreshProfile, "Não foi possível recarregar o perfil. Confira a conexão e tente de novo."))}
     {action("Sair", () => void run(signOut, "Não foi possível sair agora. Confira a conexão e tente de novo."))}

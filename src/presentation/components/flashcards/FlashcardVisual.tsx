@@ -9,6 +9,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { FlashcardDrawing } from "@/src/domain/types/flashcards";
 import { AppThemePalette } from "@/src/theme/tokens";
 
@@ -112,7 +113,7 @@ export function FlashcardVisual({
             onPress={() => setExpanded(false)}
             style={{ minHeight: 48 }}
           >
-            <Text style={{ color: "#fff", fontSize: 18 }}>Fechar imagem</Text>
+            <Text style={{ ...typography.subheading, color: "#fff" }}>Fechar imagem</Text>
           </Pressable>
           {content(Math.max(1, width))}
         </View>

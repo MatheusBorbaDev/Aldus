@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { aboutDocument } from "@/src/legal/legalContent";
 import { getAppMetadata } from "@/src/legal/appMetadata";
 import { LegalDocumentScreen } from "@/src/presentation/components/legal/LegalDocumentScreen";
@@ -17,6 +18,6 @@ export default function AboutScreen() {
 
 const styles = StyleSheet.create({
   versionCard: { marginTop: 30, borderWidth: 1, borderRadius: 10, padding: 16 },
-  versionTitle: { fontSize: 16, fontWeight: "700" },
-  versionText: { fontSize: 13, marginTop: 5 },
+  versionTitle: { ...typography.body, fontWeight: "700" },
+  versionText: { ...typography.bodySmall, marginTop: 5 },
 });

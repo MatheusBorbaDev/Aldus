@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import * as FileSystem from "expo-file-system/legacy";
 import { PdfReflowPageData, PdfTextProcessingState } from "@/src/domain/types/pdfReader";
@@ -458,10 +459,10 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 30, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(21,25,24,0.88)" },
   webView: { ...StyleSheet.absoluteFill, opacity: 0 },
   panel: { alignItems: "center", gap: 14, padding: 24, maxWidth: 360 },
-  title: { color: "#F3E5C8", fontSize: 18, fontWeight: "600" },
-  description: { color: "#D4C5A9", fontSize: 14, textAlign: "center" },
+  title: { ...typography.subheading, color: "#F3E5C8", fontWeight: "600" },
+  description: { ...typography.bodySmall, color: "#D4C5A9", textAlign: "center" },
   cancel: { marginTop: 8, paddingVertical: 10, paddingHorizontal: 18 },
-  cancelText: { color: "#F3E5C8", fontSize: 14, fontWeight: "600" },
+  cancelText: { ...typography.bodySmall, color: "#F3E5C8", fontWeight: "600" },
   primaryAction: { marginTop: 10, borderRadius: 8, backgroundColor: OCR_ACCENT, paddingVertical: 12, paddingHorizontal: 20, minHeight: 44, justifyContent: "center" },
-  primaryActionText: { color: OCR_ON_ACCENT, fontSize: 15, fontWeight: "700" },
+  primaryActionText: { ...typography.body, color: OCR_ON_ACCENT, fontWeight: "700" },
 });

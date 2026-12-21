@@ -6,6 +6,7 @@
 import { useState, type ComponentProps } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BookSyncState } from "@/src/data/library/LibrarySyncCoordinator";
 import { useLibrarySync } from "@/src/presentation/components/LibrarySyncControls";
@@ -86,10 +87,10 @@ function Action({ label, strong = false, busy, onPress }: { label: string; stron
 
 const styles = StyleSheet.create({
   banner: { position: "absolute", left: 10, right: 10, zIndex: 40, alignSelf: "center", maxWidth: 560, marginHorizontal: "auto", borderWidth: 1, borderRadius: 14, padding: 14, gap: 8, elevation: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
-  title: { fontSize: 16, fontWeight: "700", lineHeight: 22 },
-  body: { fontSize: 14, lineHeight: 20 },
+  title: { ...typography.body, fontWeight: "700" },
+  body: { ...typography.bodySmall },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   action: { flexGrow: 1, flexBasis: 120, minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 10, paddingVertical: 8 },
   status: { position: "absolute", alignSelf: "center", maxWidth: "90%", zIndex: 9, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  statusText: { fontSize: 12, lineHeight: 16, flexShrink: 1 },
+  statusText: { ...typography.caption, flexShrink: 1 },
 });

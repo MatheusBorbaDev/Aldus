@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { schoolTeachers } from '@/src/data/schools/SchoolTeacherRepository';
 import { failureMessage } from '@/src/domain/errors/failure';
@@ -62,9 +63,9 @@ export function AdminOperations({ session, sections, reload, onOpen, onDenied }:
         return <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`${row.label}: ${value}. Abrir a lista`} onPress={() => onOpen(row.section, row.status)} android_ripple={{ color: palette.surfaceSecondary }}
           style={[styles.tile, { borderColor: open ? palette.accent : palette.border, backgroundColor: palette.surface }]}>
           <View style={styles.fill}>
-            <Text style={{ color: palette.secondaryText, fontSize: 14 }}>{row.label}</Text>
+            <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>{row.label}</Text>
             <Text accessibilityLiveRegion="polite" style={[locked || !state || failed || !state.tally ? styles.word : styles.number, { color: palette.text }]}>{value}</Text>
-            {failed ? <Text style={{ color: palette.secondaryText, fontSize: 13 }}>{state.error}</Text> : null}
+            {failed ? <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>{state.error}</Text> : null}
           </View>
           <Ionicons name="chevron-forward" size={18} color={palette.secondaryText} />
         </Pressable>;
@@ -83,8 +84,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: { flexGrow: 1, flexBasis: 220, minWidth: 0, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, padding: 14 },
   fill: { flex: 1, minWidth: 0, gap: 4 },
-  number: { fontSize: 26, fontWeight: '700' },
-  word: { fontSize: 16, fontWeight: '600' },
+  number: { ...typography.title, fontWeight: '700' },
+  word: { ...typography.body, fontWeight: '600' },
   event: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   action: { flexDirection: 'row', marginTop: 10 },
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { PdfPageViewerProps } from "@/src/presentation/components/PdfPageViewerProps";
 import { allowReaderNavigation, READER_BASE_URL } from "@/src/domain/reader/readerNavigationPolicy";
@@ -451,12 +452,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   message: {
+    ...typography.bodySmall,
     color: "#444",
-    fontSize: 13,
     fontWeight: "500",
   },
   failure: { padding: 24, backgroundColor: "#F4F1EA" },
-  failureText: { fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 420, color: "#3A3A3A" },
+  failureText: { ...typography.body, textAlign: "center", maxWidth: 420, color: "#3A3A3A" },
   retry: { minHeight: 44, minWidth: 148, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: "#3A3A3A", alignItems: "center", justifyContent: "center" },
-  retryText: { color: "#3A3A3A", fontSize: 15, fontWeight: "700" },
+  retryText: { ...typography.body, color: "#3A3A3A", fontWeight: "700" },
 });

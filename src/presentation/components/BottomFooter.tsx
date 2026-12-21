@@ -1,6 +1,7 @@
 import Slider from "@react-native-community/slider";
 import { Ionicons } from "@expo/vector-icons";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRef, useState } from "react";
 import { useReaderChromeStore } from "@/src/presentation/stores/readerChromeStore";
@@ -167,8 +168,7 @@ const styles = StyleSheet.create({
     paddingTop: 0,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...typography.caption,
     fontWeight: "500",
   },
   progressLabel: { flexShrink: 1 },

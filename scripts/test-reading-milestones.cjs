@@ -30,7 +30,7 @@ function loader(mocks = {}) {
 
 (async () => {
   const load = loader({
-    'react-native': { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', StyleSheet: { create: x => x, hairlineWidth: 1 } },
+    'react-native': { Modal: 'Modal', View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Platform: { OS: 'android', select: o => o.android ?? o.native ?? o.default }, StyleSheet: { create: x => x, hairlineWidth: 1 } },
     '@react-native-async-storage/async-storage': { __esModule: true, default: {} },
     '@/src/theme/tokens': {},
   });

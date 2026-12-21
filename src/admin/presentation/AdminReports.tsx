@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { newLibraryId } from '@/src/domain/entities/libraryId';
 import { termLabel } from '@/src/presentation/i18n/ptBR';
@@ -96,7 +97,7 @@ function Decision({ row, action, onClose, onDone }: { row: CommunityReportRow; a
   }
   return <Modal visible transparent animationType="fade" onRequestClose={close}><View style={styles.scrim}>
     <ScrollView accessibilityViewIsModal keyboardShouldPersistTaps="handled" style={[styles.dialog, { backgroundColor: palette.surface, borderColor: palette.border }]} contentContainerStyle={styles.content}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 19, fontWeight: '600' }}>{text.label}</Text>
+      <Text accessibilityRole="header" style={{ ...typography.heading, color: palette.text, fontWeight: '600' }}>{text.label}</Text>
       <Label>{text.detail}</Label>
       <Field label="Motivo interno (mínimo 8 caracteres, só na auditoria)" value={reason} onChange={value => { if (!busy) setReason(value); }} />
       {error ? <Text accessibilityRole="alert" style={{ color: palette.danger, lineHeight: 22 }}>{error}</Text> : null}

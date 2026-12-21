@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { exportOrganizationBackup, OrganizationRecords, parseOrganizationBackup } from "@/src/domain/types/libraryOrganization";
 import { libraryOrganization } from "@/src/presentation/services/dependencies";
@@ -39,7 +40,7 @@ export function OrganizationBackupModal({ records, bookIds, onClose, onSaved }: 
   };
   const values = Object.values(preview ?? {});
   return <Modal visible transparent onRequestClose={() => { if (!busy) onClose(); }}><View style={[styles.backdrop, { paddingTop: Math.max(16, insets.top), paddingBottom: Math.max(16, insets.bottom) }]}><View style={[styles.panel, { backgroundColor: palette.panel }]}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-    <Text style={{ color: palette.text, fontSize: 22, fontWeight: "700" }}>Exportar meus dados</Text>
+    <Text style={{ ...typography.heading, color: palette.text, fontWeight: "700" }}>Exportar meus dados</Text>
     <Text style={{ color: palette.secondaryText }}>Exportação opcional da organização: metadados editados, favoritos, coleções, tags, série e estado de leitura. Não inclui arquivos, progresso, configurações ou anotações. A troca de aparelho usa a sincronização da conta. Importar este JSON exige os mesmos livros e identificadores disponíveis na conta atual.</Text>
     {action("Exportar organização", () => void exportData())}
     <TextInput accessibilityLabel="JSON de organização" value={text} onChangeText={v => { setText(v); setPreview(null); }} multiline placeholder="Importação opcional: cole uma exportação de organização" placeholderTextColor={palette.secondaryText} style={[styles.input, { borderColor: palette.separator, color: palette.text }]} />

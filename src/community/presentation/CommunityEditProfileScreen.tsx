@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { Text, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { privacyOptions, validateProfile } from "../domain/profile";
 import type { LiteraryProfile, Privacy } from "../domain/models";
@@ -32,7 +33,7 @@ function ProfileForm({ initial, revision }: { initial: LiteraryProfile; revision
     finally { setBusy(false); }
   };
   const field = (label: string, value: string, change: (text: string) => void, multiline = false, maxLength = 600, numeric = false) => <View key={label} style={{ gap: 6 }}>
-    <Text style={{ color: palette.text, fontSize: 14 }}>{label}</Text>
+    <Text style={{ ...typography.bodySmall, color: palette.text }}>{label}</Text>
     <TextInput accessibilityLabel={label} value={value} onChangeText={change} editable={!busy} multiline={multiline} maxLength={maxLength}
       keyboardType={numeric ? "number-pad" : "default"} style={{ color: palette.text, backgroundColor: palette.input, borderColor: palette.border, borderWidth: 1, borderRadius: 6, padding: 12, minHeight: multiline ? 100 : 48, textAlignVertical: "top" }} />
   </View>;

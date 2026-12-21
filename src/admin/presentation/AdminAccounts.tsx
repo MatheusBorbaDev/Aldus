@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { numberLabel, planLabel } from '@/src/presentation/i18n/ptBR';
 import { AdminSession } from '../domain/contracts';
@@ -19,11 +20,11 @@ const accountName = (row: AccountRow) => row.display_name || row.username || 'Co
 
 function AccountCell({ row }: { row: AccountRow }) {
   const { palette } = useAppTheme();
-  return <View><Text numberOfLines={1} style={{ color: palette.text, fontWeight: '700' }}>{accountName(row)}{row.is_admin ? ' · Administração' : ''}</Text><Text numberOfLines={1} style={{ color: palette.secondaryText, fontSize: 13 }}>{[row.username ? `@${row.username}` : '', row.email ?? ''].filter(Boolean).join(' · ')}</Text></View>;
+  return <View><Text numberOfLines={1} style={{ color: palette.text, fontWeight: '700' }}>{accountName(row)}{row.is_admin ? ' · Administração' : ''}</Text><Text numberOfLines={1} style={{ ...typography.bodySmall, color: palette.secondaryText }}>{[row.username ? `@${row.username}` : '', row.email ?? ''].filter(Boolean).join(' · ')}</Text></View>;
 }
 function SituationCell({ row }: { row: AccountRow }) {
   const { palette } = useAppTheme();
-  return <View style={{ gap: 3 }}><SituationBadge value={row.situation} deleting={row.deleting} />{row.situation === 'paused' ? <Text style={{ color: palette.secondaryText, fontSize: 12 }}>{row.until ? `Volta em ${dateLabel(row.until)}` : 'Sem prazo'}</Text> : null}</View>;
+  return <View style={{ gap: 3 }}><SituationBadge value={row.situation} deleting={row.deleting} />{row.situation === 'paused' ? <Text style={{ ...typography.caption, color: palette.secondaryText }}>{row.until ? `Volta em ${dateLabel(row.until)}` : 'Sem prazo'}</Text> : null}</View>;
 }
 /** Colunas da grade (Bitlab B2). A ordem é do servidor, pelos botões acima: ordenar só a página enganaria. */
 const columns: GridColumn<AccountRow>[] = [
@@ -79,7 +80,7 @@ export function AdminAccounts({ session, ask, reload, onDenied, selected, setSel
     {!data && loading ? <View accessibilityLabel="Carregando contas" style={{ padding: 32 }}><ActivityIndicator color={palette.accent} /></View> : null}
     {data && summary ? <View style={{ gap: 16, opacity: loading ? 0.6 : 1 }}>
       <View>
-        <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 22, fontWeight: '700' }}>Resumo</Text>
+        <Text accessibilityRole="header" style={{ ...typography.heading, color: palette.text, fontWeight: '700' }}>Resumo</Text>
         <Muted>{numberLabel(total)} {total === 1 ? 'conta' : 'contas'} {filtered ? 'com os filtros aplicados' : 'no total'}. Toque numa barra para filtrar; toque de novo para limpar.</Muted>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>

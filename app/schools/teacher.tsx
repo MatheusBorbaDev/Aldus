@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import { AuthGuard } from '@/src/presentation/components/AuthGuard';
 import { SettingsGroup, SettingsLayout } from '@/src/presentation/components/SettingsLayout';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
@@ -31,7 +32,7 @@ function TeacherRequestScreen() {
     try { setCurrent(await schoolTeachers.request(form)); } catch (failure) { setError(failureMessage(failure, 'Não foi possível enviar.')); }
     finally { setBusy(false); }
   };
-  const input = { color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: 44, fontSize: 16 };
+  const input = { color: palette.text, borderColor: palette.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: 44, fontSize: typography.body.fontSize };
   const field = (label: string, value: string, onChange: (value: string) => void, extra: object = {}) => (
     <View style={{ gap: 6 }}><Text style={{ color: palette.text }}>{label}</Text>
       <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} editable={!busy && current?.status !== 'approved'} style={input} placeholderTextColor={palette.secondaryText} {...extra} /></View>);
@@ -55,7 +56,7 @@ function TeacherRequestScreen() {
         {field('Cidade da escola', city, setCity, { maxLength: 80 })}
         {field('Estado (UF)', state, value => setState(value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2)), { autoCapitalize: 'characters', placeholder: 'Por exemplo, SC' })}
         {field('Mensagem (opcional): turmas, disciplina, o que pretende ler', message, setMessage, { maxLength: 600, multiline: true, style: { ...input, minHeight: 88, textAlignVertical: 'top' } })}
-        <Text style={{ color: palette.secondaryText, fontSize: 13 }}>Seu nome, escola, cidade e mensagem são vistos só pela equipe do Aldus para aprovar o pedido.</Text>
+        <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>Seu nome, escola, cidade e mensagem são vistos só pela equipe do Aldus para aprovar o pedido.</Text>
         {problem && (fullName || schoolName || city || state) ? <Text style={{ color: palette.secondaryText }}>{problem}</Text> : null}
         {error ? <Text accessibilityRole="alert" style={{ color: palette.danger }}>{error}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Enviar pedido" accessibilityState={{ disabled: !!problem || busy }} disabled={!!problem || busy} onPress={() => void send()}

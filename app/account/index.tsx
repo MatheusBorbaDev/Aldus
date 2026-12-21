@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { AuthButton, AuthForm } from "@/src/presentation/components/AuthForm";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -17,7 +18,7 @@ export default function Account() {
   return <AuthGuard><AuthForm title="Conta" subtitle="Seu perfil no Aldus Reader">
     <View style={{ alignItems: "center", paddingVertical: 12, gap: 8 }}>
       {avatar ? <Image source={{ uri: avatar }} style={{ width: 72, height: 72, borderRadius: 36 }} /> : <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: palette.surfaceSecondary, alignItems: "center", justifyContent: "center" }}><Ionicons name="person-outline" color={palette.accent} size={30} /></View>}
-      <Text style={{ color: palette.text, fontSize: 19, fontWeight: "700" }}>{profile?.display_name || user?.email || "Leitor"}</Text>
+      <Text style={{ ...typography.heading, color: palette.text, fontWeight: "700" }}>{profile?.display_name || user?.email || "Leitor"}</Text>
       <Text style={{ color: palette.secondaryText }}>{profile?.username ? `@${profile.username}` : "Sem nome de usuário"}</Text>
       <Text style={{ color: palette.secondaryText }}>{user?.email}</Text>
     </View>

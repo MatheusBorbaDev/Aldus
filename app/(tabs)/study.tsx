@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
@@ -642,7 +643,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
-  title: { fontSize: 27, fontWeight: "700" },
+  title: { ...typography.title, fontWeight: "700" },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   action: {
     flex: 1,
@@ -673,9 +674,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  deckTitle: { fontSize: 16, fontWeight: "700", marginBottom: 3 },
+  deckTitle: { ...typography.body, fontWeight: "700", marginBottom: 3 },
   empty: { alignItems: "center", padding: 32, gap: 8 },
-  sectionTitle: { fontSize: 17, fontWeight: "700", marginBottom: 5 },
+  sectionTitle: { ...typography.subheading, fontWeight: "700", marginBottom: 5 },
   preview: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
   review: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 6, alignItems: "flex-start" },
   weeks: { flexDirection: "row", alignSelf: "stretch", gap: 12, marginTop: 6 },

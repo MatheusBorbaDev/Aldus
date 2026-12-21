@@ -2,6 +2,7 @@ import { useCallback,useEffect,useState } from 'react';
 import { AdminTeachers } from './AdminTeachers';
 import { router } from 'expo-router';
 import { ActivityIndicator,ScrollView,Text,useWindowDimensions,View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
@@ -55,7 +56,7 @@ export default function AdminScreen(){
  return <View testID="admin-shell" style={{flex:1,backgroundColor:palette.background,paddingTop:insets.top}}>
   <AdminWebStyles/>
   {access.session?<AdminContent key={access.session.userId} session={access.session} refreshAccess={refresh}/>:<ScrollView contentContainerStyle={{padding:24,width:'100%',maxWidth:1000,alignSelf:'center',gap:18}}>
-   <Text accessibilityRole="header" style={{fontSize:32,fontWeight:'700',color:palette.text}}>Painel administrativo</Text>
+   <Text accessibilityRole="header" style={{...typography.display,fontWeight:'700',color:palette.text}}>Painel administrativo</Text>
    <Muted>Aldus Reader · Gestão da plataforma</Muted>
    {access.loading?<Card title="Verificando autorização"><ActivityIndicator color={palette.accent}/><Muted>Consultando permissões no servidor…</Muted></Card>:<Card title="Acesso administrativo indisponível"><Label>{access.error||'Acesso negado.'}</Label><Muted>É necessária uma associação administrativa verificada no servidor. Os planos Gratuito e Pro e o papel legado de controle não concedem acesso. O serviço pode ainda depender de implantação.</Muted><Button title="Verificar autorização novamente" onPress={refresh}/></Card>}
    <Button title="Voltar aos Ajustes" onPress={()=>router.replace('/settings' as never)}/>
@@ -92,7 +93,7 @@ function AdminContent({session,refreshAccess}:{session:AdminSession;refreshAcces
  function select(id:AdminSection,status?:AccountSituation){setUserStatus(status);setData(null);setSection(id);setFilters({});setFrom('');setUntil('');setSaved(false);setMenuOpen(false);setAuditSearch('');setSelectedUser(null);}
  const nav=<View accessibilityLabel="Seções administrativas" style={{gap:20}}>{navigationGroups.map(group=>{
   const available=sections.filter(s=>group.ids.includes(s.id)&&canAdmin(session,SECTION_PERMISSION[s.id])).sort((a,b)=>group.ids.indexOf(a.id)-group.ids.indexOf(b.id));
-  return available.length?<View key={group.label} style={{gap:4}}>{!(desktop&&collapsed)?<Text style={{color:palette.secondaryText,fontSize:12,fontWeight:'600',paddingHorizontal:14,marginBottom:3}}>{group.label}</Text>:null}{available.map(s=><Button key={s.id} title={desktop&&collapsed?'':s.label} accessibilityLabel={s.label} selected={section===s.id} navigation icon={s.icon} onPress={()=>select(s.id)}/>)}</View>:null;
+  return available.length?<View key={group.label} style={{gap:4}}>{!(desktop&&collapsed)?<Text style={{ ...typography.caption, color:palette.secondaryText,fontWeight:'600',paddingHorizontal:14,marginBottom:3 }}>{group.label}</Text>:null}{available.map(s=><Button key={s.id} title={desktop&&collapsed?'':s.label} accessibilityLabel={s.label} selected={section===s.id} navigation icon={s.icon} onPress={()=>select(s.id)}/>)}</View>:null;
  })}</View>;
  const auditRows=section==='audit'&&data?(data as AdminResults['audit']).rows:[];
  const auditFiltered=auditRows.filter(a=>[a.actor,a.resource,termLabel(a.action),termLabel(a.outcome),a.reason].join(' ').toLocaleLowerCase('pt-BR').includes(auditSearch.toLocaleLowerCase('pt-BR')));

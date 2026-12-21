@@ -17,6 +17,7 @@ function load(file, overrides = {}) {
     if (name === 'react') return React;
     if (name === 'react/jsx-runtime') return require('../.expo/auth-test-tools/node_modules/react/jsx-runtime');
     if (name === '@react-native-async-storage/async-storage') return storage;
+    if(name.includes('ui/tokens'))return require('./community-test-loader.cjs')({'react-native':{Platform:{OS:'android'}}})('src/ui/tokens.ts');
     if (name.endsWith('/tokens')) return { readerThemes: { paper: palette, sepia: palette }, fontFamilies: { serif: 'serif' }, marginSizes: { medium: 20, large: 40 }, readerChromePalette: reader => reader };
     if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable', Platform: { OS: 'android' }, StyleSheet: { create: x => x } };
     if (name === '@react-native-community/slider') return { __esModule: true, default: 'Slider' };

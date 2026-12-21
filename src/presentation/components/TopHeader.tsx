@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReaderChromeStore } from "@/src/presentation/stores/readerChromeStore";
 import { readerUiDiagnostic, ReaderUiContext } from "@/src/utils/readerUiDiagnostics";
@@ -155,14 +156,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: {
+    ...typography.subheading,
     fontFamily: serif,
-    fontSize: 17,
-    lineHeight: 22,
     fontWeight: "600",
   },
   chapter: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...typography.caption,
     marginTop: 1,
   },
 });

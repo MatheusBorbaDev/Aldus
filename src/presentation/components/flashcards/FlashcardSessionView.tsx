@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { Flashcard, FlashcardResponse, flashcardKind, isSelfGradedKind } from "@/src/domain/types/flashcards";
 import { AppThemePalette } from "@/src/theme/tokens";
 import { FlashcardCardView, FlashcardShownAnswer } from "./FlashcardCardView";
@@ -59,7 +60,7 @@ export function FlashcardSessionView({
             </Text>
           ) : null}
         </View>
-        {context ? <Text numberOfLines={2} style={{ color: palette.secondaryText, fontSize: 13 }}>{context}</Text> : null}
+        {context ? <Text numberOfLines={2} style={{ ...typography.bodySmall, color: palette.secondaryText }}>{context}</Text> : null}
         <View accessibilityRole="progressbar" accessibilityLabel="Progresso da sessão" accessibilityValue={{ min: 0, max: total, now: index }} style={{ height: 4, borderRadius: 2, backgroundColor: palette.surfaceSecondary, overflow: "hidden" }}>
           <View style={{ height: 4, width: `${Math.round((index / Math.max(1, total)) * 100)}%`, backgroundColor: palette.accent }} />
         </View>

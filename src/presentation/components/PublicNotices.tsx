@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
 import { usePublicSettings } from "@/src/presentation/contexts/PublicSettingsContext";
 
@@ -16,7 +17,7 @@ export function PublicNotices({ top = 0 }: { top?: number }) {
         <View key={notice.kind} accessibilityRole={notice.kind === "policy" ? undefined : "alert"}
           style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 16,
             borderBottomWidth: 1, borderBottomColor: palette.border, backgroundColor: notice.kind === "policy" ? palette.surface : palette.accentSoft }}>
-          <Text style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220, color: palette.text, fontSize: 14, lineHeight: 20 }}>
+          <Text style={{ ...typography.bodySmall, flexGrow: 1, flexShrink: 1, flexBasis: 220, color: palette.text }}>
             <Text style={{ fontWeight: "700" }}>{TITLES[notice.kind]}: </Text>{notice.text}
           </Text>
           {notice.kind === "policy" ? <View style={{ flexDirection: "row", gap: 8 }}>

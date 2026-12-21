@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   stacked: { gap: space.xs },
   actionsBelow: { alignSelf: "flex-end", flexWrap: "wrap" },
   badge: { position: "absolute", top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: "700" },
+  badgeText: { ...typography.overline, fontWeight: "700" },
   section: { gap: space.md },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: space.sm },
 });

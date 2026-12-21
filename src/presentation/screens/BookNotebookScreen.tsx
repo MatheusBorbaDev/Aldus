@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { typography } from "@/src/ui/tokens";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/src/presentation/contexts/AuthContext";
 import { useAppTheme } from "@/src/presentation/contexts/AppThemeContext";
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   left: { alignSelf: "flex-start" },
   sentence: { borderLeftWidth: 3, paddingLeft: space.md, paddingVertical: space.xs, gap: 2, minHeight: 44, justifyContent: "center" },
-  input: { borderWidth: 1, borderRadius: radius.md, padding: space.md, minHeight: 72, textAlignVertical: "top", fontSize: 16 },
+  input: { borderWidth: 1, borderRadius: radius.md, padding: space.md, minHeight: 72, textAlignVertical: "top", fontSize: typography.body.fontSize },
   item: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm, gap: 4, minHeight: 44 },
   meta: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },

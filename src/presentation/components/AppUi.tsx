@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { typography } from '@/src/ui/tokens';
 import { useAppTheme } from '@/src/presentation/contexts/AppThemeContext';
 import { appUi } from '@/src/theme/appUi';
 
@@ -16,7 +17,7 @@ export function AppAction({ label, icon, onPress, primary = false, disabled = fa
     android_ripple={{ color: palette.separator }}
     style={[styles.action, { backgroundColor: primary ? palette.text : palette.surfaceSecondary, opacity: disabled ? .55 : 1 }]}>
     {icon ? <Ionicons name={icon} size={19} color={ink} /> : null}
-    <Text style={{ color: ink, fontSize: 14, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
+    <Text style={{ ...typography.bodySmall, color: ink, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
   </Pressable>;
 }
 
@@ -25,7 +26,7 @@ export function AppHeading({ title, description, children }: PropsWithChildren<{
   return <View style={styles.heading}>
     <View style={{ flex: 1, minWidth: 160, gap: 5 }}>
       <Text accessibilityRole="header" style={[appUi.title, { color: palette.text }]}>{title}</Text>
-      {description ? <Text style={{ color: palette.secondaryText, fontSize: 14, lineHeight: 21 }}>{description}</Text> : null}
+      {description ? <Text style={{ ...typography.bodySmall, color: palette.secondaryText }}>{description}</Text> : null}
     </View>{children}
   </View>;
 }
@@ -34,7 +35,7 @@ export function AppEmptyState({ title, description, children }: PropsWithChildre
   const { palette } = useAppTheme();
   return <View style={styles.empty}>
     <Text accessibilityRole="header" style={[appUi.sectionTitle, { color: palette.text }]}>{title}</Text>
-    <Text style={{ color: palette.secondaryText, fontSize: 15, lineHeight: 23, maxWidth: 420, textAlign: 'center' }}>{description}</Text>
+    <Text style={{ ...typography.body, color: palette.secondaryText, maxWidth: 420, textAlign: 'center' }}>{description}</Text>
     {children ? <View style={styles.actions}>{children}</View> : null}
   </View>;
 }
