@@ -1,5 +1,13 @@
 # Aldus Reader — Bugs Atuais
 
+## LEITOR 01 — Abrir um painel no PC gravava outra posição de leitura (22/12/2026). Status: CORRIGIDO NO CÓDIGO (não publicado)
+
+- No site, com a conta do dono, em Ubirajara (página 95 de 157): abrir a busca ou o painel de marcações estreita a página. O leitor
+  recontava as páginas (167 de 291, 57%) e gravava essa posição, que ia para a conta como "Pendente"; ao fechar, gravava 95 de 157 de novo.
+- O trecho na tela não mudava; o erro era só no que se salvava. Cada painel aberto mandava duas posições à conta e a outra tela podia
+  receber o percentual errado. Correção: em `ReaderScreen.tsx`, a recontagem (`LAYOUT_RECALC`, `SETTINGS_LAYOUT`) não grava; só a navegação.
+- Teste: `scripts/test-reader-screen.cjs` (falha sem a correção). Android: NÃO TESTADO (sem aparelho).
+
 ## BATALHA 01 — Uma busca por adversário nunca expira (22/12/2026). Prioridade: BAIXA. Status: ABERTO (correção exige migration; não autorizada)
 
 - Achado no teste do site com a conta do dono: ao abrir `/battle`, a tela mostrou "Buscando outro usuário…" sem toque nenhum. A tela só lê o estado

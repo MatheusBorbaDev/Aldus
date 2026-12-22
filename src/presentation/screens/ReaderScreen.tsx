@@ -1016,6 +1016,9 @@ export function ReaderScreen({ bookId, onPositionRestored, focused = true }: Pro
     const nextProgress =
       info.totalPages > 1 ? (page - 1) / (info.totalPages - 1) : 0;
     setProgress(nextProgress);
+    // Recontar as páginas (painel encaixado no PC, janela, fonte) não move a leitura: o mesmo trecho cai noutra página e noutro
+    // percentual, e gravar isso mandava uma posição transitória à conta (teste no site, 22/12/2026). Só uma navegação grava.
+    if (info.origin === "LAYOUT_RECALC" || info.origin === "SETTINGS_LAYOUT") return;
 
     const progressChapters = isReflowPdf ? pdfReflowChapters : chapters;
     const currentChapterId =

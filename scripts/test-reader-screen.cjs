@@ -146,6 +146,9 @@ const flushTimers=async()=>act(async()=>{const due=[...timers.values()];timers.c
  const restored={pageNumber:37,totalPages:101,chapterIndex:0,layoutReady:true,origin:'RESTORE',operationId:0,readingAnchor:anchor,anchorRestoreStatus:'exact'};
  await act(async()=>getDoc().props.onEpubPageInfo(restored));assert.equal(getDoc().props.epubPage,37);assert.equal(getDoc().props.initialRestorePending,false);assert.equal(writes.at(-1).cfiPosition,location);
  const committed=writes.length;for(let i=0;i<4;i++)await act(async()=>getDoc().props.onEpubPageInfo({...restored,origin:'LAYOUT_RECALC'}));assert.equal(writes.length,committed);
+ // Recontar páginas (painel encaixado, janela, fonte) põe o mesmo trecho noutra página: isso não é leitura e não grava (22/12/2026).
+ if(!baseline&&!finalizationBaseline)for(const origin of ['LAYOUT_RECALC','SETTINGS_LAYOUT']){await act(async()=>getDoc().props.onEpubPageInfo({...restored,pageNumber:66,totalPages:180,origin}));assert.equal(writes.length,committed,origin+' with another page count keeps the saved position');}
+ if(!baseline&&!finalizationBaseline)await act(async()=>getDoc().props.onEpubPageInfo({...restored,origin:'LAYOUT_RECALC'}));
  if(!baseline&&!finalizationBaseline){await act(async()=>getDoc().props.onNextPage());assert.equal(getDoc().props.epubNavigationRequest?.direction,1,'restored: turning the page works again (M10)');}
  Date.now=realDateNow;
  if(!baseline&&!finalizationBaseline){const go=getDoc().props.studyRequest;assert.equal(go?.type,'studyNavigate','B2: a slow opening keeps the jump');assert.deepEqual(go.anchor,jumpAnchor);assert.equal(jump.takeReaderJump('anchor-cold'),null,'one jump only');
