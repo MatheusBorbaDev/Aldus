@@ -132,6 +132,14 @@ async function annotations() {
   assert.equal(T.describeSyncVersion('highlight', F.highlight('h', 'minha nota', 'blue'), false), '“Ao verme que primeiro roeu” · nota: minha nota · cor azul');
   assert.equal(T.describeSyncVersion('highlight', F.highlight('h'), true), 'Removido'); assert.equal(T.describeSyncVersion('bookmark', F.bookmark('m', 'nota'), false), '“Prévia fictícia” · nota: nota');
   assert.equal(T.describeSyncVersion('progress', { percentage: 0.424 }, false), '42%'); assert.equal(T.describeSyncVersion('pdf_position', { originalProgress: 0.5, reflowProgress: null }, false), 'PDF Original: 50%'); assert.equal(T.describeSyncVersion('organization', {}, false), 'Sem detalhes para mostrar');
+  // Livro com título e autor iguais dos dois lados: a janela diz o que difere (22/12/2026, achado no site com conta real).
+  const book = { title: 'Livro fictício', author: 'Autora fictícia', fileHash: 'a', fileSize: 10, totalChapters: 3, totalWords: 900, addedDate: '2026-01-01' };
+  const same = (payload, deleted = false) => ({ payload, deleted });
+  assert.equal(T.describeSyncDifference('book', same(book), same({ ...book, fileHash: 'b', fileSize: 11, totalWords: 950 })), 'O que difere: arquivo do livro, contagem de capítulos e palavras.');
+  assert.equal(T.describeSyncDifference('book', same(book), same({ ...book, catalogId: 'c1', extraField: 1 })), 'O que difere: ligação ao catálogo, outros dados.');
+  assert.equal(T.describeSyncDifference('book', same(book), same({ totalWords: 900, addedDate: '2026-01-01', author: 'Autora fictícia', title: 'Livro fictício', fileSize: 10, fileHash: 'a', totalChapters: 3 })), 'O conteúdo é o mesmo nas duas versões; qualquer escolha mantém o livro como está.');
+  assert.equal(T.describeSyncDifference('book', same(book), same({ ...book, title: 'Outro título' })), null, 'the two descriptions already show the difference');
+  assert.equal(T.describeSyncDifference('book', same(book), same(book, true)), null, 'a removal is already shown');
 }
 
 async function failures() {
