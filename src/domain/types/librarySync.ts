@@ -52,6 +52,16 @@ export function equalSyncPayload(a: Record<string, any>, b: Record<string, any>)
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
   return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 }
+/**
+ * Livro cujas duas versões só diferem na data em que entrou na biblioteca (22/12/2026, pedido do dono: cada aparelho registrava a própria
+ * data e isso virava escolha pendente sem nada a decidir). Devolve a versão da conta com a data mais antiga, ou null se há outra diferença.
+ */
+export function mergeAddedDateOnly(kind: LibraryEntityKind, account: SyncConflict, device: SyncConflict): Record<string, any> | null {
+  if (kind !== 'book' || account.deleted || device.deleted) return null;
+  const { addedDate: here, ...restAccount } = account.payload ?? {}, { addedDate: there, ...restDevice } = device.payload ?? {};
+  if (!Number.isFinite(here) || !Number.isFinite(there) || here === there || !equalSyncPayload(restAccount, restDevice)) return null;
+  return { ...account.payload, addedDate: Math.min(here, there) };
+}
 export function emptySyncState(owner: string): LibrarySyncState { return { id: owner, entries: {}, lastSync: null }; }
 export function validateRemoteRow(row: RemoteLibraryRow, owner: string): void {
   const validId=(value:unknown)=>typeof value==='string' && value.length>0 && value.length<=200 && !/[\\/\u0000-\u001f]/.test(value) && !['.','..','__proto__','constructor','prototype'].includes(value);

@@ -1,7 +1,7 @@
 import { QuotaSnapshot, isQuotaError, quotaSignature } from '@/src/domain/saas/quota';
 import { newLibraryId } from '@/src/domain/entities/libraryId';
 import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope';
-import { equalSyncPayload, keepConflict, LibraryEntityKind, LibraryRemoteAdapter, LibrarySyncEntry, LibrarySyncPersistence, LibrarySyncState, nextConflict, RemoteLibraryRow, syncKey, validateRemoteRow } from '@/src/domain/types/librarySync';
+import { equalSyncPayload, keepConflict, LibraryEntityKind, mergeAddedDateOnly, LibraryRemoteAdapter, LibrarySyncEntry, LibrarySyncPersistence, LibrarySyncState, nextConflict, RemoteLibraryRow, syncKey, validateRemoteRow } from '@/src/domain/types/librarySync';
 import { holdsLocalPosition, holdsRemotePosition, isPositionKind, positionRetreats } from '@/src/domain/library/syncPosition';
 import { failureMessage } from "@/src/domain/errors/failure";
 
@@ -58,6 +58,9 @@ function receiveInto(state: LibrarySyncState, row: RemoteLibraryRow, operationId
   const removedWhileEdited=!!row.deleted_at && accepted!==true && !!old?.dirty && (row.kind==='bookmark'||row.kind==='highlight');
   if(old && (rejected || removedWhileEdited) && !(old.deleted===!!row.deleted_at && (old.deleted || equalSyncPayload(old.payload,row.payload))))kept=keepConflict(old,{payload:old.payload,deleted:old.deleted});
   const next:LibrarySyncEntry={...common,...kept};
+  // Only the date the book entered the library differs: nothing to ask. The oldest date stays; if it is this device's, it goes back up.
+  const merged=next.conflict&&!next.earlier?mergeAddedDateOnly(row.kind,{payload:row.payload,deleted:!!row.deleted_at},next.conflict):null;
+  if(merged){delete next.conflict;if(!equalSyncPayload(merged,row.payload))Object.assign(next,{payload:merged,dirty:true,ready:true,operationId:newLibraryId()});}
   state.entries[key]=next;
   if(state.quotaBlocks){
     delete state.quotaBlocks[key];
@@ -218,6 +221,16 @@ export class LibrarySyncService {
     const check=()=>{run.check();if(signal.aborted)throw new Error('Sincronização cancelada.');};
     this.status={...this.status,running:true,error:null};this.emit();
     try {
+      // Choices saved before the rule of 22/12/2026 where only the date the book entered the library differs: settled the same way.
+      const settled:LibrarySyncEntry[]=[];
+      await this.exclusive(()=>{check();return this.persistence.mutate(owner,state=>{for(const e of Object.values(state.entries)){
+        if(!e.conflict||e.earlier||e.dirty||!e.shadow)continue;
+        const merged=mergeAddedDateOnly(e.kind,{payload:e.shadow.payload,deleted:!!e.shadow.deleted_at},e.conflict);if(!merged)continue;
+        delete e.conflict;
+        if(equalSyncPayload(merged,e.shadow.payload)){e.payload=e.shadow.payload;settled.push(JSON.parse(JSON.stringify(e)));}
+        else Object.assign(e,{payload:merged,dirty:true,ready:false,operationId:newLibraryId(),baseRevision:e.shadow.revision});
+      }});});check();
+      for(const entry of settled){await this.exclusive(async()=>{check();await this.applyLocal(owner,entry);});check();}
       const unfinished=Object.values((await this.persistence.read(owner)).entries).filter(e=>e.dirty&&!e.ready);
       for(const entry of unfinished) { await this.exclusive(async()=>{check();const current=(await this.persistence.read(owner)).entries[entry.key];if(current?.operationId!==entry.operationId||current.ready)return;await this.applyLocal(owner,entry); check(); await this.persistence.mutate(owner,s=>{if(s.entries[entry.key]?.operationId===entry.operationId)s.entries[entry.key].ready=true;});}); }
       check();

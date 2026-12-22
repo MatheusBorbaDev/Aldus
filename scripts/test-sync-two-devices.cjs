@@ -120,6 +120,28 @@ async function annotations() {
     await b.sync.resolveConflict('highlight:h1', 'remote'); assert.equal(F.noteOf((await entry(b, 'highlight:h1')).conflict.payload), 'B1', 'one question at a time');
     await b.sync.resolveConflict('highlight:h1', 'local'); await both(); assert.deepEqual(await notes(a), ['B1']); assert.equal(b.sync.status.conflicts, 0);
   });
+  // Owner's rule of 22/12/2026: the same book added on two devices, each with its own date, is not a question; the oldest date stays.
+  const TWIN = 'livro-ficticio-dois', twin = (addedDate, extra = {}) => ({ ...F.book(OWNER), id: TWIN, addedDate, ...extra });
+  for (let [name, here, there, oldest] of [['oldest date on this device', 3, 9, 3], ['oldest date in the account', 20, 9, 9]]) await scenario(name, async (r, { a, b, both }) => {
+    await offline(r, 'b', b); await b.books.save(twin(here)); await a.books.save(twin(there)); await a.synchronize(); r.offline('b', false); await both(); await both();
+    for (const d of [a, b]) { assert.equal((await d.books.findById(TWIN)).addedDate, oldest, `${name}: both devices keep the oldest date`); assert.equal(d.sync.status.conflicts, 0, 'nothing to choose'); assert.equal(d.sync.status.pending, 0); }
+    const row = async () => (await r.rows('book')).find(item => item.id === TWIN) ?? null;
+    assert.equal((await row())?.payload.addedDate ?? (await entry(a, `book:${TWIN}`)).shadow.payload.addedDate, oldest, 'and so does the account');
+    const revision = (await entry(a, `book:${TWIN}`)).shadow.revision; await both(); assert.equal((await entry(a, `book:${TWIN}`)).shadow.revision, revision, 'nothing goes back and forth');
+    // A choice saved before the rule (this device newer, then older than the account) is settled on the next sync too.
+    for (const date of [oldest + 5, oldest - 1]) {
+      await b.persistence.mutate(OWNER, s => { const e = s.entries[`book:${TWIN}`]; e.conflict = { payload: { ...e.shadow.payload, addedDate: date }, deleted: false }; });
+      await b.sync.refreshStatus(); assert.equal(b.sync.status.conflicts, 1); await both(); await both();
+      const kept = Math.min(oldest, date);
+      for (const d of [a, b]) { assert.equal(d.sync.status.conflicts, 0, 'a saved choice of dates only is settled'); assert.equal((await d.books.findById(TWIN)).addedDate, kept); }
+      assert.equal((await entry(a, `book:${TWIN}`)).shadow.payload.addedDate, kept);
+      oldest = kept;
+    }
+  });
+  await scenario('date and title differ', async (r, { a, b, both }) => {
+    await offline(r, 'b', b); await b.books.save(twin(3, { title: 'Título deste aparelho' })); await a.books.save(twin(9)); await a.synchronize(); r.offline('b', false); await both();
+    assert.equal(b.sync.status.conflicts, 1, 'any other difference still asks'); assert.equal((await entry(b, `book:${TWIN}`)).conflict.payload.title, 'Título deste aparelho');
+  });
   await scenario('nothing to ask', async (r, { a, b, both }) => {
     for (const id of ['h1', 'h2']) await a.highlights.save(F.highlight(id, 'original')); await both();
     await offline(r, 'b', b); await b.highlights.remove('h1'); await b.highlights.save(F.highlight('h2', 'igual')); await a.highlights.remove('h1'); await a.highlights.save(F.highlight('h2', 'igual')); await a.synchronize(); r.offline('b', false); await both();
