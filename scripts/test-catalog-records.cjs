@@ -57,6 +57,8 @@ const dom = { id: 'ol:OL45883W', source: 'openlibrary', title: 'Dom Casmurro', s
   const view = { scope: { userId: A }, state: await a.persistence.read(A), engine: { quotaBlockMessage: () => null }, files: { states: new Map() }, needsFile: () => false };
   assert.equal(availabilityLabels[LibrarySyncCoordinator.prototype.availability.call(view, owned)], 'Sincronizado na nuvem');
   assert.equal(LibrarySyncCoordinator.prototype.availability.call({ ...view, state: { entries: {} } }, { ...file, filePath: '' }), 'SYNC_PENDING', 'a file book without its file still reports pending');
+  const legacyId = JSON.parse(require('node:fs').readFileSync('src/data/library/legacyBundledAssets.json', 'utf8'))[0].id;
+  assert.equal(availabilityLabels[LibrarySyncCoordinator.prototype.availability.call({ ...view, state: { entries: {} } }, { ...file, id: legacyId, bundledAssetId: legacyId, filePath: '', remotePath: null })], 'Sem arquivo · importe o seu', 'a title that left the bundled collection is not waiting for anything');
   // A remote row this version does not know (a newer app's format) is skipped; the sync continues.
   await a.replica.apply(A, { kind: 'book', id: 'future-1', bookId: 'future-1', deleted: false, payload: { title: 'Futuro', format: 'audio-file' } });
   assert.equal(await a.books.findById('future-1'), null);

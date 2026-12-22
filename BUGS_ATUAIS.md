@@ -1,5 +1,18 @@
 # Aldus Reader — Bugs Atuais
 
+## BATALHA 01 — Uma busca por adversário nunca expira (22/12/2026). Prioridade: BAIXA. Status: ABERTO (correção exige migration; não autorizada)
+
+- Achado no teste do site com a conta do dono: ao abrir `/battle`, a tela mostrou "Buscando outro usuário…" sem toque nenhum. A tela só lê o estado
+  (`flashcard_private.state`, `202610090001_flashcard_battles.sql`): a conta tinha uma entrada antiga em `flashcard_private.queue`, sem prazo.
+- Efeito: quem busca depois pode ser pareado com alguém que não está mais ali e esperar a confirmação. Cancelada pelo botão da tela em 22/12.
+- Correção sugerida: a busca expira (por exemplo, depois de alguns minutos sem consulta) no servidor. Migration: só com autorização do dono.
+
+## BIBLIOTECA 01 — Livros que saíram do acervo incluído apareciam como "Sincronização pendente" (22/12/2026). Status: CORRIGIDO NO CÓDIGO
+
+- No site, os PDFs antigos do acervo (Sêneca, Debord) estavam na Biblioteca como se o arquivo fosse chegar, e ao abrir pediam que a pessoa importasse o arquivo.
+- `LibrarySyncCoordinator.availability` devolve `NO_FILE` ("Sem arquivo · importe o seu") para `isLegacyBundledBook` sem cópia na nuvem;
+  `test-catalog-records` cobre o rótulo.
+
 ## PDF WEB 05 — Ao trocar de arquivo, o site pedia a página a um PDF já fechado (17/12/2026). Status: CORRIGIDO E PUBLICADO no site em 17/12 (`9482c1f`; o Android não usa este caminho)
 
 - Achado no Chromium, ao testar o cartão de figura. Quando o arquivo e a página mudavam na mesma atualização, o efeito de desenho ainda usava, por uma

@@ -8,11 +8,11 @@ import { positionChoice, PositionChoice } from '@/src/domain/library/syncPositio
 import { PrivateBookFileService } from './PrivateBookFileService';
 import { LibraryAccountScope, libraryAccountScope } from './LibraryAccountScope';
 import { libraryMutationEvents } from './LibrarySyncPayload';
-import { findBundledAsset } from './BundledBookIdentity';
+import { findBundledAsset, isLegacyBundledBook } from './BundledBookIdentity';
 import { failureMessage } from "@/src/domain/errors/failure";
 
-export type LibraryAvailability = 'LOCAL' | 'SYNC_PENDING' | 'UPLOADING' | 'SYNCED' | 'CLOUD_ONLY' | 'DOWNLOADING' | 'ERROR' | 'CONFLICT' | 'QUOTA_BLOCKED';
-export const availabilityLabels: Record<LibraryAvailability,string> = { LOCAL:'Neste dispositivo', SYNC_PENDING:'Sincronização pendente', UPLOADING:'Enviando arquivo…', SYNCED:'Sincronizado na nuvem', CLOUD_ONLY:'Na nuvem · baixar ao abrir', DOWNLOADING:'Baixando arquivo…', ERROR:'Falha na sincronização', CONFLICT:'Conflito · revisar sincronização', QUOTA_BLOCKED:'Envio aguardando franquia' };
+export type LibraryAvailability = 'NO_FILE' | 'LOCAL' | 'SYNC_PENDING' | 'UPLOADING' | 'SYNCED' | 'CLOUD_ONLY' | 'DOWNLOADING' | 'ERROR' | 'CONFLICT' | 'QUOTA_BLOCKED';
+export const availabilityLabels: Record<LibraryAvailability,string> = { NO_FILE:'Sem arquivo · importe o seu', LOCAL:'Neste dispositivo', SYNC_PENDING:'Sincronização pendente', UPLOADING:'Enviando arquivo…', SYNCED:'Sincronizado na nuvem', CLOUD_ONLY:'Na nuvem · baixar ao abrir', DOWNLOADING:'Baixando arquivo…', ERROR:'Falha na sincronização', CONFLICT:'Conflito · revisar sincronização', QUOTA_BLOCKED:'Envio aguardando franquia' };
 
 /** Reading data of one book (position, highlights, notes, bookmarks, organization); the file has its own state. */
 export type BookSyncState = 'decision' | 'syncing' | 'error' | 'pending' | 'synced';
@@ -61,6 +61,8 @@ export class LibrarySyncCoordinator {
     // A book without a file has no file to send: it is on this device until record books sync, then synced when the server confirms it.
     if(isRecordBook(book))return !RECORD_BOOKS_SYNC_ENABLED?'LOCAL':entries.some(e=>e.dirty)?'SYNC_PENDING':confirmed&&!confirmed.deleted_at?'SYNCED':'LOCAL';
     const cloudConfirmed=!!book.remotePath && !confirmed?.deleted_at && confirmed?.payload.remotePath===book.remotePath;
+    // A title that left the bundled collection has no file anywhere to wait for: only the person's own copy brings it back (22/12/2026).
+    if(!cloudConfirmed && isLegacyBundledBook(book))return 'NO_FILE';
     if(!book.filePath)return cloudConfirmed?'CLOUD_ONLY':'SYNC_PENDING';
     if(book.syncUnjournaled || entries.some(e=>e.dirty||e.conflict) || this.needsFile(book))return 'SYNC_PENDING';
     return cloudConfirmed ? 'SYNCED':'LOCAL';
