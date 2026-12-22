@@ -16,6 +16,7 @@ new Function('require', 'exports', compiled)(name => {
   if (name === '@react-native-community/slider') return { __esModule: true, default: props => React.createElement('input', { type: 'range', 'aria-label': props.accessibilityLabel, min: 0, max: 1, step: props.step, defaultValue: props.value, style: { flex: 1, minWidth: 0 }, disabled: props.disabled }) };
   if (name.endsWith('/readerNavigationDiagnostics')) return { readerNavigationDiagnostic() {} };
   if (name.endsWith('/readerChromeStore')) return { useReaderChromeStore: { setState() {} } };
+  if (name === '@/src/ui/tokens') { const tokens = {}; new Function('require', 'exports', ts.transpileModule(fs.readFileSync('src/ui/tokens.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(dep => { if (dep === 'react-native') return native; throw Error('Unexpected dependency: ' + dep); }, tokens); return tokens; }
   throw Error('Unexpected dependency: ' + name);
 }, exportsForFooter);
 (async () => {

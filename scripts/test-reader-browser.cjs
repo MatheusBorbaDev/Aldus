@@ -20,7 +20,7 @@ function load(file){if(cache.has(file))return cache.get(file);const exports={};c
   }`);
  const source=ts.transpileModule(original,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
  new Function('require','exports',source)(name=>{
- if(name==='react-native')return {View:host('div'),Text:host('span'),Pressable:host('button'),Animated:{View:host('div'),Value:class{constructor(value){this.value=value;}},timing:()=>({start:()=>{}})},StyleSheet:{create:x=>x,absoluteFill:{position:'absolute',top:0,left:0,right:0,bottom:0}},Platform:{OS:'android'}};
+ if(name==='react-native')return {View:host('div'),Text:host('span'),Pressable:host('button'),Animated:{View:host('div'),Value:class{constructor(value){this.value=value;}},timing:()=>({start:()=>{}})},StyleSheet:{create:x=>x,absoluteFill:{position:'absolute',top:0,left:0,right:0,bottom:0}},Platform:{OS:'android',select:options=>'android' in options?options.android:'native' in options?options.native:options.default}};
  if(name==='@react-native-community/slider')return {__esModule:true,default:host('input')};
  if(name.includes('AppThemeContext'))return {useAppTheme:()=>({palette:{accent:'#a54',text:'#222',secondaryText:'#444',surface:'#fff'}})};
  if(name==='react-native-safe-area-context')return {useSafeAreaInsets:()=>({top:32,bottom:24,left:0,right:0})};
