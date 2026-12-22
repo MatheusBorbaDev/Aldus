@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { useIsFocused, useLocalSearchParams } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { ReaderSyncStatus } from "@/src/presentation/components/reader/ReaderSyncStatus";
 import { ReaderScreen } from "@/src/presentation/screens/ReaderScreen";
 import { AuthGuard } from "@/src/presentation/components/AuthGuard";
@@ -17,7 +17,7 @@ export default function ReaderRoute() {
     <AuthGuard>
       <View style={{ flex: 1 }}>
         <ReaderScreen key={opening} bookId={bookId ?? ""} onPositionRestored={setRestored} focused={focused} />
-        {bookId ? <ReaderSyncStatus key={bookId} bookId={bookId} ready={restored === bookId} onReload={() => { setRestored(null); setOpening(value => value + 1); }} /> : null}
+        {bookId ? <ReaderSyncStatus key={bookId} bookId={bookId} ready={restored === bookId} onReload={() => { setRestored(null); setOpening(value => value + 1); }} onReviewChoices={() => router.push("/preferences?section=sync" as never)} /> : null}
       </View>
     </AuthGuard>
   );

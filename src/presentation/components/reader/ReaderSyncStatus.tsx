@@ -25,7 +25,7 @@ const STATES: Record<BookSyncState, { label: string; icon: ComponentProps<typeof
 const percent = (value: number) => `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`;
 
 /** `ready`: o leitor já restaurou a posição deste livro nesta abertura (auditoria 08/12/2026, M4). */
-export function ReaderSyncStatus({ bookId, ready, onReload }: { bookId: string; ready: boolean; onReload: () => void }) {
+export function ReaderSyncStatus({ bookId, ready, onReload, onReviewChoices }: { bookId: string; ready: boolean; onReload: () => void; onReviewChoices?: () => void }) {
   const sync = useLibrarySync();
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -66,10 +66,20 @@ export function ReaderSyncStatus({ bookId, ready, onReload }: { bookId: string; 
         </View>
       ) : null}
       {controlsVisible && state && !choice && footer > 0 ? (
-        <View pointerEvents="none" style={[styles.status, { bottom: footer + 8, backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Ionicons name={STATES[state].icon} size={14} color={state === "error" ? palette.danger : palette.secondaryText} />
-          <Text style={[styles.statusText, { color: state === "error" ? palette.danger : palette.secondaryText }]}>{STATES[state].label}</Text>
-        </View>
+        state === "decision" && onReviewChoices ? (
+          // Escolha pendente de outro item (22/12/2026): o selo leva à Sincronização, onde as versões estão lado a lado.
+          <Pressable accessibilityRole="link" accessibilityLabel="Há uma escolha pendente. Revisar na Sincronização" hitSlop={12}
+            onPress={onReviewChoices}
+            style={[styles.status, { bottom: footer + 8, backgroundColor: palette.surface, borderColor: palette.accent }]}>
+            <Ionicons name={STATES[state].icon} size={14} color={palette.accent} />
+            <Text style={[styles.statusText, { color: palette.accent }]}>{`${STATES[state].label} · Revisar`}</Text>
+          </Pressable>
+        ) : (
+          <View pointerEvents="none" style={[styles.status, { bottom: footer + 8, backgroundColor: palette.surface, borderColor: palette.border }]}>
+            <Ionicons name={STATES[state].icon} size={14} color={state === "error" ? palette.danger : palette.secondaryText} />
+            <Text style={[styles.statusText, { color: state === "error" ? palette.danger : palette.secondaryText }]}>{STATES[state].label}</Text>
+          </View>
+        )
       ) : null}
     </View>
   );

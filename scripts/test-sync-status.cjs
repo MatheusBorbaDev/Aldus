@@ -10,15 +10,18 @@ const palette = { surface: '#fff', background: '#fff', border: '#ccc', text: '#2
 
 async function reader() {
   const sync = { state: 'synced', choice: null, answers: [], fail: null, bookSyncState: () => sync.state, positionChoice: () => sync.choice, choosePosition: async (id, target) => { sync.answers.push([id, target]); if (sync.fail) throw sync.fail; sync.choice = null; } };
-  const store = { controlsVisible: true, progress: 0.3, footer: 130 }; let reloads = 0, ready = true;
+  const store = { controlsVisible: true, progress: 0.3, footer: 130 }; let reloads = 0, ready = true; const routes = [];
   const load = makeLoader({ ...runtime, 'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 }, Platform: { OS: 'web', select: o => o.web ?? o.default } },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 24, bottom: 16 }) }, '@/src/presentation/components/LibrarySyncControls': { useLibrarySync: () => sync },
     '@/src/presentation/contexts/AppThemeContext': { useAppTheme: () => ({ palette }) }, '@/src/presentation/stores/readerStore': { useReaderStore: () => store }, '@/src/presentation/stores/readerChromeStore': { useReaderChromeStore: () => ({ header: 90, footer: store.footer }) } });
   const { ReaderSyncStatus } = load('src/presentation/components/reader/ReaderSyncStatus.tsx');
-  let tree; const render = () => act(async () => { const el = React.createElement(ReaderSyncStatus, { bookId: 'b', ready, onReload: () => reloads++ }); if (tree) tree.update(el); else tree = create(el); });
+  let tree; const render = () => act(async () => { const el = React.createElement(ReaderSyncStatus, { bookId: 'b', ready, onReload: () => reloads++, onReviewChoices: () => routes.push('/preferences?section=sync') }); if (tree) tree.update(el); else tree = create(el); });
   const text = () => tree.root.findAllByType('Text').map(t => [].concat(t.props.children).join('')).join('\n'), buttons = () => tree.root.findAllByType('Pressable');
   const press = async i => { await act(async () => { buttons()[i].props.onPress(); }); };
-  for (const [state, label] of [['synced', 'Sincronizado'], ['syncing', 'Sincronizando…'], ['pending', 'Pendente: salvo neste aparelho'], ['error', 'Erro ao sincronizar: salvo neste aparelho'], ['decision', 'Há uma escolha pendente']]) { sync.state = state; await render(); assert.equal(text(), label); assert.equal(buttons().length, 0); }
+  for (const [state, label] of [['synced', 'Sincronizado'], ['syncing', 'Sincronizando…'], ['pending', 'Pendente: salvo neste aparelho'], ['error', 'Erro ao sincronizar: salvo neste aparelho']]) { sync.state = state; await render(); assert.equal(text(), label); assert.equal(buttons().length, 0); }
+  // A pending choice of another item leads to Sync, where both versions are shown (22/12/2026: on the site it was a dead end).
+  sync.state = 'decision'; await render(); assert.equal(text(), 'Há uma escolha pendente · Revisar'); assert.equal(buttons().length, 1);
+  assert.equal(buttons()[0].props.accessibilityRole, 'link'); await press(0); assert.deepEqual(routes, ['/preferences?section=sync']); routes.length = 0; sync.state = 'synced'; await render();
   assert.ok(tree.root.findAllByType('View').some(v => [].concat(v.props.style).flat().some(x => x?.bottom === 138)), 'just above the measured footer'); store.footer = 0; await render(); assert.equal(text(), '', 'waits for the footer to be measured'); store.footer = 130;
   store.controlsVisible = false; await render(); assert.equal(text(), '', 'nothing over the text while reading'); store.controlsVisible = true; sync.state = null; await render(); assert.equal(text(), '');
   // The overlay never takes touches from the book, except on its own card.
